@@ -17,11 +17,11 @@ Each correction is the action's own refusal, not a guess; the final rows are the
 
 4. **The record changed mid-run.** The first readiness snapshot (2026-11-28T16:10Z) read T12 as
    `active` with `updated_at` 2026-11-26T10:40Z, so the first pack draft used `--closes false` and
-   published the closure review as a document. Between that snapshot and the later one the row was
-   rewritten to `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a reshaped
-   `meta.depends_on`. **No action audit binds the write**: the 17:11:04Z `projects.close` for T12
-   was refused, and the 17:12:09Z success belongs to T14. The writer is outside the action audit
-   and the exact act is undetermined. The pack was rebuilt on the measured closed state with
+   published the closure review as a document. Between that snapshot and the later one the row became
+   `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a reshaped `meta.depends_on`. **No
+   action audit row binds the change to an act or actor**: the only `projects.close` in the window
+   was refused (no resource id, no subject), and the 17:12:09Z success belongs to T14. The act is
+   undetermined. The pack was rebuilt on the measured closed state with
    `--closes true`, `closure` and `closure_review`, the manifest pin moved from `active` to
    `closed`, and a second correction removed an earlier draft's false attribution of the write to
    the refused close. Fresh validators caught both; each re-measurement confirmed the correction.

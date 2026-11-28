@@ -28,7 +28,7 @@
 <li>Pack keys: <code>closure</code> and <code>closure_review</code> (both authored; the checker's <code>--closes true</code> path)</li>
 <li>The closure review carries its four required sections: Outcome vs acceptance, Evidence, Open items, Decision.</li>
 <li>Open items carried, not resolved: P7's live half unexercised (owner ruling 2026-11-24); the rollback exercise not run; no conveyor-side budget refusal (the observed refusal is the inference router's <code>429 budget_exceeded</code>); no live benefit delta.</li>
-<li>The record: T12 <code>closed</code> v12 with <code>meta.measured_status: built</code> and <code>closure_outputs: [closure-review]</code> unpublished. The first readiness snapshot read it <code>active</code>; the row was then rewritten to <code>closed</code> with <code>updated_at</code> 2026-11-27T03:02:59Z by a writer outside the action audit (the 17:11:04Z close attempt for T12 was refused; the 17:12:09Z success belongs to T14). The exact act is undetermined.</li>
+<li>The record: T12 <code>closed</code> v12 with <code>meta.measured_status: built</code> and <code>closure_outputs: [closure-review]</code> unpublished. The first readiness snapshot read it <code>active</code>; the row then read <code>closed</code> with <code>updated_at</code> 2026-11-27T03:02:59Z; no action audit row binds the change to an act or actor (the only <code>projects.close</code> in the window was refused; the 17:12:09Z success belongs to T14). The act is undetermined.</li>
 </ul>
 <p>The verify command from the issue's DoD:</p>
 <pre><code>python3 -c &#39;import json; p=json.load(open(&quot;docs/evidence/rework/tranche-13/rework-content-T12.json&quot;));
