@@ -126,25 +126,32 @@ records the tranche-12 review, the same command on a fresh snapshot must exit 0 
 
 ## Execution rehearsal
 
-The post-authorisation path was rehearsed on a scratch copy of the record (container
-`conv13-rehearsal`, port 55475, restored from 55458) with the factory's full act set: **175 acts
-succeeded** and the only refusal was `projects.close` (409, "the project's tranche is not
-authorised; the programme's review authorises it"). The receipt against a fresh scratch snapshot
-carries **11 passing checks and 5 failures, every one traced to that authorisation** (`T12-project`,
-`T12-product`'s programme-wide unauthorised-tranche packages, `T12-artefact-standard`, `T12-rework`
-with `seed_live_drift`, and the aggregate gate). No shared-record write, no review recorded, no
-receipt in this repository. Commands, counts and the transport trap: `execution-rehearsal.md`.
+`rehearsal.md` records the post-authorisation path on a private copy of the record: with a
+tranche-12 review as a fixture on the copy only, the factory applied the pack, closed T12 through
+the gate with a distinct approver, and the receipt ran **14 PASS / 3 FAIL of 17**. The three
+failures have one cause — the `project_in_unauthorised_tranche` packages that
+`governance/conformance.json` attributes to T12 (`owner_project: "T12"`, since #504) for every
+closed project in a still-planned tranche — plus the derived gate and `closed-on-red`. The exit
+check exits 1 (`ready: false`): the honest negative control. **Authorising tranche 13 alone does
+not make T12 green**; the packages clear only as #755 closes tranches 7–12 and authorises 8–13.
+
+**Transport trap, measured.** `rework-project.py` passes `--local-bin` only for the actions it
+marks `local=True`; every other act uses the deployed transport. A rehearsal or factory run aimed
+at a copy must export `PROGRAMME_RECORD_LOCAL_BIN` (not only `PROGRAMME_RECORD_BIN`) or it writes
+to production. Observed twice: the first attempt died on `CONVEYOR_SSH_KEY is required for the real
+transport` and wrote nothing, and `T12-charter` reds with a JSON decode error because its command
+check shells the same recorder without the variable.
 
 ## Delivery gates
 
 | Gate | Result |
 |---|---|
 | `promote-record.py --check` | exit 0, 525 entries, journal well formed |
-| `build-docs.py` render | exit 0, 598 documents → `docs/design/docs`; only the index and the new tranche-13 pages changed |
-| `build-docs.py --check` | exit 0, `check-docs: 598 sources, 0 failure(s)` |
+| `build-docs.py` render | exit 0, 600 documents → `docs/design/docs` |
+| `build-docs.py --check` | exit 0, `check-docs: 600 sources, 0 failure(s)` |
 | `check-docs.cjs` | exit 0, `check-docs: 12 checks passed` |
-| `check-data.cjs` | exit 0, `check-data: 48 checks passed` |
-| `check-standards.cjs` | exit 0, `check-standards: 1300 artefacts, 489 evidenced, 239 partial, 572 absent` |
+| `check-data.cjs` | exit 0, `check-data: 465 checks passed` |
+| `check-standards.cjs` | exit 0, `check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent` |
 | `git diff --check` | clean |
 
 The evidence markdown for every record act is under
