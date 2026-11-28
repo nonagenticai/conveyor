@@ -35,13 +35,20 @@ replay or production. It exists to prove the post-#755 path and to name what sti
 `scope: "tranche"`, `severity: "P0"` and **`owner_project: "T12"`** (longstanding, since #504). The
 derived register therefore assigns every closed project's unauthorised-tranche package to T12, and
 `check_product_findings` counts them against T12. The 17 belong to S06b, S06c, S06d, S08, S10, S11,
-S12, S13, S16, S17, S20, S21, T17, T5, T6, T7 and T8 — every closed project in a tranche that is
-still `planned`.
+S12, S13, S16, S17, S20, S21, T17, T5, T6, T7 and T8 — every closed project in tranches 5–11,
+which the fixture left `planned`.
 
-Consequence, measured: **authorising tranche 13 alone does not make T12 green.** The receipt clears
-only when those projects' tranches are authorised or closed, which is #755's mandate (close
-tranches 7–12 and authorise 8–13). The rehearsal thus moves the blocker from "unknown" to "the
-review chain": the pack, the close and 14 of the 17 checks are already proved on a copy.
+**The 17 are an artifact of the fixture, not a standing #755 debt.** The fixture closed tranche 12
+and authorised tranche 13 without the earlier exits — a state the real record cannot reach. The
+real sequence is the typed chain `#854 → #958 → #959 → #755`: #854 exits tranche 4 and authorises
+tranche 5; #958 exits tranche 5 and authorises tranche 6; #959 exits tranche 6 and authorises
+tranche 7; #755 then reviews tranches 7–12 in order. By the time the tranche-12 review — the one
+that authorises tranche 13 — runs, tranches 5–11 are already closed, so their packages have
+cleared along the way.
+
+Consequence, measured: **authorising tranche 13 alone does not make T12 green, and the chain cannot
+be skipped.** The rehearsal thus moves the blocker from "unknown" to "the review chain": the pack,
+the close and 14 of the 17 checks are already proved on a copy.
 
 ## Hygiene
 

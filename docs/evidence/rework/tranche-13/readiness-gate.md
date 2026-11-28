@@ -132,8 +132,12 @@ the gate with a distinct approver, and the receipt ran **14 PASS / 3 FAIL of 17*
 failures have one cause — the `project_in_unauthorised_tranche` packages that
 `governance/conformance.json` attributes to T12 (`owner_project: "T12"`, since #504) for every
 closed project in a still-planned tranche — plus the derived gate and `closed-on-red`. The exit
-check exits 1 (`ready: false`): the honest negative control. **Authorising tranche 13 alone does
-not make T12 green**; the packages clear only as #755 closes tranches 7–12 and authorises 8–13.
+check exits 1 (`ready: false`): the honest negative control. **The 17 are an artifact of the
+fixture**: it closed tranche 12 and authorised tranche 13 without the earlier exits, so the closed
+projects of tranches 5–11 remained unauthorised. The real chain `#854 → #958 → #959 → #755` exits
+tranches 4, 5 and 6 in order and then reviews tranches 7–12, so tranches 5–11 are closed before the
+tranche-12 review authorises tranche 13. Authorising tranche 13 alone — or skipping any earlier
+link — does not make T12 green.
 
 **Transport trap, measured.** `rework-project.py` passes `--local-bin` only for the actions it
 marks `local=True`; every other act uses the deployed transport. A rehearsal or factory run aimed
