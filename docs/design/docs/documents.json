@@ -1419,8 +1419,8 @@
       "path": "docs/evidence/rework/T14/acts.html",
       "source": "docs/evidence/rework/T14/acts.md",
       "section": "Evidence",
-      "sha256": "91bf97897d7f2f59ea6c3571832ce1fbe2526f45cc5c8db9f08348079f364833",
-      "bytes": 624,
+      "sha256": "f2bb49a48dec134377919a974845d9857cb1346e58f785ba68275ef6dcbfc91d",
+      "bytes": 688,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/acts.md"
     },
     {
@@ -2364,8 +2364,8 @@
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.md",
       "section": "Evidence",
-      "sha256": "8d7b2cde5d18ba41ec61051939b93b7a5e21331dcb668e33e84659b2a83cf1bb",
-      "bytes": 4262,
+      "sha256": "fe12e4fb8f90d1870774e5bf3109acbb513c82ee0b50db1348e79ac78b2bf98f",
+      "bytes": 5573,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.md"
     },
     {
@@ -2382,8 +2382,8 @@
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "98fa6622b713d13833166b6d4500f58cf0558d12854b5544c1ca40cc494e07c9",
-      "bytes": 4391,
+      "sha256": "7f80f636b2f40746ef1b5c9e2b6f3c526bbf34f28c3727fc79e419d9f659b99d",
+      "bytes": 15872,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.md"
     },
     {
@@ -2391,8 +2391,8 @@
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.md",
       "section": "Evidence",
-      "sha256": "cd9265060d5e6d0346e7020ac1fde65dc51da393f4154a2899a1ac44cfda56b6",
-      "bytes": 20249,
+      "sha256": "b5154393eedeed14660ea62fb5d3647109f0e6c94e29134d08621595e367d862",
+      "bytes": 89734,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.md"
     },
     {
@@ -2400,8 +2400,8 @@
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.md",
       "section": "Evidence",
-      "sha256": "36e89a92745b696be489c0d772e51e2a7762493b8a43326f8342d51817ae8214",
-      "bytes": 18263,
+      "sha256": "a70aa8900e17b3676b6a2888af06f3ae8e1a5539dc8dfa0ef900ca4787eaeccc",
+      "bytes": 18829,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.md"
     },
     {
@@ -2409,7 +2409,7 @@
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.md",
       "section": "Evidence",
-      "sha256": "4532563df47de6dd3cb6f1ca345be9d5d2614880dc4b8e424cdd77c2b67d3303",
+      "sha256": "026fa45b4f35a59b32f303bbbf8a32632df07620515c1b8018c1bb81de9e5cba",
       "bytes": 3099,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.md"
     },
@@ -3159,6 +3159,15 @@
       "sha256": "6ae0c5b2c5f6397c508ea36f57e8bd890e1f2f397ed61f51c43baf2f66fb3c40",
       "bytes": 6277,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/S05-gate-analysis.md"
+    },
+    {
+      "title": "T14 — the v4 artefact set, rehearsed (slice of #854)",
+      "path": "docs/evidence/rework/tranche-4/T14-v4-readiness.html",
+      "source": "docs/evidence/rework/tranche-4/T14-v4-readiness.md",
+      "section": "Evidence",
+      "sha256": "1e7e9e3a59f59791fdb061b44e249beed090f2d4c545d3583a3d648175fd94e0",
+      "bytes": 6865,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
     },
     {
       "title": "Tranche 5 review — evidence",
@@ -4079,6 +4088,42 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T13-user-stories.md"
     },
     {
+      "title": "Acceptance criteria — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T14-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T14-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "3e2e560eba35d75245b76ef19e94152c1cb69a8e6e995eb659f10435ae0ee050",
+      "bytes": 2830,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T14-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T14-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "15935da57e4f2848235aa14a43d99fbd96586eccdbd45c0531e2aac231041381",
+      "bytes": 1596,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T14-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T14-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "a9cb26919896facea1dede84850e204483f80a64396a9b504846d14bca7658e0",
+      "bytes": 2869,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T14-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T14-user-stories.md",
+      "section": "Evidence",
+      "sha256": "b120d0e739ccac58ea9f2dbf3b4072a8484943c4f4a979c041d3b034f5bc406b",
+      "bytes": 2650,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-user-stories.md"
+    },
+    {
       "title": "Acceptance Criteria — T3 PM job",
       "path": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.html",
       "source": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.md",
@@ -4133,6 +4178,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T13.md"
     },
     {
+      "title": "Architecture Analysis — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T14.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T14.md",
+      "section": "Evidence",
+      "sha256": "e68bdbd2d6252418f7ed515f666fc9f7cdb6fa7634c23a34cceca0b79ef5d12c",
+      "bytes": 2655,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T14.md"
+    },
+    {
       "title": "Architecture analysis — T3 PM job (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/analysis-T3.html",
       "source": "docs/evidence/tranche-review/inputs/v4/analysis-T3.md",
@@ -4142,6 +4196,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T3.md"
     },
     {
+      "title": "Closure Review — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/closure-review-T14.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/closure-review-T14.md",
+      "section": "Evidence",
+      "sha256": "59dd84b475ee688862ecc490c51f8de72b0710241d4faa52ef8cf43d2a51a88b",
+      "bytes": 2089,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/closure-review-T14.md"
+    },
+    {
       "title": "Architecture design — S04 action registry (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/design-S04.html",
       "source": "docs/evidence/tranche-review/inputs/v4/design-S04.md",
@@ -4149,6 +4212,15 @@
       "sha256": "a9b8c0b659c7a860145a76e7021454c287ec84999a708cf14763b1c940f5ed59",
       "bytes": 2696,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S04.md"
+    },
+    {
+      "title": "Architecture Design — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T14.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T14.md",
+      "section": "Evidence",
+      "sha256": "e23b69357fc8a39a98946a785fcb97b04dfff1d133284023dd9e0ddc22247fcb",
+      "bytes": 2717,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T14.md"
     },
     {
       "title": "Architecture design — T3 PM job (retrospective, 2026-11-28)",
@@ -4169,6 +4241,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S04.md"
     },
     {
+      "title": "Inception Analysis — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T14.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T14.md",
+      "section": "Evidence",
+      "sha256": "01ba2cc8cb48913a8a82bba0100c9e97bd2f7372f0a5d73befcd2909f352cf8b",
+      "bytes": 3030,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T14.md"
+    },
+    {
       "title": "Inception analysis — T3 PM job (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/inception-T3.html",
       "source": "docs/evidence/tranche-review/inputs/v4/inception-T3.md",
@@ -4176,6 +4257,15 @@
       "sha256": "1c6286e1e093f388e612e21a7bdf36208214ca347909ddea51f82cb58df83562",
       "bytes": 2657,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T3.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T14.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T14.md",
+      "section": "Evidence",
+      "sha256": "3445d3df2df41c14b78309d89536c41cce3e0b47d412f2fa6410a35d57c828c5",
+      "bytes": 2243,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T14.md"
     },
     {
       "title": "#852 production runbook — resume here",

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Acceptance criteria — T14 Estate toolkits (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="acceptance-criteria--t14-estate-toolkits-retrospective-2026-11-28">Acceptance criteria — T14 Estate toolkits (retrospective, 2026-11-28)</h1>
+<h2 id="scenarios">Scenarios</h2>
+<p>AC1 Given a published toolkit, when its probe and one live call run, then the probe answers live and exactly one <code>tool_call</code> row carries a real destination answer. AC2 Given <code>scientific_processor</code> is in the live catalogue, when its probe and call run, then it is scaled up for them and scaled back, and both receipts exist. AC3 Given the call ledger, when the 30-day zero-use report is produced, then every published tool's call count, including zero, is readable. AC4 Given a backend outage, when a new run is proposed, then the binding is disabled and the call is refused before any network call, while an in-flight run finishes. AC5 Given the live catalogue at closure, when the published set is read, then the published toolkits are <code>coding</code>, <code>speech</code>, <code>transcription</code> and <code>image_gen</code>, with five published tools and the calls the closure review records.</p>
+<h2 id="verify-commands">Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project T14 --kind snapshot --snapshot &lt;snap&gt;/data</code></li>
+<li><code>cargo test -p conveyor-actions --test t14_live_receipts --test estate_toolkits --test tool_platform</code> (preflight for the compile verdict; targeted tests through <code>~/.claude/scripts/cargo-guard.py</code>)</li>
+<li><code>docs/evidence/t14/live/2026-11-26/01-probe.json</code>, <code>14-call-*.json</code>, <code>02b-zero-use-after.json</code>, <code>32-probe-outage-2.json</code>, <code>33-call-outage-2.json</code>, <code>23-</code>…<code>34-scale-*.log</code></li>
+<li><code>documents.get 01a21ca3-bfd4-739f-828d-4972d2b801ea</code> — the published closure review</li>
+</ul>
+<h2 id="results">Results</h2>
+<p>AC1 PASS — the live closure records a probe and a live call for each published toolkit, with 28 <code>tool_call</code> rows at 2026-11-27. AC2 OPEN ITEM 1 — the live catalogue has no <code>scientific_processor</code> row; #560 delivered the scientific toolkit as a draft and it is unpublished, so the clause is recorded with an owner (the T14/T15 estate lane) and a next step, not waived. AC3 PASS — the zero-use report is readable from <code>tools.list</code> and <code>tool_calls.list</code> and rendered by the metering screen. AC4 PASS — <code>32-probe-outage-2.json</code> disables two bindings, <code>33-call-outage-2.json</code> is refused 409, and <code>an_in_flight_run_finishes_after_the_unbind</code> proves the in-flight half. AC5 PASS — the live catalogue carried eight toolkits (four published; four draft: <code>worker_management</code>, <code>billing</code>, <code>artifacts</code>, <code>retrieval</code>), five published tools and 28 calls when the closure was recorded.</p>
+<h2 id="status">Status</h2>
+<p>Closed. T14 was closed on 2026-11-27 at version 13 by the closure review <code>01a21ca3-bfd4-739f-828d-4972d2b801ea</code>, which carries AC2 as open item 1 with its owner and next step. The 2026-11-28 v4 rework re-opens the record, publishes the mandatory artefact set and re-closes it under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the closure's finding is repeated here rather than weakened.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T14-acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
