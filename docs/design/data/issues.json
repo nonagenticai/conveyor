@@ -25,9 +25,9 @@
     {
       "number": 969,
       "title": "S15: prove the memory write'\\''s transaction boundary and amend the gate",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/969",
-      "updatedAt": "2026-11-28T17:24:48Z",
+      "updatedAt": "2026-11-28T18:15:55Z",
       "labels": [
         {
           "name": "unit",
@@ -92,9 +92,9 @@
     {
       "number": 965,
       "title": "test(web): S12's gate \u2014 every screen spec asserts empty, error and happy",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/965",
-      "updatedAt": "2026-11-28T17:43:29Z",
+      "updatedAt": "2026-11-28T18:28:59Z",
       "labels": [
         {
           "name": "unit",
@@ -1539,15 +1539,15 @@
       "title": "publish: the strict pack at the tranche-3 close \u2014 the blocked documents, the register and the reconciled baseline",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/830",
-      "updatedAt": "2026-11-28T15:52:42Z",
+      "updatedAt": "2026-11-28T19:06:39Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
