@@ -804,7 +804,10 @@ class Runner:
                     read_id_from_output="id",
                     if_match=row.get("version", 1),
                 )
-                meta = dict(draft.get("meta") or {})
+                # A dry run's supersede returns the placeholder, never a row: the repair's
+                # meta starts empty there (measured on T16, 2026-11-28 — the dry run crashed
+                # in dict("dry-run") and could not preflight a project with existing rows).
+                meta = {} if isinstance(draft, DryValue) else dict(draft.get("meta") or {})
                 meta.update(
                     {
                         "retrospective": True,
