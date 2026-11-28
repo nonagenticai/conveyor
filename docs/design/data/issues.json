@@ -56,7 +56,7 @@
       "title": "fix(kata): the kata tenant and its adoption gate \u2014 D45, D-T5-4 and D-T5-6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/975",
-      "updatedAt": "2026-11-28T20:25:45Z",
+      "updatedAt": "2026-11-28T21:44:22Z",
       "labels": [
         {
           "name": "unit",
@@ -115,7 +115,7 @@
       "title": "programme: tranche 13 \u2014 T12 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/968",
-      "updatedAt": "2026-11-28T20:26:06Z",
+      "updatedAt": "2026-11-28T21:36:59Z",
       "labels": [
         {
           "name": "unit",
@@ -438,9 +438,9 @@
     {
       "number": 950,
       "title": "process: cap active delivery lanes at four and drain the over-cap queue",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/950",
-      "updatedAt": "2026-11-28T20:52:32Z",
+      "updatedAt": "2026-11-28T21:44:18Z",
       "labels": [
         {
           "name": "unit",
@@ -5919,9 +5919,9 @@
     {
       "number": 225,
       "title": ".github: add a Good first issues link to the new-issue chooser",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/225",
-      "updatedAt": "2026-11-28T20:33:06Z",
+      "updatedAt": "2026-11-28T21:44:17Z",
       "labels": [
         {
           "name": "good first issue",

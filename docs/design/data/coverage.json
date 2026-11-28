@@ -393,7 +393,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           16,
           17,
@@ -423,7 +423,7 @@
           803,
           819
         ],
-        "open": 6,
+        "open": 5,
         "ready": 1,
         "unknown": 0
       }
