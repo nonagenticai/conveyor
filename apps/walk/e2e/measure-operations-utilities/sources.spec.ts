@@ -77,7 +77,8 @@ test("the capability read sends the flattened paging shape the action accepts", 
   await page.route("**/api/actions/authoring.assets/invocations", (route: any) => json(route, { items: [] }));
   await page.goto("/knowledge/sources");
   await expect(page.getByRole("heading", { name: "Sources & retrieval", level: 1 })).toBeVisible();
-  expect(sent?.limit).toBe(100);
+  // The read fires as the screen mounts, so poll rather than assume it has already landed.
+  await expect.poll(() => sent?.limit).toBe(100);
   expect(sent?.page).toBeUndefined();
 });
 
