@@ -133,7 +133,7 @@ use serde_json::{Value, json};
 /// (`meetings.schedule|open|invite|respond|agenda_add|position|defer|close_item|close|`
 /// Every action the registry serves, in the order `registry().names()` returns it.
 /// Regenerated at the main merge; the per-lane history above is superseded.
-const EXPECTED: [&str; 635] = [
+const EXPECTED: [&str; 636] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -551,6 +551,7 @@ const EXPECTED: [&str; 635] = [
     "principles.update",
     "procedures.create",
     "procedures.get",
+    "procedures.ingest_batch",
     "procedures.ingest_process",
     "procedures.ingest_rdf",
     "procedures.ingest_sop",
@@ -869,7 +870,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
     // Measured at the merged head: 635 actions, 610 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (610, 25));
+    assert_eq!((internal, external), (611, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

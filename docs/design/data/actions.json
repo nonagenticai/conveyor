@@ -417,6 +417,7 @@
     "principles.update",
     "procedures.create",
     "procedures.get",
+    "procedures.ingest_batch",
     "procedures.ingest_process",
     "procedures.ingest_rdf",
     "procedures.ingest_sop",

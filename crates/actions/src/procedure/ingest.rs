@@ -24,11 +24,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use sqlx::PgConnection;
+use sqlx::{Connection, PgConnection};
 use uuid::Uuid;
 
 use conveyor_domain::process::StepInput;
-use conveyor_domain::{AssetKind, AssetStatus};
+use conveyor_domain::{AssetKind, AssetStatus, DeciderKind};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
 use conveyor_store::process::{NewProcess, ProcessDerivation};
@@ -164,6 +164,45 @@ pub struct IngestOut {
     pub job_id: Option<Uuid>,
 }
 
+/// `procedures.ingest_batch` input (§5.6: a tenant supplies SOPs singly or as a batch).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IngestBatchIn {
+    /// The sources. Each item is exactly one `procedures.ingest_sop` input.
+    pub items: Vec<IngestSopIn>,
+}
+
+/// One item's outcome in a batch.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IngestBatchItemOut {
+    /// The item's position in the request.
+    pub index: usize,
+    /// `drafted` or `refused`.
+    pub outcome: String,
+    /// The draft, when the item landed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub draft: Option<IngestOut>,
+    /// `code: detail` of the refusal, when the item did not land.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refusal: Option<String>,
+}
+
+/// What a batch returns.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IngestBatchOut {
+    /// One result per item, in request order.
+    pub items: Vec<IngestBatchItemOut>,
+    /// How many items produced a draft.
+    pub drafted: usize,
+    /// How many items were refused.
+    pub refused: usize,
+    /// Always zero: a batch never publishes itself (§5.6).
+    pub published: usize,
+}
+
+/// The most sources one batch may carry.
+pub const MAX_BATCH_ITEMS: usize = 200;
+
 /// What an RDF import returns.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct IngestRdfOut {
@@ -203,6 +242,10 @@ pub struct ReviewSourceIn {
     /// Why, recorded on the asset.
     #[serde(default)]
     pub note: String,
+    /// The published delegation a rule act names (§5.4). A machine decider needs this, or a
+    /// tenant policy that names its kind (§5.6).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delegation_ref: Option<Uuid>,
 }
 
 /// The review's answer.
@@ -697,6 +740,18 @@ async fn procedures_ingest_sop(
     ctx: HandlerCtx,
     input: IngestSopIn,
 ) -> Result<HandlerOutput<IngestOut>, ActionError> {
+    Ok(HandlerOutput::created(
+        ingest_sop_tx(&mut *tx, &ctx, input).await?,
+    ))
+}
+
+/// The one writer both intake actions share: validate, convert, and land the draft set
+/// unpublished. `procedures.ingest_batch` runs it once per item on its own savepoint.
+async fn ingest_sop_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: IngestSopIn,
+) -> Result<IngestOut, ActionError> {
     if input.title.trim().is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
@@ -709,7 +764,7 @@ async fn procedures_ingest_sop(
     let (bytes, media_type) = decode_source(&input.source)?;
     let knowledge_pack_ref = match input.strata_store_id {
         Some(store_id) => {
-            submit_to_strata(&mut *tx, &ctx, &input.title, &bytes, &media_type, store_id)
+            submit_to_strata(&mut *tx, ctx, &input.title, &bytes, &media_type, store_id)
                 .await?
                 .1
         }
@@ -752,7 +807,7 @@ async fn procedures_ingest_sop(
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
-        &ctx,
+        ctx,
         &input.title,
         &input.source_key,
         input.project_id,
@@ -764,7 +819,7 @@ async fn procedures_ingest_sop(
     let init = conveyor_domain::pddl::state_json(&init);
     let (procedure_id, process_id) = create_derived_drafts(
         &mut *tx,
-        &ctx,
+        ctx,
         &input.title,
         &input.process_key,
         source_asset_id,
@@ -792,7 +847,7 @@ async fn procedures_ingest_sop(
         .collect();
     let _tool_requests = open_missing_tool_requests(
         &mut *tx,
-        &ctx,
+        ctx,
         &ToolRequestContext {
             project_id: input.project_id,
             source_asset_id,
@@ -891,7 +946,7 @@ async fn procedures_ingest_sop(
         _ => None,
     };
 
-    Ok(HandlerOutput::created(IngestOut {
+    Ok(IngestOut {
         source_asset_id,
         procedure_id,
         process_id,
@@ -901,6 +956,91 @@ async fn procedures_ingest_sop(
         capability_id,
         agent_id,
         job_id,
+    })
+}
+
+/// Ingest a batch of SOPs: N unpublished drafts with per-item results, never a publish (§5.6).
+///
+/// A batch never publishes itself: every draft lands unpublished exactly as a single
+/// `procedures.ingest_sop` draft does, and the answer's `published` is always zero. Each item
+/// runs on its own savepoint, so a refused item leaves no partial rows behind while the items
+/// before it stand.
+#[crate::action(
+    name = "procedures.ingest_batch",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:write"],
+    idempotent = false,
+    timeout_ms = 600_000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn procedures_ingest_batch(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IngestBatchIn,
+) -> Result<HandlerOutput<IngestBatchOut>, ActionError> {
+    if input.items.is_empty() {
+        return Err(invalid(
+            "items",
+            "required",
+            "a batch carries at least one source",
+        ));
+    }
+    if input.items.len() > MAX_BATCH_ITEMS {
+        return Err(invalid(
+            "items",
+            "invalid_value",
+            format!("a batch carries at most {MAX_BATCH_ITEMS} sources"),
+        ));
+    }
+    let mut items = Vec::with_capacity(input.items.len());
+    for (index, item) in input.items.into_iter().enumerate() {
+        // A savepoint, not a second transaction: the handler is already inside the
+        // invocation's transaction, and `Connection::begin` nests as `SAVEPOINT` on an active
+        // one (the catalogue import's dry run is the precedent). A refused item rolls back
+        // alone and the outer transaction stays usable for the items that follow.
+        let mut savepoint = tx.begin().await.map_err(|error| {
+            tracing::error!(%error, "begin a batch item's savepoint");
+            ActionError::internal()
+        })?;
+        match ingest_sop_tx(&mut savepoint, &ctx, item).await {
+            Ok(draft) => {
+                savepoint.commit().await.map_err(|error| {
+                    tracing::error!(%error, "commit a batch item");
+                    ActionError::internal()
+                })?;
+                items.push(IngestBatchItemOut {
+                    index,
+                    outcome: "drafted".to_owned(),
+                    draft: Some(draft),
+                    refusal: None,
+                });
+            }
+            Err(error) => {
+                savepoint.rollback().await.map_err(|error| {
+                    tracing::error!(%error, "roll back a refused batch item");
+                    ActionError::internal()
+                })?;
+                items.push(IngestBatchItemOut {
+                    index,
+                    outcome: "refused".to_owned(),
+                    draft: None,
+                    refusal: Some(format!("{}: {}", error.code, error.detail)),
+                });
+            }
+        }
+    }
+    let drafted = items
+        .iter()
+        .filter(|item| item.outcome == "drafted")
+        .count();
+    Ok(HandlerOutput::created(IngestBatchOut {
+        drafted,
+        refused: items.len() - drafted,
+        published: 0,
+        items,
     }))
 }
 
@@ -1442,17 +1582,45 @@ async fn procedures_review_source(
     ctx: HandlerCtx,
     input: ReviewSourceIn,
 ) -> Result<HandlerOutput<ReviewSourceOut>, ActionError> {
-    // A review is a person's act: an agent, rule or service actor cannot approve an untrusted
-    // document on a human's behalf.
-    if ctx.actor_kind != "user" {
-        return Err(ActionError::new(
-            403,
-            "source.human_review_required",
-            format!(
-                "a source review is a person's act; this caller is {:?}",
-                ctx.actor_kind
-            ),
-        ));
+    // §5.6 / §5.4: the review gate is a person's act by default, and a tenant may declare a
+    // non-human decider in its policy for this action. A decision that names a published
+    // delegation is a rule act. This is the same admission the approval writer enforces
+    // (`crates/store/src/approval.rs`: delegated -> policy -> refuse), applied here because a
+    // source review writes the asset directly rather than a decision row.
+    let mut decider = match ctx.actor_kind.as_str() {
+        "agent" => DeciderKind::Agent,
+        "service" => DeciderKind::Service,
+        _ => DeciderKind::Human,
+    };
+    if let Some(reference) = input.delegation_ref {
+        crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, reference).await?;
+        decider = DeciderKind::Rule;
+    }
+    if decider != DeciderKind::Human {
+        let allowed = input.delegation_ref.is_some()
+            || store::approval_policy::allows_approver_kind(
+                &mut *tx,
+                ctx.tenant,
+                "procedures.review_source",
+                decider,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the source-review policy");
+                ActionError::internal()
+            })?;
+        if !allowed {
+            return Err(ActionError::new(
+                403,
+                "source.review_gate_refused",
+                format!(
+                    "a source review is a person's act unless the tenant's policy for \
+                     procedures.review_source names the decider kind ({:?} here), or the \
+                     decision names a published delegation",
+                    ctx.actor_kind
+                ),
+            ));
+        }
     }
     let decision = input.decision.trim();
     if decision != "approve" && decision != "reject" {
@@ -1511,6 +1679,35 @@ async fn procedures_review_source(
         .await
         .map_err(|error| {
             tracing::error!(%error, "approve the source");
+            ActionError::internal()
+        })?;
+        // Who decided, and under what authority, is recorded on the source itself: the asset
+        // carries no decision table, and the delegation a rule act names must be readable
+        // afterwards (§5.4 "by naming its delegation").
+        let mut patch = store::governance::AssetPatch::default();
+        let mut meta = asset.meta.clone();
+        if let Value::Object(map) = &mut meta {
+            map.insert(
+                "review".to_owned(),
+                json!({
+                    "by": ctx.actor_id,
+                    "kind": decider.as_str(),
+                    "delegation_ref": input.delegation_ref,
+                }),
+            );
+        }
+        patch.meta = Some(meta);
+        let updated = store::governance::update_asset_tx(
+            &mut *tx,
+            ctx.tenant,
+            updated.id,
+            updated.version,
+            &patch,
+            Some(ctx.actor_id),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record the review on the source");
             ActionError::internal()
         })?;
         Ok(HandlerOutput::ok(ReviewSourceOut {
