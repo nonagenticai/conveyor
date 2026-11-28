@@ -7,6 +7,15 @@ derives it from the newest `updated_at` among the `documents` artefacts, so it p
 set, not the instant. The snapshot was taken after the pack was committed and again after the ten
 record acts, at the same commit.
 
+**The record changed mid-run, and the pack follows the final state.** The first readiness snapshot
+(2026-11-28T16:10Z) read T12 as `active`; a concurrent `projects.close` at
+2026-11-28T17:11:04Z (actor `01a1e607-17d9-77d3-98d3-a43a87c4633d`) closed the row, and the final
+snapshot and the replay row now read **`closed` at version 12**. The pack is therefore built with
+`--closes true`, carries `closure` and `closure_review`, and the manifest pin is `closed`. An
+earlier draft of this gate argued a `closed`-vs-`active` divergence between the published snapshot
+and the replay; that divergence no longer exists — both read `closed` — and the earlier reading was
+a stale measurement, not a second record.
+
 ## Content packs
 
 ```
@@ -19,38 +28,32 @@ Command (at the pinned snapshot):
 ```
 python3 scripts/rework-content-check.py --project T12 \
   --content docs/evidence/rework/tranche-13/rework-content-T12.json \
-  --snapshot /tmp/snap-13/data --wsjf 9,5,8,8 --closes false
+  --snapshot /tmp/snap-13/data --wsjf 9,5,8,8 --closes true
 ```
 
-The pack is the seven A–D artefacts (Stakeholder Map, Driver/Goal/Objective Catalog, Requirements
-Catalog, Solution Concept Diagram, Business Capability Map, Data Entity/Data Component Catalog,
-Technology Standards Catalog), ten documents (the four BDD delivery documents, the TOGAF
+The pack carries the seven A–D artefacts (Stakeholder Map, Driver/Goal/Objective Catalog,
+Requirements Catalog, Solution Concept Diagram, Business Capability Map, Data Entity/Data Component
+Catalog, Technology Standards Catalog), nine documents (the four BDD delivery documents, the TOGAF
 architecture-artifact / inception-analysis / architecture-analysis / architecture-design /
-statement-of-architecture-work / phase-level set, and the closure review), the five registers, the
-charter, the Statement of Architecture Work, the delivery contract, the WBS deliverable and both
-declared output bodies.
-
-`--closes false` is correct: the replay record carries T12 as **active**, so the checker's
-non-closing branch applies and the pack carries no `closure`/`closure_review` keys. The declared
-closure output is published as the `closure-review` **document** instead.
+statement-of-architecture-work set), the five registers, the charter, the Statement of Architecture
+Work, the delivery contract, the WBS deliverable, both declared output bodies, and the `closure`
+and `closure_review` the closed record requires. The closure review carries its four required
+sections and states the four open acceptance items.
 
 ## T12's manifest — the pin and the gate text
 
-`acceptance/programme/T12.toml`: the `T12-project` pin stays **`active`**, which matches the replay
-row the factory verifies against. The gate text no longer claims "T12 is NOT built"; it states the
-delivered harness (PR #670, merge `64f3d6e`) and the four open acceptance items. Verified:
+`acceptance/programme/T12.toml`: the `T12-project` pin now reads **`closed`**, matching the replay
+row the factory verifies against, and its description reads "T12 is closed". The gate text no
+longer claims "T12 is NOT built"; it states the delivered harness (PR #670, merge `64f3d6e`) and
+the four open acceptance items. Verified:
 
 ```
-T12 manifest: pin active, gate text reconciled
+T12 manifest: pin closed, gate text reconciled
 ```
 
-**Record divergence, recorded not resolved.** The published snapshot
-`docs/design/data/programme.json` (generated 2026-11-28T12:46Z) says T12 is `closed` at version 12
-while the replay copy says `active` at the same version. The register's
-`closed_without_closure_review:T12` and `unpublished_declared_output:T12` derive from the published
-snapshot, not the replay. This lane prepares against the replay (the factory's only source) and
-publishes the closure review as a document; which status production carries is #852's promotion
-question and #755's review question. Neither record's status was edited.
+The close left `closure_outputs` naming `closure-review` with no closure-review document published —
+exactly the `closed_without_closure_review:T12` and `unpublished_declared_output:T12` packages the
+pack's `closure`/`closure_review` answer when the factory runs.
 
 ## Record readiness (replay record, schema 110)
 
@@ -82,8 +85,8 @@ two composes, the plan approval and the lesson); `promote-record.py --check` rep
 | Severity | Package | Route |
 |---|---|---|
 | P0 | `project_in_unauthorised_tranche:T12` | authorisation only (#755); no pack may claim it |
-| P0 | `closed_without_closure_review:T12` | the pack's closure-review document; production-side until #852 promotes |
-| P1 | `unpublished_declared_output:T12` | the pack's closure-review document |
+| P0 | `closed_without_closure_review:T12` | the pack's `closure` and `closure_review` |
+| P1 | `unpublished_declared_output:T12` | the pack's `closure_review` publishing the declared output |
 | P1 | `contract_missing:T12` | the pack's delivery contract |
 | P1 | `mandatory_artefacts:T12` | the pack's seven A–D artefacts, SoAW and both output bodies |
 | P1 | `pi_cadence_missing:tranche-13` | the four cadence rows above |
@@ -117,6 +120,7 @@ records the tranche-12 review, the same command on a fresh snapshot must exit 0 
 | `git diff --check` | clean |
 
 The evidence markdown for every record act is under
-`docs/evidence/rework/tranche-13/evidence/`; `pi-corrections.md` records the three action refusals
-that shaped the final rows (If-Match on `cadences.update`, the document links at the top of the
-cadence meta, and the PI bodies' required sections).
+`docs/evidence/rework/tranche-13/evidence/`; `pi-corrections.md` records the four measurements that
+shaped the final rows (If-Match on `cadences.update`, the document links at the top of the cadence
+meta, the PI bodies' required sections, and the mid-run close that moved the pack from
+`--closes false` to `--closes true`).

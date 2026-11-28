@@ -3165,8 +3165,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-13/evidence/pi-corrections.html",
       "source": "docs/evidence/rework/tranche-13/evidence/pi-corrections.md",
       "section": "Evidence",
-      "sha256": "5fdf5efa2686d76859ebed81acb02b9eb688ed0dbb10362a5937dff0e51e7e25",
-      "bytes": 1117,
+      "sha256": "804c5aa3d2a25f11c4695632c55cb84fcaf35ec9cd27b9c8781b04adf43e6ceb",
+      "bytes": 1757,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/pi-corrections.md"
     },
     {
@@ -3237,8 +3237,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-13/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-13/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "fda2649b97b76eedd4912a350899ca57f26cf80f891e882992f9aad3620a8847",
-      "bytes": 6420,
+      "sha256": "153d1978d0195cb005db9e4543b62534f72cbf45827f4a176cde85bd8ec9dfd1",
+      "bytes": 6768,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/readiness-gate.md"
     },
     {

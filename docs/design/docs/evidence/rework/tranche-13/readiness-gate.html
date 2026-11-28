@@ -25,19 +25,19 @@
     </header>
     <main class="doc-body"><h1 id="tranche-13-readiness-gate--measured-2026-11-28">Tranche-13 readiness gate — measured 2026-11-28</h1>
 <p>snapshot: <code>/tmp/snap-13</code> — 17 data files, 441 published outputs, taken from <code>issue/968-tranche-13</code> at <code>2d5770b7cf1a5196b73434b6b0967d9b07619f2f</code>. The manifest's <code>generated_at</code> is <code>2026-11-28T17:11:31.852415+00:00</code>; it is <strong>not</strong> the run clock — the product derives it from the newest <code>updated_at</code> among the <code>documents</code> artefacts, so it pins the artefact set, not the instant. The snapshot was taken after the pack was committed and again after the ten record acts, at the same commit.</p>
+<p><strong>The record changed mid-run, and the pack follows the final state.</strong> The first readiness snapshot (2026-11-28T16:10Z) read T12 as <code>active</code>; a concurrent <code>projects.close</code> at 2026-11-28T17:11:04Z (actor <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) closed the row, and the final snapshot and the replay row now read <strong><code>closed</code> at version 12</strong>. The pack is therefore built with <code>--closes true</code>, carries <code>closure</code> and <code>closure_review</code>, and the manifest pin is <code>closed</code>. An earlier draft of this gate argued a <code>closed</code>-vs-<code>active</code> divergence between the published snapshot and the replay; that divergence no longer exists — both read <code>closed</code> — and the earlier reading was a stale measurement, not a second record.</p>
 <h2 id="content-packs">Content packs</h2>
 <pre><code>rework-content-check: T12 content is consistent with the facts
 exit=0</code></pre>
 <p>Command (at the pinned snapshot):</p>
 <pre><code>python3 scripts/rework-content-check.py --project T12 \
   --content docs/evidence/rework/tranche-13/rework-content-T12.json \
-  --snapshot /tmp/snap-13/data --wsjf 9,5,8,8 --closes false</code></pre>
-<p>The pack is the seven A–D artefacts (Stakeholder Map, Driver/Goal/Objective Catalog, Requirements Catalog, Solution Concept Diagram, Business Capability Map, Data Entity/Data Component Catalog, Technology Standards Catalog), ten documents (the four BDD delivery documents, the TOGAF architecture-artifact / inception-analysis / architecture-analysis / architecture-design / statement-of-architecture-work / phase-level set, and the closure review), the five registers, the charter, the Statement of Architecture Work, the delivery contract, the WBS deliverable and both declared output bodies.</p>
-<p><code>--closes false</code> is correct: the replay record carries T12 as <strong>active</strong>, so the checker's non-closing branch applies and the pack carries no <code>closure</code>/<code>closure_review</code> keys. The declared closure output is published as the <code>closure-review</code> <strong>document</strong> instead.</p>
+  --snapshot /tmp/snap-13/data --wsjf 9,5,8,8 --closes true</code></pre>
+<p>The pack carries the seven A–D artefacts (Stakeholder Map, Driver/Goal/Objective Catalog, Requirements Catalog, Solution Concept Diagram, Business Capability Map, Data Entity/Data Component Catalog, Technology Standards Catalog), nine documents (the four BDD delivery documents, the TOGAF architecture-artifact / inception-analysis / architecture-analysis / architecture-design / statement-of-architecture-work set), the five registers, the charter, the Statement of Architecture Work, the delivery contract, the WBS deliverable, both declared output bodies, and the <code>closure</code> and <code>closure_review</code> the closed record requires. The closure review carries its four required sections and states the four open acceptance items.</p>
 <h2 id="t12s-manifest--the-pin-and-the-gate-text">T12's manifest — the pin and the gate text</h2>
-<p><code>acceptance/programme/T12.toml</code>: the <code>T12-project</code> pin stays <strong><code>active</code></strong>, which matches the replay row the factory verifies against. The gate text no longer claims "T12 is NOT built"; it states the delivered harness (PR #670, merge <code>64f3d6e</code>) and the four open acceptance items. Verified:</p>
-<pre><code>T12 manifest: pin active, gate text reconciled</code></pre>
-<p><strong>Record divergence, recorded not resolved.</strong> The published snapshot <code>docs/design/data/programme.json</code> (generated 2026-11-28T12:46Z) says T12 is <code>closed</code> at version 12 while the replay copy says <code>active</code> at the same version. The register's <code>closed_without_closure_review:T12</code> and <code>unpublished_declared_output:T12</code> derive from the published snapshot, not the replay. This lane prepares against the replay (the factory's only source) and publishes the closure review as a document; which status production carries is #852's promotion question and #755's review question. Neither record's status was edited.</p>
+<p><code>acceptance/programme/T12.toml</code>: the <code>T12-project</code> pin now reads <strong><code>closed</code></strong>, matching the replay row the factory verifies against, and its description reads "T12 is closed". The gate text no longer claims "T12 is NOT built"; it states the delivered harness (PR #670, merge <code>64f3d6e</code>) and the four open acceptance items. Verified:</p>
+<pre><code>T12 manifest: pin closed, gate text reconciled</code></pre>
+<p>The close left <code>closure_outputs</code> naming <code>closure-review</code> with no closure-review document published — exactly the <code>closed_without_closure_review:T12</code> and <code>unpublished_declared_output:T12</code> packages the pack's <code>closure</code>/<code>closure_review</code> answer when the factory runs.</p>
 <h2 id="record-readiness-replay-record-schema-110">Record readiness (replay record, schema 110)</h2>
 <table>
 <thead>
@@ -120,12 +120,12 @@ exit=0</code></pre>
 <tr>
 <td>P0</td>
 <td><code>closed_without_closure_review:T12</code></td>
-<td>the pack's closure-review document; production-side until #852 promotes</td>
+<td>the pack's <code>closure</code> and <code>closure_review</code></td>
 </tr>
 <tr>
 <td>P1</td>
 <td><code>unpublished_declared_output:T12</code></td>
-<td>the pack's closure-review document</td>
+<td>the pack's <code>closure_review</code> publishing the declared output</td>
 </tr>
 <tr>
 <td>P1</td>
@@ -195,7 +195,7 @@ tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworke
 </tr>
 </tbody>
 </table>
-<p>The evidence markdown for every record act is under <code>docs/evidence/rework/tranche-13/evidence/</code>; <code>pi-corrections.md</code> records the three action refusals that shaped the final rows (If-Match on <code>cadences.update</code>, the document links at the top of the cadence meta, and the PI bodies' required sections).</p>
+<p>The evidence markdown for every record act is under <code>docs/evidence/rework/tranche-13/evidence/</code>; <code>pi-corrections.md</code> records the four measurements that shaped the final rows (If-Match on <code>cadences.update</code>, the document links at the top of the cadence meta, the PI bodies' required sections, and the mid-run close that moved the pack from <code>--closes false</code> to <code>--closes true</code>).</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-13/readiness-gate.md</code> at build time.</span>
