@@ -1,8 +1,54 @@
 {
   "feedback": [],
-  "generated_at": "2026-11-28T12:46:29.116452+00:00",
+  "generated_at": "2026-11-28T17:09:25.880434+00:00",
   "issue_registry": {
     "issues": [
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S15"
+          }
+        ],
+        "number": 969,
+        "state": "OPEN",
+        "title": "S15: prove the memory write'\\''s transaction boundary and amend the gate",
+        "updatedAt": "2026-11-28T17:08:16Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/969"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "T12"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 968,
+        "state": "OPEN",
+        "title": "programme: tranche 13 — T12 pack, readiness and its closure record",
+        "updatedAt": "2026-11-28T17:03:22Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/968"
+      },
       {
         "labels": [
           {
@@ -15,14 +61,143 @@
           },
           {
             "color": "6E7781",
-            "name": "S18"
+            "name": "T13"
           }
         ],
-        "number": 938,
+        "number": 967,
         "state": "OPEN",
-        "title": "benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap",
-        "updatedAt": "2026-11-28T12:08:08Z",
-        "url": "https://github.com/nonagenticai/conveyor/issues/938"
+        "title": "standards: T13's remaining artefacts — waiver, statement of intent and the delivery headings",
+        "updatedAt": "2026-11-28T17:07:16Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/967"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "0E8A16",
+            "name": "status:ready"
+          },
+          {
+            "color": "6E7781",
+            "name": "S12"
+          }
+        ],
+        "number": 965,
+        "state": "OPEN",
+        "title": "test(web): S12's gate — every screen spec asserts empty, error and happy",
+        "updatedAt": "2026-11-28T16:07:13Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/965"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S12"
+          },
+          {
+            "color": "6E7781",
+            "name": "T5"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 964,
+        "state": "OPEN",
+        "title": "programme: tranche 10 — S12 and T5 packs, readiness and both closure reviews",
+        "updatedAt": "2026-11-28T16:16:12Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/964"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S14"
+          },
+          {
+            "color": "6E7781",
+            "name": "T6"
+          },
+          {
+            "color": "6E7781",
+            "name": "T8"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 963,
+        "state": "OPEN",
+        "title": "programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures",
+        "updatedAt": "2026-11-28T16:13:26Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/963"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "0E8A16",
+            "name": "status:ready"
+          },
+          {
+            "color": "6E7781",
+            "name": "T5"
+          }
+        ],
+        "number": 962,
+        "state": "OPEN",
+        "title": "fix(kata): T5's three code packages — the instrument digest, the kata tenant and the schema-drift instrument",
+        "updatedAt": "2026-11-28T15:58:34Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/962"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "T15"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 961,
+        "state": "OPEN",
+        "title": "programme: tranche 12 — T15 pack, readiness and its closure record",
+        "updatedAt": "2026-11-28T16:14:03Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/961"
       },
       {
         "labels": [
@@ -39,10 +214,202 @@
             "name": "programme"
           }
         ],
+        "number": 959,
+        "state": "OPEN",
+        "title": "programme: the tranche-6 completion — the v4 pack set and the review that was never recorded live",
+        "updatedAt": "2026-11-28T15:58:41Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/959"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "D93F0B",
+            "name": "status:blocked"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 958,
+        "state": "OPEN",
+        "title": "programme: the tranche-5 exit — the v4 residue to zero and the review that authorises tranche 6",
+        "updatedAt": "2026-11-28T15:57:45Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/958"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S18"
+          },
+          {
+            "color": "6E7781",
+            "name": "S20"
+          },
+          {
+            "color": "6E7781",
+            "name": "S21"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 954,
+        "state": "OPEN",
+        "title": "programme: tranche 9 — S18, S20, S21 packs, readiness and S20's closure review",
+        "updatedAt": "2026-11-28T16:13:06Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/954"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "B60205",
+            "name": "status:not-ready"
+          }
+        ],
+        "number": 953,
+        "state": "OPEN",
+        "title": "ci: throttle the issue-registry refresh so a label burst is one push, not five",
+        "updatedAt": "2026-11-28T16:13:59Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/953"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S06"
+          },
+          {
+            "color": "6E7781",
+            "name": "S13"
+          },
+          {
+            "color": "6E7781",
+            "name": "S19"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 952,
+        "state": "OPEN",
+        "title": "programme: tranche 8 — S06d, S13, S19 packs, readiness and S13's workflow catalogue",
+        "updatedAt": "2026-11-28T15:12:57Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/952"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 951,
+        "state": "CLOSED",
+        "title": "programme: tranche 7 — S06c, S15, S16 packs, readiness and exit",
+        "updatedAt": "2026-11-28T16:25:15Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/951"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "0E8A16",
+            "name": "status:ready"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 950,
+        "state": "OPEN",
+        "title": "process: cap active delivery lanes at four and drain the over-cap queue",
+        "updatedAt": "2026-11-28T15:44:38Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/950"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "6E7781",
+            "name": "S18"
+          }
+        ],
+        "number": 938,
+        "state": "CLOSED",
+        "title": "benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap",
+        "updatedAt": "2026-11-28T15:30:36Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/938"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
         "number": 937,
         "state": "OPEN",
         "title": "design: the unit readiness summary on the public progress record",
-        "updatedAt": "2026-11-28T12:01:56Z",
+        "updatedAt": "2026-11-28T16:06:12Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/937"
       },
       {
@@ -73,8 +440,8 @@
             "name": "unit"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           },
           {
             "color": "5319E7",
@@ -84,7 +451,7 @@
         "number": 935,
         "state": "OPEN",
         "title": "app: the work-package spec — story, Gherkin scenarios, INVEST DoR, derived DoD",
-        "updatedAt": "2026-11-28T13:12:07Z",
+        "updatedAt": "2026-11-28T16:06:32Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/935"
       },
       {
@@ -94,8 +461,8 @@
             "name": "unit"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           },
           {
             "color": "5319E7",
@@ -103,9 +470,9 @@
           }
         ],
         "number": 934,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "delivery: the unit contract is BDD/Gherkin/INVEST, and the skills enforce it",
-        "updatedAt": "2026-11-28T13:12:10Z",
+        "updatedAt": "2026-11-28T15:37:38Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/934"
       },
       {
@@ -147,7 +514,7 @@
         "number": 930,
         "state": "OPEN",
         "title": "standards: evidence the required artefacts for tranches 0–3 (61 documents)",
-        "updatedAt": "2026-11-28T11:58:53Z",
+        "updatedAt": "2026-11-28T14:42:48Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/930"
       },
       {
@@ -323,12 +690,16 @@
           {
             "color": "1D76DB",
             "name": "GEMBA-WALK"
+          },
+          {
+            "color": "B60205",
+            "name": "status:not-ready"
           }
         ],
         "number": 912,
         "state": "OPEN",
         "title": "walk: the board screen's seven missing write verbs",
-        "updatedAt": "2026-11-28T08:42:17Z",
+        "updatedAt": "2026-11-28T14:06:08Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/912"
       },
       {
@@ -376,14 +747,14 @@
             "name": "bug"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           }
         ],
         "number": 908,
         "state": "OPEN",
         "title": "bug: the model emits malformed unified diffs, so produced patches are withheld as apply_failed",
-        "updatedAt": "2026-11-28T06:22:47Z",
+        "updatedAt": "2026-11-28T15:38:10Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/908"
       },
       {
@@ -858,8 +1229,8 @@
             "name": "unit"
           },
           {
-            "color": "D93F0B",
-            "name": "status:blocked"
+            "color": "FBCA04",
+            "name": "status:claimed"
           },
           {
             "color": "5319E7",
@@ -868,8 +1239,8 @@
         ],
         "number": 854,
         "state": "OPEN",
-        "title": "programme: the tranche-4 and tranche-5 exits — the residual P2s and the two reviews",
-        "updatedAt": "2026-11-27T14:21:00Z",
+        "title": "programme: the tranche-4 exit — the v4 residue to zero and the review that authorises tranche 5",
+        "updatedAt": "2026-11-28T17:02:37Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/854"
       },
       {
@@ -900,18 +1271,14 @@
             "name": "unit"
           },
           {
-            "color": "FBCA04",
-            "name": "status:claimed"
-          },
-          {
             "color": "5319E7",
             "name": "programme"
           }
         ],
         "number": 852,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "programme: promote the reworked record to production and record the tranche-3 review",
-        "updatedAt": "2026-11-28T11:03:51Z",
+        "updatedAt": "2026-11-28T15:59:36Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/852"
       },
       {
@@ -1037,7 +1404,7 @@
         "number": 838,
         "state": "CLOSED",
         "title": "programme: tranche 6 — S06b, S10, S11, T19F packs + S06a receipt, exit and review",
-        "updatedAt": "2026-11-28T08:41:46Z",
+        "updatedAt": "2026-11-28T15:47:37Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/838"
       },
       {
@@ -1155,8 +1522,8 @@
             "name": "unit"
           },
           {
-            "color": "D93F0B",
-            "name": "status:blocked"
+            "color": "0E8A16",
+            "name": "status:ready"
           },
           {
             "color": "5319E7",
@@ -1166,7 +1533,7 @@
         "number": 830,
         "state": "OPEN",
         "title": "publish: the strict pack at the tranche-3 close — the blocked documents, the register and the reconciled baseline",
-        "updatedAt": "2026-11-27T14:21:48Z",
+        "updatedAt": "2026-11-28T15:52:42Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/830"
       },
       {
@@ -1267,7 +1634,7 @@
         "number": 817,
         "state": "OPEN",
         "title": "S4 — Gemba Walk: retained V1, the slice-gate audit, P6 parity gate and hardening",
-        "updatedAt": "2026-11-28T12:09:44Z",
+        "updatedAt": "2026-11-28T14:10:02Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/817"
       },
       {
@@ -1797,7 +2164,7 @@
         "number": 755,
         "state": "OPEN",
         "title": "programme: the retrospective tranche reviews — close tranches 7–12 and authorise tranches 8–13",
-        "updatedAt": "2026-11-27T14:21:33Z",
+        "updatedAt": "2026-11-28T15:47:38Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/755"
       },
       {
@@ -5762,14 +6129,14 @@
             "name": "good first issue"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           }
         ],
         "number": 193,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "research: media_parity asserts avg_score, a mean of fields the tolerances declare volatile",
-        "updatedAt": "2026-11-16T19:34:11Z",
+        "updatedAt": "2026-11-28T14:21:03Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/193"
       },
       {
@@ -7560,8 +7927,8 @@
             "name": "unit"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           },
           {
             "color": "6E7781",
@@ -7569,9 +7936,9 @@
           }
         ],
         "number": 31,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "S19: the Tier-3 per-case LLM auditor",
-        "updatedAt": "2026-11-27T16:02:00Z",
+        "updatedAt": "2026-11-28T16:40:08Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/31"
       },
       {
@@ -7839,14 +8206,14 @@
             "name": "unit"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           }
         ],
         "number": 16,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "train — post-#9 queue sweep and merged-branch cleanup",
-        "updatedAt": "2026-11-27T17:35:39Z",
+        "updatedAt": "2026-11-28T15:26:35Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/16"
       },
       {
@@ -7982,8 +8349,8 @@
             "name": "unit"
           },
           {
-            "color": "5319E7",
-            "name": "status:needs-human"
+            "color": "FBCA04",
+            "name": "status:claimed"
           },
           {
             "color": "6E7781",
@@ -7991,9 +8358,9 @@
           }
         ],
         "number": 9,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "S15 — live strata proof and native memory provenance",
-        "updatedAt": "2026-11-28T12:04:36Z",
+        "updatedAt": "2026-11-28T16:09:00Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/9"
       },
       {
@@ -8162,7 +8529,7 @@
       }
     ],
     "provenance": {
-      "sha256": "02cbb94de53a324746b9693110ade4d554b591f22b34be82f7bd696f8bb6779f",
+      "sha256": "0f0381757a0ce51cc3ad7a39603a30f99d086c7db66d0869b368303752dd3e3b",
       "source": "github:nonagenticai/conveyor",
       "tenant": "nonagentic"
     },

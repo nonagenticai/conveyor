@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-28T12:46:29.116452+00:00",
-  "git_sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "git_sha": "9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:T12",
@@ -57711,136 +57711,6 @@
       "title": "TOGAF artefact absent: delivery-contract"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-phase-h-platform-h:PLATFORM",
-      "apply_to": "PLATFORM",
-      "artefact": "phase-h",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-phase-h-platform-h: evidence the missing section(s) Contract and gate, Evidence of Phase H — PLATFORM — H from architecture.json#/contracts, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-phase-h-platform-h",
-              "section": "Contract and gate",
-              "snapshot": [
-                [
-                  "architecture.json",
-                  "/contracts",
-                  0
-                ],
-                [
-                  "architecture.json",
-                  "/contracts",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-togaf-phase-h-platform-h",
-              "section": "Evidence",
-              "snapshot": [
-                [
-                  "architecture.json",
-                  "/artifacts",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-phase-h-platform-h",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-phase-h-platform-h:PLATFORM",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "std-togaf-phase-h-platform-h",
-      "scope": "PLATFORM",
-      "severity": "P1",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The phase-h artefact for PLATFORM — H is absent; missing required sections: Contract and gate, Evidence.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-phase-h-platform-h",
-                  "section": "Contract and gate",
-                  "snapshot": [
-                    [
-                      "architecture.json",
-                      "/contracts",
-                      0
-                    ],
-                    [
-                      "architecture.json",
-                      "/contracts",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-togaf-phase-h-platform-h",
-                  "section": "Evidence",
-                  "snapshot": [
-                    [
-                      "architecture.json",
-                      "/artifacts",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-phase-h-platform-h",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "PLATFORM"
-        }
-      ],
-      "title": "TOGAF artefact absent: phase-h"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH",
       "apply_to": "PLATFORM",
       "artefact": "project-context-diagram",
@@ -82171,6 +82041,102 @@
       "title": "TOGAF artefact partial: phase-h"
     },
     {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-phase-h-platform-h:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "phase-h",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-phase-h-platform-h: evidence the missing section(s) Evidence of Phase H — PLATFORM — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-phase-h-platform-h",
+              "section": "Evidence",
+              "snapshot": [
+                [
+                  "architecture.json",
+                  "/artifacts",
+                  0
+                ],
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ],
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-phase-h-platform-h",
+          "source": "audit"
+        }
+      ],
+      "key": "std-togaf-phase-h-platform-h:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-phase-h-platform-h",
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The phase-h artefact for PLATFORM — H is partial; missing required sections: Evidence.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-phase-h-platform-h",
+                  "section": "Evidence",
+                  "snapshot": [
+                    [
+                      "architecture.json",
+                      "/artifacts",
+                      0
+                    ],
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ],
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-phase-h-platform-h",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: phase-h"
+    },
+    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-phase-h-spec-v2-h:SPEC-V2",
       "apply_to": "PLATFORM",
       "artefact": "phase-h",
@@ -82338,8 +82304,8 @@
     },
     "by_severity": {
       "P0": 60,
-      "P1": 362,
-      "P2": 207
+      "P1": 361,
+      "P2": 208
     },
     "by_standard": {
       "Delivery": 152,
