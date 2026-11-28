@@ -60,7 +60,7 @@ pub async fn anchor(pg: &Pg) -> Anchor {
     }
 }
 
-/// The kata tenant (`0111_kata_tenant.sql`) and a principal that holds a membership ONLY there —
+/// The kata tenant (`0113_kata_tenant.sql`) and a principal that holds a membership ONLY there —
 /// the actor every `kata.open` after conveyor#975 must be.
 ///
 /// The tenant row comes from the migration, never from this fixture: an absent migration fails
@@ -70,7 +70,7 @@ pub async fn kata_tenant(pg: &Pg) -> Anchor {
     let kata: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'kata'")
         .fetch_one(&pg.owner)
         .await
-        .expect("the kata tenant is seeded by 0111_kata_tenant.sql, not by this fixture");
+        .expect("the kata tenant is seeded by 0113_kata_tenant.sql, not by this fixture");
     let seeded = principal(pg, kata, "kata-coach", "Kata coach").await;
     let spine = spine(pg, &seeded).await;
     let target_tenant_id: Uuid = sqlx::query_scalar(
@@ -136,6 +136,24 @@ async fn principal(pg: &Pg, tenant_id: Uuid, login: &str, name: &str) -> Seeded 
         tenant_id,
         user_id,
     }
+}
+
+/// The second human the P3 adoption gate needs, acting in the kata tenant.
+pub const KATA_REVIEWER: &str = "dev:kata-reviewer";
+
+/// A second human in the kata tenant: the distinct approver P3's adoption gate requires.
+///
+/// P3 refuses an approving decision made by the kata's own actor (`created_by`) or by a
+/// non-human principal, and the store's `record_decision_tx` refuses the requester deciding
+/// their own gate — so proving the rule needs a person other than the kata's opener. Admin of
+/// the kata tenant (the role that holds `evals:approve`), with the active entitlement the
+/// licence gate reads: exactly the rows [`kata_tenant`]'s principal carries.
+pub async fn reviewer(pg: &Pg) -> Seeded {
+    let kata: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'kata'")
+        .fetch_one(&pg.owner)
+        .await
+        .expect("the kata tenant is seeded by 0113_kata_tenant.sql, not by this fixture");
+    principal(pg, kata, "kata-reviewer", "Kata reviewer").await
 }
 
 /// One ACTIVE `internal_agent` binding on an industry → department → job → release chain.

@@ -47,7 +47,7 @@ async fn a_systemic_kata_opens_in_the_kata_tenant() {
     let pg = support::Pg::fresh().await;
     // Tenant A — the tenant the kata coaches.
     let coached = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    // The kata tenant comes from 0111_kata_tenant.sql; the fixture only adds a principal whose
+    // The kata tenant comes from 0113_kata_tenant.sql; the fixture only adds a principal whose
     // ONLY membership is there, plus the spine and instrument the open requires.
     let anchor = support::kata::kata_tenant(&pg).await;
     let instrument =

@@ -463,7 +463,7 @@ mod tests {
                 // main's #859 took 81; SPEC_V2 §11.3).
                 (110, "tool verify".to_owned()),
                 // conveyor#975 (D45): the kata loop's own tenant and the coached tenant a kata
-                // pins as a reference (0111_kata_tenant.sql, SPEC_V2 §6.3).
+                // pins as a reference (0113_kata_tenant.sql, SPEC_V2 §6.3).
                 // Renumbered above #962's 0111 and #976's 0112 while those lanes were
                 // open; the SQL is unchanged.
                 (113, "kata tenant".to_owned()),

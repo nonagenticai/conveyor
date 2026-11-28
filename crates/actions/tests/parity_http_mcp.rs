@@ -4662,12 +4662,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 422)
         },
         {
-            // P3's adoption gate: a person's act. The sample names an absent kata, so both
-            // transports return the same 404; the human-only refusal has its own suite
-            // (`kata_adopt.rs`).
+            // P3's adoption gate: the sample names no approved gate, so both transports refuse
+            // the call with the same `403 approval_required` before the kata is read. The
+            // self-approval and human-decision halves have their own suite (`kata_adopt.rs`).
             let mut sample = plain("kata.adopt", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| json!({"kata_id": Uuid::nil(), "note": "parity"}));
-            expecting(sample, 404)
+            expecting(sample, 403)
         },
         // ── T12 (#88): the last three Gets ───────────────────────────────────────────────
         {
