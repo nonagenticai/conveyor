@@ -1741,8 +1741,103 @@
       ]
     }
   ],
-  "gaps": null,
-  "generated_at": "2026-11-28T12:46:29.116452+00:00",
+  "gaps": {
+    "by_rule": [
+      {
+        "count": 1,
+        "rule": "closed_without_closure_review",
+        "severity": "P0"
+      },
+      {
+        "count": 19,
+        "rule": "project_in_unauthorised_tranche",
+        "severity": "P0"
+      },
+      {
+        "count": 8,
+        "rule": "backlog_refinement_missing",
+        "severity": "P1"
+      },
+      {
+        "count": 1,
+        "rule": "benefit_baseline_placeholder",
+        "severity": "P1"
+      },
+      {
+        "count": 1,
+        "rule": "benefit_profile_incomplete",
+        "severity": "P1"
+      },
+      {
+        "count": 15,
+        "rule": "closed_without_closure_review",
+        "severity": "P1"
+      },
+      {
+        "count": 21,
+        "rule": "closure_outputs_undeclared",
+        "severity": "P1"
+      },
+      {
+        "count": 10,
+        "rule": "contract_missing",
+        "severity": "P1"
+      },
+      {
+        "count": 36,
+        "rule": "mandatory_artefacts",
+        "severity": "P1"
+      },
+      {
+        "count": 8,
+        "rule": "pi_cadence_missing",
+        "severity": "P1"
+      },
+      {
+        "count": 15,
+        "rule": "programme_outputs",
+        "severity": "P1"
+      },
+      {
+        "count": 6,
+        "rule": "project_in_unauthorised_tranche",
+        "severity": "P1"
+      },
+      {
+        "count": 24,
+        "rule": "unpublished_declared_output",
+        "severity": "P1"
+      },
+      {
+        "count": 1,
+        "rule": "dependency_untyped",
+        "severity": "P2"
+      },
+      {
+        "count": 1,
+        "rule": "project_in_unauthorised_tranche",
+        "severity": "P2"
+      },
+      {
+        "count": 2,
+        "rule": "tranche_plan",
+        "severity": "P2"
+      },
+      {
+        "count": 7,
+        "rule": "wbs_absent",
+        "severity": "P2"
+      }
+    ],
+    "counts": {
+      "P0": 20,
+      "P1": 145,
+      "P2": 11
+    },
+    "source": "docs/evidence/conformance-gap-register.json",
+    "total": 176
+  },
+  "generated_at": "2026-11-28T17:09:25.880434+00:00",
   "projects": [
     {
       "class": "programme",
@@ -11432,6 +11527,15 @@
           "status": "active",
           "title": "Closure review — T13 (retrospective, 2026-11-28)",
           "version": 1
+        },
+        {
+          "hash": "e44e4329a1f6d00d826fda78e50303888c9269f6715703ebe82dd8d03da26301",
+          "id": "01a22322-14fc-76ca-ade5-b5e8cc2b9489",
+          "kind": "statement-of-intent",
+          "path": "docs/output-01a22322-14fc-76ca-ade5-b5e8cc2b9489.html",
+          "status": "active",
+          "title": "Statement Of Intent — Tool platform",
+          "version": 1
         }
       ],
       "due_state": "due",
@@ -11455,6 +11559,7 @@
         "project-registers",
         "project-wbs",
         "statement-of-architecture-work",
+        "statement-of-intent",
         "user-stories"
       ],
       "id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
@@ -15657,8 +15762,8 @@
   "standard_version": 4,
   "totals": {
     "declared": 891,
-    "documents": 415,
-    "evidenced": 267,
+    "documents": 416,
+    "evidenced": 268,
     "missing": 726,
     "projects": 52,
     "projects_without_class": 0

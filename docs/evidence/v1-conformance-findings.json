@@ -4768,7 +4768,12 @@
    ],
    "failure_scenario": "A tenant configures source review to a rule or dual-control gate; the setting is ignored, every non-human review is refused with a 403, and an automated pre-review or a non-human second decider cannot be used.",
    "acceptance": "The review gate kind resolves from tenant configuration with human as the default; a test shows a configured rule decider is accepted and an unconfigured agent is refused.",
-   "owner_project": "T16"
+   "owner_project": "T16",
+   "resolved_by": {
+        "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
+        "test": "crates/actions/tests/sop_ingestion.rs::a_machine_cannot_review_a_source_without_a_policy + a_policy_naming_the_agent_admits_it + a_delegated_rule_review_is_admitted",
+        "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; the gate resolves a tenant approval_policy row or a published P0-owned delegation, and an unconfigured agent is refused source.review_gate_refused"
+    }
   },
   {
    "id": "v1-p56-2",
@@ -4787,7 +4792,12 @@
    ],
    "failure_scenario": "Onboarding 200 SOPs forces 200 calls; a mid-run failure leaves a partially ingested set with no batch record, and the guarantee that a batch never publishes itself has no batch to enforce.",
    "acceptance": "Intake accepts an array of sources, or a batch action, producing N unpublished drafts with per-item results; a two-source test publishes nothing.",
-   "owner_project": "T16"
+   "owner_project": "T16",
+   "resolved_by": {
+        "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
+        "test": "crates/actions/tests/sop_ingestion.rs::a_two_source_batch_drafts_and_publishes_nothing + a_refused_batch_item_leaves_no_partial_rows",
+        "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; procedures.ingest_batch lands N unpublished drafts (published=0) and a refused item rolls back to its savepoint"
+    }
   },
   {
    "id": "v1-p57-1",

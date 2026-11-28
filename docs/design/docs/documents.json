@@ -312,7 +312,7 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "58c9c21e63382919df5b381260e9cc6633040a1c9fb97f52d16ee9cf9d1663b3",
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
       "bytes": 23313,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
@@ -708,7 +708,7 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "58c9c21e63382919df5b381260e9cc6633040a1c9fb97f52d16ee9cf9d1663b3",
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
       "bytes": 23313,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
@@ -3152,6 +3152,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-2/lessons.md"
     },
     {
+      "title": "T13's TOGAF completion artefacts — the measured gate",
+      "path": "docs/evidence/rework/tranche-3/t13-standards.html",
+      "source": "docs/evidence/rework/tranche-3/t13-standards.md",
+      "section": "Evidence",
+      "sha256": "5874c0d221cfe06a5e4a03c3e993c9e8ac6ca3925f2270c6dd5da97fbbdff5bd",
+      "bytes": 3858,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-3/t13-standards.md"
+    },
+    {
       "title": "S05 gate analysis — retrospective (2026-11-24)",
       "path": "docs/evidence/rework/tranche-4/S05-gate-analysis.html",
       "source": "docs/evidence/rework/tranche-4/S05-gate-analysis.md",
@@ -3177,6 +3186,24 @@
       "sha256": "70fef53e554e3e6b72fd9a7aa6e7c25ae47e59b4d3317c4fa7f3c08d55519fca",
       "bytes": 7345,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
+    },
+    {
+      "title": "T16 — the v4 pack, re-based on the live record (readiness, 2026-11-28)",
+      "path": "docs/evidence/rework/tranche-4/T16-pack-readiness.html",
+      "source": "docs/evidence/rework/tranche-4/T16-pack-readiness.md",
+      "section": "Evidence",
+      "sha256": "baef96bb6d2910d68d364cc4934297020f1d96b22f79860faee93d4a2df499ed",
+      "bytes": 3772,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T16-pack-readiness.md"
+    },
+    {
+      "title": "T16 — the two CODE findings (v1-p56-1, v1-p56-2), resolved",
+      "path": "docs/evidence/rework/tranche-4/p56-code.html",
+      "source": "docs/evidence/rework/tranche-4/p56-code.md",
+      "section": "Evidence",
+      "sha256": "383a696a5a75fcc4ae57867deefd2701ef19f7f02679fade86e5e8b6c4051d76",
+      "bytes": 4340,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/p56-code.md"
     },
     {
       "title": "Tranche 5 review — evidence",
@@ -5946,8 +5973,8 @@
       "path": "docs/plans/slices/S15-capability-knowledge-memory.html",
       "source": "docs/plans/slices/S15-capability-knowledge-memory.md",
       "section": "Plans",
-      "sha256": "9067a85b1b1d9537a588c523d3e41d3ec6ffa23aaf0b96b1cc2a4956e30ec3cd",
-      "bytes": 30282,
+      "sha256": "60c075594f241001eab461237c2d0276ef725871952384277d886617e3b83134",
+      "bytes": 33605,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S15-capability-knowledge-memory.md"
     },
     {

@@ -1,4 +1,16 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
+
+import { isDevAuth } from "./helpers";
+
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; fr-test is the platform admin. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
 
 // Screen 22 — the process map. Two reads only (`process_maps.list` / `process_maps.get`),
 // against the shipped catalogue: `migrate --process-catalogue` installs one versioned map
@@ -43,6 +55,22 @@ test("the seeded map draws its nodes and edges, and names the missing live posit
   ).toBeVisible();
 
   // And every number on the screen came from the action, not from a mock.
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("a tenant with no process catalogue says so instead of a blank list", async ({ page }) => {
+  // The maps ride `migrate --process-catalogue --tenant dev-a`; fr-test's platform tenants never
+  // receive it, so the list is genuinely empty and the screen's own Empty is the whole body.
+  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
+  await as(page, "fr-test");
+  await page.goto("/build/process-map");
+  await expect(page.getByRole("heading", { name: "Process map", exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      "No process map in this tenant. The shipped catalogue installs one per project type; a tenant with no catalogue yet shows this state.",
+    ),
+  ).toBeVisible();
+  await expect(page.locator("table.table")).toHaveCount(0);
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
