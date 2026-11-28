@@ -4970,12 +4970,12 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-3.md"
     },
     {
-      "title": "Tranche-4 review receipt — 2026-11-26",
+      "title": "Tranche 4 — the exit and the review that authorises tranche 5 (#854)",
       "path": "docs/evidence/tranche-review/tranche-4.html",
       "source": "docs/evidence/tranche-review/tranche-4.md",
       "section": "Evidence",
-      "sha256": "e6a79f94afe5ac2fac61251dff837e2cf137267e3b3695c654c44ce656a6f042",
-      "bytes": 2045,
+      "sha256": "db66d7e752dfa19d84bb1917015fe09e20c81a63d846997ee51f26e5c63c8c0b",
+      "bytes": 3761,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-4.md"
     },
     {
