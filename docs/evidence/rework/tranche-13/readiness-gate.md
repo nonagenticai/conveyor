@@ -12,8 +12,8 @@ record acts, at the same commit.
 2026-11-26T10:40Z. The later snapshot
 reads **`closed` at version 12** with `updated_at` 2026-11-27T03:02:59Z and a reshaped
 `meta.depends_on`, so the row changed between the two snapshots with a historical timestamp.
-**No action audit row binds that change to an act or an actor**: the only `projects.close` in the
-window was refused (`details.outcome: refused`, no resource id, no subject), and the 17:12:09Z
+**No action audit row binds that change to an act or an actor**: the only **refused** `projects.close` on
+2026-11-28 (`details.outcome: refused`) carries no resource id and no subject, and the 17:12:09Z
 successful close belongs to T14 (`01a1d039-0d37-7896-…`). The act and actor are undetermined; the pack is built on the measured state the factory will see — `closed` — with
 `--closes true`, `closure`/`closure_review`, and a `closed` manifest pin. An earlier draft argued a
 `closed`-vs-`active` divergence between the published snapshot and the replay; both now read

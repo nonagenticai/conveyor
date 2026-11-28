@@ -19,8 +19,8 @@ Each correction is the action's own refusal, not a guess; the final rows are the
    `active` with `updated_at` 2026-11-26T10:40Z, so the first pack draft used `--closes false` and
    published the closure review as a document. Between that snapshot and the later one the row became
    `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a reshaped `meta.depends_on`. **No
-   action audit row binds the change to an act or actor**: the only `projects.close` in the window
-   was refused (no resource id, no subject), and the 17:12:09Z success belongs to T14. The act is
+   action audit row binds the change to an act or actor**: the only **refused** `projects.close` on
+   2026-11-28 carries no resource id and no subject, and the 17:12:09Z success belongs to T14. The act is
    undetermined. The pack was rebuilt on the measured closed state with
    `--closes true`, `closure` and `closure_review`, the manifest pin moved from `active` to
    `closed`, and a second correction removed an earlier draft's false attribution of the write to

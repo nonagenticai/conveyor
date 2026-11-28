@@ -9,7 +9,7 @@
 - The record: T12 `closed` v12 with `meta.measured_status: built` and `closure_outputs:
   [closure-review]` unpublished. The first readiness snapshot read it `active`; the row then read `closed`
   with `updated_at` 2026-11-27T03:02:59Z; no action audit row binds the change to an act or actor
-  (the only `projects.close` in the window was refused; the 17:12:09Z success belongs to T14). The
+  (the only **refused** `projects.close` on 2026-11-28 carries no resource id; the 17:12:09Z success belongs to T14). The
   act is undetermined.
 
 The verify command from the issue's DoD:
