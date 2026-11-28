@@ -60,7 +60,7 @@ T5-project pin: closed
 $ python3 -c &#39;import importlib.util,json; spec=importlib.util.spec_from_file_location(&quot;rb&quot;,&quot;scripts/rework-batch.py&quot;); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); c=json.load(open(&quot;docs/evidence/rework/tranche-10/rework-content-T5.json&quot;)); print(m.closes_project({&quot;key&quot;:&quot;T5&quot;,&quot;meta&quot;:{&quot;issues&quot;:[77,653]}}, {77:&quot;CLOSED&quot;,653:&quot;CLOSED&quot;}, c))&#39;
 True</code></pre>
 <p>At the pin <code>T5-closure-outputs</code> <strong>passes</strong> (<code>1 closure outputs published</code>, document <code>01a21219-ccba-7349-ad69-53093e798c8c</code>, "Closure review — T5 Kata", 2026-11-25) and <code>T5-closure-gate</code> <strong>fails</strong> (<code>no approved closure gate for the project</code>). The factory's step 11 is the route: it reopens the row (step 1), declares the closure outputs (step 3), publishes the retrospective closure review (step 8), and requests and decides the closure gate by a distinct approver before closing. <code>rework-project.py</code> refuses a close without <code>content.closure</code> and <code>content.closure_review</code>, which the pack carries.</p>
-<p>T5's three CODE packages (<code>v1-p119-1</code>, <code>v1-p93-1</code>, <code>v1-w1b-3</code>) are carried by #962; the receipt is green only when they land and the closure gate is decided, and the pack does not pretend to clear them.</p>
+<p>T5's three CODE packages (<code>v1-p119-1</code>, <code>v1-p93-1</code>, <code>v1-w1b-3</code>) are carried by #962, #975 and #976 respectively (the owner's 2026-11-28 split); the receipt is green only when they land and the closure gate is decided, and the pack does not pretend to clear them.</p>
 <h2 id="record-readiness-replay-record-schema-110">Record readiness (replay record, schema 110)</h2>
 <ul>
 <li>Four <code>programme_cadence</code> rows at <code>period='tranche-10'</code>: <code>pi</code> <code>01a222e3-61b5-75f3-b122-75c8af9d859d</code> (version 3), <code>refinement</code> <code>01a222e3-86d4-7812-9ab1-1f550a3c603c</code> (version 3), <code>demo</code> <code>01a222e3-8768-7b1b-8100-6ce2601faae2</code>, <code>retro</code> <code>01a222e3-87fb-72ce-b917-493ac7487a89</code>.</li>
@@ -184,7 +184,7 @@ tranche-13|4</code></pre>
 <td>T5</td>
 <td>1</td>
 <td>5</td>
-<td><code>project_in_unauthorised_tranche</code> by authorisation only; <code>contract_missing</code> and <code>mandatory_artefacts</code> by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); <code>v1-p119-1</code>, <code>v1-p93-1</code>, <code>v1-w1b-3</code> by #962 only</td>
+<td><code>project_in_unauthorised_tranche</code> by authorisation only; <code>contract_missing</code> and <code>mandatory_artefacts</code> by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); <code>v1-p119-1</code>, <code>v1-p93-1</code>, <code>v1-w1b-3</code> by #976, #962 and #975 respectively</td>
 </tr>
 <tr>
 <td><code>tranche-10</code></td>
@@ -208,7 +208,7 @@ exit=1</code></pre>
 <li><strong>S12 — 12 failures at the pin, every row named</strong>: <code>S12-baseline</code>, <code>S12-charter</code> (<code>no charter asset</code>), <code>S12-closure-outputs</code>, <code>S12-contract</code>, <code>S12-review</code>, <code>S12-closure-gate</code>, <code>S12-wsjf</code>, <code>S12-demo-credits</code>, <code>S12-artefact-standard</code>, <code>S12-rework</code>, <code>gate</code>, <code>closed-on-red</code>. The two closure P1s read open at this snapshot because its registry predates #973; the pack now carries the closure and its review, so the factory's steps 3/8/11 clear them, and the rest are rows the pack's act creates. <code>S12-project</code> passes on the row whose pin is absent. The content checker, which the preview does not read, passes with <code>--closes true</code>.</li>
 <li><strong>T5 — 11 failures, every row named</strong>: <code>T5-baseline</code>, <code>T5-charter</code> (<code>no charter asset</code>), <code>T5-contract</code>, <code>T5-review</code>, <code>T5-closure-gate</code> (no approved closure gate yet), <code>T5-wsjf</code>, <code>T5-demo-credits</code>, <code>T5-artefact-standard</code>, <code>T5-rework</code>, <code>gate</code>, <code>closed-on-red</code>. Passing: <code>T5-project</code>, <strong><code>T5-closure-outputs</code></strong> (<code>1 closure outputs published</code>), <code>T5-waivers</code>, <code>T5-pi-cadence</code>, <code>T5-pi-plan</code>, <code>T5-pi-objectives</code>, <code>T5-lessons</code>, <code>T5-product</code>. <code>T5-rework</code> names the three CODE packages among six unresolved P0/P1 packages.</li>
 </ul>
-<p>The exit gate refuses too, as a preparation must: <code>python3 scripts/check-tranche-exit.py --tranche 10 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json</code> → exit 1, with both members <code>stale</code> — their 2026-11-25 receipts (<code>37f99108</code>) are read against the <code>5389ef2b6</code> pin. The execution slice replaces them at one sha once #962 lands and both closure gates are decided.</p>
+<p>The exit gate refuses too, as a preparation must: <code>python3 scripts/check-tranche-exit.py --tranche 10 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json</code> → exit 1, with both members <code>stale</code> — their 2026-11-25 receipts (<code>37f99108</code>) are read against the <code>5389ef2b6</code> pin. The execution slice replaces them at one sha once #962, #975 and #976 land and both closure gates are decided.</p>
 <h2 id="delivery-gates">Delivery gates</h2>
 <pre><code>python3 docs/design/scripts/build-docs.py --check        -&gt; check-docs: 567 sources, 0 failure(s)
 node docs/design/scripts/check-docs.cjs                  -&gt; check-docs: 12 checks passed
@@ -224,7 +224,7 @@ git diff --check                                         -&gt; clean</code></pre
 <li><strong>The record transport</strong> is now written down: the replay copy was reset, the journal is the durable record, and execution must re-promote before the dry run.</li>
 <li><strong>The PI meta/objectives/lesson inputs</strong> are corrected (S12-closed claim, published-output claim, three-package prediction, integer business values, the stale tranche-9 comparison).</li>
 <li><strong>The packs meet the standard's skeletons</strong>: per-scenario DoD rows, Gherkin <code>@verify</code> scenarios, per-criterion AC results, typed DoR dependencies, seven-row artefact indexes.</li>
-<li><strong>T5's factual fixes</strong>: A1–A5 name <code>kata_gets</code>; the charter has five acceptance rows; the closure review records A6–A8 as not met (#962) and conditions the close; the closure-review double count and the #755/#526 reference are reconciled; PG-3 carries a remedy, owner and reassessment.</li>
+<li><strong>T5's factual fixes</strong>: A1–A5 name <code>kata_gets</code>; the charter has five acceptance rows; the closure review records A6–A8 as not met (#962, #975, #976) and conditions the close; the closure-review double count and the #755/#526 reference are reconciled; PG-3 carries a remedy, owner and reassessment.</li>
 <li><strong>The evidence is re-runnable</strong>: exact pin/assertion commands, <code>t5-pin.json</code>, <code>evidence/pi-documents-unit.md</code>, every preview row named, board.py in the gate.</li>
 </ul>
 <p>Findings checked and rejected (with the evidence):</p>
@@ -253,6 +253,52 @@ git diff --check                                         -&gt; clean</code></pre
 <li>"T5's <code>related | #965</code> row must be removed" — rejected: a related edge does not expire; only the duplicate <code>#755</code> row was wrong.</li>
 </ul>
 <p>A fresh <code>validator-deep</code> reproduced every gate above and returned <strong>YES</strong>; its two minor findings were fixed before the commit: the two PI documents' O1 headings now read "its gate is met and its closure is authored", and the origin/main note names <code>a4d049ee7</code> (#974's generated-data refresh).</p>
+<h2 id="third-review-round-2026-11-28-after-the-owner-split-962">Third review round (2026-11-28, after the owner split #962)</h2>
+<p>The owner split T5's three code packages into three units on 2026-11-28, recorded in the three bodies: <strong>#962</strong> <code>v1-p93-1:T5</code> (the run-pinned instrument digest; PR #978 open at measurement), <strong>#975</strong> <code>v1-w1b-3:T5</code> (the kata tenant and its adoption gate; branch <code>3301831d</code>) and <strong>#976</strong> <code>v1-p119-1:T5</code> (the contract-test instrument class and the schema-drift kata; branch <code>c5260978f</code>). All three were open at measurement. The lane's previous head attributed all three to #962; this round corrects every carrier claim and A8's test target.</p>
+<ul>
+<li><strong>Carrier claims corrected</strong> in the T5 pack (charter, SoAW and its document, user stories, acceptance criteria, the DoR's Small paragraph and Dependencies rows, the DoD, the requirements catalog, the risk and issue registers, the delivery contract's compliance, the Phase-G note, the project brief, the evidence output, the closure and the closure review), the S12 pack's related row, the authored PI plan/objectives and refinement record, the four durable inputs and the issue.</li>
+<li><strong>A8's test target corrected</strong>: #976 defines <code>crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument</code>, not <code>kata_drift.rs</code>; the requirements catalog, the user-story Gherkin, the acceptance-criteria command, the DoD rows and the closure review now name the carrying unit's file. A6 (<code>eval_instrument_digest.rs</code>) and A7 (<code>kata_tenant.rs</code>) already matched #962's and #975's own definitions.</li>
+<li><strong>The authored PI bodies had been left at the first round's text</strong> while the inputs were corrected in round 2 (the body files are <code>cadences-plan.json</code>'s <code>body_file</code>s, so a re-compose would have written the old text back). They now carry the corrected text, identical to the inputs: the PI plan's O1/Plan/O4/Evidence, the objectives' O1/O4/Measurement/Evidence, and the refinement record's <code>why</code>, re-estimate and <code>scale.T5</code>.</li>
+<li><strong><code>cadences.json</code> remains the dated 16:09 readback</strong> of the record as written before the corrections; it is not edited, and the tables record the old -&gt; new.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>input</th>
+<th>old</th>
+<th>new</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tr10/cadence_tranche-10_pi_meta.json</code> O2</td>
+<td>"its receipt is green once #962's three CODE packages land."</td>
+<td>"its receipt is green once the three code units (#962, #975, #976) land."</td>
+</tr>
+<tr>
+<td><code>tr10/document_pi-plan_tranche-10.json</code> O2, O4, Plan, Evidence</td>
+<td>T5's code "#962"; exit after "#962 and #965"</td>
+<td>the three code units #962/#975/#976; exit after the three and both closure gates</td>
+</tr>
+<tr>
+<td><code>tr10/document_pi-objectives_tranche-10.json</code> O2, O4, Measurement, Evidence</td>
+<td>T5's code "#962"</td>
+<td>"T5's code half is #962, #975 and #976"</td>
+</tr>
+<tr>
+<td><code>tr10/cadence_tranche-10_refinement_meta.json</code> why, re-estimate</td>
+<td>"the three CODE packages (#962)"; re-estimate "now carried by #962"</td>
+<td>"(#962, #975, #976)"</td>
+</tr>
+<tr>
+<td><code>pi-plan.json</code>, <code>pi-objectives.json</code> (authored bodies)</td>
+<td>first-round text (closure deferred to #965; code "#962")</td>
+<td>the corrected input bodies</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The instrument is structural, not semantic</strong>: <code>rework-content-check.py</code> exits 0 for the pre-split pack too (HEAD's text, with the sole carrier #962 and A8 naming <code>kata_drift.rs</code>, also passes), so the carrier truth rests on the audit above, not on the checker's exit.</p>
+<p>Measured at the round's head: both content checks exit 0 with <code>--closes true</code>; the previews reproduce S12 12 failures and T5 11 (<code>T5-closure-outputs</code> passing); the batch dry run refuses with exactly the planned-tranche line; the exit gate refuses with both receipts stale; board.py 0/0; <code>build-docs --check</code> 567/0; <code>check-docs</code> 12; <code>check-data</code> 48; <code>promote-record --check</code> 524; <code>git diff --check</code> clean.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-10/readiness-gate.md</code> at build time.</span>

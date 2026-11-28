@@ -11,12 +11,12 @@
           "item": "S12 first, then T5",
           "from": "the seed's membership order (S12, T5)",
           "to": "S12, T5",
-          "why": "S12's record documents come first because they are the cheapest to preflight and its gate gap was a test gap, not a construction gap: the pack authors the nine documents and the close-gate set, and #965's repair at `9ef678e0f` let the closure be authored here. T5 is a closing pack too and carries the three CODE packages (#962), so it is preflighted against a settled S12 record. The factory's roster sorts by project key, which is the same order here."
+          "why": "S12's record documents come first because they are the cheapest to preflight and its gate gap was a test gap, not a construction gap: the pack authors the nine documents and the close-gate set, and #965's repair at `9ef678e0f` let the closure be authored here. T5 is a closing pack too and carries the three CODE packages (#962, #975, #976), so it is preflighted against a settled S12 record. The factory's roster sorts by project key, which is the same order here."
         }
       ],
       "reestimate": {
         "S12": "5 open packages (1 P0 project_in_unauthorised_tranche, cleared by authorisation only; 4 P1: closed_without_closure_review and closure_outputs_undeclared, which clear when the factory declares and publishes this pack's closure review (steps 3 and 8) and decides the closure gate (step 11); unpublished_declared_output and mandatory_artefacts, cleared by this pack)",
-        "T5": "6 open packages (1 P0 project_in_unauthorised_tranche, cleared by authorisation only; 5 P1: contract_missing, mandatory_artefacts, and the three CODE packages v1-p119-1, v1-p93-1, v1-w1b-3 now carried by #962)",
+        "T5": "6 open packages (1 P0 project_in_unauthorised_tranche, cleared by authorisation only; 5 P1: contract_missing, mandatory_artefacts, and the three CODE packages v1-p119-1, v1-p93-1, v1-w1b-3 now carried by #962, #975 and #976)",
         "tranche-10": "2 open packages (2 P1: pi_cadence_missing, backlog_refinement_missing), cleared by this readiness set"
       },
       "wsjf_inputs": {

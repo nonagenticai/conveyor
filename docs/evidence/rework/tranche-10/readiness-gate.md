@@ -112,9 +112,9 @@ retrospective closure review (step 8), and requests and decides the closure gate
 approver before closing. `rework-project.py` refuses a close without `content.closure` and
 `content.closure_review`, which the pack carries.
 
-T5's three CODE packages (`v1-p119-1`, `v1-p93-1`, `v1-w1b-3`) are carried by #962; the receipt is
-green only when they land and the closure gate is decided, and the pack does not pretend to clear
-them.
+T5's three CODE packages (`v1-p119-1`, `v1-p93-1`, `v1-w1b-3`) are carried by #962, #975 and #976
+respectively (the owner's 2026-11-28 split); the receipt is green only when they land and the closure
+gate is decided, and the pack does not pretend to clear them.
 
 ## Record readiness (replay record, schema 110)
 
@@ -213,7 +213,7 @@ fixed.
 | scope | P0 | P1 | cleared by |
 |---|---|---|---|
 | S12 | 1 | 4 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's documents, outputs and close-gate set; `closed_without_closure_review` and `closure_outputs_undeclared` by the factory's steps 3/8/11 — the closure and its review are now authored, #965 having landed at `9ef678e0f` |
-| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #962 only |
+| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #976, #962 and #975 respectively |
 | `tranche-10` | 0 | 2 | `pi_cadence_missing` and `backlog_refinement_missing` by the four cadence rows and the refinement record above |
 
 The P0 is not a pack's to discharge: only the programme owner's gate decision authorises the
@@ -262,7 +262,7 @@ regenerated after this file's edits (`build-docs --check` 567/0).
 The exit gate refuses too, as a preparation must: `python3 scripts/check-tranche-exit.py --tranche 10
 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json` → exit 1, with both
 members `stale` — their 2026-11-25 receipts (`37f99108`) are read against the `5389ef2b6` pin. The
-execution slice replaces them at one sha once #962 lands and both closure gates are decided.
+execution slice replaces them at one sha once #962, #975 and #976 land and both closure gates are decided.
 
 ## Delivery gates
 
@@ -291,7 +291,7 @@ against the repo, the snapshot and the live record. It accepted and fixed:
 - **The packs meet the standard's skeletons**: per-scenario DoD rows, Gherkin `@verify` scenarios,
   per-criterion AC results, typed DoR dependencies, seven-row artefact indexes.
 - **T5's factual fixes**: A1–A5 name `kata_gets`; the charter has five acceptance rows; the closure
-  review records A6–A8 as not met (#962) and conditions the close; the closure-review double count
+  review records A6–A8 as not met (#962, #975, #976) and conditions the close; the closure-review double count
   and the #755/#526 reference are reconciled; PG-3 carries a remedy, owner and reassessment.
 - **The evidence is re-runnable**: exact pin/assertion commands, `t5-pin.json`,
   `evidence/pi-documents-unit.md`, every preview row named, board.py in the gate.
@@ -346,3 +346,49 @@ Findings checked and rejected:
 A fresh `validator-deep` reproduced every gate above and returned **YES**; its two minor findings
 were fixed before the commit: the two PI documents' O1 headings now read "its gate is met and its
 closure is authored", and the origin/main note names `a4d049ee7` (#974's generated-data refresh).
+
+## Third review round (2026-11-28, after the owner split #962)
+
+The owner split T5's three code packages into three units on 2026-11-28, recorded in the three
+bodies: **#962** `v1-p93-1:T5` (the run-pinned instrument digest; PR #978 open at measurement),
+**#975** `v1-w1b-3:T5` (the kata tenant and its adoption gate; branch `3301831d`) and **#976**
+`v1-p119-1:T5` (the contract-test instrument class and the schema-drift kata; branch `c5260978f`).
+All three were open at measurement. The lane's previous head attributed all three to #962; this
+round corrects every carrier claim and A8's test target.
+
+- **Carrier claims corrected** in the T5 pack (charter, SoAW and its document, user stories,
+  acceptance criteria, the DoR's Small paragraph and Dependencies rows, the DoD, the requirements
+  catalog, the risk and issue registers, the delivery contract's compliance, the Phase-G note, the
+  project brief, the evidence output, the closure and the closure review), the S12 pack's related
+  row, the authored PI plan/objectives and refinement record, the four durable inputs and the issue.
+- **A8's test target corrected**: #976 defines
+  `crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument`,
+  not `kata_drift.rs`; the requirements catalog, the user-story Gherkin, the acceptance-criteria
+  command, the DoD rows and the closure review now name the carrying unit's file. A6
+  (`eval_instrument_digest.rs`) and A7 (`kata_tenant.rs`) already matched #962's and #975's own
+  definitions.
+- **The authored PI bodies had been left at the first round's text** while the inputs were
+  corrected in round 2 (the body files are `cadences-plan.json`'s `body_file`s, so a re-compose
+  would have written the old text back). They now carry the corrected text, identical to the
+  inputs: the PI plan's O1/Plan/O4/Evidence, the objectives' O1/O4/Measurement/Evidence, and the
+  refinement record's `why`, re-estimate and `scale.T5`.
+- **`cadences.json` remains the dated 16:09 readback** of the record as written before the
+  corrections; it is not edited, and the tables record the old -> new.
+
+| input | old | new |
+|---|---|---|
+| `tr10/cadence_tranche-10_pi_meta.json` O2 | "its receipt is green once #962's three CODE packages land." | "its receipt is green once the three code units (#962, #975, #976) land." |
+| `tr10/document_pi-plan_tranche-10.json` O2, O4, Plan, Evidence | T5's code "#962"; exit after "#962 and #965" | the three code units #962/#975/#976; exit after the three and both closure gates |
+| `tr10/document_pi-objectives_tranche-10.json` O2, O4, Measurement, Evidence | T5's code "#962" | "T5's code half is #962, #975 and #976" |
+| `tr10/cadence_tranche-10_refinement_meta.json` why, re-estimate | "the three CODE packages (#962)"; re-estimate "now carried by #962" | "(#962, #975, #976)" |
+| `pi-plan.json`, `pi-objectives.json` (authored bodies) | first-round text (closure deferred to #965; code "#962") | the corrected input bodies |
+
+**The instrument is structural, not semantic**: `rework-content-check.py` exits 0 for the
+pre-split pack too (HEAD's text, with the sole carrier #962 and A8 naming `kata_drift.rs`, also
+passes), so the carrier truth rests on the audit above, not on the checker's exit.
+
+Measured at the round's head: both content checks exit 0 with `--closes true`; the previews
+reproduce S12 12 failures and T5 11 (`T5-closure-outputs` passing); the batch dry run refuses with
+exactly the planned-tranche line; the exit gate refuses with both receipts stale; board.py 0/0;
+`build-docs --check` 567/0; `check-docs` 12; `check-data` 48; `promote-record --check` 524;
+`git diff --check` clean.

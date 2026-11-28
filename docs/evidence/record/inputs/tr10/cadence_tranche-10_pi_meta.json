@@ -39,7 +39,7 @@
         {
           "id": "O2",
           "committed": true,
-          "statement": "T5's record is completed and its manifest states the record's measured status; its receipt is green once #962's three CODE packages land.",
+          "statement": "T5's record is completed and its manifest states the record's measured status; its receipt is green once the three code units (#962, #975, #976) land.",
           "business_value": 9
         },
         {
