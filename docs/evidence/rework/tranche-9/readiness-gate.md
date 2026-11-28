@@ -229,7 +229,7 @@ python3 scripts/promote-record.py --check           -> 525 entries; journal is w
 python3 scripts/ci/board.py --contract-body …       -> the issue content contract is complete
 python3 scripts/ci/board.py --dor 954               -> the Programme, INVEST, acceptance and story contract is complete; ready
 bash scripts/ci/no-private-refs.sh                  -> 8,500 tracked files clean (34 allowlisted)
-git diff --check                                    -> clean
+git diff --check origin/main...HEAD                 -> clean (a bare `git diff --check` on a clean tree proves nothing)
 ```
 
 ## Corrections from the independent evaluation (superseded where noted)

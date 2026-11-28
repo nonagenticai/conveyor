@@ -240,7 +240,7 @@ python3 scripts/promote-record.py --check           -&gt; 525 entries; journal i
 python3 scripts/ci/board.py --contract-body …       -&gt; the issue content contract is complete
 python3 scripts/ci/board.py --dor 954               -&gt; the Programme, INVEST, acceptance and story contract is complete; ready
 bash scripts/ci/no-private-refs.sh                  -&gt; 8,500 tracked files clean (34 allowlisted)
-git diff --check                                    -&gt; clean</code></pre>
+git diff --check origin/main...HEAD                 -&gt; clean (a bare `git diff --check` on a clean tree proves nothing)</code></pre>
 <h2 id="corrections-from-the-independent-evaluation-superseded-where-noted">Corrections from the independent evaluation (superseded where noted)</h2>
 <ul>
 <li><strong>D1 — issue contract.</strong> #948 requires <code>## User story</code> and one DoD row per <code>@verify</code> id; the body carries both, and <code>board.py --contract-body</code> / <code>--dor 954</code> exit 0.</li>
