@@ -30,6 +30,45 @@ test("the seeded audit renders its findings and Accept records the decision", as
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("a tenant with no prompt audit says so instead of an empty audit list", async ({ page }) => {
+  // `prompt_audits.list` is the screen's first read; an empty page means no audit has ever run,
+  // so the screen asks for no detail (no `prompt_audits.get`).
+  await page.route("**/api/actions/prompt_audits.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+    }),
+  );
+
+  await page.goto("/measure/prompt-audit");
+  await expect(page.getByRole("heading", { name: "Prompt & process audit" })).toBeVisible();
+  await expect(page.getByText("No audit has run in this tenant yet.")).toBeVisible();
+  await expect(page.locator(".finding")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("a failed prompt-audit read is the screen's error panel", async ({ page }) => {
+  await page.route("**/api/actions/prompt_audits.list/invocations", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "internal",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "the prompt audit store is unavailable",
+      }),
+    }),
+  );
+
+  await page.goto("/measure/prompt-audit");
+  await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(page.locator(".panel.problem")).toContainText(
+    "the prompt audit store is unavailable",
+  );
+});
+
 test("the run form refuses to start without a model and explains the actions surface", async ({
   page,
 }) => {

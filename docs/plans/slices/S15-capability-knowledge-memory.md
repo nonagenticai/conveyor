@@ -1,7 +1,7 @@
 ---
 slice: S15
 title: Capability, knowledge and memory
-status: planned
+status: built 2026-11-28
 depends_on: [S03, S04, S06, S11]
 spec_sections: ["§3 D20", "§6", "§8 S15"]
 adds_tables: [capability, capability_agent, capability_knowledge, capability_relation, work_package_memory]
@@ -185,11 +185,21 @@ targets that never existed (`--test knowledge_query`, `--test memory_recall`) an
 `conveyor-store memory_consolidate` filter that matches nothing; the shipped proof is
 `conveyor-actions --test {registry,parity_http_mcp}` plus the ignored `strata_live`, with
 `conveyor-store --test memory` and `conveyor-server --test memory_consolidate` behind them.
-Still **NOT PROVEN by any shipped test**: property (a)'s pack-bound hit carrying `pack` and
-`layer` (`strata_live` proves the raw strata client query; `parity_http_mcp` runs `knowledge.query`
-against an unbound capability, so its hits are deterministically empty), and property (d)'s
-run-transactional `memory.remember` (`conveyor-store --test memory` proves hot-row visibility and
-ordering; no test asserts the write shares the run's transaction).
+**Proved and amended (2026-11-28).** Property (a)'s pack-bound hit is proved by
+`crates/actions/tests/strata_live_action.rs` (#949, merged `0c9d7c36f`): a capability bound to a
+published platform pack returns a hit carrying `pack` and `layer`. Property (d) is amended by this
+slice's CCR (#969, the owner decision recorded by the plan approval of 2026-11-28), which names two
+writers rather than conflating them: the run's terminal `attempt` memory is written in the terminal
+transition's transaction (`crates/store/src/run.rs:record_run_memory` — "the row and the terminal
+status commit together or not at all"), while the `memory.remember` action commits its row and its
+`memory.recorded` event in the **invocation's** transaction — its own for a process step, the
+embedding handler's for `cards.assign` — and that row is recallable with its metadata. A write in
+the process step's transaction is impossible without changing the invocation contract
+(`crates/actions/src/process/step.rs` ll. 11–17: tx1 claim → no transaction invoke → tx2 record),
+so that is an architecture decision, not S15's. The proof is
+`crates/actions/tests/process_step.rs::{memory_remember_step_writes_row_and_event,
+memory_remember_is_visible_to_recall, a_later_failing_step_does_not_roll_back_the_memory}`; the
+third pins the boundary and fails if the invocation contract ever changes.
 `apps/server/tests/memory_consolidate.rs`'s header also cites a `knowledge_live` target that does
 not exist — the shipped ignored live proof is `crates/actions/tests/strata_live.rs`.
 
@@ -198,7 +208,7 @@ not exist — the shipped ignored live proof is `crates/actions/tests/strata_liv
 | a | domain knowledge | a capability bound to a published pack returns a hit carrying `pack` and `layer` |
 | b | pinned version | moving the pack version does not change the pinned capability's hits |
 | c | degradation | a `required` pack that is unreachable fails the run `knowledge_degraded`; an optional one warns |
-| d | hot memory | `memory.remember` is transactional with the run and visible to `memory.recall` |
+| d | hot memory | two writers, two transactions: the run's terminal `attempt` row commits with the run (`crates/store/src/run.rs:record_run_memory`), and `memory.remember` commits its row and its `memory.recorded` event in the invocation's transaction — its own, or the embedding handler's. Both are visible to `memory.recall` with their metadata; a later failing step does not roll the action's write back (the amended limit, CCR #969) |
 | e | cold memory | after consolidation, the digest is retrievable by `source_ids` and carries the card header |
 | f | dedupe | two cards with identical note bodies produce two documents, each with its own `source_id` |
 | g | idempotence | replaying `memory.consolidate` writes no second document for the same rows |
@@ -390,3 +400,34 @@ status `active`, and **zero** catalogue rows left. Transcript in `docs/evidence/
 on the tenancy lane's invite test; `--check-lock` exits 1 with **changed `capabilities.get`** (this
 lane) and **six added `/api/platform|tenants` routes** (the tenancy lane, in flight). The last
 settling lane writes the lock: from 287 ops on disk it becomes **293** once those six land.
+
+## 14. Build record — property (d)'s boundary and the gate amendment (2026-11-28)
+
+**The last unproved gate property is resolved by measurement, not by rounding up.** The literal
+"transactional with the run" conflated two writers. The run's terminal memory is written inside the
+run's terminal transition (`crates/store/src/run.rs:record_run_memory` — "the row and the terminal
+status commit together or not at all"). The `memory.remember` action cannot join that transaction:
+`crates/actions/src/process/step.rs` ll. 11–17 runs a step as tx1 claim → **no transaction** invoke
+→ tx2 record, and the action commits on the invocation's connection
+(`crates/actions/src/memory/remember.rs:memory_remember` → `remember_tx` → `insert_memory_tx`). Its
+row and its `memory.recorded` event do share one commit, and `cards.assign` embeds the same writer
+in *its* transaction.
+
+**CCR.** Property (d) is re-scoped to the two writers and their real transactions (§7's table and
+note above). Joining the step's transaction would change the invocation contract for every action —
+an architecture decision, not this slice's. The owner accepted the amendment by approving this
+unit's plan on 2026-11-28 (#969).
+
+**Built.** `MemoryOut` now carries `meta` (`crates/actions/src/memory/mod.rs`), so `memory.remember`
+and `memory.recall` return the structured detail the row was written with — the action-level half of
+W15's native-memory finding, which #949 had proved at the store layer only.
+
+**Evidence (measured at this head).**
+
+- `conveyor-actions --test process_step memory` — **3 passed / 0 failed**
+  (`memory_remember_step_writes_row_and_event`, `memory_remember_is_visible_to_recall`,
+  `a_later_failing_step_does_not_roll_back_the_memory`).
+- `conveyor-actions --test process_step` — **25 passed / 0 failed** (the whole executor suite).
+- `conveyor-store --test memory` — **6 passed / 0 failed**.
+- `served-spec.lock.json` re-pinned for the two changed action outputs; `--check-lock` at this head
+  is the compile/lock verdict.
