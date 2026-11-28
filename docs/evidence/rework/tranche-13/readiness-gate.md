@@ -109,10 +109,11 @@ records the tranche-12 review, the same command on a fresh snapshot must exit 0 
 | Gate | Result |
 |---|---|
 | `promote-record.py --check` | exit 0, 525 entries, journal well formed |
-| `build-docs.py --check` | see the commit that follows the render |
-| `check-docs.cjs` | see the commit that follows the render |
-| `check-data.cjs` | see the commit that follows the render |
-| `check-standards.cjs` | see the commit that follows the render |
+| `build-docs.py` render | exit 0, 598 documents → `docs/design/docs`; only the index and the new tranche-13 pages changed |
+| `build-docs.py --check` | exit 0, `check-docs: 598 sources, 0 failure(s)` |
+| `check-docs.cjs` | exit 0, `check-docs: 12 checks passed` |
+| `check-data.cjs` | exit 0, `check-data: 48 checks passed` |
+| `check-standards.cjs` | exit 0, `check-standards: 1300 artefacts, 489 evidenced, 239 partial, 572 absent` |
 | `git diff --check` | clean |
 
 The evidence markdown for every record act is under

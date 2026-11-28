@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-13 readiness gate — measured 2026-11-28 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/readiness-gate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-13-readiness-gate--measured-2026-11-28">Tranche-13 readiness gate — measured 2026-11-28</h1>
+<p>snapshot: <code>/tmp/snap-13</code> — 17 data files, 441 published outputs, taken from <code>issue/968-tranche-13</code> at <code>2d5770b7cf1a5196b73434b6b0967d9b07619f2f</code>. The manifest's <code>generated_at</code> is <code>2026-11-28T17:11:31.852415+00:00</code>; it is <strong>not</strong> the run clock — the product derives it from the newest <code>updated_at</code> among the <code>documents</code> artefacts, so it pins the artefact set, not the instant. The snapshot was taken after the pack was committed and again after the ten record acts, at the same commit.</p>
+<h2 id="content-packs">Content packs</h2>
+<pre><code>rework-content-check: T12 content is consistent with the facts
+exit=0</code></pre>
+<p>Command (at the pinned snapshot):</p>
+<pre><code>python3 scripts/rework-content-check.py --project T12 \
+  --content docs/evidence/rework/tranche-13/rework-content-T12.json \
+  --snapshot /tmp/snap-13/data --wsjf 9,5,8,8 --closes false</code></pre>
+<p>The pack is the seven A–D artefacts (Stakeholder Map, Driver/Goal/Objective Catalog, Requirements Catalog, Solution Concept Diagram, Business Capability Map, Data Entity/Data Component Catalog, Technology Standards Catalog), ten documents (the four BDD delivery documents, the TOGAF architecture-artifact / inception-analysis / architecture-analysis / architecture-design / statement-of-architecture-work / phase-level set, and the closure review), the five registers, the charter, the Statement of Architecture Work, the delivery contract, the WBS deliverable and both declared output bodies.</p>
+<p><code>--closes false</code> is correct: the replay record carries T12 as <strong>active</strong>, so the checker's non-closing branch applies and the pack carries no <code>closure</code>/<code>closure_review</code> keys. The declared closure output is published as the <code>closure-review</code> <strong>document</strong> instead.</p>
+<h2 id="t12s-manifest--the-pin-and-the-gate-text">T12's manifest — the pin and the gate text</h2>
+<p><code>acceptance/programme/T12.toml</code>: the <code>T12-project</code> pin stays <strong><code>active</code></strong>, which matches the replay row the factory verifies against. The gate text no longer claims "T12 is NOT built"; it states the delivered harness (PR #670, merge <code>64f3d6e</code>) and the four open acceptance items. Verified:</p>
+<pre><code>T12 manifest: pin active, gate text reconciled</code></pre>
+<p><strong>Record divergence, recorded not resolved.</strong> The published snapshot <code>docs/design/data/programme.json</code> (generated 2026-11-28T12:46Z) says T12 is <code>closed</code> at version 12 while the replay copy says <code>active</code> at the same version. The register's <code>closed_without_closure_review:T12</code> and <code>unpublished_declared_output:T12</code> derive from the published snapshot, not the replay. This lane prepares against the replay (the factory's only source) and publishes the closure review as a document; which status production carries is #852's promotion question and #755's review question. Neither record's status was edited.</p>
+<h2 id="record-readiness-replay-record-schema-110">Record readiness (replay record, schema 110)</h2>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Kind</th>
+<th>Id</th>
+<th>Read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tranche-13 PI</td>
+<td><code>cadence</code></td>
+<td><code>01a2231f-aeb1-75f6-bf64-526f17c462c0</code></td>
+<td><code>copy:55458</code></td>
+</tr>
+<tr>
+<td>tranche-13 refinement</td>
+<td><code>cadence</code></td>
+<td><code>01a2231f-bc74-7634-ad9b-71c4550af54c</code></td>
+<td><code>copy:55458</code></td>
+</tr>
+<tr>
+<td>tranche-13 demo</td>
+<td><code>cadence</code></td>
+<td><code>01a2231f-bd40-7857-a3b5-ca156101257f</code></td>
+<td><code>copy:55458</code></td>
+</tr>
+<tr>
+<td>tranche-13 retro</td>
+<td><code>cadence</code></td>
+<td><code>01a2231f-be52-737a-91f6-9adf429ebf6b</code></td>
+<td><code>copy:55458</code></td>
+</tr>
+<tr>
+<td>PI plan</td>
+<td><code>document</code></td>
+<td><code>01a22320-52ca-7043-a528-2b33434dd03d</code></td>
+<td><code>documents.compose</code></td>
+</tr>
+<tr>
+<td>PI objectives</td>
+<td><code>document</code></td>
+<td><code>01a22320-5382-7505-a6ef-ccf61929c0be</code></td>
+<td><code>documents.compose</code></td>
+</tr>
+<tr>
+<td>plan approval</td>
+<td><code>approval</code></td>
+<td><code>01a22320-dc2b-70b7-a106-36f1d7970918</code></td>
+<td><code>approvals.list</code>, gate <code>cadences.approve_plan</code></td>
+</tr>
+<tr>
+<td>retro lesson</td>
+<td><code>lesson</code></td>
+<td><code>01a2238c-8266-7068-b2eb-7bca850887b9</code></td>
+<td><code>programme_lessons.list</code>, finding <code>k1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The refinement's WSJF inputs are <code>9,5,8,8</code>; the PI cadence's <code>meta.documents</code> names both PI documents; both documents carry <code>unit: tranche-13</code>; the lesson names the retro cadence and three evidence refs. The readiness assertion prints:</p>
+<pre><code>tranche-13 readiness: ok</code></pre>
+<p>Ten journal lines were appended to <code>docs/evidence/record/journal.jsonl</code> (four creates, two metas, two composes, the plan approval and the lesson); <code>promote-record.py --check</code> reports 525 entries and "journal is well formed".</p>
+<h2 id="the-seven-open-packages-and-the-route-that-clears-each">The seven open packages and the route that clears each</h2>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Package</th>
+<th>Route</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0</td>
+<td><code>project_in_unauthorised_tranche:T12</code></td>
+<td>authorisation only (#755); no pack may claim it</td>
+</tr>
+<tr>
+<td>P0</td>
+<td><code>closed_without_closure_review:T12</code></td>
+<td>the pack's closure-review document; production-side until #852 promotes</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><code>unpublished_declared_output:T12</code></td>
+<td>the pack's closure-review document</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><code>contract_missing:T12</code></td>
+<td>the pack's delivery contract</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><code>mandatory_artefacts:T12</code></td>
+<td>the pack's seven A–D artefacts, SoAW and both output bodies</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><code>pi_cadence_missing:tranche-13</code></td>
+<td>the four cadence rows above</td>
+</tr>
+<tr>
+<td>P1</td>
+<td><code>backlog_refinement_missing:tranche-13</code></td>
+<td>the refinement cadence and its WSJF record</td>
+</tr>
+</tbody>
+</table>
+<p>Six of the seven are answered by this unit; the seventh is the sponsoring group's authorisation.</p>
+<h2 id="batch-gate--the-expected-authorisation-precondition">Batch gate — the expected authorisation precondition</h2>
+<pre><code>python3 scripts/rework-batch.py --tranche 13 --snapshot /tmp/snap-13/data \
+  --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-13.jsonl --dry-run
+exit=1
+tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworked</code></pre>
+<p>That is the only refusal: the pack passes the checker and the readiness rows read back. After #755 records the tranche-12 review, the same command on a fresh snapshot must exit 0 with T12 <code>PREFLIGHTED</code>; the factory run is the post-authorisation act and is not claimed here.</p>
+<h2 id="delivery-gates">Delivery gates</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>promote-record.py --check</code></td>
+<td>exit 0, 525 entries, journal well formed</td>
+</tr>
+<tr>
+<td><code>build-docs.py</code> render</td>
+<td>exit 0, 598 documents → <code>docs/design/docs</code>; only the index and the new tranche-13 pages changed</td>
+</tr>
+<tr>
+<td><code>build-docs.py --check</code></td>
+<td>exit 0, <code>check-docs: 598 sources, 0 failure(s)</code></td>
+</tr>
+<tr>
+<td><code>check-docs.cjs</code></td>
+<td>exit 0, <code>check-docs: 12 checks passed</code></td>
+</tr>
+<tr>
+<td><code>check-data.cjs</code></td>
+<td>exit 0, <code>check-data: 48 checks passed</code></td>
+</tr>
+<tr>
+<td><code>check-standards.cjs</code></td>
+<td>exit 0, <code>check-standards: 1300 artefacts, 489 evidenced, 239 partial, 572 absent</code></td>
+</tr>
+<tr>
+<td><code>git diff --check</code></td>
+<td>clean</td>
+</tr>
+</tbody>
+</table>
+<p>The evidence markdown for every record act is under <code>docs/evidence/rework/tranche-13/evidence/</code>; <code>pi-corrections.md</code> records the three action refusals that shaped the final rows (If-Match on <code>cadences.update</code>, the document links at the top of the cadence meta, and the PI bodies' required sections).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/readiness-gate.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
