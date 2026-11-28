@@ -187,27 +187,33 @@ test("a signed-out visit is the sign-in gate", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
-// P1.1 — `runs.create` carries an Idempotency-Key, and `runs.start` takes the run's own id.
-test("a run is created with an idempotency key and a queued run is started by id", async ({ page }) => {
+// P1.1 — `runs.create` carries an Idempotency-Key.
+test("a run is created with an idempotency key", async ({ page }) => {
   await stubCard(page);
   let createdKey: string | undefined;
   await page.route("**/api/actions/runs.create/invocations", async (route: any) => {
     createdKey = route.request().headers()["idempotency-key"];
     await json(route, { id: RUN_ID, card_id: CARD_ID, status: "queued" });
   });
+  await page.goto(`/card/${CARD_ID}`);
+  await page.getByRole("button", { name: "New run" }).click();
+  await page.getByRole("dialog", { name: "New run" }).getByRole("button", { name: "Submit" }).click();
+  await expect.poll(() => createdKey).toBeTruthy();
+});
+
+// P1.1 — a queued run's own control starts it, and the sheet sends that run's id.
+test("a queued run is started with its id", async ({ page }) => {
+  await stubCard(page);
   let started: any = null;
   await page.route("**/api/actions/runs.start/invocations", async (route: any) => {
     started = route.request().postDataJSON();
     await json(route, {});
   });
   await page.goto(`/card/${CARD_ID}`);
-
-  await page.getByRole("button", { name: "New run" }).click();
-  await page.getByRole("dialog", { name: "New run" }).getByRole("button", { name: "Submit" }).click();
-  await expect.poll(() => createdKey).toBeTruthy();
-
-  await page.getByRole("button", { name: "Start" }).first().click();
-  await page.getByRole("dialog", { name: "Start run" }).getByRole("button", { name: "Submit" }).click();
+  await page.getByTestId("cockpit-runs").getByRole("button", { name: "Start" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Start run" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Submit" }).click();
   await expect.poll(() => started?.id).toBe(RUN_ID);
 });
 
