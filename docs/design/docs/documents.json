@@ -3152,6 +3152,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-2/lessons.md"
     },
     {
+      "title": "T13's TOGAF completion artefacts — the measured gate",
+      "path": "docs/evidence/rework/tranche-3/t13-standards.html",
+      "source": "docs/evidence/rework/tranche-3/t13-standards.md",
+      "section": "Evidence",
+      "sha256": "5874c0d221cfe06a5e4a03c3e993c9e8ac6ca3925f2270c6dd5da97fbbdff5bd",
+      "bytes": 3858,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-3/t13-standards.md"
+    },
+    {
       "title": "S05 gate analysis — retrospective (2026-11-24)",
       "path": "docs/evidence/rework/tranche-4/S05-gate-analysis.html",
       "source": "docs/evidence/rework/tranche-4/S05-gate-analysis.md",
