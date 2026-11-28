@@ -77,6 +77,15 @@ Verified two ways:
 This is the unit's **only** acceptance-standard change; the change-control disposition is the
 delivery contract's `change_control` clause, and no other baseline, contract or manifest changes.
 
+**Independent-review note (2026-11-28T19:30Z).** A fresh deep audit at `91044cf9e` accepted the
+change as documented and an advance over the pin, not a relaxation, and flagged the separation-of-
+duties issue: the lane that edits a pin must not be its only certifier. The external anchors are
+measured, not asserted — PR #666 merged `2026-11-24T14:27:42Z` at `a2ef9194eb2c`; the record row
+`01a1d039-0d37-…` reads `closed`, `measured_status built`, `closure_outputs ["closure-review"]`; and
+the published closure review `01a2121b-2e58-7407-84a3-3329dc2c1a8c` (category `closure-review`,
+published 2026-11-25T09:48:26Z) exists. The owner's signature on #961's open question 2 remains
+outstanding and is not claimed here.
+
 The factory composes a **retrospective** closure review from the pack (the dedupe key is the word
 "retrospective" in the title); the existing published closure review stays as the historical
 authored record. Both are published, the newest is the pack's restatement, and nothing is deleted.
