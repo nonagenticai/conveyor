@@ -165,8 +165,14 @@ pub struct KataView {
     pub prediction: Option<String>,
     /// The pre-registered instrument version.
     pub instrument_version_id: Option<String>,
+    /// `eval | benchmark | contract`; `null` on the main-only eval shape.
+    pub instrument_kind: Option<String>,
+    /// The pinned instrument id — a benchmark suite or a published tool, by kind.
+    pub instrument_id: Option<String>,
     /// The success threshold (P4 requires it at open; P2 reads it at measure).
     pub threshold: Option<f64>,
+    /// The textual threshold of a contract instrument (`instrument_kind = contract`, 0115).
+    pub threshold_text: Option<String>,
     /// The pre-kata procedure version the kata pinned at open (P2's restore target).
     pub baseline_version_id: Option<String>,
     /// The Gets recorded so far, in procedure order.
@@ -283,7 +289,10 @@ async fn view_tx(
         status: row.status,
         prediction: row.prediction,
         instrument_version_id: row.instrument_version_id.map(hex),
+        instrument_kind: row.instrument_kind.clone(),
+        instrument_id: row.instrument_id.map(hex),
         threshold: row.threshold,
+        threshold_text: row.threshold_text.clone(),
         baseline_version_id: row.baseline_version_id.map(hex),
         gets: gets.iter().map(get_view).collect(),
         measurement: measurement.as_ref().map(measurement_view),
@@ -431,6 +440,10 @@ pub struct KataOpenIn {
     /// The success threshold (P4: without one, no kata opens; P2 reads it at measure).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub threshold: Option<f64>,
+    /// The textual success threshold (`instrument_kind = "contract"`, v1-p119-1): a contract
+    /// kata's threshold is a sentence, not a number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threshold_text: Option<String>,
     // ── the union's second instrument shape (D-T5-2, F-T5-1) ─────────────────────────────
     /// `eval` (default) or `benchmark`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -635,6 +648,8 @@ async fn kata_open(
     // union's), and each carries its own pre-registration.
     let kind = input.instrument_kind.as_deref().unwrap_or("eval");
     let mut benchmark: Option<(Uuid, String, String, String, Value)> = None;
+    // (tool id, threshold text) for the contract instrument class (v1-p119-1).
+    let mut contract: Option<(Uuid, String)> = None;
     let (instrument_version_id, threshold) = match kind {
         "eval" => {
             let mut missing = Vec::new();
@@ -756,28 +771,83 @@ async fn kata_open(
             benchmark = Some((suite_id, version, "test".to_owned(), sha, prediction));
             (None, Some(threshold))
         }
+        "contract" => {
+            // A contract instrument's success threshold is its sentence, and its instrument is
+            // the published tool whose recorded output contract the test checks (v1-p119-1).
+            let Some(tool_id) = input.instrument_id else {
+                return Err(invalid(
+                    "instrument_id",
+                    "kata_not_measurable",
+                    "a contract kata names the published tool whose contract it measures",
+                ));
+            };
+            let text = input
+                .threshold_text
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| {
+                    invalid(
+                        "threshold_text",
+                        "kata_not_measurable",
+                        "a contract kata records its success threshold as text",
+                    )
+                })?
+                .to_owned();
+            let tool = store::tool::contract_tool_by_id_tx(&mut *tx, ctx.tenant, tool_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "kata.open: read the contract tool");
+                    ActionError::internal()
+                })?;
+            let Some(tool) = tool else {
+                return Err(invalid(
+                    "instrument_id",
+                    "not_found",
+                    "no published tool with that id in this tenant",
+                ));
+            };
+            if tool.output_schema.is_none() {
+                return Err(ActionError::new(
+                    409,
+                    "contract_missing",
+                    "kata.open: the named tool records no output contract, so there is nothing to \
+                     measure",
+                ));
+            }
+            contract = Some((tool_id, text));
+            (None, None)
+        }
         other => {
             return Err(invalid(
                 "instrument_kind",
                 "invalid_value",
-                format!("must be `eval` or `benchmark`, not {other:?}"),
+                format!("must be `eval`, `benchmark` or `contract`, not {other:?}"),
             ));
         }
     };
-    let Some(threshold) = threshold else {
-        return Err(invalid(
-            "threshold",
-            "required",
-            "a kata needs a success threshold",
-        ));
+    // A contract instrument's threshold is its sentence, not a number; the numeric threshold is
+    // required (and validated) for the two numeric instrument shapes only.
+    let threshold = match (contract.is_some(), threshold) {
+        (true, _) => None,
+        (false, Some(value)) => {
+            if !(value.is_finite() && value >= 0.0) {
+                return Err(invalid(
+                    "threshold",
+                    "invalid_value",
+                    "must be a finite number >= 0",
+                ));
+            }
+            Some(value)
+        }
+        (false, None) => {
+            return Err(invalid(
+                "threshold",
+                "required",
+                "a kata needs a success threshold",
+            ));
+        }
     };
-    if !(threshold.is_finite() && threshold >= 0.0) {
-        return Err(invalid(
-            "threshold",
-            "invalid_value",
-            "must be a finite number >= 0",
-        ));
-    }
 
     // P2: pin the procedure version that is live now, so a measured regression restores
     // exactly the pre-kata state. A non-procedure surface (or a free-form target reference)
@@ -846,13 +916,20 @@ async fn kata_open(
             title: title.to_owned(),
             target_surface: surface.as_str().to_owned(),
             target_ref: target_ref.to_owned(),
-            threshold: Some(threshold),
+            threshold,
+            threshold_text: contract.as_ref().map(|contract| contract.1.clone()),
             instrument_version_id,
             baseline_version_id,
             created_by: Some(ctx.actor_id),
             project_id: None,
-            instrument_kind: benchmark.as_ref().map(|_| "benchmark".to_owned()),
-            instrument_id: benchmark.as_ref().map(|benchmark| benchmark.0),
+            instrument_kind: benchmark
+                .as_ref()
+                .map(|_| "benchmark".to_owned())
+                .or_else(|| contract.as_ref().map(|_| "contract".to_owned())),
+            instrument_id: benchmark
+                .as_ref()
+                .map(|benchmark| benchmark.0)
+                .or_else(|| contract.as_ref().map(|contract| contract.0)),
             instrument_version: benchmark.as_ref().map(|benchmark| benchmark.1.clone()),
             split: benchmark.as_ref().map(|benchmark| benchmark.2.clone()),
             split_sha256: benchmark.as_ref().map(|benchmark| benchmark.3.clone()),
@@ -2039,6 +2116,7 @@ pub(crate) async fn coach_open(
             target_surface: "procedure".to_owned(),
             target_ref,
             threshold: Some(threshold),
+            threshold_text: None,
             instrument_version_id,
             baseline_version_id: None,
             created_by: Some(ctx.actor_id),

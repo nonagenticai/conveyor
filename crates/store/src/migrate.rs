@@ -478,6 +478,9 @@ mod tests {
                 // ceiling is 1200 s, and the table's CHECK is the database's copy of it
                 // (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113).
                 (114, "agent timeout bound".to_owned()),
+                // v1-p119-1 (#976): the contract-test instrument class and its textual threshold
+                // (0115_kata_contract_instrument.sql; SPEC_V2 §11.9).
+                (115, "kata contract instrument".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

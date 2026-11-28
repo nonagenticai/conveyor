@@ -1251,3 +1251,67 @@ pub async fn calls_page(
     .await?;
     Ok(rows)
 }
+
+/// One published tool's recorded contract — what a contract instrument names (v1-p119-1, #976).
+///
+/// The contract is the destination action's declared output schema, copied onto the tool version
+/// at publish. It is read by `tools.contract_check` (by canonical name) and by `kata.open` (by
+/// id, the contract a kata opens against), never inferred from a call.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ContractTool {
+    /// The `tool` row's id — what a kata's `instrument_id` pins.
+    pub tool_id: Uuid,
+    /// The toolkit's key (`coding`).
+    pub toolkit_key: String,
+    /// The operation key inside the toolkit (`jobs.create`).
+    pub tool_key: String,
+    /// The recorded output contract; `None` on a tool published without one.
+    pub output_schema: Option<Value>,
+}
+
+/// One published tool's contract by row id.
+pub async fn contract_tool_by_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tool_id: Uuid,
+) -> Result<Option<ContractTool>, ToolStoreError> {
+    let row: Option<ContractTool> = sqlx::query_as(
+        "SELECT t.id AS tool_id, k.key AS toolkit_key, t.key AS tool_key, t.output_schema
+           FROM tool t
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE t.tenant_id = $1
+            AND t.id = $2
+            AND t.status = 'published'
+            AND k.status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tool_id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row)
+}
+
+/// One published tool's contract by canonical name (`<toolkit>.<operation>`).
+pub async fn contract_tool_by_name_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    toolkit_key: &str,
+    tool_key: &str,
+) -> Result<Option<ContractTool>, ToolStoreError> {
+    let row: Option<ContractTool> = sqlx::query_as(
+        "SELECT t.id AS tool_id, k.key AS toolkit_key, t.key AS tool_key, t.output_schema
+           FROM tool t
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE t.tenant_id = $1
+            AND k.key = $2
+            AND t.key = $3
+            AND t.status = 'published'
+            AND k.status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_key)
+    .bind(tool_key)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row)
+}

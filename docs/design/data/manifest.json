@@ -2,10 +2,10 @@
   "feedback_url": "https://github.com/nonagenticai/conveyor/discussions",
   "files": [
     {
-      "bytes": 16142,
+      "bytes": 16170,
       "path": "actions.json",
       "records": 0,
-      "sha256": "6e231d63c9a6b29000ccb41aa57db5e87918a8bddbc81696d28f2cce03fb3da3"
+      "sha256": "a3c5dd5b88eb6167390a3f355522e6810fb71741b09dfa15b17ce6adaf89bdea"
     },
     {
       "bytes": 2977479,
@@ -149,13 +149,13 @@
       "bytes": 8060898,
       "path": "standards.js",
       "records": 0,
-      "sha256": "a99d2cc02e18b596a512bc593c01145a51dce76f9b6e2ff94f77f770b5c97da5"
+      "sha256": "904c1ce557d88f9d9270df1e67cb65a64f51e69c0bfe4369da0fea23ecddc044"
     },
     {
       "bytes": 8060869,
       "path": "standards.json",
       "records": 0,
-      "sha256": "c4939244dcc922edf0147524727ea0737331802f21cb94fa49cdbcffd3d35a4b"
+      "sha256": "790314cd81cd71e88bd78ea384e588d3f8fe288dfe8889584886ee5b3c02e2d6"
     },
     {
       "bytes": 2114075,
