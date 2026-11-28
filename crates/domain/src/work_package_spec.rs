@@ -131,6 +131,18 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
     if !document.ends_with('\n') {
         document.push('\n');
     }
+    // Refuse a second top-level Feature before the parser's generic error: the grammar accepts
+    // the trailing keyword, so the precise message would otherwise be lost.
+    if document
+        .lines()
+        .filter(|line| line.starts_with("Feature:"))
+        .count()
+        > 1
+    {
+        return Err(SpecError::ScenarioInvalid(
+            "the document carries more than one Feature".to_owned(),
+        ));
+    }
     let feature = Feature::parse(&document, GherkinEnv::default()).map_err(|error| {
         SpecError::ScenarioInvalid(format!("the feature does not parse: {error}"))
     })?;
@@ -389,13 +401,15 @@ fn slug(name: &str) -> String {
 /// The crate's grammar parses one feature and does not anchor the input, so a second
 /// `Feature:` block after the first would otherwise be silently ignored.
 fn is_single_feature(feature: &Feature, document: &str) -> bool {
-    let Some(tail) = document.get(feature.span.end..) else {
-        return false;
-    };
+    // Count the top-level keyword lines in the authored document. The parsed feature's span can
+    // cover the whole document when the grammar accepts a trailing `Feature:`, so the tail after
+    // the span is not a reliable oracle; a second top-level keyword is the defect.
     let keyword = format!("{}:", feature.keyword.trim());
-    !tail
+    document
         .lines()
-        .any(|line| line.trim_start().starts_with(&keyword))
+        .filter(|line| line.starts_with(&keyword))
+        .count()
+        == 1
 }
 
 /// Whether an evidence object names `key` in `scenario` or `scenario_id`.

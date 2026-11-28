@@ -5033,6 +5033,40 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             None,
         ),
         read_of("cards.get", "anchor_card"),
+        // The anchor card carries no work-package spec in this fixture, so both transports must
+        // answer the same 404.
+        expecting(
+            plain(
+                "cards.spec_get",
+                json!({"card_id": ctx.anchor_card.clone()}),
+                None,
+            ),
+            404,
+        ),
+        // A blank story clause is refused before the spec is read or written, so both transports
+        // answer the same 422 and no spec row is created.
+        expecting(
+            plain(
+                "cards.spec_put",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "story_persona": "",
+                    "story_action": "the spec is written",
+                    "story_benefit": "the transports agree",
+                    "feature": "Feature: parity\n\n  @verify=P1\n  Scenario: it works\n    Given a card\n    When the spec is put\n    Then the spec is returned\n",
+                    "dor": {
+                        "independent": {"met": true, "evidence": "the parity fixture"},
+                        "negotiable": {"met": true, "evidence": "the body is fixed"},
+                        "valuable": {"met": true, "evidence": "transport parity"},
+                        "estimable": {"met": true, "evidence": "one sample"},
+                        "small": {"met": true, "evidence": "one action"},
+                        "testable": {"met": true, "evidence": "the sweep"}
+                    }
+                }),
+                None,
+            ),
+            422,
+        ),
         // The done lane, not the board: the round's created card lives in `active`, and a page
         // that includes it would compare two server-generated ids across the transports.
         plain(
