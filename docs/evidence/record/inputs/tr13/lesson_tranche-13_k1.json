@@ -1,0 +1,20 @@
+{
+ "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+ "cadence_id": "01a2231f-be52-737a-91f6-9adf429ebf6b",
+ "finding_key": "k1",
+ "statement": "A tranche whose member is already built still owes its own readiness record: the four cadences, the two PI documents at the tranche unit and the retro lesson are what the factory and the review read, and the pack alone does not substitute for them.",
+ "evidence": [
+  {
+   "kind": "path",
+   "value": "docs/evidence/rework/tranche-13/rework-content-T12.json"
+  },
+  {
+   "kind": "path",
+   "value": "docs/evidence/rework/tranche-13/refinement-wsjf.json"
+  },
+  {
+   "kind": "path",
+   "value": "scripts/verify-project.py#check_project"
+  }
+ ]
+}

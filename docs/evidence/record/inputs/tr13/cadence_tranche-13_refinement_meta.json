@@ -1,0 +1,30 @@
+{
+ "id": "01a2231f-bc74-7634-ad9b-71c4550af54c",
+ "meta": {
+  "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+  "tranche_number": 13,
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "refinement": {
+   "period": "tranche-13",
+   "reordered": [
+    {
+     "item": "T12 only",
+     "from": "the seed's single-member membership",
+     "to": "T12, unchanged",
+     "why": "Tranche 13 has one member, so there is no order to change. The refinement records the member's WSJF integers and the seven-package re-estimate the pack answers, and it fixes the order as T12 alone before the PI plan."
+    }
+   ],
+   "reestimate": {
+    "T12": "7 open packages (2 P0: project_in_unauthorised_tranche, closed_without_closure_review; 5 P1: unpublished_declared_output, contract_missing, mandatory_artefacts, pi_cadence_missing, backlog_refinement_missing)"
+   },
+   "wsjf_inputs": {
+    "T12": {
+     "business_value": 9,
+     "time_criticality": 5,
+     "risk_reduction": 8,
+     "job_size": 8
+    }
+   }
+  }
+ }
+}
