@@ -162,6 +162,8 @@ exit=0</code></pre>
 exit=1
 tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworked</code></pre>
 <p>That is the only refusal: the pack passes the checker and the readiness rows read back. After #755 records the tranche-12 review, the same command on a fresh snapshot must exit 0 with T12 <code>PREFLIGHTED</code>; the factory run is the post-authorisation act and is not claimed here.</p>
+<h2 id="execution-rehearsal">Execution rehearsal</h2>
+<p>The post-authorisation path was rehearsed on a scratch copy of the record (container <code>conv13-rehearsal</code>, port 55475, restored from 55458) with the factory's full act set: <strong>175 acts succeeded</strong> and the only refusal was <code>projects.close</code> (409, "the project's tranche is not authorised; the programme's review authorises it"). The receipt against a fresh scratch snapshot carries <strong>11 passing checks and 5 failures, every one traced to that authorisation</strong> (<code>T12-project</code>, <code>T12-product</code>'s programme-wide unauthorised-tranche packages, <code>T12-artefact-standard</code>, <code>T12-rework</code> with <code>seed_live_drift</code>, and the aggregate gate). No shared-record write, no review recorded, no receipt in this repository. Commands, counts and the transport trap: <code>execution-rehearsal.md</code>.</p>
 <h2 id="delivery-gates">Delivery gates</h2>
 <table>
 <thead>
@@ -201,7 +203,7 @@ tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworke
 </tr>
 </tbody>
 </table>
-<p>The evidence markdown for every record act is under <code>docs/evidence/rework/tranche-13/evidence/</code>; <code>pi-corrections.md</code> records the four measurements that shaped the final rows (If-Match on <code>cadences.update</code>, the document links at the top of the cadence meta, the PI bodies' required sections, and the mid-run close that moved the pack from <code>--closes false</code> to <code>--closes true</code>).</p>
+<p>The evidence markdown for every record act is under <code>docs/evidence/rework/tranche-13/evidence/</code>; <code>pi-corrections.md</code> records the four measurements that shaped the final rows (If-Match on <code>cadences.update</code>, the document links at the top of the cadence meta, the PI bodies' required sections, and the record replacement that moved the pack from <code>--closes false</code> to <code>--closes true</code>).</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-13/readiness-gate.md</code> at build time.</span>

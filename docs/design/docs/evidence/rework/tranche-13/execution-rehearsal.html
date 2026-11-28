@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-13 execution rehearsal — measured 2026-11-28 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/execution-rehearsal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-13-execution-rehearsal--measured-2026-11-28">Tranche-13 execution rehearsal — measured 2026-11-28</h1>
+<p><strong>What this is.</strong> The T12 pack run through the real factory against a <strong>throwaway copy</strong> of the record, to prove the pack executes and to find what remains after #755 authorises tranche 13.</p>
+<p><strong>What this is not.</strong> Not an authorisation. No tranche review was recorded, no approver decided anything, and the receipt below is a rehearsal artefact under <code>/tmp/rehearsal/receipts/T12.json</code> — never <code>docs/evidence/rework/T12.json</code>. The shared replay at <code>127.0.0.1:55458</code> was read only (a <code>pg_dump</code>); every write went to the scratch container.</p>
+<h2 id="setup">Setup</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scratch record</td>
+<td>container <code>conv13-rehearsal</code>, <code>postgres://postgres:rehearsal@127.0.0.1:55475/conveyor</code>, port 55475 (same inside and out)</td>
+</tr>
+<tr>
+<td>Restore</td>
+<td><code>pg_dump -Fc</code> from 55458 (15,769,764 bytes) → <code>pg_restore</code>; two warnings, both <code>role "conveyor_runtime" does not exist</code> (GRANTs only, no data loss)</td>
+</tr>
+<tr>
+<td>Repo copy</td>
+<td>the lane tree mirrored to <code>/tmp/rehearsal/repo</code> (no <code>.git</code>, no <code>target</code>), so every receipt and factory log lands outside the lane</td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td><code>/tmp/snap-13</code> copied to <code>/tmp/rehearsal/snapshot</code>; <code>data/msp.json</code> tranche 13 set <code>planned → authorised</code> <strong>as the batch's gate fixture only</strong></td>
+</tr>
+<tr>
+<td>Transport</td>
+<td><code>PROGRAMME_RECORD_BIN</code> <strong>and</strong> <code>PROGRAMME_RECORD_LOCAL_BIN</code> = <code>/tmp/conv11-bin/conveyor</code>; <code>DATABASE_MIGRATE_URL</code> / <code>SNAPSHOT_DATABASE_URL</code> = the scratch DSN; <code>TENANT=nonagentic</code>, <code>APP_KEY=conveyor</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The transport trap, measured.</strong> The first run failed on its first read — <code>CONVEYOR_SSH_KEY is required for the real transport</code>. <code>rework-project.py</code> passes <code>--local-bin</code> only for actions the deployed image does not serve; every other act goes through the deployed engine. A replay-targeted rehearsal must therefore set <code>PROGRAMME_RECORD_LOCAL_BIN</code> (the <code>programme-record.py</code> default), or the run writes to the <strong>production cluster</strong>. Nothing was written by the failed attempt (T12 still had its four documents).</p>
+<h2 id="the-run">The run</h2>
+<pre><code>python3 scripts/rework-batch.py --tranche 13 \
+  --snapshot /tmp/rehearsal/snapshot/data \
+  --content-dir docs/evidence/rework \
+  --journal /tmp/rehearsal/tranche-13-run.jsonl --publish</code></pre>
+<p>175 acts succeeded, then:</p>
+<pre><code>rework: projects.close refused at act 176: error: projects.close refused (409):
+the project&#39;s tranche is not authorised; the programme&#39;s review authorises it</code></pre>
+<p>Journal: <code>PREFLIGHTED → RUNNING → BLOCKED</code>. The factory reopens the project before reworking it, so the refused close leaves the scratch row <strong><code>active</code> v13</strong> — the single cause of every red below. <code>tranches.authorise</code> was then tried on the scratch copy and refused <code>422 review_id: is required</code>: the engine will not authorise a tranche without a recorded review, which is #755's act and is not manufactured here.</p>
+<h2 id="what-the-pack-produced-before-the-gate">What the pack produced before the gate</h2>
+<p>Measured on the scratch record after the run:</p>
+<table>
+<thead>
+<tr>
+<th>Artefact set</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Documents</td>
+<td>19 for T12: the 4 BDD delivery documents, <code>architecture-artifact</code> (+7 instances), <code>architecture-analysis</code>, <code>architecture-design</code>, <code>inception-analysis</code>, <code>statement-of-architecture-work</code>, <code>project-brief</code>, <code>evidence</code>, <code>closure-review</code> — all <code>active</code></td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td><code>statement_of_architecture_work</code> and <code>delivery_contract</code>, both <strong>live</strong>, board-approved</td>
+</tr>
+<tr>
+<td>Architecture artefacts</td>
+<td>7 (the A–D set)</td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>3, one approved by <code>01a1e8a7…</code> and taken by <code>01a1e607…</code></td>
+</tr>
+<tr>
+<td>Registers</td>
+<td>assumption 3 · benefit 2 · change 1 · dependency 4 · issue 4 · risk 5</td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>1 deliverable carrying the four WSJF integers</td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td>recorded, level <code>consistent</code>, citing the published delegation <code>01a1ff1f…</code></td>
+</tr>
+<tr>
+<td>Closure review</td>
+<td>composed and published from the pack's <code>closure_review</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-receipt">The receipt</h2>
+<p><code>verify-project.py --project T12</code> against a fresh snapshot of the scratch record: <strong>16 checks, 11 pass, 5 fail, 0 warnings</strong> — verdict red.</p>
+<table>
+<thead>
+<tr>
+<th>Pass</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>T12-baseline</code> · <code>T12-charter</code> · <code>T12-contract</code> · <code>T12-review</code> · <code>T12-waivers</code></td>
+<td>the MSP/TOGAF record set: an approved frozen baseline, the charter gate, a live board-approved contract, the delegation-citing review, no waiver</td>
+</tr>
+<tr>
+<td><code>T12-pi-cadence</code> · <code>T12-pi-plan</code> · <code>T12-pi-objectives</code> · <code>T12-wsjf</code> · <code>T12-demo-credits</code> · <code>T12-lessons</code></td>
+<td>the SAFe set: both tranche-13 cadences, both PI documents, the WSJF integers, the demo credit, the retro lesson</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Fail</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>T12-project</code> (<code>active</code>, expected <code>closed</code>)</td>
+<td>the refused close left the row reopened</td>
+</tr>
+<tr>
+<td><code>T12-product</code> (18 open P0s)</td>
+<td>all <code>project_in_unauthorised_tranche:*</code> for S06b…T17 — the programme-wide consequence of tranches 5–13 being <code>planned</code> on this record</td>
+</tr>
+<tr>
+<td><code>T12-artefact-standard</code></td>
+<td><code>project_in_unauthorised_tranche:T12</code></td>
+</tr>
+<tr>
+<td><code>T12-rework</code></td>
+<td><code>project_in_unauthorised_tranche:T12</code> (P1) and <code>seed_live_drift:T12</code> (P1) — the seed says closed, the refused close left the row active</td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>the aggregate of the four above</td>
+</tr>
+</tbody>
+</table>
+<p><code>T12-charter</code> failed in the first receipt run with a JSON decode error and passes in the second: the manifest's command check shells <code>programme-record.py</code>, which without <code>PROGRAMME_RECORD_LOCAL_BIN</code> reaches for the deployed transport. A harness artefact, not a pack defect — and the second reason the local-bin variable is mandatory for a rehearsal.</p>
+<h2 id="what-this-proves-and-what-it-leaves">What this proves, and what it leaves</h2>
+<p><strong>Proved</strong>: the pack's full MSP/TOGAF/SAFe/BDD content is accepted by the engine end to end — 175 acts, zero content refusals; every record-facing receipt check that does not depend on the authorisation is green.</p>
+<p><strong>Left</strong>: the authorisation, and only the authorisation. On the shared record the same receipt will also carry the programme-wide <code>project_in_unauthorised_tranche:*</code> packages until the tranche-12 review (#755) authorises tranche 13 and the upstream tranches advance — <code>T12-product</code> is programme-scoped, so T12's receipt cannot be green while tranches 5–12 are planned.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/execution-rehearsal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

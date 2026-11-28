@@ -3242,12 +3242,21 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/retro-cadence.md"
     },
     {
+      "title": "Tranche-13 execution rehearsal — measured 2026-11-28",
+      "path": "docs/evidence/rework/tranche-13/execution-rehearsal.html",
+      "source": "docs/evidence/rework/tranche-13/execution-rehearsal.md",
+      "section": "Evidence",
+      "sha256": "8043a3506720702e8d160603ac0cbd10f0cfd8a84f44efcf7a344b5274508154",
+      "bytes": 5934,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/execution-rehearsal.md"
+    },
+    {
       "title": "Tranche-13 readiness gate — measured 2026-11-28",
       "path": "docs/evidence/rework/tranche-13/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-13/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "e2549737ecfe0fb7438f8edb57ddf927ab102b74232bf7c831cf5e3b23eeb8c1",
-      "bytes": 7930,
+      "sha256": "e8bbca6c78823eb420f215b8867b16d3206d977a7c84d78763c0ced9890bd0d3",
+      "bytes": 8721,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/readiness-gate.md"
     },
     {
