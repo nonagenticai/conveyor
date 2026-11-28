@@ -5459,9 +5459,22 @@
       "title": "Tranche review — tranche 3 (2026-11-28)",
       "unit": "tranche-3",
       "updated_at": "2026-11-28T12:46:29.116452+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "statement-of-intent",
+      "created_at": "2026-11-28T17:09:25.880434+00:00",
+      "id": "01a22322-14fc-76ca-ade5-b5e8cc2b9489",
+      "kind": "document",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "publishable": true,
+      "published_at": "2026-11-28T17:09:25.880434+00:00",
+      "title": "Statement Of Intent — Tool platform",
+      "unit": "artefact:T13:statement-of-intent:e44e4329a1f6d00d",
+      "updated_at": "2026-11-28T17:09:25.880434+00:00"
     }
   ],
-  "generated_at": "2026-11-28T12:46:29.116452+00:00",
+  "generated_at": "2026-11-28T17:09:25.880434+00:00",
   "governed_assets": [
     {
       "confidence": null,

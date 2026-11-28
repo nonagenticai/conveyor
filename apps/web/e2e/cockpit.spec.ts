@@ -125,3 +125,18 @@ test("a_registered_action_gate_is_decided_by_a_distinct_approver", async ({
   await expect(page.locator(".pill", { hasText: "Reviewer · human · web" })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+test("a card with nothing on it says so in every panel", async ({ page, request }) => {
+  // A freshly created card IS the screen's zero-row state: no description, no gate, no run and
+  // no comment. Nothing is mocked; `createBoardCard` writes the card through the real actions.
+  const fixture = await createBoardCard(request, `e2e empty cockpit ${Date.now()}`);
+  await page.goto(`/card/${fixture.card.id}`);
+  await expect(page.getByRole("heading", { name: fixture.card.name })).toBeVisible();
+
+  await expect(page.getByText("No description yet.")).toBeVisible();
+  await expect(page.getByText("No approval gates on this card.")).toBeVisible();
+  await expect(page.getByText("No runs yet. New run creates and starts one.")).toBeVisible();
+  await expect(page.getByText("No comments.")).toBeVisible();
+  await expect(page.locator(".row-card")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
