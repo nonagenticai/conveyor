@@ -38504,7 +38504,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "decc7908c63d135fe0f1bd97a442143bee6733eaa6b0efe3b5b17d70842ec09a"
+        "sha256": "7d21f332a1ba0dd7145fa6c9089c5514a4c624adad47daeff3eae26262817bd8"
       },
       "due_state": "due",
       "gate": {
@@ -38605,7 +38605,7 @@
           "severity": "",
           "sources": [
             {
-              "count": 635,
+              "count": 636,
               "items": [
                 {
                   "id": "",
@@ -152772,6 +152772,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -152924,6 +152930,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153084,6 +153096,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153254,6 +153272,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153424,6 +153448,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153594,6 +153624,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153764,6 +153800,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -153934,6 +153976,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154124,6 +154172,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154281,6 +154335,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154423,6 +154483,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154565,6 +154631,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154707,6 +154779,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154849,6 +154927,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -154991,6 +155075,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155133,6 +155223,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155275,6 +155371,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155417,6 +155519,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155559,6 +155667,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155700,6 +155814,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155842,6 +155962,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -155983,6 +156109,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156125,6 +156257,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156267,6 +156405,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156409,6 +156553,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156550,6 +156700,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156692,6 +156848,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156833,6 +156995,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -156974,6 +157142,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157134,6 +157308,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157304,6 +157484,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157474,6 +157660,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157664,6 +157856,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157839,6 +158037,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -157990,6 +158194,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158190,6 +158400,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158352,6 +158568,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158493,6 +158715,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158635,6 +158863,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158777,6 +159011,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -158919,6 +159159,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -159099,6 +159345,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -159294,6 +159546,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -159509,6 +159767,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -159709,6 +159973,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -159904,6 +160174,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -160060,6 +160336,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -160201,6 +160483,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -160343,6 +160631,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -160484,6 +160778,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -160684,6 +160984,12 @@
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -223247,7 +223553,7 @@
   },
   "generated_at": "2026-11-28T17:09:25.880434+00:00",
   "git_sha": "9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7",
-  "payload_sha256": "95bcb68a6ede7760fb0a4012e3eb1954f8015e88fc3c1238fa1eaf081735b9b4",
+  "payload_sha256": "f402c6bd7c850c7f18302b21148b235537821e416c425422cf0ac5173f9555bc",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 570,
