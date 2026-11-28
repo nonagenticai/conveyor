@@ -3368,12 +3368,21 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-8/evidence/retro-cadence.md"
     },
     {
+      "title": "P3.1 — the reusable workflows catalogue ships",
+      "path": "docs/evidence/rework/tranche-8/p31-workflows-catalogue.html",
+      "source": "docs/evidence/rework/tranche-8/p31-workflows-catalogue.md",
+      "section": "Evidence",
+      "sha256": "79533fbe91f0af525971aaa2effdc69796d1186de27adc89e3908576d0e3af31",
+      "bytes": 2671,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-8/p31-workflows-catalogue.md"
+    },
+    {
       "title": "Tranche-8 readiness gate — measured 2026-11-28",
       "path": "docs/evidence/rework/tranche-8/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-8/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "4fed398b3ff5d8668c20f5da9e19996b24567db1180cb86b1221beb977854412",
-      "bytes": 5025,
+      "sha256": "15234fbf299b84e029d0088279d1b06d0f8cb07abfdb57d0518364718165c24f",
+      "bytes": 7362,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-8/readiness-gate.md"
     },
     {

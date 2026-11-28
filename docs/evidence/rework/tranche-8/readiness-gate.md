@@ -1,5 +1,8 @@
 # Tranche-8 readiness gate — measured 2026-11-28
 
+> **The staging record this gate measured was destroyed at 2026-11-28T17:04:57Z.** See
+> *The record the gate measured no longer exists* below before acting on any line of it.
+
 snapshot: `/tmp/snap-8` — taken at `44aecddc2`, generated `2026-11-28T15:09:49Z`, manifest
 sha256 `f8f428d8d1937bf9d7e4ebe048cb8bcd97b5a22e7c302d9577a9d72b6aec9523`. The manifest's
 `files` count (999 at this cut) drifts as the shared replay record grows — its sha256 is the
@@ -81,3 +84,36 @@ The red is the expected pre-factory state: baseline, charter, contract, review, 
 WBS, demo credit, product and the artefact/rework standard are the factory's acts. The four PASS
 lines are the readiness subset — the receipt the factory writes after applying the pack, not this
 preview, is the acceptance.
+
+## The record the gate measured no longer exists — 2026-11-28T17:04:57Z
+
+Measured before and after:
+
+| | before (15:09Z snapshot, re-read 16:05Z) | after (17:05Z onward) |
+|---|---|---|
+| tranches | 0–6 `closed`, 7 `authorised`, 8 `planned` | 0–3 `closed`, 4 `authorised`, 5–13 `planned` |
+| `programme_cadence` | four tranche-7 and four tranche-8 rows | none after tranche 5 |
+| S06c/S15/S16 (tr7) | 9 baselines, 9 risks, 15 documents | 2 documents each, 0 baselines |
+| tranche-8 PI documents | two, published, P0-scoped | absent |
+| `workflow` rows | — | 0 |
+
+The `conveyor` database in the `conveyor-restore` container (`127.0.0.1:55458`) was recreated at
+17:04:57Z (`pg_database`'s `PG_VERSION` mtime, and the container log's forced checkpoint); it now
+holds the **promoted production** record — the state #852/#945 lifted live at 12:46Z. Two peer
+sessions were asked; neither restored it and neither holds a dump.
+
+**What survives.** The three content packs and every repository artefact on this branch; the
+pinned snapshots `/tmp/snap-7` (`7e93a325f`) and `/tmp/snap-8` (`44aecddc2`), which carry the
+pre-loss rows as read-only JSON; and the journal's **ten tranche-8 readiness acts**, each with
+its input file under `docs/evidence/record/inputs/tr8/` (`promote-record.py --dry-run` exit 0).
+
+**What does not.** The tranche-5–7 closures and their members' factory rows. The journal's 129
+`documents.compose` acts target P0, PLATFORM, T3, T13, S04 and tranche-4 members only — none
+target S06/S08/S17/T17, S06b/S10/S11/T19F or S06c/S15/S16 — and it carries exactly one
+`tranches.review` (tranche 3) and one `tranches.authorise` (tranche 4). A journal replay onto the
+current record therefore reproduces the promoted production state, not the rework replay.
+
+**Consequence for this unit.** Tranche 8 can only be authorised by a tranche-7 review, and
+tranche 7 cannot be reviewed until tranche 4 is reworked and reviewed on the current record
+(#854 → #958 → #959 → #755). The tranche-8 readiness acts replay in order once that chain puts
+tranche 7 back at `closed` and tranche 8 at `planned`; nothing else here needs re-authoring.

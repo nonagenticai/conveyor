@@ -24,6 +24,9 @@
       >
     </header>
     <main class="doc-body"><h1 id="tranche-8-readiness-gate--measured-2026-11-28">Tranche-8 readiness gate — measured 2026-11-28</h1>
+<blockquote>
+<p><strong>The staging record this gate measured was destroyed at 2026-11-28T17:04:57Z.</strong> See <em>The record the gate measured no longer exists</em> below before acting on any line of it.</p>
+</blockquote>
 <p>snapshot: <code>/tmp/snap-8</code> — taken at <code>44aecddc2</code>, generated <code>2026-11-28T15:09:49Z</code>, manifest sha256 <code>f8f428d8d1937bf9d7e4ebe048cb8bcd97b5a22e7c302d9577a9d72b6aec9523</code>. The manifest's <code>files</code> count (999 at this cut) drifts as the shared replay record grows — its sha256 is the snapshot's identity, never the count.</p>
 <h2 id="content-packs">Content packs</h2>
 <pre><code>rework-content-check: S06d content is consistent with the facts
@@ -62,6 +65,48 @@ PASS  S06d-pi-objectives   the tranche-8 PI objectives are published
 PASS  S06d-lessons         lesson 01a2229e-ca74-… carries a statement and evidence from the tranche-8 retro
 S06d: red — 18 checks, 12 failures, 0 warnings</code></pre>
 <p>The red is the expected pre-factory state: baseline, charter, contract, review, closure gate, WBS, demo credit, product and the artefact/rework standard are the factory's acts. The four PASS lines are the readiness subset — the receipt the factory writes after applying the pack, not this preview, is the acceptance.</p>
+<h2 id="the-record-the-gate-measured-no-longer-exists--2026-11-28t170457z">The record the gate measured no longer exists — 2026-11-28T17:04:57Z</h2>
+<p>Measured before and after:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>before (15:09Z snapshot, re-read 16:05Z)</th>
+<th>after (17:05Z onward)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tranches</td>
+<td>0–6 <code>closed</code>, 7 <code>authorised</code>, 8 <code>planned</code></td>
+<td>0–3 <code>closed</code>, 4 <code>authorised</code>, 5–13 <code>planned</code></td>
+</tr>
+<tr>
+<td><code>programme_cadence</code></td>
+<td>four tranche-7 and four tranche-8 rows</td>
+<td>none after tranche 5</td>
+</tr>
+<tr>
+<td>S06c/S15/S16 (tr7)</td>
+<td>9 baselines, 9 risks, 15 documents</td>
+<td>2 documents each, 0 baselines</td>
+</tr>
+<tr>
+<td>tranche-8 PI documents</td>
+<td>two, published, P0-scoped</td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>workflow</code> rows</td>
+<td>—</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>conveyor</code> database in the <code>conveyor-restore</code> container (<code>127.0.0.1:55458</code>) was recreated at 17:04:57Z (<code>pg_database</code>'s <code>PG_VERSION</code> mtime, and the container log's forced checkpoint); it now holds the <strong>promoted production</strong> record — the state #852/#945 lifted live at 12:46Z. Two peer sessions were asked; neither restored it and neither holds a dump.</p>
+<p><strong>What survives.</strong> The three content packs and every repository artefact on this branch; the pinned snapshots <code>/tmp/snap-7</code> (<code>7e93a325f</code>) and <code>/tmp/snap-8</code> (<code>44aecddc2</code>), which carry the pre-loss rows as read-only JSON; and the journal's <strong>ten tranche-8 readiness acts</strong>, each with its input file under <code>docs/evidence/record/inputs/tr8/</code> (<code>promote-record.py --dry-run</code> exit 0).</p>
+<p><strong>What does not.</strong> The tranche-5–7 closures and their members' factory rows. The journal's 129 <code>documents.compose</code> acts target P0, PLATFORM, T3, T13, S04 and tranche-4 members only — none target S06/S08/S17/T17, S06b/S10/S11/T19F or S06c/S15/S16 — and it carries exactly one <code>tranches.review</code> (tranche 3) and one <code>tranches.authorise</code> (tranche 4). A journal replay onto the current record therefore reproduces the promoted production state, not the rework replay.</p>
+<p><strong>Consequence for this unit.</strong> Tranche 8 can only be authorised by a tranche-7 review, and tranche 7 cannot be reviewed until tranche 4 is reworked and reviewed on the current record (#854 → #958 → #959 → #755). The tranche-8 readiness acts replay in order once that chain puts tranche 7 back at <code>closed</code> and tranche 8 at <code>planned</code>; nothing else here needs re-authoring.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-8/readiness-gate.md</code> at build time.</span>
