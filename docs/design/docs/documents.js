@@ -4061,6 +4061,150 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S04-user-stories.md"
     },
     {
+      "title": "Acceptance criteria — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S05-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S05-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "a1e26478df04a109b3aa4244be81e7e01f2b4550af8013470badd7222cf855fc",
+      "bytes": 2972,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S05-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S05-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S05-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "647215eb33d176200fc8bdc2b2d14d47278502c6af2a49807c82b399dfdb9283",
+      "bytes": 1366,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S05-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S05-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S05-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "be0f1f0c771e2e6ac5d38700eb71217168a4ec1ffb2346c250efa52c6c8550a9",
+      "bytes": 2374,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S05-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S05-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S05-user-stories.md",
+      "section": "Evidence",
+      "sha256": "88bd567ef1d70011559a6dbadc461dba4be64e33d50f9314d27eb780fd4ed37f",
+      "bytes": 5764,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S05-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S07-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S07-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "d45c1b77523b22450938ed1b1eab996bac224ec023bc8b0347340b9526616a8a",
+      "bytes": 3336,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S07-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S07-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S07-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "470019340df971d4f102592f113369719735b6e1151b3643de9878b8b6e6eee9",
+      "bytes": 1440,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S07-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S07-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S07-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "1815343da27f3211a17e650c61f796f9bc83cd0eac06010711d593f0371fdd98",
+      "bytes": 2544,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S07-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S07-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S07-user-stories.md",
+      "section": "Evidence",
+      "sha256": "61c9003e89bf77756be02630176c7c4a167ca71aa1c6f706f86a61aa45d36f85",
+      "bytes": 3650,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S07-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S09-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S09-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "4151d3314307c2a10c6f43642f747b5c7e963f10c32cb7c103c1371c6f481312",
+      "bytes": 3373,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S09-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S09-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S09-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "a7495b968ae4b5c44ea23d29a470874a26d772b9d7dc12ce2c0eb3ac87190641",
+      "bytes": 1476,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S09-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S09-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S09-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "13388b54df1304396d72771c00648dc46327fe361e7b01483d63792eed4f5f33",
+      "bytes": 2703,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S09-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S09-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S09-user-stories.md",
+      "section": "Evidence",
+      "sha256": "7d16b68ac047ac048ad699330b726910a11fd4d3d0b565763e5143312dab2c6b",
+      "bytes": 5762,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S09-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T10-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T10-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "7ddaf065f960a60e47629dac9e81e5b4495c1a9f6cbd2c89d9b913f828f1dcd7",
+      "bytes": 3634,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T10-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T10-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T10-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "4ebd9046952b8fad02261a04c6c0e94caf5f2aa17a1de9941d06e33db5e4f666",
+      "bytes": 1378,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T10-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T10-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T10-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "65d73a958254b70160b82510c9f0befdac31cf2f2f6a120e22badf9eefe2dc5b",
+      "bytes": 3111,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T10-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T10-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T10-user-stories.md",
+      "section": "Evidence",
+      "sha256": "e94d8819dce261f0250073bd13c1301397c95339b47e9da942337f5ba770b6eb",
+      "bytes": 5802,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T10-user-stories.md"
+    },
+    {
       "title": "Acceptance Criteria — T13 Tool platform",
       "path": "docs/evidence/tranche-review/inputs/delivery/T13-acceptance-criteria.html",
       "source": "docs/evidence/tranche-review/inputs/delivery/T13-acceptance-criteria.md",
@@ -4133,6 +4277,114 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T14-user-stories.md"
     },
     {
+      "title": "Acceptance criteria — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T16-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T16-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "1f4eb77695df77eef4692eaeeba98edb1c2974b7b5120fa2fb0db05335ff01dc",
+      "bytes": 3692,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T16-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T16-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T16-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "7a28664a54a585d22c35dd74f0ab2f27f3b3773f128462fa773960d799b3be2d",
+      "bytes": 1406,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T16-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T16-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T16-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "d1dd658499b4a53f6c6e6a8b98379f57d07c3060616ab4a92c795a067738e9a7",
+      "bytes": 2834,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T16-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T16-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T16-user-stories.md",
+      "section": "Evidence",
+      "sha256": "214aa083f0365452932e726c1a04c7feddb680db946c4ee53c8959db5f4e97e6",
+      "bytes": 2521,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T16-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T18-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T18-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "7c4f6d9195247e1e0e6337c6afff191c094dd270b338c0bd6903f21500ec9555",
+      "bytes": 2983,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T18-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T18-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T18-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "0828ae4d621947aeeda08ef3e536917b1b69a611e3c2c5c4a5483015e0132ca1",
+      "bytes": 1384,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T18-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T18-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T18-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "8418809ec745d8fcec158ab155004e9b3c59e350fdc85a3cbed8117be4812be6",
+      "bytes": 2430,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T18-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T18-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T18-user-stories.md",
+      "section": "Evidence",
+      "sha256": "978832995a35a13cffaefd7886ab0b82278bcfd4db49ba82caa22e0db99fd247",
+      "bytes": 3259,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T18-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T19-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T19-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "ee9c0b3a1df8bcde5674f887a3847c9f1855b7c23aba3c76c3058a8df5fc1eb9",
+      "bytes": 3594,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T19-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T19-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "16092f05f6f75d3b34582d9f6e0ed01c5045611d1295580f18934151e2c31a0e",
+      "bytes": 1372,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T19-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T19-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "d350d5ccdf05e1d9d1ad1cb80ebeb3dbd8b83f1dcdd0cf55e54febba2f9a6cb4",
+      "bytes": 2839,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T19-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T19-user-stories.md",
+      "section": "Evidence",
+      "sha256": "3093294261e3ddb1fd656004103424728f363f5446bcb001cc80f475031d3801",
+      "bytes": 5502,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-user-stories.md"
+    },
+    {
       "title": "Acceptance Criteria — T3 PM job",
       "path": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.html",
       "source": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.md",
@@ -4169,6 +4421,78 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T3-user-stories.md"
     },
     {
+      "title": "Acceptance criteria — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T4-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T4-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "53d859a437fad3b27aea8b15b5fb2ecc2682292aaacfe99f5292610e6c293383",
+      "bytes": 3861,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T4-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T4-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T4-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "17dc37accb2be1dd1a1f6036b114cace23bdb974ded97b6ebfc637cdaed9e5cb",
+      "bytes": 1338,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T4-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T4-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T4-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "814cff6860a6361fb95558244af753a3176bfc0cf00da816e17310e928074bf2",
+      "bytes": 2681,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T4-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T4-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T4-user-stories.md",
+      "section": "Evidence",
+      "sha256": "09c52be11281cf75d272ba9b4ec44a15b5571c87e0de9ddbde7940d4f27ed17c",
+      "bytes": 4246,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T4-user-stories.md"
+    },
+    {
+      "title": "Acceptance criteria — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T9-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T9-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "7d589e98c66ef29ed8dad6a91ecfb4b3e653cdf6c3ff36b33d6407090dc215de",
+      "bytes": 3546,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of done — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T9-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T9-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "3292d8448bc45f0316dab4261c4b5aa3e74f5a29f6e951757503637eba8f1943",
+      "bytes": 1354,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-definition-of-done.md"
+    },
+    {
+      "title": "Definition of ready — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T9-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T9-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "a519ef7ea14a3602231bfeca205a523e555f61d7eedcf1f72ce2591ee34467a1",
+      "bytes": 2827,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-definition-of-ready.md"
+    },
+    {
+      "title": "User stories — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T9-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T9-user-stories.md",
+      "section": "Evidence",
+      "sha256": "4e97eb358f076c8fc5de7f5ee5b30ec78cca37fd6fa2723b8e332fa7e74c66b8",
+      "bytes": 6507,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-user-stories.md"
+    },
+    {
       "title": "Architecture analysis — S04 action registry (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/analysis-S04.html",
       "source": "docs/evidence/tranche-review/inputs/v4/analysis-S04.md",
@@ -4176,6 +4500,42 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "b73d49dd3dd3619fe2901f982a2d607d1d341ee15b9798009770778fe44d6b0f",
       "bytes": 3141,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S04.md"
+    },
+    {
+      "title": "Architecture Analysis — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-S05.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-S05.md",
+      "section": "Evidence",
+      "sha256": "66ca741f8f0848c7927fd0ca1f716b6a064c153091ff02f9fc3fa07f7eb9bcaa",
+      "bytes": 2642,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S05.md"
+    },
+    {
+      "title": "Architecture Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-S07.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-S07.md",
+      "section": "Evidence",
+      "sha256": "faec2aea852b5f619bdfc3cca189e26a0ec24006dc0f2817dedce4f3d94761e6",
+      "bytes": 2765,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S07.md"
+    },
+    {
+      "title": "Architecture Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-S09.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-S09.md",
+      "section": "Evidence",
+      "sha256": "3d42054810b1fe9a531e32368d12d630ddd6e4cb3cd1da79015b812d99de3023",
+      "bytes": 3048,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S09.md"
+    },
+    {
+      "title": "Architecture Analysis — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T10.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T10.md",
+      "section": "Evidence",
+      "sha256": "804f02338364c7788279d7110ff96759123dcf3e3aa334cecdbfaf413390ede7",
+      "bytes": 2399,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T10.md"
     },
     {
       "title": "Architecture analysis — T13 tool platform (retrospective, 2026-11-28)",
@@ -4196,6 +4556,33 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T14.md"
     },
     {
+      "title": "Architecture Analysis — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T16.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T16.md",
+      "section": "Evidence",
+      "sha256": "f611905ff024cf4032383fb163d4ed570d546828cc9d7ed0a192a9e259da875f",
+      "bytes": 2369,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T16.md"
+    },
+    {
+      "title": "Architecture Analysis — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T18.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T18.md",
+      "section": "Evidence",
+      "sha256": "32d3033763aea3fafe49409e9ea3f52c09a5e1a10773344a539a9198d1e34fbd",
+      "bytes": 2742,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T18.md"
+    },
+    {
+      "title": "Architecture Analysis — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T19.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T19.md",
+      "section": "Evidence",
+      "sha256": "274fd9e75c013d6bba0e34caf9f5756fc092a8e499c3a3972606612035a50af2",
+      "bytes": 3287,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T19.md"
+    },
+    {
       "title": "Architecture analysis — T3 PM job (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/analysis-T3.html",
       "source": "docs/evidence/tranche-review/inputs/v4/analysis-T3.md",
@@ -4203,6 +4590,24 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "580343f3cbb239e582217adab2f7ae09ba27f65f03642cc36aad4d9a2871d6a3",
       "bytes": 3115,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T3.md"
+    },
+    {
+      "title": "Architecture Analysis — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T4.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T4.md",
+      "section": "Evidence",
+      "sha256": "c982367334c2045d8ed7ed615d2339eaf0d76a2ea9dce9c058af5f1c745923ea",
+      "bytes": 2370,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T4.md"
+    },
+    {
+      "title": "Architecture Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T9.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T9.md",
+      "section": "Evidence",
+      "sha256": "abbb34c83f32e84037b2e06252e5643d6c7f15ea08db77e687e480027803c900",
+      "bytes": 2314,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T9.md"
     },
     {
       "title": "Closure Review — T14 Estate toolkits (retrospective, 2026-11-28)",
@@ -4223,6 +4628,42 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S04.md"
     },
     {
+      "title": "Architecture Design — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-S05.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-S05.md",
+      "section": "Evidence",
+      "sha256": "36ec47e7e2454274f30721c95c0e0bb2dd8a4a6312b1424f21a3507bc35c7da6",
+      "bytes": 2345,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S05.md"
+    },
+    {
+      "title": "Architecture Design — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-S07.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-S07.md",
+      "section": "Evidence",
+      "sha256": "94857cec3ad4b57636da5ed4fc50fc3cfcfd47a88eaae15fc57f165041598104",
+      "bytes": 2363,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S07.md"
+    },
+    {
+      "title": "Architecture Design — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-S09.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-S09.md",
+      "section": "Evidence",
+      "sha256": "1cec86b691cb573fd391e96b16f3cd7018a1292dfd7b05ecfb051da2b2b61c0b",
+      "bytes": 2921,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S09.md"
+    },
+    {
+      "title": "Architecture Design — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T10.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T10.md",
+      "section": "Evidence",
+      "sha256": "111f8a0516fe07168ffd76271d1fa637cf59542dc97c1ae34710b388a90ba90c",
+      "bytes": 2588,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T10.md"
+    },
+    {
       "title": "Architecture Design — T14 Estate toolkits (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/design-T14.html",
       "source": "docs/evidence/tranche-review/inputs/v4/design-T14.md",
@@ -4230,6 +4671,33 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "e23b69357fc8a39a98946a785fcb97b04dfff1d133284023dd9e0ddc22247fcb",
       "bytes": 2717,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T14.md"
+    },
+    {
+      "title": "Architecture Design — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T16.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T16.md",
+      "section": "Evidence",
+      "sha256": "f095704f8915dca78561a3187cf996195df07f4b9066b20cc57e81830eb38552",
+      "bytes": 2669,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T16.md"
+    },
+    {
+      "title": "Architecture Design — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T18.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T18.md",
+      "section": "Evidence",
+      "sha256": "ac1f06d87e524041e8feb5155edf4b38697b75e1f547afc5b09c6049b8fbab33",
+      "bytes": 3558,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T18.md"
+    },
+    {
+      "title": "Architecture Design — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T19.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T19.md",
+      "section": "Evidence",
+      "sha256": "ef3b42956069a986dce2602debd9235fbc0b60d0fe4455d930c4b2bcbef5cd8b",
+      "bytes": 3343,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T19.md"
     },
     {
       "title": "Architecture design — T3 PM job (retrospective, 2026-11-28)",
@@ -4241,6 +4709,24 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T3.md"
     },
     {
+      "title": "Architecture Design — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T4.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T4.md",
+      "section": "Evidence",
+      "sha256": "740970b295abfb8aa2c6bb36a53eb0e675ce5053626cde7d8f36668baa4722f4",
+      "bytes": 2150,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T4.md"
+    },
+    {
+      "title": "Architecture Design — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T9.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T9.md",
+      "section": "Evidence",
+      "sha256": "873508f13ce4e6ff369794dca29ac91a71d7d6af761cbf41410981822a9ae5b8",
+      "bytes": 2681,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T9.md"
+    },
+    {
       "title": "Inception analysis — S04 action registry (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/inception-S04.html",
       "source": "docs/evidence/tranche-review/inputs/v4/inception-S04.md",
@@ -4248,6 +4734,42 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "e0e7031eb7d2a76bba1d71e87ee53aebd5f8a6cce9baa7e72e70482570e5d78a",
       "bytes": 3007,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S04.md"
+    },
+    {
+      "title": "Inception Analysis — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-S05.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-S05.md",
+      "section": "Evidence",
+      "sha256": "bf1d5fb0c821d48a0668d23bc394a42f4671a791cdd667f939ba7c958b388469",
+      "bytes": 3347,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S05.md"
+    },
+    {
+      "title": "Inception Analysis — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-S07.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-S07.md",
+      "section": "Evidence",
+      "sha256": "a4ee0ab7b42e22db1f53c94d98a6a0b79d0d01fea979e0b35ed6b847d9d48749",
+      "bytes": 3471,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S07.md"
+    },
+    {
+      "title": "Inception Analysis — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-S09.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-S09.md",
+      "section": "Evidence",
+      "sha256": "f1ab7c4425627cc71dd49002f93bd1846befc1772c424b650a3c1acb656adb16",
+      "bytes": 3743,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S09.md"
+    },
+    {
+      "title": "Inception Analysis — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T10.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T10.md",
+      "section": "Evidence",
+      "sha256": "ec6c67a3e863dabbd67535a79a17044321999ac5eea3fbaf3cd2743037f67bf8",
+      "bytes": 3733,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T10.md"
     },
     {
       "title": "Inception Analysis — T14 Estate toolkits (retrospective, 2026-11-28)",
@@ -4259,6 +4781,33 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T14.md"
     },
     {
+      "title": "Inception Analysis — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T16.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T16.md",
+      "section": "Evidence",
+      "sha256": "7677946ec39bb068b746af76c4d2a106958f585026ad4f0c65064eec6fa9c5dd",
+      "bytes": 3711,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T16.md"
+    },
+    {
+      "title": "Inception Analysis — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T18.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T18.md",
+      "section": "Evidence",
+      "sha256": "f5ab5ba53084d34d6fb19d3faac6c9e77d818afedaca7d0935ed82231e00538e",
+      "bytes": 3085,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T18.md"
+    },
+    {
+      "title": "Inception Analysis — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T19.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T19.md",
+      "section": "Evidence",
+      "sha256": "0f295f2a4c0105ab424168e37e01e15048400fbbb115c5a3c463fb711d5d05e0",
+      "bytes": 3955,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T19.md"
+    },
+    {
       "title": "Inception analysis — T3 PM job (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/inception-T3.html",
       "source": "docs/evidence/tranche-review/inputs/v4/inception-T3.md",
@@ -4268,6 +4817,60 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T3.md"
     },
     {
+      "title": "Inception Analysis — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T4.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T4.md",
+      "section": "Evidence",
+      "sha256": "306a47b0f94e36b8e03f17c6fef4f5d46ed29ad1fe5a6275b3c7f7204db80b34",
+      "bytes": 3219,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T4.md"
+    },
+    {
+      "title": "Inception Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T9.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T9.md",
+      "section": "Evidence",
+      "sha256": "bcf1c6a5475911fea91c77785cbf86150e600691cb8159618e446ef554bffb8e",
+      "bytes": 4006,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T9.md"
+    },
+    {
+      "title": "Statement of Architecture Work — S05 Board (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-S05.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-S05.md",
+      "section": "Evidence",
+      "sha256": "f69d25db8be63294b2cad892df75f6ec91ccaa3f62b901bc9a288660d2078a0a",
+      "bytes": 3065,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-S05.md"
+    },
+    {
+      "title": "Statement of Architecture Work — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-S07.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-S07.md",
+      "section": "Evidence",
+      "sha256": "af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68",
+      "bytes": 2068,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-S07.md"
+    },
+    {
+      "title": "Statement of Architecture Work — S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-S09.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-S09.md",
+      "section": "Evidence",
+      "sha256": "a9109236df076ac6370b297819e1dd1a528c3e1c2a4ad0b7c144b34b92fdb217",
+      "bytes": 3740,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-S09.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T10.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T10.md",
+      "section": "Evidence",
+      "sha256": "67aba8b0a6173a92ab96d0c8d23d0847a900195e2be2b5c58db2f13dd2c61524",
+      "bytes": 4914,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T10.md"
+    },
+    {
       "title": "Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/soaw-T14.html",
       "source": "docs/evidence/tranche-review/inputs/v4/soaw-T14.md",
@@ -4275,6 +4878,51 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "3445d3df2df41c14b78309d89536c41cce3e0b47d412f2fa6410a35d57c828c5",
       "bytes": 2243,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T14.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T16.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T16.md",
+      "section": "Evidence",
+      "sha256": "1c885e6641878c2d22a3ad1fa919a7e689a9d34d4b463a0882d5fbf2527159d3",
+      "bytes": 3036,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T16.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T18 The real V2 UI (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T18.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T18.md",
+      "section": "Evidence",
+      "sha256": "25adf1481b60df87976a75cc4db83e0237b076517ec4a9dee79132e99ad80124",
+      "bytes": 3279,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T18.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T19.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T19.md",
+      "section": "Evidence",
+      "sha256": "2661051a374cc8d884060e987c2121a7d8b5a7d6c670550ceeac85a710050f97",
+      "bytes": 3867,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T19.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T4 Kanban coach (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T4.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T4.md",
+      "section": "Evidence",
+      "sha256": "b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b",
+      "bytes": 3268,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T4.md"
+    },
+    {
+      "title": "Statement of Architecture Work — T9 TOGAF ADM capability (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/soaw-T9.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/soaw-T9.md",
+      "section": "Evidence",
+      "sha256": "895ea774697f9c8d791fa3afef381abfb1cfaf3964e49ea72d93643982e00031",
+      "bytes": 4013,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T9.md"
     },
     {
       "title": "#852 production runbook — resume here",

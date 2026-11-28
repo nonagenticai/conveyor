@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-S07.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--s07-requirements-catalogues-revisions-quality-scoring-search-retrospective-2026-11-28">Statement of Architecture Work — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>The programme assigns S07 Requirements, catalogues, revisions, quality scoring, search the retrospective reconstruction of the slice in <code>docs/plans/slices/S07-requirements-search.md</code>, under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> and the tranche-4 authorisation.</p>
+<h2 id="scope">Scope</h2>
+<p>Out of scope: the TOC API and screens and ArchiMate/UML/renders (S08), project CRUD (S05), <code>bulk</code> and RM's <code>promote</code>/<code>project-copy</code> (dropped), and the UI (S12). <code>outline</code> and <code>outline_node</code> were built by 0007 and dropped by 0011 after S00 measured zero usage, and this project does not recreate them. S07 must not filter in Rust, must not score quality inside the mutation transaction, and must not create a second writer of <code>trace_link</code> or a second lifecycle table.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The Architecture Board approves this Statement and the delivery contract; the programme architect owns the record and the Phase-G review; the conveyor-approver decides the gates under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for S07 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. At the 2026-11-24 snapshot S07 has no charter, Statement of Architecture Work, delivery contract, Phase A-D artefact set or Phase-G review; this retrospective contract is the contract of record, approved through the rework's Architecture Board path under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the consistent Phase-G level is recorded, and the close gate is decided by an appro</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-S07.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
