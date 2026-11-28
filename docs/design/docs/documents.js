@@ -3188,6 +3188,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
     },
     {
+      "title": "T16 — the two CODE findings (v1-p56-1, v1-p56-2), resolved",
+      "path": "docs/evidence/rework/tranche-4/p56-code.html",
+      "source": "docs/evidence/rework/tranche-4/p56-code.md",
+      "section": "Evidence",
+      "sha256": "383a696a5a75fcc4ae57867deefd2701ef19f7f02679fade86e5e8b6c4051d76",
+      "bytes": 4340,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/p56-code.md"
+    },
+    {
       "title": "Tranche 5 review — evidence",
       "path": "docs/evidence/rework/tranche-5/tranche-review-evidence.html",
       "source": "docs/evidence/rework/tranche-5/tranche-review-evidence.md",
