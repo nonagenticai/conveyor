@@ -79,6 +79,52 @@ python3 -c '… msp.json + outputs.js readiness assertion …'
 tranche-11 readiness: ok
 ```
 
+## Record durability — re-measured 2026-11-28 17:07Z
+
+The replay copy is a **shared sandbox**, and the rows above did not survive on it. The evidence is
+a before/after pair of snapshots of the same record:
+
+- `/tmp/snap-11-base` (before, 16:02 UTC) — cadence periods `tranche-0`…`tranche-10` and
+  `tranche-12`; **no `tranche-11` row**.
+- `/tmp/snap-11` (after, 16:10 UTC) — all four `tranche-11` cadences, both PI documents and the
+  lesson. This is the write proof for every id on this page.
+
+Re-measured at 17:07 UTC on the same container (`conveyor-restore`, `Created` 2026-11-26,
+`RestartCount=0` — it was not restarted), the `conveyor` database holds a different programme
+state: tranches 0–3 `closed`, 4 `authorised`, 5–13 `planned`; cadence periods `tranche-0`…`5` plus
+`tranche-13` (written 17:06 UTC by another lane). None of the ids recorded here resolves; the
+database inside the container was replaced after the snapshot.
+
+The journal's `readback: copy:55458` lines describe the state at 16:05–16:07 UTC and are anchored
+by the 16:10 UTC snapshot; the journal is append-only history and is **never rewritten**. The
+execution session must therefore:
+
+1. take the authorisation record it is given and verify its state (the tranche-11 row and
+   S14/T6/T8's rows);
+2. **re-apply the ten inputs** in `docs/evidence/record/inputs/tr11/` with `programme-record.py` —
+   the actions mint **new ids**; record them in `cadences-exec.json` beside the historical
+   `cadences.json`, and never reuse the ids on this page;
+3. re-run the P1.1 assertion against the fresh snapshot, then the dry run and the factory.
+
+The receipts at `docs/evidence/rework/{S14,T6,T8}.json` are the stale 2026-11-25 red run
+(`37f99108`). The packs' `review.evidence.receipt` names the path `verify-project.py` rewrites at
+execution — the delivered S06c convention, not a claim that the on-disk file is green.
+
+## Execution preflight — merge order
+
+`origin/main` has moved since the lane base and already differs on files this lane touches:
+`docs/evidence/record/journal.jsonl` (append-only; main has one more entry) and the generated
+`docs/design/docs/documents.{js,json}`. Before the fresh snapshot:
+
+1. `git fetch origin && git rebase origin/main`.
+2. Resolve `docs/evidence/record/journal.jsonl` by **union**: the header line first, then main's
+   entries, then this lane's ten; never reorder or rewrite an entry. Re-run
+   `python3 scripts/promote-record.py --check`.
+3. Do **not** hand-merge `documents.{js,json}`; regenerate them with
+   `python3 docs/design/scripts/build-docs.py`.
+4. Re-run the three content checkers and the docs gates, take the fresh snapshot, and run the dry
+   run — it must exit 0 with the three members `PREFLIGHTED` once #755 authorises tranche 11.
+
 ## The tranche's gaps at the pinned snapshot
 
 The live audit (`python3 scripts/audit-programme-conformance.py --snapshot /tmp/snap-11/data

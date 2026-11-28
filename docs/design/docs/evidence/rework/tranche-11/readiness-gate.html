@@ -60,6 +60,28 @@ exit=0</code></pre>
 <p>The snapshot assertion in the issue's P1.1 passes:</p>
 <pre><code>python3 -c &#39;… msp.json + outputs.js readiness assertion …&#39;
 tranche-11 readiness: ok</code></pre>
+<h2 id="record-durability--re-measured-2026-11-28-1707z">Record durability — re-measured 2026-11-28 17:07Z</h2>
+<p>The replay copy is a <strong>shared sandbox</strong>, and the rows above did not survive on it. The evidence is a before/after pair of snapshots of the same record:</p>
+<ul>
+<li><code>/tmp/snap-11-base</code> (before, 16:02 UTC) — cadence periods <code>tranche-0</code>…<code>tranche-10</code> and <code>tranche-12</code>; <strong>no <code>tranche-11</code> row</strong>.</li>
+<li><code>/tmp/snap-11</code> (after, 16:10 UTC) — all four <code>tranche-11</code> cadences, both PI documents and the lesson. This is the write proof for every id on this page.</li>
+</ul>
+<p>Re-measured at 17:07 UTC on the same container (<code>conveyor-restore</code>, <code>Created</code> 2026-11-26, <code>RestartCount=0</code> — it was not restarted), the <code>conveyor</code> database holds a different programme state: tranches 0–3 <code>closed</code>, 4 <code>authorised</code>, 5–13 <code>planned</code>; cadence periods <code>tranche-0</code>…<code>5</code> plus <code>tranche-13</code> (written 17:06 UTC by another lane). None of the ids recorded here resolves; the database inside the container was replaced after the snapshot.</p>
+<p>The journal's <code>readback: copy:55458</code> lines describe the state at 16:05–16:07 UTC and are anchored by the 16:10 UTC snapshot; the journal is append-only history and is <strong>never rewritten</strong>. The execution session must therefore:</p>
+<ol type="1">
+<li>take the authorisation record it is given and verify its state (the tranche-11 row and S14/T6/T8's rows);</li>
+<li><strong>re-apply the ten inputs</strong> in <code>docs/evidence/record/inputs/tr11/</code> with <code>programme-record.py</code> — the actions mint <strong>new ids</strong>; record them in <code>cadences-exec.json</code> beside the historical <code>cadences.json</code>, and never reuse the ids on this page;</li>
+<li>re-run the P1.1 assertion against the fresh snapshot, then the dry run and the factory.</li>
+</ol>
+<p>The receipts at <code>docs/evidence/rework/{S14,T6,T8}.json</code> are the stale 2026-11-25 red run (<code>37f99108</code>). The packs' <code>review.evidence.receipt</code> names the path <code>verify-project.py</code> rewrites at execution — the delivered S06c convention, not a claim that the on-disk file is green.</p>
+<h2 id="execution-preflight--merge-order">Execution preflight — merge order</h2>
+<p><code>origin/main</code> has moved since the lane base and already differs on files this lane touches: <code>docs/evidence/record/journal.jsonl</code> (append-only; main has one more entry) and the generated <code>docs/design/docs/documents.{js,json}</code>. Before the fresh snapshot:</p>
+<ol type="1">
+<li><code>git fetch origin &amp;&amp; git rebase origin/main</code>.</li>
+<li>Resolve <code>docs/evidence/record/journal.jsonl</code> by <strong>union</strong>: the header line first, then main's entries, then this lane's ten; never reorder or rewrite an entry. Re-run <code>python3 scripts/promote-record.py --check</code>.</li>
+<li>Do <strong>not</strong> hand-merge <code>documents.{js,json}</code>; regenerate them with <code>python3 docs/design/scripts/build-docs.py</code>.</li>
+<li>Re-run the three content checkers and the docs gates, take the fresh snapshot, and run the dry run — it must exit 0 with the three members <code>PREFLIGHTED</code> once #755 authorises tranche 11.</li>
+</ol>
 <h2 id="the-tranches-gaps-at-the-pinned-snapshot">The tranche's gaps at the pinned snapshot</h2>
 <p>The live audit (<code>python3 scripts/audit-programme-conformance.py --snapshot /tmp/snap-11/data --report --out /tmp/audit11</code>) reports 63 gaps programme-wide. Exactly three name a tranche-11 subject, and all three are the same rule:</p>
 <table>
