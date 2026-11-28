@@ -154,6 +154,14 @@ check shells the same recorder without the variable.
 | `check-standards.cjs` | exit 0, `check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent` |
 | `git diff --check` | clean |
 
+**Independent verification.** A fresh `validator-deep` audit of the pack returned **YES with no
+findings**: the nine authored categories, `project_brief_output`, `evidence_output`, the
+`closure_review` and the seven artefact bodies each carry exactly the standard's heading set; the
+shortest required section is 136 characters; no placeholder, boilerplate or duplicated paragraph;
+22 register rows across five kinds, each with a unique `code` and `title`; the WSJF quadruple is
+9,5,8,8; and the 12 acceptance scenario names match `apps/server/tests/organisation_loop.rs`, with
+PR #670's head `e65552f0` and merge `64f3d6e` confirmed through the GitHub API.
+
 The evidence markdown for every record act is under
 `docs/evidence/rework/tranche-13/evidence/`; `pi-corrections.md` records the four measurements that
 shaped the final rows (If-Match on `cadences.update`, the document links at the top of the cadence
