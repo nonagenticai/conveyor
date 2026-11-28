@@ -7,8 +7,10 @@
   rollback exercise not run; no conveyor-side budget refusal (the observed refusal is the inference
   router's `429 budget_exceeded`); no live benefit delta.
 - The record: T12 `closed` v12 with `meta.measured_status: built` and `closure_outputs:
-  [closure-review]` unpublished. A concurrent `projects.close` at 2026-11-28T17:11:04Z closed the
-  row after the first readiness snapshot read it `active`.
+  [closure-review]` unpublished. The first readiness snapshot read it `active`; the row was then
+  rewritten to `closed` with `updated_at` 2026-11-27T03:02:59Z by a writer outside the action audit
+  (the 17:11:04Z close attempt for T12 was refused; the 17:12:09Z success belongs to T14). The
+  exact act is undetermined.
 
 The verify command from the issue's DoD:
 

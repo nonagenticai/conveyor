@@ -3125,6 +3125,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-1/acts.md"
     },
     {
+      "title": "The closure and closure review — T12",
+      "path": "docs/evidence/rework/tranche-13/evidence/closure.html",
+      "source": "docs/evidence/rework/tranche-13/evidence/closure.md",
+      "section": "Evidence",
+      "sha256": "7bd189e3f2fd3d632f8823527e30b7f4db721d7df734d4c0e58ba354a211d364",
+      "bytes": 1348,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/closure.md"
+    },
+    {
       "title": "Demo cadence — tranche 13",
       "path": "docs/evidence/rework/tranche-13/evidence/demo-cadence.html",
       "source": "docs/evidence/rework/tranche-13/evidence/demo-cadence.md",
@@ -3165,8 +3174,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-13/evidence/pi-corrections.html",
       "source": "docs/evidence/rework/tranche-13/evidence/pi-corrections.md",
       "section": "Evidence",
-      "sha256": "804c5aa3d2a25f11c4695632c55cb84fcaf35ec9cd27b9c8781b04adf43e6ceb",
-      "bytes": 1757,
+      "sha256": "7bfc31dd052fd7e9c30663f3e97faa67a41d6d1fbf47c55f0adb096e37aad8ea",
+      "bytes": 2080,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/pi-corrections.md"
     },
     {
@@ -3237,8 +3246,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-13/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-13/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "153d1978d0195cb005db9e4543b62534f72cbf45827f4a176cde85bd8ec9dfd1",
-      "bytes": 6768,
+      "sha256": "793ac908b95bc58df3c1222c84403ccf2451221a35eb6e54879e1966d4009a48",
+      "bytes": 7081,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/readiness-gate.md"
     },
     {

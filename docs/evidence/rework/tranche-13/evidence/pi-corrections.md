@@ -15,10 +15,13 @@ Four measurements corrected the work and are recorded rather than hidden:
 
 Each correction is the action's own refusal, not a guess; the final rows are the read-backed ones.
 
-4. **The record was closed mid-run.** The first readiness snapshot (2026-11-28T16:10Z) read T12
-   as `active`, so the first pack draft used `--closes false` and published the closure review as a
-   document. A concurrent `projects.close` at 2026-11-28T17:11:04Z (audit actor
-   `01a1e607-17d9-77d3-98d3-a43a87c4633d`) closed the row; the final snapshot reads `closed` v12.
-   The pack was rebuilt with `--closes true`, `closure` and `closure_review`, the closure-review
-   document was dropped, and the manifest pin moved from `active` to `closed`. A fresh validator
-   caught the stale premise; the re-measurement confirmed it.
+4. **The record changed mid-run.** The first readiness snapshot (2026-11-28T16:10Z) read T12 as
+   `active` with `updated_at` 2026-11-26T10:40Z, so the first pack draft used `--closes false` and
+   published the closure review as a document. Between that snapshot and the later one the row was
+   rewritten to `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a reshaped
+   `meta.depends_on`. **No action audit binds the write**: the 17:11:04Z `projects.close` for T12
+   was refused, and the 17:12:09Z success belongs to T14. The writer is outside the action audit
+   and the exact act is undetermined. The pack was rebuilt on the measured closed state with
+   `--closes true`, `closure` and `closure_review`, the manifest pin moved from `active` to
+   `closed`, and a second correction removed an earlier draft's false attribution of the write to
+   the refused close. Fresh validators caught both; each re-measurement confirmed the correction.

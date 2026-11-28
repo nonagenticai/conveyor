@@ -8,13 +8,16 @@ set, not the instant. The snapshot was taken after the pack was committed and ag
 record acts, at the same commit.
 
 **The record changed mid-run, and the pack follows the final state.** The first readiness snapshot
-(2026-11-28T16:10Z) read T12 as `active`; a concurrent `projects.close` at
-2026-11-28T17:11:04Z (actor `01a1e607-17d9-77d3-98d3-a43a87c4633d`) closed the row, and the final
-snapshot and the replay row now read **`closed` at version 12**. The pack is therefore built with
-`--closes true`, carries `closure` and `closure_review`, and the manifest pin is `closed`. An
-earlier draft of this gate argued a `closed`-vs-`active` divergence between the published snapshot
-and the replay; that divergence no longer exists — both read `closed` — and the earlier reading was
-a stale measurement, not a second record.
+(2026-11-28T16:10Z) read T12 as `active` with `updated_at` 2026-11-26T10:40Z. The later snapshot
+reads **`closed` at version 12** with `updated_at` 2026-11-27T03:02:59Z and a reshaped
+`meta.depends_on`, so the row was rewritten between the two snapshots with a historical timestamp.
+**No action audit binds that write**: the 17:11:04Z `projects.close` for T12 was refused
+(`details.outcome: refused`, no resource id), and the 17:12:09Z successful close belongs to T14
+(`01a1d039-0d37-7896-…`). The writer is outside the action audit and the exact act is
+undetermined; the pack is built on the measured state the factory will see — `closed` — with
+`--closes true`, `closure`/`closure_review`, and a `closed` manifest pin. An earlier draft argued a
+`closed`-vs-`active` divergence between the published snapshot and the replay; both now read
+`closed`, and that draft's `--closes false` premise was a stale measurement.
 
 ## Content packs
 
