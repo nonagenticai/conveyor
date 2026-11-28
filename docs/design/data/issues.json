@@ -6,11 +6,28 @@
   },
   "issues": [
     {
+      "number": 972,
+      "title": "benchmark: the produced arms die on the inference gateway's 524 (~100 s), capping the paired denominator",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/972",
+      "updatedAt": "2026-11-28T17:32:21Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ]
+    },
+    {
       "number": 969,
       "title": "S15: prove the memory write'\\''s transaction boundary and amend the gate",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/969",
-      "updatedAt": "2026-11-28T17:08:16Z",
+      "updatedAt": "2026-11-28T17:24:48Z",
       "labels": [
         {
           "name": "unit",
@@ -54,17 +71,17 @@
     {
       "number": 967,
       "title": "standards: T13's remaining artefacts \u2014 waiver, statement of intent and the delivery headings",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/967",
-      "updatedAt": "2026-11-28T17:07:16Z",
+      "updatedAt": "2026-11-28T18:14:31Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -77,15 +94,15 @@
       "title": "test(web): S12's gate \u2014 every screen spec asserts empty, error and happy",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/965",
-      "updatedAt": "2026-11-28T16:07:13Z",
+      "updatedAt": "2026-11-28T17:43:29Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "S12",
@@ -98,7 +115,7 @@
       "title": "programme: tranche 10 \u2014 S12 and T5 packs, readiness and both closure reviews",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/964",
-      "updatedAt": "2026-11-28T16:16:12Z",
+      "updatedAt": "2026-11-28T17:51:31Z",
       "labels": [
         {
           "name": "unit",
@@ -127,7 +144,7 @@
       "title": "programme: tranche 11 \u2014 S14, T6, T8 packs, readiness and the two closures",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/963",
-      "updatedAt": "2026-11-28T16:13:26Z",
+      "updatedAt": "2026-11-28T17:43:12Z",
       "labels": [
         {
           "name": "unit",
@@ -181,7 +198,7 @@
       "title": "programme: tranche 12 \u2014 T15 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/961",
-      "updatedAt": "2026-11-28T16:14:03Z",
+      "updatedAt": "2026-11-28T17:54:30Z",
       "labels": [
         {
           "name": "unit",
@@ -248,7 +265,7 @@
       "title": "programme: tranche 9 \u2014 S18, S20, S21 packs, readiness and S20's closure review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/954",
-      "updatedAt": "2026-11-28T16:13:06Z",
+      "updatedAt": "2026-11-28T17:13:53Z",
       "labels": [
         {
           "name": "unit",
@@ -279,9 +296,9 @@
     {
       "number": 953,
       "title": "ci: throttle the issue-registry refresh so a label burst is one push, not five",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/953",
-      "updatedAt": "2026-11-28T16:13:59Z",
+      "updatedAt": "2026-11-28T17:25:11Z",
       "labels": [
         {
           "name": "unit",
@@ -302,7 +319,7 @@
       "title": "programme: tranche 8 \u2014 S06d, S13, S19 packs, readiness and S13's workflow catalogue",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/952",
-      "updatedAt": "2026-11-28T15:12:57Z",
+      "updatedAt": "2026-11-28T17:20:53Z",
       "labels": [
         {
           "name": "unit",
@@ -377,7 +394,7 @@
       "title": "benchmark: the baseline arm refuses 5 of 12 cases on a 64 KiB source cap",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/938",
-      "updatedAt": "2026-11-28T15:30:36Z",
+      "updatedAt": "2026-11-28T17:31:36Z",
       "labels": [
         {
           "name": "unit",
@@ -745,9 +762,9 @@
     {
       "number": 908,
       "title": "bug: the model emits malformed unified diffs, so produced patches are withheld as apply_failed",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/908",
-      "updatedAt": "2026-11-28T15:38:10Z",
+      "updatedAt": "2026-11-28T17:22:25Z",
       "labels": [
         {
           "name": "bug",
@@ -1229,7 +1246,7 @@
       "title": "programme: the tranche-4 exit \u2014 the v4 residue to zero and the review that authorises tranche 5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/854",
-      "updatedAt": "2026-11-28T17:02:37Z",
+      "updatedAt": "2026-11-28T17:19:41Z",
       "labels": [
         {
           "name": "unit",
@@ -8286,7 +8303,7 @@
       "title": "S18 \u2014 executor-backed producers and the real improvement loop",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/12",
-      "updatedAt": "2026-11-28T12:05:19Z",
+      "updatedAt": "2026-11-28T17:32:45Z",
       "labels": [
         {
           "name": "unit",
