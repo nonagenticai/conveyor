@@ -6,11 +6,53 @@
   },
   "issues": [
     {
+      "number": 976,
+      "title": "fix(kata): the contract-test instrument class and the schema-drift kata \u2014 v1-p119-1",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/976",
+      "updatedAt": "2026-11-28T20:11:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T5",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
+      "number": 975,
+      "title": "fix(kata): the kata tenant and its adoption gate \u2014 D45, D-T5-4 and D-T5-6",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/975",
+      "updatedAt": "2026-11-28T20:00:58Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T5",
+          "color": "6E7781"
+        }
+      ]
+    },
+    {
       "number": 972,
       "title": "benchmark: the produced arms die on the inference gateway's 524 (~100 s), capping the paired denominator",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/972",
-      "updatedAt": "2026-11-28T17:32:21Z",
+      "updatedAt": "2026-11-28T20:13:21Z",
       "labels": [
         {
           "name": "bug",
@@ -48,7 +90,7 @@
       "title": "programme: tranche 13 \u2014 T12 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/968",
-      "updatedAt": "2026-11-28T17:03:22Z",
+      "updatedAt": "2026-11-28T20:06:41Z",
       "labels": [
         {
           "name": "unit",
@@ -115,7 +157,7 @@
       "title": "programme: tranche 10 \u2014 S12 and T5 packs, readiness and both closure reviews",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/964",
-      "updatedAt": "2026-11-28T17:51:31Z",
+      "updatedAt": "2026-11-28T20:06:30Z",
       "labels": [
         {
           "name": "unit",
@@ -144,7 +186,7 @@
       "title": "programme: tranche 11 \u2014 S14, T6, T8 packs, readiness and the two closures",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/963",
-      "updatedAt": "2026-11-28T17:43:12Z",
+      "updatedAt": "2026-11-28T20:09:34Z",
       "labels": [
         {
           "name": "unit",
@@ -177,15 +219,15 @@
       "title": "fix(kata): T5's three code packages \u2014 the instrument digest, the kata tenant and the schema-drift instrument",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/962",
-      "updatedAt": "2026-11-28T15:58:34Z",
+      "updatedAt": "2026-11-28T19:57:44Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T5",
@@ -198,7 +240,7 @@
       "title": "programme: tranche 12 \u2014 T15 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/961",
-      "updatedAt": "2026-11-28T17:54:30Z",
+      "updatedAt": "2026-11-28T20:12:27Z",
       "labels": [
         {
           "name": "unit",
@@ -265,7 +307,7 @@
       "title": "programme: tranche 9 \u2014 S18, S20, S21 packs, readiness and S20's closure review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/954",
-      "updatedAt": "2026-11-28T17:13:53Z",
+      "updatedAt": "2026-11-28T20:09:18Z",
       "labels": [
         {
           "name": "unit",
@@ -319,7 +361,7 @@
       "title": "programme: tranche 8 \u2014 S06d, S13, S19 packs, readiness and S13's workflow catalogue",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/952",
-      "updatedAt": "2026-11-28T17:20:53Z",
+      "updatedAt": "2026-11-28T19:28:42Z",
       "labels": [
         {
           "name": "unit",
@@ -743,7 +785,7 @@
       "title": "fix(walk): the sources catalogue's real field, the unbound query and the paging shape",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/910",
-      "updatedAt": "2026-11-28T14:02:55Z",
+      "updatedAt": "2026-11-28T20:04:26Z",
       "labels": [
         {
           "name": "unit",
@@ -756,6 +798,10 @@
         {
           "name": "GEMBA-WALK",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
         }
       ]
     },
@@ -1246,7 +1292,7 @@
       "title": "programme: the tranche-4 exit \u2014 the v4 residue to zero and the review that authorises tranche 5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/854",
-      "updatedAt": "2026-11-28T17:19:41Z",
+      "updatedAt": "2026-11-28T19:41:35Z",
       "labels": [
         {
           "name": "unit",
@@ -1537,9 +1583,9 @@
     {
       "number": 830,
       "title": "publish: the strict pack at the tranche-3 close \u2014 the blocked documents, the register and the reconciled baseline",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/830",
-      "updatedAt": "2026-11-28T19:06:39Z",
+      "updatedAt": "2026-11-28T19:11:13Z",
       "labels": [
         {
           "name": "unit",
@@ -1640,7 +1686,7 @@
       "title": "S4 \u2014 Gemba Walk: retained V1, the slice-gate audit, P6 parity gate and hardening",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/817",
-      "updatedAt": "2026-11-28T14:10:02Z",
+      "updatedAt": "2026-11-28T20:15:57Z",
       "labels": [
         {
           "name": "unit",

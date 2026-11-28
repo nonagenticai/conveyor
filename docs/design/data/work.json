@@ -2029,6 +2029,201 @@
         "channel": "internal",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
       }
+    },
+    {
+      "approval_id": "01a2239b-3412-7031-af9d-d81534048c8c",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:21:47.507592+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a2239b-452b-79de-ac30-d4905fe86ff8",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a0-692b-723d-add6-4818073f383b",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:27:28.54829+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a0-7962-7654-b7dc-e29c7b04a316",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a0-8d7b-79bf-a8e3-1a2336881779",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:27:37.707863+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a0-9dd4-7a49-90e5-3124ae2b6c87",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a0-58f0-75e2-8b39-0957114a63d1",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:28:33.691395+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a1-77df-7cb7-9e9e-35caa6d06e69",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a1-9a59-7294-b765-78dc9f13ed73",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:28:52.625691+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a1-c22e-7734-93bf-510a1954f25e",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a2-9ffc-76dc-9bdb-71ecff72cdd8",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:29:53.993253+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a2-b188-709b-9249-6273a611d1a2",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a3-034c-77bb-b412-c6e4ca817307",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:30:19.147176+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a3-13ce-7038-a605-d5aa30b58b2e",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a3-60b0-7ebf-82b5-6b5665f8ef53",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:30:43.232646+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a3-71e6-79e4-85da-08ed076b5878",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a3-c14a-7d41-83b2-4f402037c9d1",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:31:07.936576+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a3-d2ba-722e-8ba9-7c2db872347b",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a4-20b8-75bc-9b3c-3432a4433728",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:31:32.18791+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a4-3118-72ba-960e-945d5d5cce97",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a4-81a6-7003-8a5c-077cf3388767",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:31:57.187621+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a4-92c5-7ae6-b996-0cd0651a8498",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a4-e113-7413-a347-f0e03e84d7e0",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:32:21.431782+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a4-f178-724a-805a-bdcc8205128d",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a5-4333-724f-b2a9-4394b4043dcc",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:32:46.719906+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a5-5446-7f21-b5fa-4d2b10e88a2b",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a5-af20-7ee4-9615-fd2c2a085619",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:33:14.177515+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a5-bf8a-7032-b0f8-f35d65c208c7",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
+    },
+    {
+      "approval_id": "01a223a5-d2c4-75dd-ac4a-6e371bc300cb",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:33:23.502997+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a223a5-e3f0-73ea-b5a6-823649b653bb",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+      }
     }
   ],
   "approvals": [
@@ -6660,6 +6855,393 @@
       "status": "approved",
       "updated_at": "2026-11-28T14:01:54.614263+00:00",
       "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:21:43.083099+00:00",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2239b-3412-7031-af9d-d81534048c8c",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "charter_asset_id": "01a2239b-3337-7a56-a02c-cec58d6fb32e",
+        "description": "Approve the charter for T14",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:21:47.507592+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:21:59.924802+00:00",
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "manifest": "acceptance/programme/T14.toml",
+          "sha": "3002465df4322cb3300080ba9ee5a81341c755ae"
+        },
+        "subject_id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
+        "subject_kind": "contract"
+      },
+      "project_id": null,
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:21:59.924802+00:00",
+      "version": 1
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:26:22.911119+00:00",
+      "expires_at": null,
+      "gate": "architecture_board",
+      "id": "01a2239f-77d4-78a4-ad70-0a352d0a8ad6",
+      "kind": "architecture_board",
+      "meta": {
+        "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+        "evidence": {
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "manifest": "acceptance/programme/T14.toml",
+          "sha": "3002465df4322cb3300080ba9ee5a81341c755ae"
+        },
+        "subject_id": "01a2239f-6915-717e-9a8e-37d19014feed",
+        "subject_kind": "contract"
+      },
+      "project_id": null,
+      "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:26:22.911119+00:00",
+      "version": 1
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:27:20.049095+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a223a0-58f0-75e2-8b39-0957114a63d1",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a223a0-5853-792f-9e03-8f713960a806",
+        "description": "Approve the scope baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:28:33.691395+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:27:24.322786+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a223a0-692b-723d-add6-4818073f383b",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a223a0-6888-7c42-8f5e-8ccd2e1214c2",
+        "description": "Approve the schedule baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:27:28.54829+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:27:33.602276+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a223a0-8d7b-79bf-a8e3-1a2336881779",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a223a0-8cd6-7108-b049-668ff077798f",
+        "description": "Approve the cost baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:27:37.707863+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:28:42.515269+00:00",
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a223a1-9a59-7294-b765-78dc9f13ed73",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "change_id": "01a223a1-99a0-7257-9948-453dfb6fe1e8",
+        "description": "Approve change 01a223a1-99a0-7257-9948-453dfb6fe1e8",
+        "evidence": [
+          {
+            "id": "01a223a0-5853-792f-9e03-8f713960a806",
+            "kind": "baseline"
+          }
+        ],
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:28:52.625691+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ea2-0a73-761f-a647-e48376f2e98e",
+      "created_at": "2026-11-28T19:29:49.759298+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a2-9ffc-76dc-9bdb-71ecff72cdd8",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `closure_outputs_undeclared:tranche-4` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package closure_outputs_undeclared:tranche-4 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:29:53.993253+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ea6-9666-7540-82b0-49a50618a672",
+      "created_at": "2026-11-28T19:30:15.194397+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a3-034c-77bb-b412-c6e4ca817307",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `unpublished_declared_output:tranche-4` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package unpublished_declared_output:tranche-4 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:30:19.147176+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20eb3-4f26-799e-b7a3-8ec820edae7a",
+      "created_at": "2026-11-28T19:30:39.10132+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a3-60b0-7ebf-82b5-6b5665f8ef53",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `contract_missing:tranche-4` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package contract_missing:tranche-4 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:30:43.232646+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ec2-3779-7070-9b76-e99875d7d932",
+      "created_at": "2026-11-28T19:31:03.830447+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a3-c14a-7d41-83b2-4f402037c9d1",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `v1-w3c-2:T14` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package v1-w3c-2:T14 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:31:07.936576+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ec6-17e5-7ded-9e31-e4ec265b976d",
+      "created_at": "2026-11-28T19:31:28.258483+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a4-20b8-75bc-9b3c-3432a4433728",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `std-pmp-project-registers-t14:T14` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package std-pmp-project-registers-t14:T14 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:31:32.18791+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ec9-4017-7c7c-bc47-fe56a42fac17",
+      "created_at": "2026-11-28T19:31:52.986265+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a4-81a6-7003-8a5c-077cf3388767",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `wbs_absent:tranche-4` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package wbs_absent:tranche-4 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:31:57.187621+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a20ecc-b2a0-75ae-9433-b8d183d9fb4a",
+      "created_at": "2026-11-28T19:32:17.495691+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a4-e113-7413-a347-f0e03e84d7e0",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `std-togaf-architecture-artifact-t14:T14` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package std-togaf-architecture-artifact-t14:T14 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:32:21.431782+00:00",
+      "version": 2
+    },
+    {
+      "card_id": "01a1ffe9-2a40-715f-96cd-743a858d709a",
+      "created_at": "2026-11-28T19:32:42.619515+00:00",
+      "expires_at": null,
+      "gate": "card_done",
+      "id": "01a223a5-4333-724f-b2a9-4394b4043dcc",
+      "kind": "card_dod",
+      "meta": {
+        "description": "Rework package `closed_without_closure_review:T14` is cleared. The factory rebuilt the conformance register from its post-write snapshot and the fresh standards findings; the register carries no package for this key, and the package's own acceptance rule is the gap's disappearance from that audit. The card's Definition of Done is met by the record, not by this comment. Cleared by the retrospective rework of tranche 4 (#526).",
+        "evidence_waiver": "the rework package closed_without_closure_review:T14 is a materialised view of its audit finding; the fresh audit of the project's post-write record reports no open package for this key, and that clearance is the card's Definition of Done"
+      },
+      "project_id": null,
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:32:46.719906+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:33:09.875591+00:00",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a223a5-af20-7ee4-9615-fd2c2a085619",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "closure_asset_id": "01a223a5-ae4b-7a57-b380-a5c67778887f",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "description": "Close T14",
+        "evidence": {
+          "manifest": "acceptance/programme/T14.toml",
+          "retrospective": true,
+          "sha": "3002465df4322cb3300080ba9ee5a81341c755ae"
+        },
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:33:14.177515+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T19:33:19.316634+00:00",
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a223a5-d2c4-75dd-ac4a-6e371bc300cb",
+      "kind": "action",
+      "meta": {
+        "description": "Close T14 after the retrospective rework",
+        "evidence": [
+          {
+            "id": "01a223a5-ae4b-7a57-b380-a5c67778887f",
+            "kind": "governed_asset"
+          }
+        ],
+        "proposed_input": {
+          "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+          "reason": "the retrospective rework of tranche 4 (#526)"
+        },
+        "target": "project/01a1d039-0d37-7896-adfb-fa7bd2279dfd/close"
+      },
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T19:33:23.502997+00:00",
+      "version": 2
     }
   ],
   "boards": [
@@ -10981,19 +11563,19 @@
       "due_at": null,
       "id": "01a1ffe9-2a40-715f-96cd-743a858d709a",
       "issue": null,
-      "list_changed_at": "2026-11-21T21:00:32.802458+00:00",
-      "list_id": "01a1ff65-e289-7e73-b94a-f35583589e5b",
+      "list_changed_at": "2026-11-28T19:33:00.88583+00:00",
+      "list_id": "01a1d3e7-bd2f-7998-bf7b-8b4039393db9",
       "name": "Publish the project's closure review [T14]",
       "parent_card_id": null,
       "plan": null,
-      "position": 2048,
+      "position": 14336,
       "process_key": null,
       "rework_key": "closed_without_closure_review:T14",
       "rule": "closed_without_closure_review",
       "severity": "P0",
       "unit_key": null,
-      "updated_at": "2026-11-21T21:00:32.802458+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:33:00.88583+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -12456,8 +13038,8 @@
       "due_at": null,
       "id": "01a20ea2-0a73-761f-a647-e48376f2e98e",
       "issue": null,
-      "list_changed_at": "2026-11-24T17:37:08.502878+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:30:07.485553+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "Declare and publish the project's closure outputs [tranche-4]",
       "parent_card_id": null,
       "plan": null,
@@ -12467,8 +13049,8 @@
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
       "unit_key": null,
-      "updated_at": "2026-11-24T17:37:08.502878+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:30:07.485553+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -13031,8 +13613,8 @@
       "due_at": null,
       "id": "01a20ea6-9666-7540-82b0-49a50618a672",
       "issue": null,
-      "list_changed_at": "2026-11-24T17:42:06.527899+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:30:32.222803+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "Publish every output the project declares [tranche-4]",
       "parent_card_id": null,
       "plan": null,
@@ -13042,8 +13624,8 @@
       "rule": "unpublished_declared_output",
       "severity": "P1",
       "unit_key": null,
-      "updated_at": "2026-11-24T17:42:06.527899+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:30:32.222803+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -14531,8 +15113,8 @@
       "due_at": null,
       "id": "01a20eb3-4f26-799e-b7a3-8ec820edae7a",
       "issue": null,
-      "list_changed_at": "2026-11-24T17:55:57.380655+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:30:57.312707+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "Put the project under an approved architecture contract [tranche-4]",
       "parent_card_id": null,
       "plan": null,
@@ -14542,8 +15124,8 @@
       "rule": "contract_missing",
       "severity": "P1",
       "unit_key": null,
-      "updated_at": "2026-11-24T17:55:57.380655+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:30:57.312707+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -16431,19 +17013,19 @@
       "due_at": null,
       "id": "01a20ec2-3779-7070-9b76-e99875d7d932",
       "issue": null,
-      "list_changed_at": "2026-11-24T18:12:17.618455+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:31:21.785721+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "T14 closed on source-code evidence although its gate demands live probe and live-call receipts [T14]",
       "parent_card_id": null,
       "plan": null,
-      "position": 5120,
+      "position": 4096,
       "process_key": null,
       "rework_key": "v1-w3c-2:T14",
       "rule": "v1-w3c-2",
       "severity": "P1",
       "unit_key": null,
-      "updated_at": "2026-11-24T18:12:17.618455+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:31:21.785721+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -17406,19 +17988,19 @@
       "due_at": null,
       "id": "01a20ec6-17e5-7ded-9e31-e4ec265b976d",
       "issue": null,
-      "list_changed_at": "2026-11-24T18:16:31.471227+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:31:46.378443+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "PMP artefact partial: project-registers [T14]",
       "parent_card_id": null,
       "plan": null,
-      "position": 6144,
+      "position": 5120,
       "process_key": null,
       "rework_key": "std-pmp-project-registers-t14:T14",
       "rule": "std-pmp-project-registers-t14",
       "severity": "P2",
       "unit_key": null,
-      "updated_at": "2026-11-24T18:16:31.471227+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:31:46.378443+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -18356,19 +18938,19 @@
       "due_at": null,
       "id": "01a20ec9-4017-7c7c-bc47-fe56a42fac17",
       "issue": null,
-      "list_changed_at": "2026-11-24T18:19:58.230002+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:32:10.959338+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "Plan the project's WBS [tranche-4]",
       "parent_card_id": null,
       "plan": null,
-      "position": 7168,
+      "position": 6144,
       "process_key": null,
       "rework_key": "wbs_absent:tranche-4",
       "rule": "wbs_absent",
       "severity": "P2",
       "unit_key": null,
-      "updated_at": "2026-11-24T18:19:58.230002+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:32:10.959338+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -19331,19 +19913,19 @@
       "due_at": null,
       "id": "01a20ecc-b2a0-75ae-9433-b8d183d9fb4a",
       "issue": null,
-      "list_changed_at": "2026-11-24T18:23:44.494899+00:00",
-      "list_id": "01a20e93-6671-73f1-8bfe-ed6104b26fa4",
+      "list_changed_at": "2026-11-28T19:32:35.533545+00:00",
+      "list_id": "01a1d3e7-b011-77ac-8662-5705a9fc08f3",
       "name": "TOGAF artefact partial: architecture-artifact [T14]",
       "parent_card_id": null,
       "plan": null,
-      "position": 8192,
+      "position": 7168,
       "process_key": null,
       "rework_key": "std-togaf-architecture-artifact-t14:T14",
       "rule": "std-togaf-architecture-artifact-t14",
       "severity": "P2",
       "unit_key": null,
-      "updated_at": "2026-11-24T18:23:44.494899+00:00",
-      "version": 1
+      "updated_at": "2026-11-28T19:32:35.533545+00:00",
+      "version": 3
     },
     {
       "archived_at": null,
@@ -26236,9 +26818,89 @@
       "id": "01a2222f-12fa-7cb4-90a9-f5824a7c6324",
       "updated_at": "2026-11-28T12:44:00.102521+00:00",
       "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ea2-0a73-761f-a647-e48376f2e98e",
+      "created_at": "2026-11-28T19:29:58.711709+00:00",
+      "edited_at": null,
+      "id": "01a223a2-c2c1-7668-abb2-cb0b53c5a237",
+      "updated_at": "2026-11-28T19:29:58.711709+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ea6-9666-7540-82b0-49a50618a672",
+      "created_at": "2026-11-28T19:30:23.788238+00:00",
+      "edited_at": null,
+      "id": "01a223a3-24b5-7613-8588-c45ed2b4a184",
+      "updated_at": "2026-11-28T19:30:23.788238+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20eb3-4f26-799e-b7a3-8ec820edae7a",
+      "created_at": "2026-11-28T19:30:48.079006+00:00",
+      "edited_at": null,
+      "id": "01a223a3-83a2-7184-8d58-7fb791d08954",
+      "updated_at": "2026-11-28T19:30:48.079006+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ec2-3779-7070-9b76-e99875d7d932",
+      "created_at": "2026-11-28T19:31:12.688651+00:00",
+      "edited_at": null,
+      "id": "01a223a3-e3b3-7f1b-a943-0a313fa19552",
+      "updated_at": "2026-11-28T19:31:12.688651+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ec6-17e5-7ded-9e31-e4ec265b976d",
+      "created_at": "2026-11-28T19:31:37.103051+00:00",
+      "edited_at": null,
+      "id": "01a223a4-4315-7dc3-bb35-9bd22c0a4119",
+      "updated_at": "2026-11-28T19:31:37.103051+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ec9-4017-7c7c-bc47-fe56a42fac17",
+      "created_at": "2026-11-28T19:32:01.713942+00:00",
+      "edited_at": null,
+      "id": "01a223a4-a33b-7fd4-b673-88ee90900729",
+      "updated_at": "2026-11-28T19:32:01.713942+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a20ecc-b2a0-75ae-9433-b8d183d9fb4a",
+      "created_at": "2026-11-28T19:32:26.242957+00:00",
+      "edited_at": null,
+      "id": "01a223a5-030d-730c-a6b9-f0ecfc17f5f3",
+      "updated_at": "2026-11-28T19:32:26.242957+00:00",
+      "version": 1
+    },
+    {
+      "author_id": null,
+      "author_name": null,
+      "card_id": "01a1ffe9-2a40-715f-96cd-743a858d709a",
+      "created_at": "2026-11-28T19:32:51.586323+00:00",
+      "edited_at": null,
+      "id": "01a223a5-660c-71f4-a295-ca0a622e9a67",
+      "updated_at": "2026-11-28T19:32:51.586323+00:00",
+      "version": 1
     }
   ],
-  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "generated_at": "2026-11-28T20:09:34.170608+00:00",
   "lists": [
     {
       "board_id": "01a1d3e7-473e-7ccb-88ca-dbbc10d8e5e5",
@@ -29265,7 +29927,7 @@
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },
     {
-      "last_activity_at": "2026-11-27T13:49:58.604904+00:00",
+      "last_activity_at": "2026-11-28T19:32:35.533545+00:00",
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },
@@ -29290,7 +29952,7 @@
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },
     {
-      "last_activity_at": "2026-11-28T12:44:03.745076+00:00",
+      "last_activity_at": "2026-11-28T19:33:00.88583+00:00",
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },

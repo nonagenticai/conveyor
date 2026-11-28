@@ -1741,103 +1741,8 @@
       ]
     }
   ],
-  "gaps": {
-    "by_rule": [
-      {
-        "count": 1,
-        "rule": "closed_without_closure_review",
-        "severity": "P0"
-      },
-      {
-        "count": 19,
-        "rule": "project_in_unauthorised_tranche",
-        "severity": "P0"
-      },
-      {
-        "count": 8,
-        "rule": "backlog_refinement_missing",
-        "severity": "P1"
-      },
-      {
-        "count": 1,
-        "rule": "benefit_baseline_placeholder",
-        "severity": "P1"
-      },
-      {
-        "count": 1,
-        "rule": "benefit_profile_incomplete",
-        "severity": "P1"
-      },
-      {
-        "count": 15,
-        "rule": "closed_without_closure_review",
-        "severity": "P1"
-      },
-      {
-        "count": 21,
-        "rule": "closure_outputs_undeclared",
-        "severity": "P1"
-      },
-      {
-        "count": 10,
-        "rule": "contract_missing",
-        "severity": "P1"
-      },
-      {
-        "count": 36,
-        "rule": "mandatory_artefacts",
-        "severity": "P1"
-      },
-      {
-        "count": 8,
-        "rule": "pi_cadence_missing",
-        "severity": "P1"
-      },
-      {
-        "count": 15,
-        "rule": "programme_outputs",
-        "severity": "P1"
-      },
-      {
-        "count": 6,
-        "rule": "project_in_unauthorised_tranche",
-        "severity": "P1"
-      },
-      {
-        "count": 24,
-        "rule": "unpublished_declared_output",
-        "severity": "P1"
-      },
-      {
-        "count": 1,
-        "rule": "dependency_untyped",
-        "severity": "P2"
-      },
-      {
-        "count": 1,
-        "rule": "project_in_unauthorised_tranche",
-        "severity": "P2"
-      },
-      {
-        "count": 2,
-        "rule": "tranche_plan",
-        "severity": "P2"
-      },
-      {
-        "count": 7,
-        "rule": "wbs_absent",
-        "severity": "P2"
-      }
-    ],
-    "counts": {
-      "P0": 20,
-      "P1": 145,
-      "P2": 11
-    },
-    "source": "docs/evidence/conformance-gap-register.json",
-    "total": 176
-  },
-  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "gaps": null,
+  "generated_at": "2026-11-28T20:09:34.170608+00:00",
   "projects": [
     {
       "class": "programme",
@@ -1955,13 +1860,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — DESIGN-PUBLISH - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "3ad13f86c1e0f98a328950c71d20073649dcae8273e7cc486e715831d4acdaa8",
+          "id": "01a223be-f48d-7034-b0ea-ac6b456a704f",
+          "kind": "user-stories",
+          "path": "docs/output-01a223be-f48d-7034-b0ea-ac6b456a704f.html",
+          "status": "active",
+          "title": "User stories — Publish the SPEC_V2 studio design pack, live",
+          "version": 1
+        },
+        {
+          "hash": "a7d3b94e406e112eecc3edc1853f189cde646fa399bdfb32bb8339b759ea492d",
+          "id": "01a223bf-1c94-7594-b862-6e711c3e5213",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223bf-1c94-7594-b862-6e711c3e5213.html",
+          "status": "active",
+          "title": "Acceptance criteria — Publish the SPEC_V2 studio design pack, live",
+          "version": 1
+        },
+        {
+          "hash": "89dfa055595e5c2eaec744e3d637aa4acbd973ce82b172dc16e7b2de9162bca1",
+          "id": "01a223bf-4704-7390-8cc6-b8f72c51d6a0",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223bf-4704-7390-8cc6-b8f72c51d6a0.html",
+          "status": "active",
+          "title": "Definition of ready — Publish the SPEC_V2 studio design pack, live",
+          "version": 1
+        },
+        {
+          "hash": "7f56bf684f255b37b45c51b9222626f6fde5458a49fbcb50c70a6f2331001983",
+          "id": "01a223bf-7287-7392-98ed-38c2079527fd",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223bf-7287-7392-98ed-38c2079527fd.html",
+          "status": "active",
+          "title": "Definition of done — Publish the SPEC_V2 studio design pack, live",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
       "issues": [
@@ -2072,28 +2017,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/DESIGN-PUBLISH.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project DESIGN-PUBLISH",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/DESIGN-PUBLISH.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project DESIGN-PUBLISH",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/DESIGN-PUBLISH.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project DESIGN-PUBLISH",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/DESIGN-PUBLISH.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project DESIGN-PUBLISH",
@@ -2116,11 +2061,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Publish the SPEC_V2 studio design pack, live",
@@ -2249,7 +2190,9 @@
       ],
       "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "issues": [
-        792
+        792,
+        806,
+        817
       ],
       "key": "GEMBA-WALK",
       "kinds": [
@@ -3132,10 +3075,65 @@
           "status": "active",
           "title": "Tranche review — tranche 3 (2026-11-28)",
           "version": 1
+        },
+        {
+          "hash": "54b17b8a72b2386a42dc8c0142adccc986a6d0d530140d12ef9d713b2b0c42aa",
+          "id": "01a2239a-31d1-762c-b3ff-fe637bc38544",
+          "kind": "pi-plan",
+          "path": "docs/output-01a2239a-31d1-762c-b3ff-fe637bc38544.html",
+          "status": "active",
+          "title": "PI plan — tranche 8 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "33d560741f8ac2b056073bb7f0e32c4732f0d301fd37bf9ed667d25494710357",
+          "id": "01a2239a-419e-7261-9f63-5b3e70b1da40",
+          "kind": "pi-objectives",
+          "path": "docs/output-01a2239a-419e-7261-9f63-5b3e70b1da40.html",
+          "status": "active",
+          "title": "PI objectives — tranche 8 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "5a5589ba2ed4e9aa419f4063f1b63ad13a2e361201dd078e800f062a93676497",
+          "id": "01a223bf-af4b-71df-b552-8328b617c6e8",
+          "kind": "user-stories",
+          "path": "docs/output-01a223bf-af4b-71df-b552-8328b617c6e8.html",
+          "status": "active",
+          "title": "User stories — Programme definition (P0)",
+          "version": 1
+        },
+        {
+          "hash": "13d0e1306ea56dc502e636787e70e7304d2ecb45ba4d7dc4aba14d3f60d5de8a",
+          "id": "01a223bf-d8c7-719b-828e-3844f8bab876",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223bf-d8c7-719b-828e-3844f8bab876.html",
+          "status": "active",
+          "title": "Acceptance criteria — Programme definition (P0)",
+          "version": 1
+        },
+        {
+          "hash": "16ca6b77884ee5cf4fac852b863be0c58da2e0238adba5212ffee6679da76a3e",
+          "id": "01a223c0-008d-7542-83f9-5fb703680793",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c0-008d-7542-83f9-5fb703680793.html",
+          "status": "active",
+          "title": "Definition of ready — Programme definition (P0)",
+          "version": 1
+        },
+        {
+          "hash": "1d2b5aa1cd5d8aa64e06752e7f7e869fed15ff53cf0b935dfb6c3750e0b1d68f",
+          "id": "01a223c0-2844-71d0-847f-d992f565fda1",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c0-2844-71d0-847f-d992f565fda1.html",
+          "status": "active",
+          "title": "Definition of done — Programme definition (P0)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "adm-profile",
         "adr-register",
         "architecture-analysis",
@@ -3149,6 +3147,8 @@
         "brief-template",
         "business-case",
         "decision",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
         "governance",
         "inspect-adapt",
@@ -3173,6 +3173,7 @@
         "system-demo",
         "tranche-plan",
         "tranche-review",
+        "user-stories",
         "vision"
       ],
       "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
@@ -3412,28 +3413,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/P0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project P0",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/P0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project P0",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/P0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project P0",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/P0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project P0",
@@ -3465,11 +3466,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Programme definition — vision, blueprint, plan and project briefs",
@@ -3601,14 +3598,64 @@
           "status": "active",
           "title": "Conformance baseline acceptance v2 — 2026-11-23 (head d7e2e4fb)",
           "version": 1
+        },
+        {
+          "hash": "a2e570bc24340164c3141ca19aeef0cd80860af71a51335dc3b0af41ade51fe4",
+          "id": "01a223c0-5175-7061-a61b-67fcbe2526ec",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c0-5175-7061-a61b-67fcbe2526ec.html",
+          "status": "active",
+          "title": "User stories — CI, runners and platform (PLATFORM)",
+          "version": 1
+        },
+        {
+          "hash": "aa6519694a0216663ec775021da0607a00d76dcd826d7989b4310c2f1c5987f2",
+          "id": "01a223c0-7ad2-72e9-b981-7d7805e070a9",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c0-7ad2-72e9-b981-7d7805e070a9.html",
+          "status": "active",
+          "title": "Acceptance criteria — CI, runners and platform (PLATFORM)",
+          "version": 1
+        },
+        {
+          "hash": "037393320b44200c48dd12b2ddeddafa420fdab748e2fd718947e389c7379fe9",
+          "id": "01a223c0-a467-7190-b8f7-7f136a2a768e",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c0-a467-7190-b8f7-7f136a2a768e.html",
+          "status": "active",
+          "title": "Definition of ready — CI, runners and platform (PLATFORM)",
+          "version": 1
+        },
+        {
+          "hash": "6de948ec010dc565b86b61e90eda8ed008c6d4a5be571e8c8aa92373faaae362",
+          "id": "01a223c0-cd64-74d2-86e9-cf347e0cc54d",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c0-cd64-74d2-86e9-cf347e0cc54d.html",
+          "status": "active",
+          "title": "Definition of done — CI, runners and platform (PLATFORM)",
+          "version": 1
+        },
+        {
+          "hash": "dcabc0ba07f51d85b8c338241b1365ef1f294160d52bc305367c2b4decc903ac",
+          "id": "01a223c0-f5c4-770b-a138-9f0aa69597c1",
+          "kind": "closure-review",
+          "path": "docs/output-01a223c0-f5c4-770b-a138-9f0aa69597c1.html",
+          "status": "active",
+          "title": "Closure review — CI, runners and platform (PLATFORM)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
+        "closure-review",
         "compliance-review",
         "decision",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "issues": [
@@ -3742,41 +3789,39 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/PLATFORM.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project PLATFORM",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/PLATFORM.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project PLATFORM",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/PLATFORM.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project PLATFORM",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/PLATFORM.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project PLATFORM",
           "due": "closure",
           "kind": "closure-review",
           "pack": "docs/evidence/rework/PLATFORM.json",
-          "state": "missing"
+          "state": "evidenced"
         }
       ],
       "missing": {
-        "closure": [
-          "closure-review"
-        ],
+        "closure": [],
         "now": [
           "inception-analysis",
           "architecture-analysis",
@@ -3787,11 +3832,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "CI, runners and platform",
@@ -3914,13 +3955,53 @@
           "status": "active",
           "title": "Technology standards — usage inventory - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "060341fa9d1fda9d0738427b41acdd89824dd1436137966407851bff973fc8ac",
+          "id": "01a223c1-1dde-76e3-9cdb-2909fadef104",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c1-1dde-76e3-9cdb-2909fadef104.html",
+          "status": "active",
+          "title": "User stories — Usage inventory → parity/parity.yaml (S00)",
+          "version": 1
+        },
+        {
+          "hash": "1d51450f1afc893c089e2746e5d7e1d30d46e75609d10ddea753fac9e9ff762d",
+          "id": "01a223c1-455b-7485-b119-0dcc51b36b21",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c1-455b-7485-b119-0dcc51b36b21.html",
+          "status": "active",
+          "title": "Acceptance criteria — Usage inventory → parity/parity.yaml (S00)",
+          "version": 1
+        },
+        {
+          "hash": "3ab0aa32aaca32cae2c1860898c8c11c7e4d5c350d27cfe9f823f7750143eab5",
+          "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c1-6fc9-71dc-847d-cf66c878a070.html",
+          "status": "active",
+          "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)",
+          "version": 1
+        },
+        {
+          "hash": "da71d6b185cde0048777fba91ea5c63f992656fd0a4e61c0cacfb600bd38a1c5",
+          "id": "01a223c1-9c54-70d8-a9f5-9b3df671835c",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c1-9c54-70d8-a9f5-9b3df671835c.html",
+          "status": "active",
+          "title": "Definition of done — Usage inventory → parity/parity.yaml (S00)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
       "issues": [],
@@ -4022,28 +4103,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/S00.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S00",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/S00.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S00",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/S00.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S00",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/S00.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S00",
@@ -4066,11 +4147,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Usage inventory → parity/parity.yaml",
@@ -4193,13 +4270,53 @@
           "status": "active",
           "title": "Technology standards — UI stack - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "41202336f334eaf3f1ebb69599e0e9fbee0e0cf075922fb1b867b978ed1b220b",
+          "id": "01a223c1-c5cc-758d-99fa-381df7476691",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c1-c5cc-758d-99fa-381df7476691.html",
+          "status": "active",
+          "title": "User stories — UI spike — Leptos CSR vs Leptos SSR",
+          "version": 1
+        },
+        {
+          "hash": "6251bce89553c57faa2e37e849e56c15801580dbd9b0af2cc956f4ab35d2afb4",
+          "id": "01a223c1-ed5d-7334-87ab-a9fbad4dbb19",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c1-ed5d-7334-87ab-a9fbad4dbb19.html",
+          "status": "active",
+          "title": "Acceptance criteria — UI spike — Leptos CSR vs Leptos SSR",
+          "version": 1
+        },
+        {
+          "hash": "f3bc3569671cb0dbd1ba3259bbe0276644b5dc04ca2649bdc75bafa90671d9e5",
+          "id": "01a223c2-15d4-73d0-ab82-a4cbfc8f40b7",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c2-15d4-73d0-ab82-a4cbfc8f40b7.html",
+          "status": "active",
+          "title": "Definition of ready — UI spike — Leptos CSR vs Leptos SSR",
+          "version": 1
+        },
+        {
+          "hash": "fba6e74320c59ca96eb24308a996eee298705729281a624d8c5a5e0d9ec90a5d",
+          "id": "01a223c2-3ffe-7267-a3f6-7ee8043a3032",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c2-3ffe-7267-a3f6-7ee8043a3032.html",
+          "status": "active",
+          "title": "Definition of done — UI spike — Leptos CSR vs Leptos SSR",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
       "issues": [],
@@ -4301,28 +4418,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/S01.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S01",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/S01.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S01",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/S01.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S01",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/S01.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S01",
@@ -4345,11 +4462,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "UI spike — Leptos CSR vs Leptos SSR",
@@ -4472,13 +4585,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — S02 Skeleton (retrospective, 2026-11-21) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "24e7d8a0cb83e551576cc7484312c08c3428ad568700605558243868eb41db51",
+          "id": "01a223c2-6bdc-73e4-a869-a599a2fb8790",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c2-6bdc-73e4-a869-a599a2fb8790.html",
+          "status": "active",
+          "title": "User stories — Skeleton (S02)",
+          "version": 1
+        },
+        {
+          "hash": "9ba1746a02827b8fdabcc9598832d16976cbb318521721c12b5922025b30c852",
+          "id": "01a223c2-9249-71f5-a9df-3854a42d8305",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c2-9249-71f5-a9df-3854a42d8305.html",
+          "status": "active",
+          "title": "Acceptance criteria — Skeleton (S02)",
+          "version": 1
+        },
+        {
+          "hash": "d811dbe2553094e7a11aa41d96eaf22033383feb7db91df61b761818f7f9dd22",
+          "id": "01a223c2-bba1-772e-87ed-839c7d5dfd9c",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c2-bba1-772e-87ed-839c7d5dfd9c.html",
+          "status": "active",
+          "title": "Definition of ready — Skeleton (S02)",
+          "version": 1
+        },
+        {
+          "hash": "923b9f31222041af203c81b94988e80a339cadeeb6107e1468a2bb6baadcc7a0",
+          "id": "01a223c2-e55f-717b-9de8-d41b3bfffb12",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c2-e55f-717b-9de8-d41b3bfffb12.html",
+          "status": "active",
+          "title": "Definition of done — Skeleton (S02)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
       "issues": [
@@ -4582,28 +4735,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/S02.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S02",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/S02.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S02",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/S02.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S02",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/S02.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S02",
@@ -4626,11 +4779,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Skeleton — workspace, tenancy, auth, jobs, SSE",
@@ -4753,13 +4902,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — S03 Domain and schema (Phase D) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "cbacc0c17132f48e3821d7f3485417423f248186afdd76434b7eb1188499ba26",
+          "id": "01a223c3-0df7-7634-9031-4bc0400a3cc5",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c3-0df7-7634-9031-4bc0400a3cc5.html",
+          "status": "active",
+          "title": "User stories — Domain and schema (S03)",
+          "version": 1
+        },
+        {
+          "hash": "df6f6f3afd5b9abbefc8f9721d38563a5e19e173f6af717afdb0d4f62a20e8db",
+          "id": "01a223c3-380b-765a-bcf3-714afe61f5b8",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c3-380b-765a-bcf3-714afe61f5b8.html",
+          "status": "active",
+          "title": "Acceptance criteria — Domain and schema (S03)",
+          "version": 1
+        },
+        {
+          "hash": "7d1f5c3f11a667d7ea4e6ba23cfcdc375afb30e5d827bbafa8b5d9f7e525ae49",
+          "id": "01a223c3-6140-7701-8e41-5594eb1198a9",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c3-6140-7701-8e41-5594eb1198a9.html",
+          "status": "active",
+          "title": "Definition of ready — Domain and schema (S03)",
+          "version": 1
+        },
+        {
+          "hash": "a20d6a82c1555da69c5091cdec1ccbd12ac8ee06486997bb65d38b290dd8be48",
+          "id": "01a223c3-89c0-7240-b1d1-0695ad848adf",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c3-89c0-7240-b1d1-0695ad848adf.html",
+          "status": "active",
+          "title": "Definition of done — Domain and schema (S03)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
       "issues": [],
@@ -4861,28 +5050,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/S03.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S03",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/S03.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S03",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/S03.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S03",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/S03.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project S03",
@@ -4905,11 +5094,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Domain and schema — aggregates, state machines, baseline domain migration",
@@ -9642,12 +9827,52 @@
           "status": "active",
           "title": "Technology standards — SPEC-V2 (retrospective, 2026-11-21) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "73e47911fc91aac21f468d3154dfc91836d94f6fa0a3b907091cd9399b4be32f",
+          "id": "01a223c3-ce5a-72a6-834e-8d08378a8f76",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c3-ce5a-72a6-834e-8d08378a8f76.html",
+          "status": "active",
+          "title": "User stories — SPEC V2 — the organisational operating model",
+          "version": 1
+        },
+        {
+          "hash": "62b350f75f06965e77efaacb75546bc9412de43127c10462eee42edadd0a67f5",
+          "id": "01a223c4-0457-7239-b3c3-4fb896124134",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c4-0457-7239-b3c3-4fb896124134.html",
+          "status": "active",
+          "title": "Acceptance criteria — SPEC V2 — the organisational operating model",
+          "version": 1
+        },
+        {
+          "hash": "588458e1f2f55c8a9d37f437d49963ac3d5dd56f9c27f0c9327e2bff4f9529fc",
+          "id": "01a223c4-6eac-73be-9b46-f07872c6794b",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c4-6eac-73be-9b46-f07872c6794b.html",
+          "status": "active",
+          "title": "Definition of ready — SPEC V2 — the organisational operating model",
+          "version": 1
+        },
+        {
+          "hash": "07920d83447874eada1ecee09e70c3ac4503445519e804f39e8f4d8a2c1b1e07",
+          "id": "01a223c4-7f31-70aa-abfb-62a9d6a5e403",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c4-7f31-70aa-abfb-62a9d6a5e403.html",
+          "status": "active",
+          "title": "Definition of done — SPEC V2 — the organisational operating model",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
-        "spec"
+        "definition-of-done",
+        "definition-of-ready",
+        "spec",
+        "user-stories"
       ],
       "id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
       "issues": [
@@ -9751,28 +9976,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/SPEC-V2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project SPEC-V2",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/SPEC-V2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project SPEC-V2",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/SPEC-V2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project SPEC-V2",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/SPEC-V2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project SPEC-V2",
@@ -9805,11 +10030,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "SPEC V2 — the organisational operating model",
@@ -9932,13 +10153,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — T0 Model and contracts (Phase D) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "9e5790daac644ebe9df7b2071f3f15f61f6406c1a265e50d549b5defce21760e",
+          "id": "01a223c4-918f-7753-97ab-9096a810cdfb",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c4-918f-7753-97ab-9096a810cdfb.html",
+          "status": "active",
+          "title": "User stories — Model and contracts (T0)",
+          "version": 1
+        },
+        {
+          "hash": "bb35a9dd0ddf6e2f25fee77d04a67c4a4974d05addcb60c950e6742d42b75238",
+          "id": "01a223c4-a412-77f6-9a36-023bac3df553",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c4-a412-77f6-9a36-023bac3df553.html",
+          "status": "active",
+          "title": "Acceptance criteria — Model and contracts (T0)",
+          "version": 1
+        },
+        {
+          "hash": "994a27a720838dbd09a2934c2ca49220532f02cc105c7970e092d8c690e5a785",
+          "id": "01a223c4-bd7e-74d7-8f0c-837d120bd5e0",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c4-bd7e-74d7-8f0c-837d120bd5e0.html",
+          "status": "active",
+          "title": "Definition of ready — Model and contracts (T0)",
+          "version": 1
+        },
+        {
+          "hash": "f89cacef9f9d37c7cc8db3bb9388d7ce84cb0c7f16f7e1fcd91ddef08dc1db8b",
+          "id": "01a223c4-e4f5-77fb-b1f9-430198a8b936",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c4-e4f5-77fb-b1f9-430198a8b936.html",
+          "status": "active",
+          "title": "Definition of done — Model and contracts (T0)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
       "issues": [
@@ -10042,28 +10303,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/T0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T0",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/T0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T0",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/T0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T0",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/T0.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T0",
@@ -10086,11 +10347,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Model and contracts",
@@ -10231,15 +10488,55 @@
           "status": "active",
           "title": "Technology Standards Catalog — T1 Plan spine (Phase D) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "b99401979d9d3dff8dbccb9da31d6294bd4c762c6caef042a6457617df2e62ad",
+          "id": "01a223c5-0d97-728d-a945-977fcb2bd79d",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c5-0d97-728d-a945-977fcb2bd79d.html",
+          "status": "active",
+          "title": "User stories — Plan spine (T1)",
+          "version": 1
+        },
+        {
+          "hash": "8ce80d46e8eb3e6e98c66ada6cb32edb82888aee36cc6cf5aa6d2b7957e4e5d3",
+          "id": "01a223c5-362b-7070-90df-a7d126461319",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c5-362b-7070-90df-a7d126461319.html",
+          "status": "active",
+          "title": "Acceptance criteria — Plan spine (T1)",
+          "version": 1
+        },
+        {
+          "hash": "8ca7d181fa86b2534c4dcabd4c7a4fa0776c7b20b75564222400d412afe2c4f2",
+          "id": "01a223c5-5e25-76c3-8cf5-58055e4e5ef5",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c5-5e25-76c3-8cf5-58055e4e5ef5.html",
+          "status": "active",
+          "title": "Definition of ready — Plan spine (T1)",
+          "version": 1
+        },
+        {
+          "hash": "9c164389632e4b4cbc68a0193627d2dfc4efc81d3d2b722d6d2a56c042f050b1",
+          "id": "01a223c5-86cd-703e-bdd4-7e85a45e6413",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c5-86cd-703e-bdd4-7e85a45e6413.html",
+          "status": "active",
+          "title": "Definition of done — Plan spine (T1)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "architecture-design",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
         "inception-analysis",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
       "issues": [
@@ -10346,28 +10643,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/T1.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T1",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/T1.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T1",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/T1.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T1",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/T1.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T1",
@@ -10388,11 +10685,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Plan spine",
@@ -10855,13 +11148,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — T11 Metrics, metering and maturity (Phase D) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "73dfb5926595ea0401cf35143f1182048f18afd1fe3bddf2a47c0c99b6563d38",
+          "id": "01a223c5-af08-76f1-971a-390cdd5ea2d1",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c5-af08-76f1-971a-390cdd5ea2d1.html",
+          "status": "active",
+          "title": "User stories — Metrics, metering and maturity (T11)",
+          "version": 1
+        },
+        {
+          "hash": "c80566bc71e6629e2e0cca2a5173b1c7c09db054728f12df981b4b49e8cdaadf",
+          "id": "01a223c5-d9b5-73ae-a23a-35dce0e5a584",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c5-d9b5-73ae-a23a-35dce0e5a584.html",
+          "status": "active",
+          "title": "Acceptance criteria — Metrics, metering and maturity (T11)",
+          "version": 1
+        },
+        {
+          "hash": "dd52392dc9603933c18bad177326a56b2df640f988735ee3d5025cad1f0ca619",
+          "id": "01a223c6-021a-71aa-9508-2b15126a4315",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c6-021a-71aa-9508-2b15126a4315.html",
+          "status": "active",
+          "title": "Definition of ready — Metrics, metering and maturity (T11)",
+          "version": 1
+        },
+        {
+          "hash": "7af4ff8519fd62d4d800832c95b1d446d72b561f80f43fabd5d3f96237af50be",
+          "id": "01a223c6-2a8d-7493-9944-542056aa1f0e",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c6-2a8d-7493-9944-542056aa1f0e.html",
+          "status": "active",
+          "title": "Definition of done — Metrics, metering and maturity (T11)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
       "issues": [
@@ -10966,28 +11299,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/T11.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T11",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/T11.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T11",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/T11.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T11",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/T11.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T11",
@@ -11010,11 +11343,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Metrics, metering and maturity",
@@ -11739,6 +12068,24 @@
       },
       "documents": [
         {
+          "hash": "01ba2cc8cb48913a8a82bba0100c9e97bd2f7372f0a5d73befcd2909f352cf8b",
+          "id": "01a1ee39-76f7-7594-9bb1-7eae815558ad",
+          "kind": "inception-analysis",
+          "path": "docs/output-01a1ee39-76f7-7594-9bb1-7eae815558ad.html",
+          "status": "active",
+          "title": "Inception Analysis — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 2
+        },
+        {
+          "hash": "e23b69357fc8a39a98946a785fcb97b04dfff1d133284023dd9e0ddc22247fcb",
+          "id": "01a1ee39-807e-71ba-949d-51617afd49e6",
+          "kind": "architecture-design",
+          "path": "docs/output-01a1ee39-807e-71ba-949d-51617afd49e6.html",
+          "status": "active",
+          "title": "Architecture Design — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 2
+        },
+        {
           "hash": "31bbaac8d94ae868b6a335efeca576bbf766048e3c6c8b426fca8ed148cf4ef8",
           "id": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
           "kind": "closure-review",
@@ -11746,11 +12093,226 @@
           "status": "active",
           "title": "Closure review — T14 Estate toolkits",
           "version": 1
+        },
+        {
+          "hash": "b1dfbeb9b4efc482651e5a2bad3028b4b0f8c0030705985f7c5a8503ca088c5a",
+          "id": "01a2239b-98cd-7667-8b7f-cbd30330dfc4",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239b-98cd-7667-8b7f-cbd30330dfc4.html",
+          "status": "active",
+          "title": "Stakeholder Map — T14 Estate toolkits (Phase A)",
+          "version": 1
+        },
+        {
+          "hash": "d1341eed28116221388215824d8cb929ba3f59a3666e96bd8530382d962e19ee",
+          "id": "01a2239b-d8a1-768e-919f-14988d705d34",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239b-d8a1-768e-919f-14988d705d34.html",
+          "status": "active",
+          "title": "Driver/Goal/Objective Catalog — T14 Estate toolkits (Phase A)",
+          "version": 1
+        },
+        {
+          "hash": "987cf82adb791f1b4aee35e57176a52ca39ec613216b1e865e31e46485f9a48a",
+          "id": "01a2239c-18a3-7499-abca-c7aba9fb0900",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239c-18a3-7499-abca-c7aba9fb0900.html",
+          "status": "active",
+          "title": "Requirements Catalog — T14 Estate toolkits (Phase A)",
+          "version": 1
+        },
+        {
+          "hash": "24e5707293163dd7ab3b2add5551ab7b6a0537b3b73c72adb9b52405413b13db",
+          "id": "01a2239c-5830-77d7-aeba-834ab303e9a9",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239c-5830-77d7-aeba-834ab303e9a9.html",
+          "status": "active",
+          "title": "Solution Concept Diagram — T14 Estate toolkits (Phase A)",
+          "version": 1
+        },
+        {
+          "hash": "44703ab7f837ecf1d408ae13f99dd2c212b27f448f5b2962b295ffc4c9693f64",
+          "id": "01a2239c-9784-7209-9806-677a02163c83",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239c-9784-7209-9806-677a02163c83.html",
+          "status": "active",
+          "title": "Business Capability Map — T14 Estate toolkits (Phase B)",
+          "version": 1
+        },
+        {
+          "hash": "74294782c2202691f17942ceb8aff8c7da699c98be2efe9d6ad0b113d57712e2",
+          "id": "01a2239c-d6ff-716c-8e33-5dfb6cc3c962",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239c-d6ff-716c-8e33-5dfb6cc3c962.html",
+          "status": "active",
+          "title": "Data Entity/Data Component Catalog — T14 Estate toolkits (Phase C)",
+          "version": 1
+        },
+        {
+          "hash": "c598c0e2b9311d80e046976d81661d700a073c2ef9fd889532d6c804e8557d33",
+          "id": "01a2239d-1650-75b5-94b2-f82b4e1c9408",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a2239d-1650-75b5-94b2-f82b4e1c9408.html",
+          "status": "active",
+          "title": "Technology Standards Catalog — T14 Estate toolkits (Phase D)",
+          "version": 1
+        },
+        {
+          "hash": "535e920e5de1ae4c19f0be06087009475132f828a196969bb70ca360c57ffc3f",
+          "id": "01a2239d-e4ed-75dd-aa66-ba9fcd614394",
+          "kind": "architecture-artifact",
+          "path": "docs/output-01a2239d-e4ed-75dd-aa66-ba9fcd614394.html",
+          "status": "active",
+          "title": "Architecture Artefact Index — T14 (retrospective, 2026-11-26)",
+          "version": 1
+        },
+        {
+          "hash": "b120d0e739ccac58ea9f2dbf3b4072a8484943c4f4a979c041d3b034f5bc406b",
+          "id": "01a2239e-0b66-7310-8600-9747c653b49d",
+          "kind": "user-stories",
+          "path": "docs/output-01a2239e-0b66-7310-8600-9747c653b49d.html",
+          "status": "active",
+          "title": "User stories — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "3e2e560eba35d75245b76ef19e94152c1cb69a8e6e995eb659f10435ae0ee050",
+          "id": "01a2239e-33de-77be-a5f2-3dacd1fedd8e",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a2239e-33de-77be-a5f2-3dacd1fedd8e.html",
+          "status": "active",
+          "title": "Acceptance criteria — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "a9cb26919896facea1dede84850e204483f80a64396a9b504846d14bca7658e0",
+          "id": "01a2239e-5b5c-74a6-af74-5766cfa17341",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a2239e-5b5c-74a6-af74-5766cfa17341.html",
+          "status": "active",
+          "title": "Definition of ready — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "15935da57e4f2848235aa14a43d99fbd96586eccdbd45c0531e2aac231041381",
+          "id": "01a2239e-8015-70eb-94b2-58792a71a9b6",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a2239e-8015-70eb-94b2-58792a71a9b6.html",
+          "status": "active",
+          "title": "Definition of done — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "e68bdbd2d6252418f7ed515f666fc9f7cdb6fa7634c23a34cceca0b79ef5d12c",
+          "id": "01a2239e-d1a6-74f4-9f48-88406a6f65ae",
+          "kind": "architecture-analysis",
+          "path": "docs/output-01a2239e-d1a6-74f4-9f48-88406a6f65ae.html",
+          "status": "active",
+          "title": "Architecture Analysis — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "3445d3df2df41c14b78309d89536c41cce3e0b47d412f2fa6410a35d57c828c5",
+          "id": "01a2239f-1ffa-7127-b801-b678f7bb5b36",
+          "kind": "statement-of-architecture-work",
+          "path": "docs/output-01a2239f-1ffa-7127-b801-b678f7bb5b36.html",
+          "status": "active",
+          "title": "Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "59dd84b475ee688862ecc490c51f8de72b0710241d4faa52ef8cf43d2a51a88b",
+          "id": "01a223a0-ae4b-7140-9d46-346e4d071d1b",
+          "kind": "closure-review",
+          "path": "docs/output-01a223a0-ae4b-7140-9d46-346e4d071d1b.html",
+          "status": "active",
+          "title": "Closure review — T14 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "fd4f8bc19a1f7b3f6ef6c7fd89b8aa90b60acdd69be64df5e8fed83561cf5122",
+          "id": "01a223a0-d61f-7738-bd7f-3c9891ff25b0",
+          "kind": "project-brief",
+          "path": "docs/output-01a223a0-d61f-7738-bd7f-3c9891ff25b0.html",
+          "status": "active",
+          "title": "Project Brief — T14 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "697cdf48065255d19667562470e8926763d81129e77190bf48f43883ffd82901",
+          "id": "01a223a0-f6aa-765e-b734-7c274cb3f059",
+          "kind": "evidence",
+          "path": "docs/output-01a223a0-f6aa-765e-b734-7c274cb3f059.html",
+          "status": "active",
+          "title": "Evidence — T14 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "ccbd0c87b5ba727dd2e6ada61c7076e8c8554d8bf63a45addcc68d2690361c8b",
+          "id": "01a223a6-7c3a-7587-a26f-bc0ccd1c69eb",
+          "kind": "change-control",
+          "path": "docs/output-01a223a6-7c3a-7587-a26f-bc0ccd1c69eb.html",
+          "status": "active",
+          "title": "Change Control — Estate toolkits",
+          "version": 1
+        },
+        {
+          "hash": "7f5cfbc8c9162978df03a5a41e922fc82fff8e89e3d634c24f008072309d693c",
+          "id": "01a223a6-8e2d-7637-bff4-59a3f89ec10d",
+          "kind": "delivery-contract",
+          "path": "docs/output-01a223a6-8e2d-7637-bff4-59a3f89ec10d.html",
+          "status": "active",
+          "title": "Delivery Contract — Estate toolkits",
+          "version": 1
+        },
+        {
+          "hash": "551e1d82627e22619f7feb2905f2d8054436058c0ed1414c96d3a0633eab605f",
+          "id": "01a223a6-a119-74ed-a411-b29f278d23be",
+          "kind": "project-baseline",
+          "path": "docs/output-01a223a6-a119-74ed-a411-b29f278d23be.html",
+          "status": "active",
+          "title": "Project Baseline — Estate toolkits",
+          "version": 1
+        },
+        {
+          "hash": "8c8c7dbca8c09e218797507143d065151e519f135889fda26448f0aef1c233cc",
+          "id": "01a223a6-b55d-776a-9262-91854ea3fcc8",
+          "kind": "project-registers",
+          "path": "docs/output-01a223a6-b55d-776a-9262-91854ea3fcc8.html",
+          "status": "active",
+          "title": "Project Registers — Estate toolkits",
+          "version": 1
+        },
+        {
+          "hash": "b9095ab748507829c0409914ff78d71727e2dde36768b586a2fdaa3ae149c162",
+          "id": "01a223a6-c852-7442-836d-69507dcd992c",
+          "kind": "project-wbs",
+          "path": "docs/output-01a223a6-c852-7442-836d-69507dcd992c.html",
+          "status": "active",
+          "title": "Project Wbs — Estate toolkits",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
-        "closure-review"
+        "acceptance-criteria",
+        "architecture-analysis",
+        "architecture-artifact",
+        "architecture-artifact-instance",
+        "architecture-design",
+        "change-control",
+        "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
+        "delivery-contract",
+        "evidence",
+        "inception-analysis",
+        "project-baseline",
+        "project-brief",
+        "project-registers",
+        "project-wbs",
+        "statement-of-architecture-work",
+        "user-stories"
       ],
       "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "issues": [
@@ -11768,56 +12330,56 @@
           "due": "now",
           "kind": "project-brief",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "evidence",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "inception-analysis",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "architecture-analysis",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "architecture-design",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "architecture-artifact",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "statement-of-architecture-work",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "delivery-contract",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
@@ -11831,56 +12393,56 @@
           "due": "now",
           "kind": "project-wbs",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "project-baseline",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "project-registers",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "change-control",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/T14.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T14",
@@ -11893,23 +12455,7 @@
       "missing": {
         "closure": [],
         "now": [
-          "project-brief",
-          "evidence",
-          "inception-analysis",
-          "architecture-analysis",
-          "architecture-design",
-          "architecture-artifact",
-          "statement-of-architecture-work",
-          "delivery-contract",
-          "compliance-review",
-          "project-wbs",
-          "project-baseline",
-          "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "compliance-review"
         ]
       },
       "name": "Estate toolkits",
@@ -13482,13 +14028,53 @@
           "status": "active",
           "title": "Technology Standards Catalog — T2 Decision ladder (Phase D) - artifact document (2026-11-22)",
           "version": 1
+        },
+        {
+          "hash": "9d3c274c113d5a6a30a0fade6cf4854401768a3c5230b287f27807213cba0698",
+          "id": "01a223c6-7567-7078-a0ee-82c175117e5e",
+          "kind": "user-stories",
+          "path": "docs/output-01a223c6-7567-7078-a0ee-82c175117e5e.html",
+          "status": "active",
+          "title": "User stories — Decision ladder (T2)",
+          "version": 1
+        },
+        {
+          "hash": "2adc3f44ea2f56446ff2c08a85316da218522ec08a6d548494a15f8b775d71e0",
+          "id": "01a223c6-9e06-754b-9924-65bb2dd0051d",
+          "kind": "acceptance-criteria",
+          "path": "docs/output-01a223c6-9e06-754b-9924-65bb2dd0051d.html",
+          "status": "active",
+          "title": "Acceptance criteria — Decision ladder (T2)",
+          "version": 1
+        },
+        {
+          "hash": "5ee267acab9d31165e6b776e13a2ec531203e41db0c6a754d5a2729f840f0515",
+          "id": "01a223c6-c638-72c1-8ee7-e32d65a19e3c",
+          "kind": "definition-of-ready",
+          "path": "docs/output-01a223c6-c638-72c1-8ee7-e32d65a19e3c.html",
+          "status": "active",
+          "title": "Definition of ready — Decision ladder (T2)",
+          "version": 1
+        },
+        {
+          "hash": "159c96876c1e345acde6f9f675b7d86e0708848c7d050f5d552c18dcacc7774c",
+          "id": "01a223c6-ef68-7113-8001-4afeb0509c6b",
+          "kind": "definition-of-done",
+          "path": "docs/output-01a223c6-ef68-7113-8001-4afeb0509c6b.html",
+          "status": "active",
+          "title": "Definition of done — Decision ladder (T2)",
+          "version": 1
         }
       ],
       "due_state": "due",
       "evidenced": [
+        "acceptance-criteria",
         "closure-review",
+        "definition-of-done",
+        "definition-of-ready",
         "evidence",
-        "project-brief"
+        "project-brief",
+        "user-stories"
       ],
       "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "issues": [
@@ -13592,28 +14178,28 @@
           "due": "now",
           "kind": "user-stories",
           "pack": "docs/evidence/rework/T2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T2",
           "due": "now",
           "kind": "acceptance-criteria",
           "pack": "docs/evidence/rework/T2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T2",
           "due": "now",
           "kind": "definition-of-ready",
           "pack": "docs/evidence/rework/T2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T2",
           "due": "now",
           "kind": "definition-of-done",
           "pack": "docs/evidence/rework/T2.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project T2",
@@ -13636,11 +14222,7 @@
           "project-wbs",
           "project-baseline",
           "project-registers",
-          "change-control",
-          "user-stories",
-          "acceptance-criteria",
-          "definition-of-ready",
-          "definition-of-done"
+          "change-control"
         ]
       },
       "name": "Decision ladder",
@@ -15762,9 +16344,9 @@
   "standard_version": 4,
   "totals": {
     "declared": 891,
-    "documents": 416,
-    "evidenced": 268,
-    "missing": 726,
+    "documents": 491,
+    "evidenced": 334,
+    "missing": 661,
     "projects": 52,
     "projects_without_class": 0
   },

@@ -884,6 +884,21 @@
       "version": 2
     },
     {
+      "created_at": "2026-11-28T19:20:30.26316+00:00",
+      "id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "kind": "demo",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+        "tranche_number": 8
+      },
+      "period": "tranche-8",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "materialised",
+      "updated_at": "2026-11-28T19:20:32.398404+00:00",
+      "version": 2
+    },
+    {
       "created_at": "2026-11-25T03:39:01.064378+00:00",
       "id": "01a210c9-0d47-7473-8339-7ea7648e59e9",
       "kind": "pi",
@@ -1273,6 +1288,94 @@
       "version": 4
     },
     {
+      "created_at": "2026-11-28T19:20:22.439572+00:00",
+      "id": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+      "kind": "pi",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "documents": {
+          "pi-objectives": "01a2239a-419e-7261-9f63-5b3e70b1da40",
+          "pi-plan": "01a2239a-31d1-762c-b3ff-fe637bc38544"
+        },
+        "pi_plan": {
+          "capacity": {
+            "build_concurrency": 1,
+            "live_record_writer": 1,
+            "projects": [
+              "S06d",
+              "S13",
+              "S19"
+            ],
+            "read_agents_max": 6
+          },
+          "dependencies": [
+            {
+              "from": "S19",
+              "note": "S19 open question 1: usage recording blocks on S16 (tranche 7)",
+              "to": "S16"
+            },
+            {
+              "from": "S19",
+              "note": "S19 open question 2: the agent_run subject is declared and refused until S13/S15",
+              "to": "S13"
+            }
+          ],
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+            "docs/evidence/rework/tranche-8/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "objectives": [
+            {
+              "business_value": 7,
+              "committed": true,
+              "id": "O1",
+              "statement": "S06d is accepted: one connector class for web, Telegram and MCP, with its Phase-G review and closure complete."
+            },
+            {
+              "business_value": 9,
+              "committed": true,
+              "id": "O2",
+              "statement": "S13 is accepted and its reusable workflow catalogue is shipped or its built claim withdrawn, with v1-s13-1 resolved and the project re-closed."
+            },
+            {
+              "business_value": 8,
+              "committed": true,
+              "id": "O3",
+              "statement": "S19 is accepted and stays active: eval rows carry signed-off cases, a held-out wall and an audit, with its declared outputs published."
+            },
+            {
+              "business_value": 8,
+              "committed": false,
+              "id": "O4",
+              "statement": "The tranche-8 exit gate exits 0 on three fresh receipts and hands a green tranche to #755 review."
+            }
+          ],
+          "period": "tranche-8",
+          "refinement": {
+            "cadence_id": "01a2239a-0803-72eb-8f6a-6d18233495d6"
+          },
+          "scope": [
+            "S06d",
+            "S13",
+            "S19"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          }
+        },
+        "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+        "tranche_number": 8
+      },
+      "period": "tranche-8",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "awaiting_approval",
+      "updated_at": "2026-11-28T19:22:02.614837+00:00",
+      "version": 4
+    },
+    {
       "created_at": "2026-11-21T17:22:16.643975+00:00",
       "id": "01a1ff21-547f-73e8-b256-4bee7fdc9c70",
       "kind": "refinement",
@@ -1400,6 +1503,57 @@
       "version": 2
     },
     {
+      "created_at": "2026-11-28T19:20:26.679297+00:00",
+      "id": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+      "kind": "refinement",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-8",
+          "reestimate": {
+            "S06d": "13 open packages (2 P0: change-control and project-baseline; 7 P1: the four delivery documents, the closed-without-closure-review package, project-wbs and delivery-contract; 4 P2)",
+            "S13": "14 open packages (2 P0: change-control and project-baseline; 9 P1: the four delivery documents, the closure review, project-registers, project-wbs, v1-s13-1 CODE and delivery-contract; 3 P2)",
+            "S19": "11 open packages (2 P0: change-control and project-baseline; 6 P1: the four delivery documents, project-registers and delivery-contract; 3 P2)"
+          },
+          "reordered": [
+            {
+              "from": "the seed's membership order (S06d, S13, S19)",
+              "item": "S19 first, then S06d, then S13",
+              "to": "S19, S06d, S13",
+              "why": "S19 is the only active member and its signed eval evidence is the acceptance bar's instrument; S06d is product-green and its pack re-closes it; S13 carries the tranche's only CODE package and the largest job size, so it goes last against a settled tranche."
+            }
+          ],
+          "wsjf_inputs": {
+            "S06d": {
+              "business_value": 7,
+              "job_size": 8,
+              "risk_reduction": 7,
+              "time_criticality": 6
+            },
+            "S13": {
+              "business_value": 9,
+              "job_size": 13,
+              "risk_reduction": 9,
+              "time_criticality": 7
+            },
+            "S19": {
+              "business_value": 8,
+              "job_size": 8,
+              "risk_reduction": 8,
+              "time_criticality": 6
+            }
+          }
+        },
+        "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+        "tranche_number": 8
+      },
+      "period": "tranche-8",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "materialised",
+      "updated_at": "2026-11-28T19:20:47.575916+00:00",
+      "version": 3
+    },
+    {
       "created_at": "2026-11-21T17:22:30.661556+00:00",
       "id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
       "kind": "retro",
@@ -1493,6 +1647,21 @@
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "state": "planned",
       "updated_at": "2026-11-28T12:14:24.181712+00:00",
+      "version": 1
+    },
+    {
+      "created_at": "2026-11-28T19:20:33.852738+00:00",
+      "id": "01a2239a-2408-7694-9918-32f04275fdc0",
+      "kind": "retro",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+        "tranche_number": 8
+      },
+      "period": "tranche-8",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "planned",
+      "updated_at": "2026-11-28T19:20:33.852738+00:00",
       "version": 1
     }
   ],
@@ -1630,6 +1799,18 @@
         }
       ],
       "id": "01a2222d-bc1a-740e-a810-dc76176dc4f5",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a1ff21-7354-7777-996b-4c8cb12f25e9",
+      "credited_at": "2026-11-28T19:28:31.233222+00:00",
+      "deliverable_id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+      "evidence": [
+        "acceptance/programme/T14.toml",
+        "docs/evidence/rework/T14.json",
+        "docs/evidence/rework/T14/acts.md"
+      ],
+      "id": "01a223a1-6c06-72cb-83f7-f9db447d4a98",
       "version": 1
     },
     {
@@ -3071,6 +3252,585 @@
       ],
       "id": "01a22214-db11-7762-91cf-db7cf98bad4d",
       "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+      "evidence": [
+        "docs/evidence/rework/P0.json",
+        "acceptance/programme/P0.toml",
+        "docs/evidence/rework/tranche-0/acts.md",
+        "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+      ],
+      "id": "01a2239a-1e84-721e-8a3a-4721e2a4eaff",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+      "evidence": [
+        "docs/evidence/rework/PLATFORM.json",
+        "acceptance/programme/PLATFORM.toml",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-1ed4-7ef6-8aeb-fdcca080993c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+      "evidence": [
+        "acceptance/programme/S01.toml",
+        "docs/evidence/rework/S01.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-1f28-70f5-9dc4-96e403b39b45",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+      "evidence": [
+        "acceptance/programme/S00.toml",
+        "docs/evidence/rework/S00.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-1f7b-74a1-8762-4de802ea26b4",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+      "evidence": [
+        "acceptance/programme/DESIGN-PUBLISH.toml",
+        "docs/evidence/rework/DESIGN-PUBLISH.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-1fcc-74c8-8506-7f91eca68ea2",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+      "evidence": [
+        "acceptance/programme/SPEC-V2.toml",
+        "docs/evidence/rework/SPEC-V2.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-201e-7c7d-bcbc-0e9ea4571239",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+      "evidence": [
+        "acceptance/programme/T0.toml",
+        "docs/evidence/rework/T0.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a2239a-2071-7067-bcc3-7be73a168bbc",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+      "evidence": [
+        "acceptance/programme/S02.toml",
+        "docs/evidence/rework/S02.json",
+        "docs/evidence/rework/S02/acts.md"
+      ],
+      "id": "01a2239a-20cd-7e04-b4dd-49f31278b7de",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+      "evidence": [
+        "acceptance/programme/T1.toml",
+        "docs/evidence/rework/T1.json",
+        "docs/evidence/rework/T1/acts.md"
+      ],
+      "id": "01a2239a-2126-77d6-979c-7d0b098bf0e8",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+      "evidence": [
+        "acceptance/programme/T11.toml",
+        "docs/evidence/rework/T11.json",
+        "docs/evidence/rework/T11/acts.md"
+      ],
+      "id": "01a2239a-2179-7b06-8dbc-d874c0659195",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+      "evidence": [
+        "acceptance/programme/T2.toml",
+        "docs/evidence/rework/T2.json",
+        "docs/evidence/rework/T2/acts.md"
+      ],
+      "id": "01a2239a-21ce-712b-bb91-055f3dfd750b",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+      "evidence": [
+        "acceptance/programme/S03.toml",
+        "docs/evidence/rework/S03.json",
+        "docs/evidence/rework/S03/acts.md"
+      ],
+      "id": "01a2239a-2222-7229-908c-4602088c34cb",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+      "evidence": [
+        {
+          "kind": "crate",
+          "path": "crates/actions-derive",
+          "ref": "the ActionSpec derive macro"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/parity_http_mcp.rs",
+          "ref": "one declaration served over HTTP and MCP"
+        }
+      ],
+      "id": "01a2239a-2277-7ffc-8d3e-28e7f266814a",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "path": "docs/design/data/actions.json",
+          "ref": "549 actions served from one registry"
+        },
+        {
+          "kind": "lock",
+          "path": "served-spec.lock.json",
+          "ref": "580 operations, --check-lock green at a9a5f20a"
+        }
+      ],
+      "id": "01a2239a-22cc-7a1e-a5c9-1aae011da1f6",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+      "evidence": [
+        "acceptance/programme/T13.toml",
+        "docs/evidence/rework/T13.json",
+        "docs/evidence/rework/T13/acts.md"
+      ],
+      "id": "01a2239a-231c-7cc9-8cb3-b808f4eb622a",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+      "evidence": [
+        "acceptance/programme/T9.toml",
+        "docs/evidence/rework/T9.json",
+        "docs/evidence/rework/T9/acts.md"
+      ],
+      "id": "01a2239a-236d-7ae7-af1d-ee48253fbcf1",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+      "evidence": [
+        "acceptance/programme/T10.toml",
+        "docs/evidence/rework/T10.json",
+        "docs/evidence/rework/T10/acts.md"
+      ],
+      "id": "01a2239a-23c1-7776-8fcd-030d19c48d2e",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+      "evidence": [
+        "acceptance/programme/T4.toml",
+        "docs/evidence/rework/T4.json",
+        "docs/evidence/rework/T4/acts.md"
+      ],
+      "id": "01a2239a-24f9-7a8e-b5f4-970f8bec7331",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/spine_gates.rs",
+          "ref": "charter and baseline gates"
+        },
+        {
+          "kind": "action",
+          "path": "crates/actions/src/pm/mod.rs",
+          "ref": "plan_project: WBS, baseline, approval in one transaction"
+        }
+      ],
+      "id": "01a2239a-254f-71cf-b7ed-cfcd2b0417af",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/spine_gates.rs",
+          "ref": "a distinct approver on every gate"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/approval_standalone.rs",
+          "ref": "self-approval refused"
+        }
+      ],
+      "id": "01a2239a-25a3-7499-86a9-68bc04e4e5c0",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+      "evidence": [
+        {
+          "kind": "action",
+          "path": "crates/actions/src/pm/mod.rs",
+          "ref": "changes.request: impact block and gate"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/rework_path.rs",
+          "ref": "a baseline mutation requires its change"
+        }
+      ],
+      "id": "01a2239a-25f8-7963-93cc-b70ea77782f6",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/closure_gate.rs",
+          "ref": "closure gate distinct approver"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/programme_close.rs",
+          "ref": "close_request, decision, close"
+        }
+      ],
+      "id": "01a2239a-264d-7cba-9150-19aa7667c6a6",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+      "evidence": [
+        {
+          "kind": "script",
+          "path": "scripts/verify-project.py",
+          "ref": "the manifest's checks execute against the live rows"
+        }
+      ],
+      "id": "01a2239a-269e-7331-bd87-c59aabdc6a44",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-26ef-7d30-997d-2757fcff8240",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-2743-744d-b5f2-cab40575e064",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-2795-7134-a436-0923c91b32fa",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedures.rs",
+          "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+        }
+      ],
+      "id": "01a2239a-27e8-7907-a95b-d14b7cfe1747",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedure_versioning.rs",
+          "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedure_versioning.rs",
+          "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+        }
+      ],
+      "id": "01a2239a-283c-7464-bef2-ff83f6dfb461",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+        }
+      ],
+      "id": "01a2239a-2892-729e-89aa-71bee56da23c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_incident_is_triaged_with_no_write"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-28e5-7af6-9fd1-71aa49e60d84",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-5783-7d9a-858d-df7627e81f50",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_incident_resolves_with_a_linked_postmortem"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-2956-7e60-ba5e-13e7314f918c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::the_four_write_verbs_are_callable_and_read_back"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_undeclared_verb_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::the_write_reads_back"
+        }
+      ],
+      "id": "01a2239a-29aa-780a-a2da-e0f2483c8e83",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-578a-7060-be05-258dc32b6f18",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::a_destructive_call_without_approval_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::an_approval_for_another_target_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::the_tenant_policy_sets_the_quorum"
+        }
+      ],
+      "id": "01a2239a-29fd-76e8-ac4a-c3691f8f1336",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_approved_mitigation_sets_mitigated_at_with_a_read_back"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a2239a-2a53-7469-80fb-71ea4dd7e141",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "credited_at": "2026-11-28T19:20:32.398404+00:00",
+      "deliverable_id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_host.rs",
+          "ref": "ops_host::an_unregistered_host_refuses"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::a_systemic_finding_opens_exactly_one_kata"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_read.rs",
+          "ref": "ops_read::the_live_read_returns_the_pod_list (skipped: harness env)"
+        }
+      ],
+      "id": "01a2239a-2aab-7c61-9357-d1526b9653e1",
+      "version": 1
     }
   ],
   "dependencies": {
@@ -4094,7 +4854,7 @@
     "unknown_targets": [],
     "untyped": 168
   },
-  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "generated_at": "2026-11-28T20:09:34.170608+00:00",
   "lessons": [
     {
       "cadence_id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
@@ -4542,6 +5302,30 @@
       "state": "proposed",
       "statement": "An operations record whose acceptance exists only as a passing suite is not the same as one whose live proof ran: name the live proof's prerequisites (the deployed operator CLI) in the plan, so its absence is a measured item and never a silent gap.",
       "updated_at": "2026-11-28T12:14:41.935555+00:00",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a2239a-2408-7694-9918-32f04275fdc0",
+      "created_at": "2026-11-28T19:20:58.153072+00:00",
+      "evidence": [
+        {
+          "id": "01a20ea0-7dec-79d0-b350-e193e9778941",
+          "kind": "card"
+        },
+        {
+          "id": "01a20ec4-d2f2-7dbc-a0c7-417e484a32f0",
+          "kind": "card"
+        }
+      ],
+      "finding_key": "k1",
+      "id": "01a2239a-8339-706f-a7a1-76d4f93fd956",
+      "independent_count": 2,
+      "meta": {},
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "source": "retro",
+      "state": "proposed",
+      "statement": "A closed project missing its closure review and missing its artefacts is one closure: the review is published only after the pack artefacts exist, so a tranche pack must carry both in one pass rather than closing twice.",
+      "updated_at": "2026-11-28T19:20:58.153072+00:00",
       "version": 1
     }
   ],
@@ -12994,6 +13778,453 @@
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:27:20.049095+00:00",
+      "id": "01a223a0-5853-792f-9e03-8f713960a806",
+      "kind": "scope",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+        "register": [
+          {
+            "code": "T14-B3",
+            "id": "01a223a0-46e3-798b-a124-878226068ed7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "An unused toolkit has a recorded exit path through the zero-use report and the provenance and retirement gate"
+          },
+          {
+            "code": "T14-B2",
+            "id": "01a223a0-36f0-75dd-9ccb-30bb348cf1c8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Publication requires a probe and one live call, so an unproven toolkit cannot be counted as published"
+          },
+          {
+            "code": "T14-B1",
+            "id": "01a223a0-2811-747d-a6fc-45bf5f4ae932",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every estate tool is called through the broker and leaves one tool_call row, so no call escapes the governed path"
+          },
+          {
+            "code": "T14-D2",
+            "id": "01a223a0-18c3-7c06-bee6-4208c5248253",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the standing delegation and the accepted exception under which this retrospective runs"
+          },
+          {
+            "code": "T14-D1",
+            "id": "01a223a0-0a6b-7731-98cd-2abd7788b27b",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T13 supplies the tool family, the broker, the effect classes and the credential profiles"
+          },
+          {
+            "code": "T14-A2",
+            "id": "01a2239f-fb69-7456-8a02-c66a4eb730cb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The level consistent stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T14-A1",
+            "id": "01a2239f-ebbf-73d5-bc7a-aefaf55afb34",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The live closure review is the authoritative record for T14's outcome"
+          },
+          {
+            "code": "T14-I3",
+            "id": "01a2239f-dcbe-788f-99d8-ddd7f7de04e8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan fragment docs/SPEC_V2.md#12 is status draft and there is no standalone T14 slice plan"
+          },
+          {
+            "code": "T14-I2",
+            "id": "01a2239f-cd8d-7b93-ad82-76b935133687",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Issue 561 (research and Lean toolkits) was open while the record claimed the slice built (now closed)"
+          },
+          {
+            "code": "T14-I1",
+            "id": "01a2239f-be57-7e47-b0b2-d4bce80a4175",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no probe or live-call receipt (resolved by the 2026-11-26 run)"
+          },
+          {
+            "code": "T14-R2",
+            "id": "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "scientific_processor could be left scaled up or scaled without a receipt, consuming scarce host compute"
+          },
+          {
+            "code": "T14-R1",
+            "id": "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no gate receipt, so the built status was unproven until the live gate ran"
+          },
+          {
+            "code": "U3-EXC-T14",
+            "id": "01a1fbad-8c5f-7086-b569-28e8f0cf6fac",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (T14)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+            "job_size": 8,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 9,
+            "title": "The estate-toolkit import wave — live services as governed toolkits, with probe, live-call, scale, zero-use and outage receipts"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T19:27:20.049095+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:27:24.322786+00:00",
+      "id": "01a223a0-6888-7c42-8f5e-8ccd2e1214c2",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+        "register": [
+          {
+            "code": "T14-B3",
+            "id": "01a223a0-46e3-798b-a124-878226068ed7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "An unused toolkit has a recorded exit path through the zero-use report and the provenance and retirement gate"
+          },
+          {
+            "code": "T14-B2",
+            "id": "01a223a0-36f0-75dd-9ccb-30bb348cf1c8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Publication requires a probe and one live call, so an unproven toolkit cannot be counted as published"
+          },
+          {
+            "code": "T14-B1",
+            "id": "01a223a0-2811-747d-a6fc-45bf5f4ae932",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every estate tool is called through the broker and leaves one tool_call row, so no call escapes the governed path"
+          },
+          {
+            "code": "T14-D2",
+            "id": "01a223a0-18c3-7c06-bee6-4208c5248253",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the standing delegation and the accepted exception under which this retrospective runs"
+          },
+          {
+            "code": "T14-D1",
+            "id": "01a223a0-0a6b-7731-98cd-2abd7788b27b",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T13 supplies the tool family, the broker, the effect classes and the credential profiles"
+          },
+          {
+            "code": "T14-A2",
+            "id": "01a2239f-fb69-7456-8a02-c66a4eb730cb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The level consistent stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T14-A1",
+            "id": "01a2239f-ebbf-73d5-bc7a-aefaf55afb34",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The live closure review is the authoritative record for T14's outcome"
+          },
+          {
+            "code": "T14-I3",
+            "id": "01a2239f-dcbe-788f-99d8-ddd7f7de04e8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan fragment docs/SPEC_V2.md#12 is status draft and there is no standalone T14 slice plan"
+          },
+          {
+            "code": "T14-I2",
+            "id": "01a2239f-cd8d-7b93-ad82-76b935133687",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Issue 561 (research and Lean toolkits) was open while the record claimed the slice built (now closed)"
+          },
+          {
+            "code": "T14-I1",
+            "id": "01a2239f-be57-7e47-b0b2-d4bce80a4175",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no probe or live-call receipt (resolved by the 2026-11-26 run)"
+          },
+          {
+            "code": "T14-R2",
+            "id": "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "scientific_processor could be left scaled up or scaled without a receipt, consuming scarce host compute"
+          },
+          {
+            "code": "T14-R1",
+            "id": "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no gate receipt, so the built status was unproven until the live gate ran"
+          },
+          {
+            "code": "U3-EXC-T14",
+            "id": "01a1fbad-8c5f-7086-b569-28e8f0cf6fac",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (T14)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+            "job_size": 8,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 9,
+            "title": "The estate-toolkit import wave — live services as governed toolkits, with probe, live-call, scale, zero-use and outage receipts"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T19:27:24.322786+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T19:27:33.602276+00:00",
+      "id": "01a223a0-8cd6-7108-b049-668ff077798f",
+      "kind": "cost",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+        "register": [
+          {
+            "code": "T14-B3",
+            "id": "01a223a0-46e3-798b-a124-878226068ed7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "An unused toolkit has a recorded exit path through the zero-use report and the provenance and retirement gate"
+          },
+          {
+            "code": "T14-B2",
+            "id": "01a223a0-36f0-75dd-9ccb-30bb348cf1c8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Publication requires a probe and one live call, so an unproven toolkit cannot be counted as published"
+          },
+          {
+            "code": "T14-B1",
+            "id": "01a223a0-2811-747d-a6fc-45bf5f4ae932",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every estate tool is called through the broker and leaves one tool_call row, so no call escapes the governed path"
+          },
+          {
+            "code": "T14-D2",
+            "id": "01a223a0-18c3-7c06-bee6-4208c5248253",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the standing delegation and the accepted exception under which this retrospective runs"
+          },
+          {
+            "code": "T14-D1",
+            "id": "01a223a0-0a6b-7731-98cd-2abd7788b27b",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T13 supplies the tool family, the broker, the effect classes and the credential profiles"
+          },
+          {
+            "code": "T14-A2",
+            "id": "01a2239f-fb69-7456-8a02-c66a4eb730cb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The level consistent stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T14-A1",
+            "id": "01a2239f-ebbf-73d5-bc7a-aefaf55afb34",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The live closure review is the authoritative record for T14's outcome"
+          },
+          {
+            "code": "T14-I3",
+            "id": "01a2239f-dcbe-788f-99d8-ddd7f7de04e8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan fragment docs/SPEC_V2.md#12 is status draft and there is no standalone T14 slice plan"
+          },
+          {
+            "code": "T14-I2",
+            "id": "01a2239f-cd8d-7b93-ad82-76b935133687",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Issue 561 (research and Lean toolkits) was open while the record claimed the slice built (now closed)"
+          },
+          {
+            "code": "T14-I1",
+            "id": "01a2239f-be57-7e47-b0b2-d4bce80a4175",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no probe or live-call receipt (resolved by the 2026-11-26 run)"
+          },
+          {
+            "code": "T14-R2",
+            "id": "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "scientific_processor could be left scaled up or scaled without a receipt, consuming scarce host compute"
+          },
+          {
+            "code": "T14-R1",
+            "id": "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-24 snapshot carried no gate receipt, so the built status was unproven until the live gate ran"
+          },
+          {
+            "code": "U3-EXC-T14",
+            "id": "01a1fbad-8c5f-7086-b569-28e8f0cf6fac",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (T14)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+            "job_size": 8,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 9,
+            "title": "The estate-toolkit import wave — live services as governed toolkits, with probe, live-call, scale, zero-use and outage receipts"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T19:27:33.602276+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
       "created_at": "2026-11-28T12:12:34.164714+00:00",
       "id": "01a22212-4c27-7b38-bb6b-b49f6312ad9d",
       "kind": "scope",
@@ -16032,6 +17263,362 @@
       "title": "Out-of-sequence closure accepted as a retrospective exception (T14)",
       "updated_at": "2026-11-21T01:16:57.10209+00:00",
       "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The 2026-11-24 snapshot carried no probe, live-call, scale, zero-use or outage receipt, so `meta.measured_status: built` was a record claim rather than a gate pass. The gate ran on 2026-11-26 (receipts under `docs/evidence/t14/live/2026-11-26/`) and the live closure of 2026-11-27 scored clauses (a), (c) and (d) as passing and clause (b), `scientific_processor`, as open item 1. The risk is closed for the three scored clauses and narrowed to the one open item, which the closure carries with its owner and next step rather than waiving.",
+      "code": "T14-R1",
+      "created_at": "2026-11-28T19:26:33.195728+00:00",
+      "id": "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "R1 Probe and live call per published toolkit",
+          "R2 scientific_processor scale receipt",
+          "R3 Zero-use report",
+          "R4 Backend-outage unbind test",
+          "acceptance/programme/T14.toml"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect (conveyor-e2e)"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": "Run the four gate clauses on the live estate and keep one receipt per clause; keep the project active until every receipt exists rather than inferring a pass from the built status.",
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The 2026-11-24 snapshot carried no gate receipt, so the built status was unproven until the live gate ran",
+      "updated_at": "2026-11-28T19:26:33.195728+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "D3/G3 and requirement R2 make the scale discipline a gate clause: `scientific_processor` is scaled up before its probe and live call and scaled back afterwards, with both edges recorded. The scale logs `23-` through `34-scale-*.log` exist beside the receipts, but the live catalogue holds no `scientific_processor` row, so the clause is recorded as the closure's open item 1 — an unrecorded scale or a left-up host remains a gate failure, not an optimisation, and the item stays open until the toolkit is published and run.",
+      "code": "T14-R2",
+      "created_at": "2026-11-28T19:26:36.98816+00:00",
+      "id": "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "R2 scientific_processor scale receipt",
+          "acceptance/programme/T14.toml"
+        ]
+      },
+      "meta": {
+        "owner": "the scientific compute owners — scientific_processor and lean4_prover"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": "Wrap the probe and the live call in the scale controller, record the scale-up and scale-back edges, and confirm the host returns to its prior size before counting the clause.",
+      "review_at": "2026-12-08",
+      "severity": "high",
+      "status": "open",
+      "title": "scientific_processor could be left scaled up or scaled without a receipt, consuming scarce host compute",
+      "updated_at": "2026-11-28T19:26:36.98816+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The 2026-11-24 record carried no gate receipt and no toolkit rows, so publication could not be counted from it. The 2026-11-26 run produced the receipts — publication wave, probes, live calls, zero-use, scale and outage — and the 2026-11-27 live closure re-measured the catalogue at four published toolkits, five published tools and 28 `tool_call` rows. The issue is closed on that record; the receipts are the evidence, not the 2026-11-24 snapshot.",
+      "code": "T14-I1",
+      "created_at": "2026-11-28T19:26:41.029694+00:00",
+      "id": "01a2239f-be57-7e47-b0b2-d4bce80a4175",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": "high",
+      "status": "open",
+      "title": "The 2026-11-24 snapshot carried no probe or live-call receipt (resolved by the 2026-11-26 run)",
+      "updated_at": "2026-11-28T19:26:41.029694+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "At the 2026-11-24 snapshot issues 558 and 560 were closed without receipts and issue 561 was open, which the record used as evidence that the wave was incomplete. The live closure of 2026-11-27 lists all six T14 units closed — #83, #558, #560, #561, #688 and #776 — so the issue is closed on the live record; the draft toolkits (`webscraper`, `lean4`) remain drafts by design and outside the published gate.",
+      "code": "T14-I2",
+      "created_at": "2026-11-28T19:26:44.923136+00:00",
+      "id": "01a2239f-cd8d-7b93-ad82-76b935133687",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "Issue 561 (research and Lean toolkits) was open while the record claimed the slice built (now closed)",
+      "updated_at": "2026-11-28T19:26:44.923136+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The Phase-G review records that the SPEC_V2 §12 plan fragment is draft and that no standalone T14 slice plan exists, and the project meta carries plan_status: draft; the WBS deliverable is therefore held to a draft fragment. A plan that is not accepted cannot anchor a closure, so this stays open while the project stays active.",
+      "code": "T14-I3",
+      "created_at": "2026-11-28T19:26:48.815717+00:00",
+      "id": "01a2239f-dcbe-788f-99d8-ddd7f7de04e8",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "The plan fragment docs/SPEC_V2.md#12 is status draft and there is no standalone T14 slice plan",
+      "updated_at": "2026-11-28T19:26:48.815717+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The 2026-11-24 retrospective read the 2026-11-24 snapshot and recorded that it did not attest contemporaneous intent. The authoritative outcome is now the published live closure review `01a21ca3-bfd4-739f-828d-4972d2b801ea` (2026-11-27), which re-measured the live catalogue; every document in this pack cites that closure where it states an outcome, and the content checker still refuses any id that appears nowhere in the pinned snapshot.",
+      "code": "T14-A1",
+      "created_at": "2026-11-28T19:26:52.658544+00:00",
+      "id": "01a2239f-ebbf-73d5-bc7a-aefaf55afb34",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The live closure review is the authoritative record for T14's outcome",
+      "updated_at": "2026-11-28T19:26:52.658544+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The Statement of Architecture Work and the review both reason that the record supports consistent — the seven A–D artefacts, the Statement of Architecture Work, the delivery contract and the WSJF inputs 10/9/10/8 exist — and does not support non_conformant because nothing in the record shows a refused gate, the missing receipts being the project's open verification item. The programme has no waiver for T14, so the review relies on that distinction staying true.",
+      "code": "T14-A2",
+      "created_at": "2026-11-28T19:26:56.669509+00:00",
+      "id": "01a2239f-fb69-7456-8a02-c66a4eb730cb",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The level consistent stands without a waiver because the record shows no refused gate",
+      "updated_at": "2026-11-28T19:26:56.669509+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "meta.depends_on names T13 and P0, and the project brief carries the blocked-by T13 edge for tool, toolkit, tool_binding and tool_call, the broker tools.call, the effect classes, the credential profiles and the schema-valid-input refusal. T13's compliance review records the tool platform passing at lane head 582e2dc6 against acceptance/programme/T13.toml; T14 adds estate rows and receipts and creates no second registry.",
+      "code": "T14-D1",
+      "created_at": "2026-11-28T19:27:00.513051+00:00",
+      "id": "01a223a0-0a6b-7731-98cd-2abd7788b27b",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "satisfied",
+      "title": "T13 supplies the tool family, the broker, the effect classes and the credential profiles",
+      "updated_at": "2026-11-28T19:27:00.513051+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The charter and the delivery contract name the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 as the authority for this rework, and the accepted P0 register item U3-EXC-T14 01a1fbad-8c5f-7086-b569-28e8f0cf6fac records the earlier close in an unauthorised tranche as a retrospective exception. With no live T14 contract or review before this pack, P0's record is what the rework stands on.",
+      "code": "T14-D2",
+      "created_at": "2026-11-28T19:27:04.178225+00:00",
+      "id": "01a223a0-18c3-7c06-bee6-4208c5248253",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "satisfied",
+      "title": "P0 supplies the standing delegation and the accepted exception under which this retrospective runs",
+      "updated_at": "2026-11-28T19:27:04.178225+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "D1/G1 and requirement R9 make the governed call path the slice's first objective: each live service enters as `tool`, `toolkit` and `tool_binding` rows and is invoked through `tools.call`, while a direct backend call is not a T14 toolkit. Broker-only execution is evidenced by the live record: 28 `tool_call` rows at the 2026-11-27 closure and the outage path refusing a call before the network, inherited from T13's compliance review at lane head `582e2dc6`.",
+      "code": "T14-B1",
+      "created_at": "2026-11-28T19:27:07.998287+00:00",
+      "id": "01a223a0-2811-747d-a6fc-45bf5f4ae932",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "baselined",
+      "title": "Every estate tool is called through the broker and leaves one tool_call row, so no call escapes the governed path",
+      "updated_at": "2026-11-28T19:27:07.998287+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "D2/G2 and requirement R1 make proof the act the gate guards: each published toolkit carries a probe receipt and one live-call receipt, and a draft is never counted as published. The zero-use report and the retirement gate then read the same tool_call rows, so the catalogue's published entries are the ones that demonstrably work.",
+      "code": "T14-B2",
+      "created_at": "2026-11-28T19:27:11.902529+00:00",
+      "id": "01a223a0-36f0-75dd-9ccb-30bb348cf1c8",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "baselined",
+      "title": "Publication requires a probe and one live call, so an unproven toolkit cannot be counted as published",
+      "updated_at": "2026-11-28T19:27:11.902529+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "D4/G4 and requirements R3 and R7 make unused toolkits visible: a zero-use report over tool_call names the toolkits with no calls and feeds the executable provenance and retirement gate delivered by issue 558, so an unused toolkit is offered for retirement rather than left silently bound and costing money.",
+      "code": "T14-B3",
+      "created_at": "2026-11-28T19:27:15.982339+00:00",
+      "id": "01a223a0-46e3-798b-a124-878226068ed7",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "baselined",
+      "title": "An unused toolkit has a recorded exit path through the zero-use report and the provenance and retirement gate",
+      "updated_at": "2026-11-28T19:27:15.982339+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": "01a223a0-5853-792f-9e03-8f713960a806",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-T14-6fe1e8",
+      "created_at": "2026-11-28T19:28:42.515269+00:00",
+      "id": "01a223a1-99a0-7257-9948-453dfb6fe1e8",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of T14",
+      "updated_at": "2026-11-28T19:28:52.625691+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a22212-4c27-7b38-bb6b-b49f6312ad9d",
@@ -19264,6 +20851,30 @@
       "title": "The tool platform — one governed call path, the call ledger, the schema and effect gates, and tenant-prefixed storage",
       "updated_at": "2026-11-22T08:57:26.477641+00:00",
       "version": 1
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 10,
+      "card_id": null,
+      "created_at": "2026-11-28T19:27:20.049095+00:00",
+      "evidence": [
+        "acceptance/programme/T14.toml",
+        "docs/evidence/rework/T14.json",
+        "docs/evidence/rework/T14/acts.md"
+      ],
+      "id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+      "job_size": 8,
+      "kind": "deliverable",
+      "parent_id": null,
+      "position": 1,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "risk_reduction": 10,
+      "status": "accepted",
+      "time_criticality": 9,
+      "title": "The estate-toolkit import wave — live services as governed toolkits, with probe, live-call, scale, zero-use and outage receipts",
+      "updated_at": "2026-11-28T19:28:28.087662+00:00",
+      "version": 2
     },
     {
       "acceptance": [],

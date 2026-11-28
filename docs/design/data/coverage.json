@@ -2430,15 +2430,17 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 4,
         "numbers": [
           77,
           653,
           962,
-          964
+          964,
+          975,
+          976
         ],
-        "open": 2,
-        "ready": 1,
+        "open": 4,
+        "ready": 0,
         "unknown": 0
       }
     },

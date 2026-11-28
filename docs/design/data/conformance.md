@@ -1,11 +1,11 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09:25.880434+00:00` from `docs/design/data`.
+Snapshot: `cf9146ba5999cf37cfcf2593115a482a4f1c3bf6` generated `2026-11-28T20:09:34.170608+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 20 |
-| P1 | 145 |
+| P1 | 136 |
 | P2 | 11 |
 | P3 | 0 |
 
@@ -39,7 +39,6 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `backlog_refinement_missing` | `tranche 13` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 6` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 7` | P1 | the tranche has no refinement cadence for its period |
-| `backlog_refinement_missing` | `tranche 8` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 9` | P1 | the tranche has no refinement cadence for its period |
 | `benefit_baseline_placeholder` | `B8` | P1 | measurement record is missing value, measured_at |
 | `benefit_profile_incomplete` | `B8` | P1 | missing operational_area, benefits-map edge |
@@ -80,7 +79,6 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `closure_outputs_undeclared` | `S21` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `SPEC-V2` | P1 | project is closed but declares no closure_outputs |
 | `contract_missing` | `T12` | P1 | delivery project has no live architecture contract |
-| `contract_missing` | `T14` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T15` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T16` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T17` | P1 | delivery project has no live architecture contract |
@@ -116,7 +114,6 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `mandatory_artefacts` | `T1` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T11` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T12` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `T14` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T15` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T17` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T18` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
@@ -131,15 +128,11 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `pi_cadence_missing` | `tranche 13` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 6` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 7` | P1 | the tranche carries projects but has no PI cadence for its period |
-| `pi_cadence_missing` | `tranche 8` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 9` | P1 | the tranche carries projects but has no PI cadence for its period |
-| `programme_outputs` | `P0:acceptance-criteria` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:architecture-artifact` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:architecture-design` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:change-control` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:compliance-review` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:definition-of-done` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:definition-of-ready` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:delivery-contract` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:inception-analysis` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:project-baseline` | P1 | declared programme output is not published |
@@ -147,7 +140,6 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `programme_outputs` | `P0:project-registers` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:project-wbs` | P1 | declared programme output is not published |
 | `programme_outputs` | `P0:statement-of-architecture-work` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:user-stories` | P1 | declared programme output is not published |
 | `project_in_unauthorised_tranche` | `S06` | P1 | project is active in tranche 5 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S14` | P1 | project is active in tranche 11 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S15` | P1 | project is active in tranche 7 whose state is 'planned' |
@@ -176,7 +168,6 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | `unpublished_declared_output` | `S20` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `S21` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `T12` | P1 | declared outputs are not published: closure-review |
-| `unpublished_declared_output` | `T14` | P1 | declared outputs are not published: evidence, project-brief |
 | `unpublished_declared_output` | `T18` | P1 | declared outputs are not published: architecture-design, inception-analysis, project-brief |
 
 ## Projects
@@ -185,7 +176,7 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 |---|---|---:|---:|---:|---:|---:|
 | DESIGN-PUBLISH | closed | 0 | 0 | 0 | 0 | 0 |
 | GEMBA-WALK | active | 0 | 0 | 1 | 0 | 0 |
-| P0 | closed | 0 | 0 | 16 | 0 | 0 |
+| P0 | closed | 0 | 0 | 12 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
 | S00 | closed | 0 | 0 | 2 | 0 | 0 |
 | S01 | closed | 0 | 0 | 2 | 0 | 0 |
@@ -220,7 +211,7 @@ Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09
 | T11 | closed | 1 | 0 | 1 | 0 | 0 |
 | T12 | closed | 13 | 2 | 3 | 0 | 0 |
 | T13 | closed | 3 | 0 | 0 | 0 | 0 |
-| T14 | closed | 4 | 0 | 3 | 0 | 0 |
+| T14 | closed | 4 | 0 | 0 | 0 | 0 |
 | T15 | closed | 12 | 1 | 2 | 0 | 0 |
 | T16 | closed | 4 | 0 | 1 | 0 | 0 |
 | T17 | closed | 5 | 1 | 2 | 0 | 0 |

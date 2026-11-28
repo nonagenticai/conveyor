@@ -238,15 +238,6 @@
     },
     {
       "rule": "backlog_refinement_missing",
-      "subject": "tranche 8",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
-    },
-    {
-      "rule": "backlog_refinement_missing",
       "subject": "tranche 9",
       "severity": "P1",
       "disposition": "rework",
@@ -607,15 +598,6 @@
     },
     {
       "rule": "contract_missing",
-      "subject": "T14",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "contract_missing",
       "subject": "T15",
       "severity": "P1",
       "disposition": "rework",
@@ -931,15 +913,6 @@
     },
     {
       "rule": "mandatory_artefacts",
-      "subject": "T14",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
       "subject": "T15",
       "severity": "P1",
       "disposition": "rework",
@@ -1066,30 +1039,12 @@
     },
     {
       "rule": "pi_cadence_missing",
-      "subject": "tranche 8",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
-    },
-    {
-      "rule": "pi_cadence_missing",
       "subject": "tranche 9",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
       "expires": "2027-02-18",
       "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
-    },
-    {
-      "rule": "programme_outputs",
-      "subject": "P0:acceptance-criteria",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
     },
     {
       "rule": "programme_outputs",
@@ -1121,24 +1076,6 @@
     {
       "rule": "programme_outputs",
       "subject": "P0:compliance-review",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "programme_outputs",
-      "subject": "P0:definition-of-done",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "programme_outputs",
-      "subject": "P0:definition-of-ready",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -1202,15 +1139,6 @@
     {
       "rule": "programme_outputs",
       "subject": "P0:statement-of-architecture-work",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "programme_outputs",
-      "subject": "P0:user-stories",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -1463,15 +1391,6 @@
     {
       "rule": "unpublished_declared_output",
       "subject": "T12",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
-      "subject": "T14",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",

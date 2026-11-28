@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the standing row carries a project baseline",
-      "detail": "3 project baseline(s); 3 approved",
+      "detail": "1 project baseline(s); 1 approved",
       "id": "PLATFORM-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -70,44 +70,48 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no due mandatory artefact package; 4 not yet due (tranche planned)",
+      "detail": "39 mandatory artefact package(s) open: benefit_baseline_placeholder:programme, benefit_profile_incomplete:programme, std-msp-benefit-transition-b1:PLATFORM, std-msp-benefit-transition-b2:PLATFORM, std-msp-benefit-transition-b3:PLATFORM, std-msp-benefit-transition-b4:PLATFORM, std-msp-benefit-transition-b5:PLATFORM, std-msp-benefit-transition-b6:PLATFORM, +31 more (6 not yet due: tranche planned)",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no due unresolved P0/P1 package; 4 not yet due (tranche planned)",
+      "detail": "16 unresolved P0/P1 package(s): benefit_baseline_placeholder:programme (P1), benefit_profile_incomplete:programme (P1), std-msp-benefit-transition-b1:PLATFORM (P1), std-msp-benefit-transition-b2:PLATFORM (P1), std-msp-benefit-transition-b3:PLATFORM (P1), std-msp-benefit-transition-b4:PLATFORM (P1), std-msp-benefit-transition-b5:PLATFORM (P1), std-msp-benefit-transition-b6:PLATFORM (P1), +8 more (6 not yet due: tranche planned)",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: PLATFORM-project, PLATFORM-baseline, PLATFORM-charter, PLATFORM-pi-cadence, PLATFORM-wsjf, PLATFORM-demo-credits, PLATFORM-product, PLATFORM-artefact-standard, PLATFORM-rework",
+      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "PLATFORM-artefact-standard (P1): 39 mandatory artefact package(s) open: benefit_baseline_placeholder:programme, benefit_profile_incomplete:programme, std-msp-benefit-transition-b1:PLATFORM, std-msp-benefit-transition-b2:PLATFORM, std-msp-benefit-transition-b3:PLATFORM, std-msp-benefit-transition-b4:PLATFORM, std-msp-benefit-transition-b5:PLATFORM, std-msp-benefit-transition-b6:PLATFORM, +31 more (6 not yet due: tranche planned)",
+    "PLATFORM-rework (P0): 16 unresolved P0/P1 package(s): benefit_baseline_placeholder:programme (P1), benefit_profile_incomplete:programme (P1), std-msp-benefit-transition-b1:PLATFORM (P1), std-msp-benefit-transition-b2:PLATFORM (P1), std-msp-benefit-transition-b3:PLATFORM (P1), std-msp-benefit-transition-b4:PLATFORM (P1), std-msp-benefit-transition-b5:PLATFORM (P1), std-msp-benefit-transition-b6:PLATFORM (P1), +8 more (6 not yet due: tranche planned)",
+    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass"
+  ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-11-26T13:14:12.503728+00:00",
+  "generated_at": "2026-11-28T20:19:48.769712+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
   "project": "PLATFORM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T13:11:47.607618+00:00",
-    "git_sha": "81e9ec6d653cd8d337d4c82aee693afb7a78405e",
-    "path": "retained-snapshot/81e9ec6d653cd8d337d4c82aee693afb7a78405e"
+    "generated_at": "2026-11-28T20:09:34.170608+00:00",
+    "git_sha": "cf9146ba5999cf37cfcf2593115a482a4f1c3bf6",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

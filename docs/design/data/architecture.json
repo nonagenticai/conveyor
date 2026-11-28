@@ -2326,6 +2326,154 @@
       "artifact_version": 1,
       "change_initiative": "",
       "contract_id": null,
+      "created_at": "2026-11-28T19:22:33.966771+00:00",
+      "document_id": "01a2239b-d8a1-768e-919f-14988d705d34",
+      "entries": [
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D1 Estate services are called ad hoc, outside the governed tool path",
+          "axis_b": "G1 Every estate tool is a toolkit called through the broker",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f944-794e-9a79-ea773f7afb58",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "each live service is imported as tool, toolkit and tool_binding rows and invoked through tools.call, so every call leaves one tool_call row; a direct backend call is not part of T14 (T13's broker, SPEC_V2 §11)."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D2 A toolkit could be published without proof that it works",
+          "axis_b": "G2 A probe and one live call precede publication",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f960-7cb9-8bce-6cb5786c49df",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "each published toolkit carries a probe receipt and one live-call receipt; publication is the act the gate guards, and a draft is never counted as published (SPEC_V2 §12 T14 gate)."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D3 scientific_processor is scarce host compute and must not be left scaled up",
+          "axis_b": "G3 Scale up for the probe and live call, then scale back with a receipt",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f97b-7e31-aea9-515ff185ded7",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "the slice records a scale-up before the probe and the live call and a scale-back afterwards; an unrecorded scale or a left-up host is a gate failure, not an optimisation (SPEC_V2 §12 T14 gate)."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D4 Unused toolkits accumulate cost and risk with no retirement pressure",
+          "axis_b": "G4 A zero-use report feeds the provenance and retirement gate",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f996-742b-976e-ca9de20fa816",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "a zero-use report exists over tool_call activity and feeds the executable tool-provenance and retirement gate named by issue 558, so an unused toolkit has a recorded exit path."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D5 A backend outage can stall or corrupt new runs",
+          "axis_b": "G5 An outage unbinds new runs and in-flight runs finish",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f9b0-78ef-b654-95f8c93f9b71",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "the outage-unbind test kills a backend and asserts that new runs are refused at binding while in-flight runs complete; the behaviour is proved by the test, never asserted from the design."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D6 Unfinished services would be indistinguishable from published ones",
+          "axis_b": "G6 Draft is an explicit state",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f9cd-727d-945b-86dab0ef0bb5",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "evidence_review, discovery :8807 and the planned AHTAPol services enter as draft; the draft state is visible in the record and cannot satisfy the published-toolkit gate clause."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D7 A second tool registry would fork governance",
+          "axis_b": "G7 One import wave onto T13's family",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-f9e7-747f-90de-533329a6a8dd",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "T14 adds rows and receipts to the T13 tool, toolkit, tool_binding and tool_call family; it creates no second registry, no second broker and no second credential store."
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+          "axis_a": "D8 Gate claims have been made without receipts",
+          "axis_b": "G8 A claim without a receipt is recorded as open verification",
+          "created_at": "2026-11-28T19:22:33.966771+00:00",
+          "id": "01a2239b-fa01-7014-bfd7-2afc3b91d9cf",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:33.966771+00:00",
+          "value": {
+            "objective": "meta.measured_status says built, but the snapshot carries no probe, live-call, scale, zero-use or unbind receipt; the rework records that gap as the project's open verification item instead of inferring a pass from the word built."
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The drivers behind the estate-toolkit import wave, the goal each serves and the objective the slice installs.",
+      "scope": "broker-only calls, proof per published toolkit, scientific-compute scale discipline, zero-use retirement, outage resilience, draft intake and receipt-backed evidence.",
+      "stakeholders": {
+        "consumers": [
+          "the SRO",
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Driver/Goal/Objective Catalog — T14 Estate toolkits (Phase A)",
+      "updated_at": "2026-11-28T19:22:38.19111+00:00",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
       "created_at": "2026-11-21T23:04:47.489082+00:00",
       "document_id": null,
       "entries": [
@@ -7244,6 +7392,192 @@
       "title": "Requirements Catalog — T11 Metrics, metering and maturity (Phase A)",
       "updated_at": "2026-11-22T07:05:06.717198+00:00",
       "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-28T19:22:50.491847+00:00",
+      "document_id": "01a2239c-18a3-7499-abca-c7aba9fb0900",
+      "entries": [
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R1 Probe and live call per published toolkit",
+          "axis_b": "Publication requires two executed receipts",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-39d8-75be-83ba-7369de09c5f8",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "for each published toolkit, a probe with schema-valid input and one live backend call, each leaving a tool_call row and a receipt; the acceptance instrument is acceptance/programme/T14.toml and the gate is the SPEC_V2 §12 T14 row.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R2 scientific_processor scale receipt",
+          "axis_b": "Scale up, probe, call, scale back — all recorded",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-39f3-7e0c-a7a7-99e67f5606b8",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "the record shows scientific_processor scaled up for the probe and the live call and scaled back afterwards; a missing scale-back or an unrecorded scale fails the clause.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R3 Zero-use report",
+          "axis_b": "A report over tool_call activity exists",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a0e-7c37-b11c-673281baf01b",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "a zero-use report is produced from tool_call rows and names the toolkits with no calls; it feeds the provenance and retirement gate delivered by issue 558.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R4 Backend-outage unbind test",
+          "axis_b": "New runs unbind; in-flight runs finish",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a29-7b99-8b2a-066a83f41d34",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "an executed outage test kills a backend and asserts that new runs are refused at binding while in-flight runs complete; the test output is the receipt.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R5 Draft services enter as draft",
+          "axis_b": "evidence_review, discovery :8807 and the planned AHTAPol services",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a44-72c9-8723-be6681800a4a",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "each named draft service is registered in the draft state and is excluded from the published-toolkit gate clause until promoted by a later decision.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R6 Import-wave coverage",
+          "axis_b": "The named live services are imported",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a5e-7396-b217-734db9ed742b",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "the wave covers the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; the estate inventory is docs/plans/04-TOOL-ESTATE-INVENTORY.md.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R7 Provenance and retirement gate",
+          "axis_b": "An executable gate, not a policy statement",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a78-7e7b-acfb-638c48124f52",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "the executable tool-provenance and retirement gate named by issue 558 refuses a toolkit without provenance and offers retirement for a zero-use toolkit.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R8 Research and Lean toolkits, first wave",
+          "axis_b": "Issue 561 remains open",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3a93-7170-b07b-641c43eebe68",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "the research and Lean toolkits are imported under issue 561; the issue is OPEN at the snapshot, so this requirement is recorded as outstanding and is not counted as delivered.",
+            "priority": "should"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R9 Broker-only call path",
+          "axis_b": "Every call goes through tools.call",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3aad-7b43-9483-9956f1c8aea6",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "no T14 toolkit calls a backend directly; every call is a broker tools.call with one tool_call row, inheriting T13's path and effect ceiling.",
+            "priority": "must"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+          "axis_a": "R10 Effect class and credential profile per binding",
+          "axis_b": "The binding carries its ceiling and its secret profile",
+          "created_at": "2026-11-28T19:22:50.491847+00:00",
+          "id": "01a2239c-3ac7-7a90-a66a-4432927fe3c4",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:50.491847+00:00",
+          "value": {
+            "acceptance": "each tool_binding names its effect class (read, write, destructive or spend) and its credential profile; a destructive call without the tenant's configured approval is refused, and no secret appears in a prompt.",
+            "priority": "must"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239c-3999-76c5-8318-30ac6152223f",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The requirements the T14 gate and its contracts must satisfy, each with an executable acceptance.",
+      "scope": "the four gate clauses, the import-wave coverage, the draft services, the broker path, effect classes and credential profiles, and the provenance and retirement gate.",
+      "stakeholders": {
+        "consumers": [
+          "the SRO",
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Requirements Catalog — T14 Estate toolkits (Phase A)",
+      "updated_at": "2026-11-28T19:22:54.663712+00:00",
+      "version": 2
     },
     {
       "artifact_kind": "catalog",
@@ -14763,6 +15097,252 @@
       "artifact_version": 1,
       "change_initiative": "",
       "contract_id": null,
+      "created_at": "2026-11-28T19:23:06.43298+00:00",
+      "document_id": "01a2239c-5830-77d7-aeba-834ab303e9a9",
+      "entries": [
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "tool, toolkit, tool_binding, tool_call",
+          "axis_b": "the T13 tool family",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7822-76f0-8b90-adbc3998f1a6",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "T13 owns the family and the broker; T14 adds the estate rows, bindings and calls without a second registry"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "broker tools.call",
+          "axis_b": "the only call path",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-783d-785b-90c5-66907b47f13b",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "one tool_call row per call; effect class and credential profile resolved from the binding"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "the import wave",
+          "axis_b": "the estate service rows",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7858-7c58-85b8-0df4bd42e101",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "one toolkit per live service named in SPEC_V2 §12, plus the three draft services"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "probe harness",
+          "axis_b": "schema-valid input and one backend call",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7872-7f0b-89cd-aa863f1c088d",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "leaves a probe receipt and a tool_call row; a probe that calls nothing is not a probe"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "live-call harness",
+          "axis_b": "one real call per published toolkit",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-788d-774f-8887-d39a865ac498",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "records the live-call receipt; publication is refused without it"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "scientific_processor scale controller",
+          "axis_b": "scale up and scale back",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-78a8-70a9-97f7-742c19726a3f",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "wraps the probe and the live call; writes a scale receipt on both edges"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "zero-use report",
+          "axis_b": "the usage read",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-78c2-7293-ae15-349e74948fae",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "reads tool_call activity and names the toolkits with no calls"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "outage-unbind test",
+          "axis_b": "failure semantics",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-78dc-7798-b7ff-a30c3522b761",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "kills a backend; asserts new runs unbind and in-flight runs finish"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "provenance and retirement gate",
+          "axis_b": "issue 558's executable gate",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-78f6-7b43-80e7-09f7a8a86bad",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "component",
+            "note": "refuses a toolkit without provenance and offers retirement for a zero-use toolkit"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "toolkit",
+          "axis_b": "tool_binding",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7910-715f-94ed-a0a18ddb09e1",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "a published toolkit is bound per tenant with an effect class and a credential profile"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "tool_call",
+          "axis_b": "receipts",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-792a-73f3-8d7b-d0b772a18c51",
+          "position": 11,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "every call leaves one row the probe and live-call receipts read; the zero-use report reads the same rows"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "zero-use report",
+          "axis_b": "retirement gate",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7944-720c-9536-8961e10532ab",
+          "position": 12,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "an unused toolkit is offered for retirement rather than left silently bound"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "backend outage",
+          "axis_b": "binding",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-795e-768a-8499-8dc0127f00c8",
+          "position": 13,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "new runs are refused at binding; in-flight runs are allowed to finish"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+          "axis_a": "T13 registry",
+          "axis_b": "T14 wave",
+          "created_at": "2026-11-28T19:23:06.43298+00:00",
+          "id": "01a2239c-7978-79a4-a660-ef599f95e403",
+          "position": 14,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:06.43298+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "the tool family, broker, effect classes and credentials are T13's; T14 adds estate rows and receipts"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The components, receipts and edges that carry the estate-toolkit import wave, its proof and its failure semantics.",
+      "scope": "the T13 tool family, the broker, the import wave, the probe and live-call harnesses, the scientific_processor scale controller, the zero-use report, the outage-unbind test and the retirement gate.",
+      "stakeholders": {
+        "consumers": [
+          "the SRO",
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Solution Concept Diagram — T14 Estate toolkits (Phase A)",
+      "updated_at": "2026-11-28T19:23:10.775701+00:00",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
       "created_at": "2026-11-21T23:05:14.508766+00:00",
       "document_id": null,
       "entries": [
@@ -19452,6 +20032,203 @@
       "title": "Stakeholder Map — T13 Tool platform (Phase A, retrospective)",
       "updated_at": "2026-11-28T12:31:57.281283+00:00",
       "version": 3
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-28T19:22:17.821457+00:00",
+      "document_id": "01a2239b-98cd-7667-8b7f-cbd30330dfc4",
+      "entries": [
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Sponsoring group",
+          "axis_b": "tranche-4 authorisation, the rework decision and any future closure",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-ba33-7051-a622-8e9bd20b68aa",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "decide",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "SRO",
+          "axis_b": "accountable for the estate-toolkit capability and the tranche's outcome",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-ba4d-73c9-9fef-22b790c85439",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "accountable",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Programme architect (conveyor-e2e)",
+          "axis_b": "owns T14, the import wave and this retrospective pack",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-ba66-7d29-a3bc-2e3b987448c2",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "responsible",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Architecture Board",
+          "axis_b": "approves the Phase A–D set and the delivery contract",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-ba80-700d-aa09-a30e6c1da106",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "approve",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "T13 tool-platform team",
+          "axis_b": "supplies tool, toolkit, tool_binding, tool_call, the broker, effect classes and credential profiles",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-ba99-7dc7-9591-dade457059d5",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Estate service owners — strata, billing and licence reads, ops read tools",
+          "axis_b": "grant the live-call window and the backend-outage drill",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-bab2-7fc6-a51d-0da23dbd784c",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Scientific compute owners — scientific_processor and lean4_prover",
+          "axis_b": "schedule the scale-up and scale-back around the probe and live call",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-bacb-7d48-9714-0ee5eb619385",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "medium",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "w2v orchestrator and video-compiler owners",
+          "axis_b": "the absorbed media services and their live endpoints",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-bae4-7ee2-8075-5d5b0ab36ff3",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "medium",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Operators and tenants",
+          "axis_b": "read the zero-use report and rely on the outage unbind",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-bafe-786d-a180-b6cc51795fea",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "inform",
+            "influence": "low",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+          "axis_a": "Source analysts — kag-era tools and the estate inventory",
+          "axis_b": "the contract and schema inventory the import is built from",
+          "created_at": "2026-11-28T19:22:17.821457+00:00",
+          "id": "01a2239b-bb18-7897-ae1c-f06bb03fbdfd",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:22:17.821457+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "medium",
+            "interest": "high"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "Who is affected by the estate-toolkit import wave, what each needs, and how the rework engages them.",
+      "scope": "the live-service import wave, the probe and live-call windows, the scientific-compute schedule, the zero-use report and the outage drill across the estate.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Stakeholder Map — T14 Estate toolkits (Phase A)",
+      "updated_at": "2026-11-28T19:22:21.747905+00:00",
+      "version": 2
     },
     {
       "artifact_kind": "matrix",
@@ -24845,6 +25622,162 @@
       "title": "Business Capability Map — T13 Tool platform (Phase B, retrospective)",
       "updated_at": "2026-11-28T12:32:37.745622+00:00",
       "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-28T19:23:22.792587+00:00",
+      "document_id": "01a2239c-9784-7209-9806-677a02163c83",
+      "entries": [
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Governed estate import",
+          "axis_b": "the live services become toolkits on the T13 family",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b7f9-79d0-b1a3-9221f3c49362",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "project meta.measured_status=built and the SPEC_V2 §12 T14 row; organisation.json has no toolkits collection, so the import cannot be counted from the record",
+            "maturity": "claimed built in the record; not evidenced — the snapshot carries no toolkit rows for T14"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Publication proof",
+          "axis_b": "a probe and one live call per published toolkit",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b813-77b5-a46e-7f038b32b529",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "the SPEC_V2 §12 T14 gate and acceptance/programme/T14.toml; no probe or live-call receipt in the snapshot",
+            "maturity": "declared in the gate; not evidenced"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Scientific-compute discipline",
+          "axis_b": "scale up for the probe and live call, then scale back",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b82d-73d3-93ff-983db110793a",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "the T14 gate names scientific_processor explicitly; no scale-up or scale-back receipt exists",
+            "maturity": "declared in the gate; not evidenced"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Zero-use retirement",
+          "axis_b": "a zero-use report and the provenance and retirement gate",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b846-7f86-9154-f766901d97f5",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "issue 558 (closed, updated 2026-11-22T22:46:42Z) and `docs/plans/06-TOOL-PROVENANCE.md`; no zero-use report in the snapshot",
+            "maturity": "the gate is named by issue 558 (closed, updated 2026-11-22T22:46:42Z); the zero-use report is not evidenced"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Outage resilience",
+          "axis_b": "new runs unbind while in-flight runs finish",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b860-7ee5-ad54-89a124de630f",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "the T14 gate's fourth clause; no outage-unbind test output in the snapshot",
+            "maturity": "declared in the gate; not evidenced"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Draft intake",
+          "axis_b": "evidence_review, discovery :8807 and the planned AHTAPol services",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b87e-7eec-a130-9c932af4535a",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "issue 560 (closed, updated 2026-11-22T20:05:38Z) and issue 561 (open, updated 2026-11-22T08:25:44Z); no draft-state rows for the named services in the snapshot",
+            "maturity": "partly progressed — issue 560 (the scientific toolkit as a draft) is closed and issue 561 is open"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Broker-only execution",
+          "axis_b": "every call through tools.call with one tool_call row",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b8a1-7a90-88ed-0067a93181e7",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "T13's compliance review records the tool platform passing at lane head 582e2dc6 (2026-11-22) against acceptance/programme/T13.toml",
+            "maturity": "inherited from T13 and evidenced there; not re-run for T14"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+          "axis_a": "Receipt-backed evidence",
+          "axis_b": "no claim without a receipt",
+          "created_at": "2026-11-28T19:23:22.792587+00:00",
+          "id": "01a2239c-b8d6-720d-8b35-7cec846de466",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:22.792587+00:00",
+          "value": {
+            "evidence": "the facts return no artefact, contract, review, baseline or output rows for T14 and no gate receipt; this pack supplies the lifecycle set, not the receipts",
+            "maturity": "the rework's rule; the record's built status is not backed by receipts"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The capabilities the estate-toolkit slice declares and how far each is evidenced at the rework.",
+      "scope": "governed estate import, publication proof, scientific-compute discipline, zero-use retirement, outage resilience, draft intake, broker-only execution and receipt-backed evidence.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the T13 tool-platform team",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Business Capability Map — T14 Estate toolkits (Phase B)",
+      "updated_at": "2026-11-28T19:23:26.857299+00:00",
+      "version": 2
     },
     {
       "artifact_kind": "diagram",
@@ -31232,6 +32165,249 @@
       "artifact_version": 1,
       "change_initiative": "",
       "contract_id": null,
+      "created_at": "2026-11-28T19:23:39.050626+00:00",
+      "document_id": "01a2239c-d6ff-716c-8e33-5dfb6cc3c962",
+      "entries": [
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "tool",
+          "axis_b": "the typed operation",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f781-7aad-9b2e-124280ad96cc",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "note": "one operation per backend capability; schema-validated input before the backend call",
+            "owner": "platform (T13)",
+            "table": "tool"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "toolkit",
+          "axis_b": "the published bundle",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f79c-7d55-8ad7-f299057f701e",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "note": "the unit the publication gate counts; a draft toolkit is never counted as published",
+            "owner": "platform (T13), membership from T14",
+            "table": "toolkit"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "tool_binding",
+          "axis_b": "the tenant binding",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f7b8-7234-81db-939fa77721f5",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "note": "carries the effect class ceiling and the credential profile; an outage unbinds new runs",
+            "owner": "platform (T13)",
+            "table": "tool_binding"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "tool_call",
+          "axis_b": "the call ledger",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f7d2-748f-89b9-e4f71417e997",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "note": "one row per broker call; the probe, live-call and zero-use instruments all read it",
+            "owner": "platform (T13)",
+            "table": "tool_call"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "credential profile",
+          "axis_b": "the binding's secret reference",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f7ec-734b-9a6a-4217a980dd49",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "binding-scoped credential profile",
+            "note": "the secret is resolved at the broker; it never enters a prompt or a tool schema",
+            "owner": "platform (T13)"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "effect class",
+          "axis_b": "read, write, destructive or spend",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f806-70ff-86b6-d4679df5437e",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "effect ceiling per binding",
+            "note": "a destructive call without the tenant's configured approval is refused",
+            "owner": "platform (T13)"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "import-wave row",
+          "axis_b": "one per live service",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f820-7a9d-b9d3-3247f9898456",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "the import ledger",
+            "note": "names the service, its toolkit, its binding and its draft or published state",
+            "owner": "T14"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "probe receipt",
+          "axis_b": "the schema-valid probe",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f83a-764c-8980-92add2645cf8",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "gate receipt",
+            "note": "proves a probe ran with schema-valid input against the real backend; absent at the snapshot",
+            "owner": "T14 gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "live-call receipt",
+          "axis_b": "one real call",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f854-7e1a-82ea-219726ffe7c8",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "gate receipt",
+            "note": "proves one live call per published toolkit; absent at the snapshot",
+            "owner": "T14 gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "scientific_processor scale receipt",
+          "axis_b": "scale up and scale back",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f870-797e-a458-e23744c71cf6",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "gate receipt",
+            "note": "two edges, before the probe and after the live call; a missing scale-back fails the gate",
+            "owner": "T14 gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "zero-use report",
+          "axis_b": "the usage read",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f88c-7b07-a779-193d90f97401",
+          "position": 11,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "report over tool_call",
+            "note": "names the toolkits with no calls; feeds the retirement gate",
+            "owner": "T14 gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "outage-unbind record",
+          "axis_b": "the drill output",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f8a7-7c5c-8337-7cb55de7a52c",
+          "position": 12,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "test record",
+            "note": "records new runs refused at binding and in-flight runs finished",
+            "owner": "T14 gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+          "axis_a": "provenance and retirement gate",
+          "axis_b": "the executable gate",
+          "created_at": "2026-11-28T19:23:39.050626+00:00",
+          "id": "01a2239c-f8c1-7ba2-82d2-60db5f551275",
+          "position": 13,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:39.050626+00:00",
+          "value": {
+            "component": "the provenance gate",
+            "note": "refuses a toolkit without provenance and offers retirement for a zero-use toolkit",
+            "owner": "T14, named by issue 558"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The entities and instruments the estate-toolkit slice adds, each with its owner and its one invariant.",
+      "scope": "the T13 tool family, the import-wave rows, the probe, live-call and scale receipts, the zero-use report, the outage-unbind record and the retirement gate.",
+      "stakeholders": {
+        "consumers": [
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Data Entity/Data Component Catalog — T14 Estate toolkits (Phase C)",
+      "updated_at": "2026-11-28T19:23:43.146893+00:00",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
       "created_at": "2026-11-21T23:05:36.651317+00:00",
       "document_id": null,
       "entries": [
@@ -37207,6 +38383,195 @@
       "artifact_version": 1,
       "change_initiative": "",
       "contract_id": null,
+      "created_at": "2026-11-28T19:23:55.704407+00:00",
+      "document_id": "01a2239d-1650-75b5-94b2-f82b4e1c9408",
+      "entries": [
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Call path",
+          "axis_b": "broker-only, unversioned routes",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-3889-7cec-a3c1-423168695cae",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "every estate call is a broker tools.call; no T14 toolkit calls a backend directly; API routes stay unversioned /api/<resource>; one call writes one tool_call row"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Effect class",
+          "axis_b": "a ceiling per binding",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-38a3-7a0c-9aa1-0e7d265d2506",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "each binding names read, write, destructive or spend; a destructive call without the tenant's configured approval is refused before the backend call"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Credential profile",
+          "axis_b": "binding-scoped, never in the prompt",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-38bd-775d-8692-b878a2937cf7",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "the secret is resolved at the broker from the binding's profile; it never appears in a tool schema, a prompt or a response body"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Draft state",
+          "axis_b": "draft is not published",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-38d7-7b86-a047-168002b0eb0b",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "evidence_review, discovery :8807 and the planned AHTAPol services enter as draft; promotion is a separate act and the publication gate counts only published toolkits"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Probe",
+          "axis_b": "schema-valid input and one backend call",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-38f2-772a-b2ba-7d82a883e264",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "a probe validates input against the tool schema, calls the real backend once and leaves a receipt; a probe that exercises no backend is not evidence"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Live call",
+          "axis_b": "one per published toolkit",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-390d-7218-a035-65258f13811b",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "publication requires one real call with its receipt; a closed issue or a built status is never substituted for the receipt"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Scientific scale discipline",
+          "axis_b": "scale up, probe, call, scale back",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-3927-7b37-8870-bdb5ddf205b9",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "scientific_processor is scaled up before its probe and live call and scaled back after them; the scale receipt records both edges, and a left-up host fails the gate"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Outage semantics",
+          "axis_b": "unbind new, finish in-flight",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-3941-7e01-93c9-d27f91be0e61",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "a backend outage refuses new runs at binding while in-flight runs complete; the drill's output is the receipt and the behaviour is never asserted from design alone"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Zero-use report",
+          "axis_b": "periodic, feeding retirement",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-395c-77c6-a8e9-5e400c3cf93e",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "a zero-use report over tool_call names the toolkits with no calls and feeds the executable provenance and retirement gate named by issue 558"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Evidence",
+          "axis_b": "a receipt per claim",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-3976-73af-a76b-59c1a2fd5aa2",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "the project's built status is a record claim, not a gate pass; where a receipt is absent the rework writes open verification, never a delivered claim"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+          "axis_a": "Verification",
+          "axis_b": "the T14 manifest and the hosted preflight",
+          "created_at": "2026-11-28T19:23:55.704407+00:00",
+          "id": "01a2239d-398f-7db1-96ac-9adb423c0541",
+          "position": 11,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-28T19:23:55.704407+00:00",
+          "value": {
+            "usage": "the gate is acceptance/programme/T14.toml executed against the live estate; the compile and test verdict comes from the repository's GitHub-hosted preflight; port 8000 is never used"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "purpose": "The standards the estate-toolkit slice fixes for its call path, proof, scale discipline, outage semantics and evidence.",
+      "scope": "broker-only calls, effect classes, credential profiles, the draft state, the probe, live-call, scale and zero-use instruments, outage semantics and the verification route.",
+      "stakeholders": {
+        "consumers": [
+          "the T13 tool-platform team",
+          "the estate service owners",
+          "operators and tenants"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "title": "Technology Standards Catalog — T14 Estate toolkits (Phase D)",
+      "updated_at": "2026-11-28T19:23:59.685205+00:00",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+      "artifact_version": 1,
+      "change_initiative": "",
+      "contract_id": null,
       "created_at": "2026-11-21T23:05:48.573901+00:00",
       "document_id": null,
       "entries": [
@@ -41708,6 +43073,30 @@
   ],
   "compliance_reviews": [
     {
+      "contract_id": "01a2239f-6915-717e-9a8e-37d19014feed",
+      "created_at": "2026-11-28T19:28:15.962463+00:00",
+      "evidence": {
+        "acceptance_manifest": "acceptance/programme/T14.toml",
+        "closure_review": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T14.toml",
+        "open_item": "scientific_processor — (b), not evidenced",
+        "receipts": "docs/evidence/t14/live/2026-11-26/",
+        "sha": "3002465df4322cb3300080ba9ee5a81341c755ae",
+        "tests": "crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs"
+      },
+      "findings": "This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate's probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced — the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft — and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract's delivery model and three of the four gate clauses, and the deviation is named rather than cured.",
+      "id": "01a223a1-31bc-7792-8cb2-b6e6f29ee4df",
+      "level": "consistent",
+      "outcome": null,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "reviewed_at": "2026-11-28T19:28:15.962463+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-28T19:28:15.962463+00:00",
+      "version": 1
+    },
+    {
       "contract_id": "01a2222c-96b2-7c5e-94df-3dde4b6314be",
       "created_at": "2026-11-28T12:42:21.712189+00:00",
       "evidence": {
@@ -43440,6 +44829,33 @@
       "version": 2
     },
     {
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The SPEC_V2 §12 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 — six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run — so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 §12) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A–D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A–D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
+      },
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
+      "version": 2
+    },
+    {
       "approval_id": "01a1fdd4-cac3-7767-9b0f-4c15d064d6f6",
       "approved_at": "2026-11-21T11:19:12.031209+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
@@ -44105,6 +45521,34 @@
       "version": 2
     },
     {
+      "approval_id": "01a2239f-77d4-78a4-ad70-0a352d0a8ad6",
+      "approved_at": "2026-11-28T19:26:26.797855+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "approval": "No approval row exists for a T14 delivery contract at the 2026-11-24 snapshot; this retrospective contract is the contract of record under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 until the Architecture Board approves a live one. The Board approves the Phase A–D set and this contract, the approver must differ from the requester, and a non-conformant review would require a waiver owned by a named party with a review date, which the programme does not have for T14.",
+        "commitments": "T14 commits to importing the estate's live services onto T13's tool platform — coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools — with evidence_review, discovery :8807 and the planned AHTAPol services entering as draft, and to the four gate clauses: one probe and one live call per published toolkit, the scientific_processor scale-up and scale-back receipt, a zero-use report, and a backend-outage unbind test in which new runs unbind while in-flight runs finish. It also commits to broker-only calls, effect classes and credential profiles inherited from T13, and to a receipt per claim. As of the snapshot none of these is receipted; the contract records the commitments and the gap, and it authorises no closure.",
+        "compliance": "Compliance is assessed clause by clause against the SPEC_V2 section 12 T14 row and acceptance/programme/T14.toml, and this retrospective Phase-G review records the level consistent under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14: the pack supplies the missing seven A-D artefacts, Statement of Architecture Work and contract, while the only prior governance judgement is the accepted P0 exception U3-EXC-T14 01a1fbad-8c5f-7086-b569-28e8f0cf6fac. The level is consistent and not compliant because no probe, live-call, scale or zero-use receipt exists for any toolkit.",
+        "compliance_method": "Compliance is assessed clause by clause against the SPEC_V2 §12 T14 row and the acceptance instrument acceptance/programme/T14.toml: the project, baseline, charter, contract, review, closure-outputs, closure-gate, waiver, PI cadence, PI plan, PI objectives, WSJF, demo-credit, lesson, product, artefact-standard and rework checks read the governance record, while the four gate clauses must execute on the live estate and leave their receipts. Each clause is judged only from an executed receipt; a closed issue, a built status or a design statement is never accepted as a substitute. The compile and test verdict for any code comes from the repository's GitHub-hosted preflight, and the local gate stays sub-second.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T14.toml",
+        "retrospective": true
+      },
+      "created_at": "2026-11-28T19:26:19.259885+00:00",
+      "id": "01a2239f-6915-717e-9a8e-37d19014feed",
+      "kind": "delivery_contract",
+      "links": {},
+      "meta": {},
+      "phase_code": "f",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery contract — T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:26:26.797855+00:00",
+      "version": 2
+    },
+    {
       "approval_id": "01a2221c-687a-72b4-83af-85eeeff5685a",
       "approved_at": "2026-11-28T12:23:38.84314+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
@@ -44149,7 +45593,7 @@
       "version": 2
     }
   ],
-  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "generated_at": "2026-11-28T20:09:34.170608+00:00",
   "links": [
     {
       "from_artifact_id": "01a20233-abbe-7e25-9206-6f3c8bcba167",
@@ -44282,6 +45726,13 @@
       "id": "01a2222c-2db3-7f70-9446-a5d0d5be5466",
       "kind": "dependency",
       "to_artifact_id": "01a2222b-85ce-7f45-ba00-1ab0575a2e4c",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+      "id": "01a2239d-5665-7d50-bc6c-7d81a8379f3a",
+      "kind": "dependency",
+      "to_artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
       "version": 1
     },
     {
@@ -44783,16 +46234,16 @@
     },
     {
       "from_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
-      "id": "01a22225-2ccc-7d77-854a-8cfd0c55dca4",
+      "id": "01a22225-24f0-7338-a410-957bcdad6f37",
       "kind": "derivation",
-      "to_artifact_id": "01a22224-48c9-7486-a9f0-1c81688fe8d1",
+      "to_artifact_id": "01a22224-708a-7441-8500-02fd62093f69",
       "version": 1
     },
     {
       "from_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
-      "id": "01a22225-24f0-7338-a410-957bcdad6f37",
+      "id": "01a22225-2ccc-7d77-854a-8cfd0c55dca4",
       "kind": "derivation",
-      "to_artifact_id": "01a22224-708a-7441-8500-02fd62093f69",
+      "to_artifact_id": "01a22224-48c9-7486-a9f0-1c81688fe8d1",
       "version": 1
     },
     {
@@ -44832,23 +46283,16 @@
     },
     {
       "from_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
-      "id": "01a2222c-46cc-77ae-a111-b67b9a3fa4bf",
-      "kind": "derivation",
-      "to_artifact_id": "01a2222b-abe8-778e-9a70-ce5144430d6c",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
       "id": "01a2222c-4d02-74bd-a7ba-15ed180ce4e8",
       "kind": "derivation",
       "to_artifact_id": "01a2222b-85ce-7f45-ba00-1ab0575a2e4c",
       "version": 1
     },
     {
-      "from_artifact_id": "01a2222b-f58b-7cf5-b61f-48aec5e19f94",
-      "id": "01a2222c-53a5-7c0e-8df3-907a21d3c85f",
+      "from_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
+      "id": "01a2222c-46cc-77ae-a111-b67b9a3fa4bf",
       "kind": "derivation",
-      "to_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
+      "to_artifact_id": "01a2222b-abe8-778e-9a70-ce5144430d6c",
       "version": 1
     },
     {
@@ -44859,10 +46303,66 @@
       "version": 1
     },
     {
+      "from_artifact_id": "01a2222b-f58b-7cf5-b61f-48aec5e19f94",
+      "id": "01a2222c-53a5-7c0e-8df3-907a21d3c85f",
+      "kind": "derivation",
+      "to_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
+      "version": 1
+    },
+    {
       "from_artifact_id": "01a2222c-1a00-7882-b873-925a2f0720f2",
       "id": "01a2222c-6192-7de8-bbea-54c48792f7f0",
       "kind": "derivation",
       "to_artifact_id": "01a2222b-f58b-7cf5-b61f-48aec5e19f94",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+      "id": "01a2239d-64ee-76e0-8985-65d315bbcce7",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239b-b9f7-7c6f-8ecd-c801e3320801",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
+      "id": "01a2239d-73e6-7e8b-bd45-2f3db7d41630",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+      "id": "01a2239d-906b-7376-93d6-ea3ae8f1a6dc",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+      "id": "01a2239d-9f9e-7b1b-9718-b0089c864842",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239b-f90b-72d7-8766-e4c71bb0144d",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+      "id": "01a2239d-aebf-79da-a063-dd06bf4156ce",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
+      "id": "01a2239d-be61-7452-a717-04f03a28eb96",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239d-3853-7687-97f3-f6e2796e0c2b",
+      "id": "01a2239d-ce99-76bf-92f7-b120e238c038",
+      "kind": "derivation",
+      "to_artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
       "version": 1
     },
     {
@@ -44947,6 +46447,13 @@
       "id": "01a2222c-4072-7328-a69f-f902c25efa78",
       "kind": "realization",
       "to_artifact_id": "01a2222b-85ce-7f45-ba00-1ab0575a2e4c",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+      "id": "01a2239d-822c-770d-8ba7-7ba4891607aa",
+      "kind": "realization",
+      "to_artifact_id": "01a2239c-3999-76c5-8318-30ac6152223f",
       "version": 1
     },
     {
@@ -47732,31 +49239,35 @@
         "adm_phase": "G",
         "plateau": "capability"
       },
-      "next_required": "a",
+      "next_required": "e",
       "phases": [
         {
           "compliance": null,
-          "contract": null,
+          "contract": {
+            "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
+            "kind": "statement_of_architecture_work",
+            "status": "live"
+          },
           "phase": "a",
-          "state": "not-evidenced"
+          "state": "evidenced"
         },
         {
           "compliance": null,
           "contract": null,
           "phase": "b",
-          "state": "not-evidenced"
+          "state": "evidenced"
         },
         {
           "compliance": null,
           "contract": null,
           "phase": "c",
-          "state": "not-evidenced"
+          "state": "evidenced"
         },
         {
           "compliance": null,
           "contract": null,
           "phase": "d",
-          "state": "not-evidenced"
+          "state": "evidenced"
         },
         {
           "compliance": null,
@@ -47765,10 +49276,17 @@
           "state": "not-evidenced"
         },
         {
-          "compliance": null,
-          "contract": null,
+          "compliance": {
+            "outcome": null,
+            "reviewed_at": "2026-11-28T19:28:15.962463+00:00"
+          },
+          "contract": {
+            "id": "01a2239f-6915-717e-9a8e-37d19014feed",
+            "kind": "delivery_contract",
+            "status": "live"
+          },
           "phase": "f",
-          "state": "not-evidenced"
+          "state": "evidenced"
         },
         {
           "compliance": null,
