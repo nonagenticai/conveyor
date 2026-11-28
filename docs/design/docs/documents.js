@@ -3404,12 +3404,12 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/retro-cadence.md"
     },
     {
-      "title": "Tranche-9 readiness gate — measured 2026-11-28 (correction slice)",
+      "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-qualification slice)",
       "path": "docs/evidence/rework/tranche-9/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-9/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "efa410c76c4138d3c9d6e795d19a8206f18d40987dedebd22d3937cd4cd84e0b",
-      "bytes": 10366,
+      "sha256": "64c2e59f045193e05d587054a206d5c81924182925a1c3a23b3ae86c3b664db2",
+      "bytes": 13552,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/readiness-gate.md"
     },
     {

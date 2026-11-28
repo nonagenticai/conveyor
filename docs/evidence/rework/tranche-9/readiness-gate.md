@@ -1,12 +1,27 @@
-# Tranche-9 readiness gate — measured 2026-11-28 (correction slice)
+# Tranche-9 readiness gate — measured 2026-11-28 (re-qualification slice)
 
-snapshot: `/tmp/snap-9b` — 17 data files and 1,003 indexed files, taken from the corrected replay
-record; its manifest `generated_at` is `2026-11-28T16:03:37Z` (derived from the newest document
-`updated_at`, not the run clock). The branch base is `main@9ff85293d`
-(#948's BDD contract included); the pre-correction reads used `/tmp/snap-9` and are superseded.
+snapshot: `/tmp/snap-9b` — 17 data files and 1,003 indexed files, taken from the replay record; its
+manifest `generated_at` is `2026-11-28T16:03:37Z`, the newest tranche-9 write (later replay writes
+belong to tranches 10–12, other lanes). The branch base is `main@e9628d61a`; the earlier reads at
+`main@9ff85293d` and `/tmp/snap-9` are superseded.
 
-This slice evaluated the preparation reported at `bff91455c` independently and corrected four
-hard defects and three quality defects. Every claim below was re-measured after the corrections.
+Two slices are recorded here. The first evaluated the preparation reported at `bff91455c`
+independently and corrected four hard defects and three quality defects. The second rebased the
+lane onto `e9628d61a` and re-qualified it against the machinery that will actually execute the
+tranche; **no pack content changed**, and every gate below was re-run at the rebased head.
+
+## Why the rebase is a precondition, not housekeeping
+
+`main` advanced four commits after the lane's base. Two change the scripts that run a tranche, and
+without them the lane fails at its first real execution — after authorisation, which is the most
+expensive moment to discover it:
+
+| Commit | Change | Why tranche 9 needs it |
+|---|---|---|
+| `ea03b188a` | `rework-project.py`: the artefact repair loop re-reads the record before repairing | the stale view superseded a row twice and the record refused `412 "the architecture artefact moved"` (measured on T13, 2026-11-28) |
+| `ea03b188a` | `compose-artefact-bodies.py`: passes `class_by_key` to `gen.applies` | without it every class-declared v4 category answered `NOT_APPLICABLE`, so the class's due set was invisible to the composer and `--check-category` could never pass |
+| `1ccd0686a` | `publish-artefact-bodies.py`: skips an `authored` row with a state instead of composing it | an authored-due row reached `row["_summary"]` and **crashed the apply**; each tranche-9 pack adds nine authored documents, so the batch's publish-and-resume would have hit it |
+| `ea03b188a` | `check-evidence-ratchet.py`: a re-baseline pinned to the required gap | a new gate the lane's evidence must satisfy — `--base origin/main` gives `required_absent 301 -> 301` |
 
 ## Content packs
 
@@ -31,23 +46,35 @@ no closure key; S20 (`compliant`) carries `closure` and `closure_review`.
 ### Why the nine: S20's close gate reads published documents per class category
 
 `crates/actions/src/programme.rs::assert_mandatory_artefacts` (the `projects.close` gate) reads the
-standard class's `now` + `closure` categories. For `v1-built` that is 14 published documents for
-S20. `scripts/publish-artefact-bodies.py` composes only categories applicable without the class
-(TOGAF-governed or declared), so seven categories can come only from the pack: `inception-analysis`,
-`architecture-analysis`, `architecture-design`, `user-stories`, `acceptance-criteria`,
-`definition-of-ready`, `definition-of-done`. Without them the close is refused
-`409 closure_mandatory_artefacts_missing`, and the batch's publish-and-resume cannot clear it.
+standard class's `now` + `closure` categories. The readiness report on the fixed composer lists 17
+due categories for S20; the gate enforces **14 documents**, because `change-control` and
+`project-baseline` are typed rows and `delivery-contract` / `compliance-review` are bound by the
+Phase-G block and skipped.
 
-Coverage measured on the corrected pack (14/14):
+The seven delivery documents are `document_authored: true` in `seed/output-standard.json`, and
+`scripts/publish-artefact-bodies.py` never composes an authored row — an authored template "is
+satisfied only by a written body" (`state: authored`). The pack is therefore the only source for
+`inception-analysis`, `architecture-analysis`, `architecture-design`, `user-stories`,
+`acceptance-criteria`, `definition-of-ready` and `definition-of-done`. Without them the close is
+refused `409 closure_mandatory_artefacts_missing`, and the batch's publish-and-resume cannot clear
+it. (Before `ea03b188a` the composer could not reach *any* class-declared category; that bug is
+fixed upstream, and the authored rule is the permanent reason the pack must write them.)
+
+Coverage measured on the corrected pack at the rebased head (14/14):
 
 | category | source |
 |---|---|
-| project-brief, evidence | `meta.expected_outputs`; the factory publishes both |
+| project-brief, evidence | `meta.expected_outputs`; the factory publishes each from the pack's `project_brief_output` / `evidence_output` (`rework-project.py` step 8b) — verified present in all three packs |
 | inception-analysis, architecture-analysis, architecture-design | pack document |
 | architecture-artifact, statement-of-architecture-work | pack document |
 | user-stories, acceptance-criteria, definition-of-ready, definition-of-done | pack document |
-| project-wbs, project-registers | publisher composes from the record rows |
-| closure-review | factory close step (`meta.closure_outputs`) |
+| project-wbs, project-registers | publisher composes from the record rows, on the batch's publish-and-resume path (both are non-authored templates) |
+| closure-review | factory close step: it declares `meta.closure_outputs = ["closure-review"]` and publishes the review before closing |
+
+That fix does not create a second published body per category: it only makes `applies()` true for
+class-declared categories, and the publisher skips any category that already has a published
+document (a second row needs an explicit `--republish-stale`). The pack publishes first, so the
+resume pass sees those rows present and composes only what is still due.
 
 ## S20's manifest — two changes, both recorded
 
@@ -84,7 +111,8 @@ record on 2026-11-28 with `documents.update` + `documents.publish` (both documen
 `published_at` set) and `cadences.update` (refinement at version 4), read back with the corrected
 counts; the evidence notes are `evidence/pi-plan-correction.md`, `evidence/pi-objectives-correction.md`
 and `evidence/refinement-correction.md`. These acts are **not journaled**: `promote-record.py`
-refuses `documents.update` as unreplayable, so the promotion ledger (508 entries, still green)
+refuses `documents.update` as unreplayable, so the promotion ledger (525 entries at the rebased
+head, still green)
 does not carry them — #852 must replay the correction when it promotes.
 
 Reading the replay record requires `SET app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'`
@@ -124,12 +152,14 @@ journal; `PREFLIGHTED` is the real run's journal state). Exit 0 is not claimed h
 ## Delivery gates (measured at this slice)
 
 ```
-python3 docs/design/scripts/build-docs.py --check   -> exit 0
-node docs/design/scripts/check-docs.cjs             -> 0 failure(s)
-node docs/design/scripts/check-data.cjs             -> 0 failures
-python3 scripts/promote-record.py --check           -> 508 entries; journal is well formed
+python3 docs/design/scripts/build-docs.py --check   -> exit 0 (600 sources, 0 failure(s))
+node docs/design/scripts/check-docs.cjs             -> 12 checks passed
+node docs/design/scripts/check-data.cjs             -> 48 checks passed
+python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 301 -> 301
+python3 scripts/promote-record.py --check           -> 525 entries; journal is well formed
 python3 scripts/ci/board.py --contract-body …       -> the issue content contract is complete
-python3 scripts/ci/board.py --dor 954               -> ready
+python3 scripts/ci/board.py --dor 954               -> the Programme, INVEST, acceptance and story contract is complete; ready
+bash scripts/ci/no-private-refs.sh                  -> 8,472 tracked files clean (34 allowlisted)
 git diff --check                                    -> clean
 ```
 
@@ -138,8 +168,10 @@ git diff --check                                    -> clean
 - **D1 — issue contract.** #948 requires `## User story` and one DoD row per `@verify` id for an
   issue created on/after 2026-11-28. The body now carries both; `board.py --contract-body` and
   `--dor 954` exit 0 on `main@9ff85293d`.
-- **D2 — base.** The branch is rebased onto `main@9ff85293d`; the generated design index was
-  regenerated, never hand-merged.
+- **D2 — base.** The branch was rebased onto `main@9ff85293d`, and again onto `main@e9628d61a` when
+  main moved four commits during the session. The design index was regenerated, and the record
+  journal was resolved as a union — main's tranche-7 lesson line ahead of the ten tranche-9 lines —
+  never by hand-editing generated data.
 - **D3 — the nine documents.** Added to all three packs; the S20 coverage proof above closes the
   close-gate hole.
 - **D4 — S20's closure checks.** Added, mirroring S13.
