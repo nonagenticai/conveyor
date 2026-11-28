@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223d7-179a-77ef-b7bf-c8a33af7a60b approved by board decision 01a223d7-1834-7485-947a-0da5fdbbf57d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223d7-50ad-74c4-9e84-5191d02f0c57 approved by board decision 01a223d7-5144-7610-8eba-ab6250f532cc about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S09-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-11-28T20:38:09.824405+00:00",
+  "generated_at": "2026-11-28T20:41:55.852294+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",

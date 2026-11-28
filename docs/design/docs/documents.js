@@ -3174,8 +3174,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-4/T14-live-execution.html",
       "source": "docs/evidence/rework/tranche-4/T14-live-execution.md",
       "section": "Evidence",
-      "sha256": "4526e3e8deda9045d4b20d17b9af86e09a3f6b0641b162d8f37e9b51503f2fa9",
-      "bytes": 5356,
+      "sha256": "decc473c7d3c78a7f7adc0b0859fe8c1e69719bc2f2546454cbcda8a98178672",
+      "bytes": 6771,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-live-execution.md"
     },
     {
@@ -5028,8 +5028,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "552dbe00154b993f5f74d53eae141d0a8f30e84c22d562a5c78ced6d10fc6bf6",
-      "bytes": 15264,
+      "sha256": "eb4cf11d4bf91feb9475763a47f640747e10cd9cb07dfbfb1b5bd5118f28ece2",
+      "bytes": 15262,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {

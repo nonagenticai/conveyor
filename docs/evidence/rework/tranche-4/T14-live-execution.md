@@ -40,7 +40,9 @@ live 2026-11-27 closure review records it.
 | change-control / delivery-contract / project-baseline / project-registers / project-wbs | `01a223a6-7c3a-7587-a26f-bc0ccd1c69eb` / `01a223a6-8e2d-7637-bff4-59a3f89ec10d` / `01a223a6-a119-74ed-a411-b29f278d23be` / `01a223a6-b55d-776a-9262-91854ea3fcc8` / `01a223a6-c852-7442-836d-69507dcd992c` |
 
 Record rows: scope baseline `01a223a0-5853-792f-9e03-8f713960a806` (approved by
-`01a1e8a7…`, taken by `01a1e607…`), delivery contract `01a2239b-652b-76c8-bfbc-c75eed25c9fd` with
+`01a1e8a7…`, taken by `01a1e607…`), Statement of Architecture Work
+`01a2239b-652b-76c8-bfbc-c75eed25c9fd`, delivery contract
+`01a2239f-6915-717e-9a8e-37d19014feed` with
 Board decision `01a2239b-7489-78c6-9939-07b4263864a5`, Phase-G review
 `01a223a1-31bc-7792-8cb2-b6e6f29ee4df` at level `consistent` citing delegation
 `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`.
@@ -51,7 +53,7 @@ Board decision `01a2239b-7489-78c6-9939-07b4263864a5`, Phase-G review
 |---|---|---|
 | Receipt | `verify-project.py --project T14 --snapshot /tmp/t14-live/post2/data` | **green — 16 checks, 0 failures** (exit 0); snapshot `git_sha 3002465df…`, `generated_at 2026-11-28T19:34:24Z` |
 | Content | `rework-content-check.py … --wsjf 10,9,10,8 --closes true` | exit 0 — "T14 content is consistent with the facts" |
-| Audit | fixpoint: audit → `generate-standards.py` → audit, each with `--out /tmp/t14-live/fix*` | **0 T14 packages** (from 14); programme-wide **614** (pre-state 630) |
+| Audit | fixpoint at the post snapshot with **regenerated** findings (`audit → generate-standards.py → audit`, `--out /tmp/t14-live/*`) | **0 T14 packages** (from 14); programme-wide **614**. The committed `standards-findings.json` still carries the 11 pre-run rows; the tranche publish re-pins it (slice D), so the zero becomes reproducible from the committed instruments only at that publish |
 | Docs | `build-docs.py --check`, `check-docs.cjs`, `check-data.cjs`, `check-standards.cjs` | all exit 0 |
 | Record | `promote-record.py --check` | exit 0 |
 
@@ -71,3 +73,20 @@ Pre-state (same instruments, before the writes): T14 closed v13, 1 published doc
 - **Promotion-journal entries** for these acts are deferred to the review slice (slice D); the live
   acts here are evidenced by the factory transcript, the publisher journal
   (`/tmp/t14-live/publish-replay.jsonl`) and the receipt.
+
+## Audit reconciliation (2026-11-28T20:33Z)
+
+An independent read-only audit on #854 returned **NO on one gate** and two secondary discrepancies;
+all three are accepted here:
+
+- **The zero was derived from regenerated findings that were not committed.** The committed
+  `docs/evidence/standards-findings.json` still carries 11 T14 rows with `resolved_by: null`, so a
+  reader running the committed instruments derives 11 packages, not zero. The claim above now names
+  the instrument state; the tranche publish (`publish-data.sh` + `publish-standards.sh`, slice D)
+  re-pins the ledger against the live record and makes the zero reproducible.
+- **The contract id named the Statement of Architecture Work.** It was `01a2239b-652b`; the
+  delivery contract is `01a2239f-6915-717e-9a8e-37d19014feed`. Corrected above.
+- **The verifier accepted any live contract as the delivery contract.** `check_contract`
+  (`scripts/verify-project.py`) now filters `kind = delivery_contract` (the kind is
+  manifest-overridable); re-running the ten members' receipts with the filter keeps them green and
+  names the true contract ids.

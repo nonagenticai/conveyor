@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223d5-c266-7080-acf6-25b8d0f18c4c approved by board decision 01a223d5-c353-7453-bda5-d7556e5b05aa about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223d6-0822-758c-ad91-f3bd63eb1537 approved by board decision 01a223d6-08bb-7e9c-b555-d73ab1e3649c about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S07-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-11-28T20:38:08.983793+00:00",
+  "generated_at": "2026-11-28T20:41:55.086476+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",

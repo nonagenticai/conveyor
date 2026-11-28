@@ -21,7 +21,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223da-9e54-70e6-9805-b26a7121b799 approved by board decision 01a223da-9ee7-7615-862c-715b3972b416 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223da-e0b1-75b7-9c72-dde71cad0ed9 approved by board decision 01a223da-e141-73a6-a3e2-e71fb91ec056 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T18-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
-  "generated_at": "2026-11-28T20:38:14.894835+00:00",
+  "generated_at": "2026-11-28T20:42:08.325056+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T18.toml",
   "name": "The real V2 UI",

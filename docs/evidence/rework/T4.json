@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2028b-dde6-7ed4-9e47-6e582f2341d8 approved by board decision 01a2028b-f63c-7c27-b580-d4cba2c1e70f about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223dc-c34c-7b46-8c93-da4de8003dfe approved by board decision 01a223dc-c3e1-7999-a602-eafa1fda4fab about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T4-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -182,7 +182,7 @@
   ],
   "failures": [],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-11-28T20:38:10.705574+00:00",
+  "generated_at": "2026-11-28T20:41:56.672855+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",

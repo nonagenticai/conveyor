@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2023e-4e59-75ad-b2ab-fd7d014511d2 approved by board decision 01a2023f-11ac-7fe6-bf6f-101ced8f4ba2 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223de-1755-78a6-98fb-8c64773ec1b9 approved by board decision 01a223de-17e9-7b74-b668-50578542806a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T9-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-11-28T20:38:11.558266+00:00",
+  "generated_at": "2026-11-28T20:41:57.438450+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",

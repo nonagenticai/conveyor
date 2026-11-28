@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223d4-dd2c-72c4-840f-b87e4127d21f approved by board decision 01a223d4-ddfa-796c-8eaf-7d347fb9051e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223d5-191e-7003-8f5e-c4317c57d0ac approved by board decision 01a223d5-19ba-72f0-98ce-81f04a715b6c about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S05-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "replay a board export, win a two-client race and survive the 1k-card load \u2014 zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 \u2264 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store",
-  "generated_at": "2026-11-28T20:38:08.129745+00:00",
+  "generated_at": "2026-11-28T20:41:54.321091+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S05.toml",
   "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",

@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223d9-d17a-772e-8aeb-cb7a0026e29a approved by board decision 01a223d9-d24f-7cf0-b0e4-dee684eda283 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223da-0fca-73e5-96a8-faeaff650564 approved by board decision 01a223da-1063-761e-a141-70f1cb7d2812 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T16-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-11-28T20:38:14.078499+00:00",
+  "generated_at": "2026-11-28T20:41:59.742117+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",

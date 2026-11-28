@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2239b-652b-76c8-bfbc-c75eed25c9fd approved by board decision 01a2239b-7489-78c6-9939-07b4263864a5 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a2239f-6915-717e-9a8e-37d19014feed approved by board decision 01a2239f-77d4-78a4-ad70-0a352d0a8ad6 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T14-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-11-28T20:38:13.234970+00:00",
+  "generated_at": "2026-11-28T20:41:58.961081+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
