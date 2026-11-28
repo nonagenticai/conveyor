@@ -17,6 +17,9 @@ Usage:
 Environment: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the deployed transport), PROGRAMME_RECORD_BIN and
 SNAPSHOT_DATABASE_URL (the branch binary and the read-only database for the review read-back),
 TENANT (default nonagentic), CONVEYOR_E2E and CONVEYOR_APPROVER (the two delegated identities).
+`PROGRAMME_RECORD_LOCAL_BIN` is bound to `PROGRAMME_RECORD_BIN` when unset: the harness's reads
+otherwise fall back to the deployed transport, which would read the live record while every act is
+written to the snapshot's record.
 """
 
 from __future__ import annotations
