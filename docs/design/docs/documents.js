@@ -1230,8 +1230,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/S05/acts.html",
       "source": "docs/evidence/rework/S05/acts.md",
       "section": "Evidence",
-      "sha256": "3cd2ecc2c89dff677511ea0fdd4c09de72537ecbd09ceb75633495df6b9853d1",
-      "bytes": 685,
+      "sha256": "afb49da0503a20530cefb04edd9328e758cb6aaa567b50cf503a8645db87061c",
+      "bytes": 750,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S05/acts.md"
     },
     {
@@ -1266,8 +1266,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/S07/acts.html",
       "source": "docs/evidence/rework/S07/acts.md",
       "section": "Evidence",
-      "sha256": "38d5532aac26b459396ce677e083bad24a6c93e7cf41c970bf569d7df1161b55",
-      "bytes": 434,
+      "sha256": "9612ce2d56f9072ff00d8bb876e0814df83244092f42da9cc8d72b0dd7b06f3d",
+      "bytes": 498,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S07/acts.md"
     },
     {
@@ -1284,8 +1284,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/S09/acts.html",
       "source": "docs/evidence/rework/S09/acts.md",
       "section": "Evidence",
-      "sha256": "e0d136e28a50fac4cce07ed9c25dd6d48db5125fc4e8e0ec304fa9e1642c8a6f",
-      "bytes": 434,
+      "sha256": "18b129b4a126caf550fb910436b98103a43ce4ee6c262f51da4f674f3a45fa75",
+      "bytes": 498,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S09/acts.md"
     },
     {
@@ -1392,8 +1392,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T10/acts.html",
       "source": "docs/evidence/rework/T10/acts.md",
       "section": "Evidence",
-      "sha256": "6b69cc1ab70208369fbe46933808309ccb92aef27a329d6f4c4bfc11169f9e26",
-      "bytes": 1444,
+      "sha256": "eb0fca8e64994dac28b8fc48537b35191e6d92325ce7a03fd3477d5c232c06db",
+      "bytes": 1509,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T10/acts.md"
     },
     {
@@ -1419,8 +1419,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T14/acts.html",
       "source": "docs/evidence/rework/T14/acts.md",
       "section": "Evidence",
-      "sha256": "dd5ea462eaeb6c41d88110a069f547637ea7bb923924382e00bc03419a2ad69b",
-      "bytes": 752,
+      "sha256": "4d937d9d9d1a0f2ad45756ae5d17a39a1be23b5f72cf08cbfaf4d66b03031f83",
+      "bytes": 816,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/acts.md"
     },
     {
@@ -1428,8 +1428,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T16/acts.html",
       "source": "docs/evidence/rework/T16/acts.md",
       "section": "Evidence",
-      "sha256": "7ce9c52b5326c78946f5c22b2d30cee3fb44a8a69c08fa94ffbe54c9d8f55855",
-      "bytes": 623,
+      "sha256": "f85660386bcbe7e8b6549505505a5b0d95e6df2a388c1ad8980a57abc8924e5f",
+      "bytes": 688,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T16/acts.md"
     },
     {
@@ -1446,8 +1446,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T18/acts.html",
       "source": "docs/evidence/rework/T18/acts.md",
       "section": "Evidence",
-      "sha256": "29f7a81f6a03e125deb677c1d6fbc0a005e3be66207422eaeef5934f89af3f87",
-      "bytes": 433,
+      "sha256": "5a25f6d5ec7cc919b5d335d2b490264bdb5911219a219502f8ceed40b9be47d8",
+      "bytes": 497,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T18/acts.md"
     },
     {
@@ -1455,8 +1455,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T19/acts.html",
       "source": "docs/evidence/rework/T19/acts.md",
       "section": "Evidence",
-      "sha256": "1cc70423430b947dc727fc4600471ac7aeddcae12b8cc3e969da98bcec525ad9",
-      "bytes": 434,
+      "sha256": "1e7417a14504921e46a76f78c5d966d36ca276b9a3fdaa3d7d5567d3d871f632",
+      "bytes": 498,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T19/acts.md"
     },
     {
@@ -1491,8 +1491,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T4/acts.html",
       "source": "docs/evidence/rework/T4/acts.md",
       "section": "Evidence",
-      "sha256": "7197ce2690544669ad38ed3449d9c487fdcd8902a2592a3405a30d652c2b6c93",
-      "bytes": 1476,
+      "sha256": "9afbcc718ff905d86ef4c133167231cc4dd3a9916754c414cb0a15ec231780fd",
+      "bytes": 1539,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T4/acts.md"
     },
     {
@@ -1509,8 +1509,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T9/acts.html",
       "source": "docs/evidence/rework/T9/acts.md",
       "section": "Evidence",
-      "sha256": "a0a7714c686adea1888131e0094b7d60dec34c352742ef229db0ef117aa30925",
-      "bytes": 1420,
+      "sha256": "1c397e99050a90e79a419144688ce56771932f3d984e40379ac13613b584efb4",
+      "bytes": 1484,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T9/acts.md"
     },
     {
@@ -2157,8 +2157,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/change-control.md",
       "section": "Evidence",
-      "sha256": "908f1168b4874aea868d0d15975777117a06679ec3855f4d8778f396bf00b24a",
-      "bytes": 4342,
+      "sha256": "9d3519f2fab8de457c9d46bd26a871d207f13eab89a79101df68f885e8c82e3d",
+      "bytes": 5649,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/change-control.md"
     },
     {
@@ -2166,8 +2166,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/compliance-review.md",
       "section": "Evidence",
-      "sha256": "336e632ea0bca16c159eb9827ae5a34483ff05a8ca9ebd4aaf374097dfa0cc44",
-      "bytes": 11386,
+      "sha256": "920f88ce6148c369771fc8410228d5f65f92ecbb76f4ce9d1c3fe7753f4bec8f",
+      "bytes": 22393,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/compliance-review.md"
     },
     {
@@ -2175,8 +2175,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "fd863dceddfd3920bae4d0a4640aa38ce58621b8ae7e7f1dd1323c3c7f16a31f",
-      "bytes": 4475,
+      "sha256": "1ed974230c524b453e85ff04893c15a5f3770af421a1746c178672ec8844704e",
+      "bytes": 14531,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/delivery-contract.md"
     },
     {
@@ -2184,8 +2184,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-baseline.md",
       "section": "Evidence",
-      "sha256": "e2ab467c02b217bb1f19d44eeddfaca4c7ffd96e3d2a07faed90af5934e9f504",
-      "bytes": 18529,
+      "sha256": "38879785dd30981d0078c933530a466a418bc3d96e2c5ab0005c8757e86f6d8e",
+      "bytes": 80484,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-baseline.md"
     },
     {
@@ -2193,8 +2193,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-registers.md",
       "section": "Evidence",
-      "sha256": "0a504c774daee2f2100b6d15d9d771cd855ff4a940554c094ed89f3c1a74d4df",
-      "bytes": 17504,
+      "sha256": "14d5ae23e22810fc59db2029cd8b1339958b2fdd0cf78cfe43e0970e25b70119",
+      "bytes": 17509,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-registers.md"
     },
     {
@@ -2202,7 +2202,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-wbs.md",
       "section": "Evidence",
-      "sha256": "e2f4100cf990eee308a65a7abb020928bce145b52a8e615e420e3c02ff4115ad",
+      "sha256": "bedd046a0f8aec2d74bcc1a937f6a585995fed4c404af346d10f676eacbe410b",
       "bytes": 3116,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S05-bodies/S05/project-wbs.md"
     },
@@ -2220,8 +2220,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/change-control.md",
       "section": "Evidence",
-      "sha256": "9eb113bd9c5c5b8ab0436798b59521d8fb5c3d01b4bdd1a3e6005ed0c0f0684d",
-      "bytes": 4307,
+      "sha256": "67e00cd9ce5cbf2542385135d4b7aa108fa5ff455e70672fd1219efe7633c80b",
+      "bytes": 5618,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/change-control.md"
     },
     {
@@ -2229,8 +2229,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/compliance-review.md",
       "section": "Evidence",
-      "sha256": "43594194cda26acc780731f58ec264795001136927387da8eb05de68d84f7cef",
-      "bytes": 9311,
+      "sha256": "155163d5285cf3e3b1251c9c7a297c17eac76891aa2e3c509cfebc525cc4815f",
+      "bytes": 18542,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/compliance-review.md"
     },
     {
@@ -2238,8 +2238,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "6c9bf4c72f987bae0353ca57c728ce5e86d383e106c5706b93fceebf7aa4ded8",
-      "bytes": 4814,
+      "sha256": "2240dd8100c451104b6dcd7cb8e6b3165fd5e81d4a3ee3424820097bfee57ba1",
+      "bytes": 15379,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/delivery-contract.md"
     },
     {
@@ -2247,8 +2247,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-baseline.md",
       "section": "Evidence",
-      "sha256": "36f4d00193c22405c1998ebae9bd1f36c9ef8adbb8c50e8bd61f2c83ef704030",
-      "bytes": 20219,
+      "sha256": "192c4e38e8df3a97e9de53cbe4ac0ae9c208afffb95752eac002438dbea27c91",
+      "bytes": 89093,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-baseline.md"
     },
     {
@@ -2256,8 +2256,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-registers.md",
       "section": "Evidence",
-      "sha256": "0007d8b4ec790d0806433f5a7eb260a6fc733b44c1f67b5f2aff25163323a93f",
-      "bytes": 18187,
+      "sha256": "78cee1b1a5a9cbb4ebe5eb7ec6d7fa56e710f0496c2c16588a06b375e8e9bc1c",
+      "bytes": 18183,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-registers.md"
     },
     {
@@ -2265,7 +2265,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-wbs.md",
       "section": "Evidence",
-      "sha256": "bb89976a7c24e45b15686194ead84e9127b48c9b605a05d2fc7cf07d9c32deb3",
+      "sha256": "e2df54005e2cd9ddfeb5f51bc741e35d8a72e5dd04962e6a1b5e238d6a4f6b66",
       "bytes": 3402,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S07-bodies/S07/project-wbs.md"
     },
@@ -2283,8 +2283,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/change-control.md",
       "section": "Evidence",
-      "sha256": "5b46e050bdac29cf8b7598c6247788df457011e04776d4dcf61a3aaf633f2296",
-      "bytes": 4322,
+      "sha256": "f09244c893e644a924613c963a14fc6e5cba5232561ffba06642da9f217e2c71",
+      "bytes": 5636,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/change-control.md"
     },
     {
@@ -2292,8 +2292,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/compliance-review.md",
       "section": "Evidence",
-      "sha256": "add34d6003d81864d87541b23bec44b3f76ed2a5267cbc4d754ba5a2446356a5",
-      "bytes": 9020,
+      "sha256": "2c00acf1b6393254a0a5738f82bdb347342585f94ec9ec80f05247e637c07a69",
+      "bytes": 17801,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/compliance-review.md"
     },
     {
@@ -2301,8 +2301,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "9e5427db7593962f59c5d9da57ce59895221bdff552376d479e1f249ed32f7a4",
-      "bytes": 4468,
+      "sha256": "caf2f8879bfcd4d71742c2ae382eb335649ecc15903524b03ba9f36a2fc34190",
+      "bytes": 16369,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/delivery-contract.md"
     },
     {
@@ -2310,8 +2310,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-baseline.md",
       "section": "Evidence",
-      "sha256": "9608c5865d2454d4fdb38e882076c8058abf8095215cf5f718d7810943cd7fdc",
-      "bytes": 21500,
+      "sha256": "421be82afbdcaf900c732a04d00427b9e0dcbe39a8595b4dea845e28a89338cf",
+      "bytes": 95406,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-baseline.md"
     },
     {
@@ -2319,8 +2319,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-registers.md",
       "section": "Evidence",
-      "sha256": "adfee5ee20f9f7e00064cad388211db628c8f999ec5d3318dec534e3655b2cc0",
-      "bytes": 21346,
+      "sha256": "3c84aca482a085820697269b5df5805d1af2afe4a58807cb8feea899e455d9d3",
+      "bytes": 21349,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-registers.md"
     },
     {
@@ -2328,8 +2328,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-wbs.md",
       "section": "Evidence",
-      "sha256": "dd57eed7aa4e285febaf3fd2a49491aedbf0e87c8725ce413fea02e5798e32a1",
-      "bytes": 3060,
+      "sha256": "c059b91e07f34c5a9d339aca92edd40a399f27fcd183626c7e0776aa536ddd64",
+      "bytes": 3063,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/S09-bodies/S09/project-wbs.md"
     },
     {
@@ -2373,8 +2373,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/compliance-review.md",
       "section": "Evidence",
-      "sha256": "01803d9caab1155ccc3dd6268ba1cb1f5f457b2bd61ab37b1ac267804696df70",
-      "bytes": 11121,
+      "sha256": "a25b9b8ee860df825586912dd448cf2218c3273dffa3309cfa0e986d8042e152",
+      "bytes": 13044,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/compliance-review.md"
     },
     {
@@ -2427,8 +2427,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T16-bodies/T16/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/T16-bodies/T16/compliance-review.md",
       "section": "Evidence",
-      "sha256": "a5af98fd2a89e6389481b63b97271a224eaf744c4d4cd6ebadcf20a1bbe21bc9",
-      "bytes": 12094,
+      "sha256": "cf2feb942924b498a8a943310971dfb50d017993af0f20eb881b9f4c6c39cb7a",
+      "bytes": 21116,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T16-bodies/T16/compliance-review.md"
     },
     {
@@ -2436,8 +2436,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T16-bodies/T16/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/T16-bodies/T16/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "a775c87d0130a53c30bcaa04b990fcffcb6410323ebe465caaa2f4324ffbffaf",
-      "bytes": 3639,
+      "sha256": "989fba7167ae0506a3729940a3a7d944bf8230aa10cca1f8518b818588895b1c",
+      "bytes": 14981,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T16-bodies/T16/delivery-contract.md"
     },
     {
@@ -2508,8 +2508,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/change-control.md",
       "section": "Evidence",
-      "sha256": "5f948ae98fff7cffeafc399db0a9530262a02e79e1afb249edfca8189984eca2",
-      "bytes": 4273,
+      "sha256": "28f2805ecf4dbaa43154d7feb121d074f7ecd55dadc91a4365673007ef0ce8d0",
+      "bytes": 5584,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/change-control.md"
     },
     {
@@ -2517,8 +2517,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/compliance-review.md",
       "section": "Evidence",
-      "sha256": "25e5fa162fb1725afc27eb5246ed3b7cf3e5d70da4424b42cd7f16da28220467",
-      "bytes": 15651,
+      "sha256": "b20e9afbb8634eac470de77a73dcc5dce225cd5fb467bfb66f2f1902547a97ad",
+      "bytes": 35184,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/compliance-review.md"
     },
     {
@@ -2526,8 +2526,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "a5f0d277e5d1fe6a7ca1efb0eb479cda2fcc47ffeea5a010a6887597850edfeb",
-      "bytes": 4430,
+      "sha256": "9b64aa99f65f058e7134379e68d7482d35bed620d24681ce3d88c39c83ca243c",
+      "bytes": 21980,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/delivery-contract.md"
     },
     {
@@ -2535,8 +2535,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-baseline.md",
       "section": "Evidence",
-      "sha256": "86fca2ce46e111c9776a33b1813a6c732d8b01f9ece5ca32e93e38f58b5e06d3",
-      "bytes": 19354,
+      "sha256": "aa1d870d0333a64a3400bbb682b467e162f3cdd10b6c3c71831a836a299bbc29",
+      "bytes": 84885,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-baseline.md"
     },
     {
@@ -2544,8 +2544,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-registers.md",
       "section": "Evidence",
-      "sha256": "05b96fbec9cb270254246604ee3c8fbd973216f3d14fe73fb88a638312f0391b",
-      "bytes": 18166,
+      "sha256": "dde8cd74f8366e9a5a9d5db872c8fbd5f144e33d2067bd5cc072dcfec9702c1d",
+      "bytes": 18168,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-registers.md"
     },
     {
@@ -2553,8 +2553,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-wbs.md",
       "section": "Evidence",
-      "sha256": "a663c7e0200c47eb1c3ac715a5c17585408fea0a8fa867e9d1cd4dba79ccca92",
-      "bytes": 3065,
+      "sha256": "ad2df1bfb16fe5adfb02f40eed47bf10376a5a30e2c7bbda86d486517c1c9920",
+      "bytes": 3068,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T19-bodies/T19/project-wbs.md"
     },
     {
@@ -2571,8 +2571,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/compliance-review.html",
       "source": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/compliance-review.md",
       "section": "Evidence",
-      "sha256": "44f27fd9af300f4bfaa751b8f033de1b916639ead8902c5173894c48245ddad9",
-      "bytes": 17646,
+      "sha256": "7f787a13340a8b21aad33e63f3ca2ff6310118f518be1a94de701aaba5c6b07c",
+      "bytes": 46635,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T4-bodies/T4/compliance-review.md"
     },
     {
@@ -2580,8 +2580,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "02772e72747d56281336e26fac6832748fb58ae3175cdac7b643bb2239a50797",
-      "bytes": 3120,
+      "sha256": "67e0fbbd5c2b1b64e29f673d9ccfff7b9791b2400584b84700b0e286432c41bf",
+      "bytes": 32682,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T4-bodies/T4/delivery-contract.md"
     },
     {
@@ -2589,8 +2589,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-baseline.md",
       "section": "Evidence",
-      "sha256": "503085ead979bb07d406745e1485d06a2caef8b4ee8f90fbbbeee8cc8163047c",
-      "bytes": 13463,
+      "sha256": "864e823a68f5f69075472697f0a99ecc84eca75cd76deaa57cf36eb3d0f0328b",
+      "bytes": 56003,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-baseline.md"
     },
     {
@@ -2598,8 +2598,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-registers.md",
       "section": "Evidence",
-      "sha256": "5fec80d0c60972565c039a937705a685ca932f6c1fa09074d05ecd61cd80507a",
-      "bytes": 13927,
+      "sha256": "a1b45f23d4941d9e2cc9b32eccf9f6452538acf1bc772a240bb7e80015693c65",
+      "bytes": 13930,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T4-bodies/T4/project-registers.md"
     },
     {

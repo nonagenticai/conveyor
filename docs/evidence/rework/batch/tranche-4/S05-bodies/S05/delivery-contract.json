@@ -1,5 +1,5 @@
 {
-  "body_sha256": "fd863dceddfd3920bae4d0a4640aa38ce58621b8ae7e7f1dd1323c3c7f16a31f",
+  "body_sha256": "1ed974230c524b453e85ff04893c15a5f3770af421a1746c178672ec8844704e",
   "category": "delivery-contract",
   "headings": [
     {
@@ -19,6 +19,13 @@
           "file": "",
           "kind": "absence",
           "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
         }
       ],
       "status": "evidenced"
@@ -40,6 +47,13 @@
           "file": "",
           "kind": "absence",
           "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
         }
       ],
       "status": "evidenced"
@@ -54,6 +68,13 @@
           "file": "contract_approval",
           "kind": "computed",
           "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
         }
       ],
       "status": "evidenced"

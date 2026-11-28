@@ -538,7 +538,16 @@ class Runner:
         row = self.project_row()
         meta = dict(row.get("meta") or {})
         if not self.closes_project():
+            # A project that stays active cannot publish a closure review, so a declaration left
+            # by an earlier close would keep the mandatory closure-review artefact open (measured
+            # on T18, 2026-11-28: the row declared closure-review but the rework keeps it active).
             print("  closure outputs: not applicable (the project stays active)")
+            if meta.get("closure_outputs"):
+                self.invoke(
+                    "projects.programme_meta",
+                    {"id": self.project_id, "meta": {"closure_outputs": []}},
+                    if_match=row["version"],
+                )
         elif set(meta.get("closure_outputs") or []) != {"closure-review"}:
             self.invoke(
                 "projects.programme_meta",

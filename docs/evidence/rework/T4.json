@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a219df-f43e-72a4-b367-9bfa02d68dde (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a223dc-e0b2-73e7-ad4e-7f854905dacb (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T4-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a21a0e-38ed-7aa8-83ad-65f5688aed2e decided by a distinct approver",
+      "detail": "latest closure gate 01a223dd-488f-7cc9-8bae-8ef818944105 decided by a distinct approver",
       "id": "T4-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -124,7 +124,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d0-e31c-7ac3-a21c-9336873a946e carries a statement and evidence from the tranche-4 retro",
+      "detail": "lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro",
       "id": "T4-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -182,16 +182,16 @@
   ],
   "failures": [],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-11-26T22:51:17.977922+00:00",
+  "generated_at": "2026-11-28T20:38:10.705574+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
   "project": "T4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T22:48:49.950980+00:00",
-    "git_sha": "18276de5e8ad4d19fa4c783109dbada1aa107be9",
-    "path": "retained-snapshot/18276de5e8ad4d19fa4c783109dbada1aa107be9"
+    "generated_at": "2026-11-28T20:34:56.839190+00:00",
+    "git_sha": "3f23bba34bc48ef469e1e310463fc512f508692c",
+    "path": "retained-snapshot/3f23bba34bc48ef469e1e310463fc512f508692c"
   },
   "verdict": "green",
   "warnings": []
