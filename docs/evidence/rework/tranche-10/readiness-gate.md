@@ -1,11 +1,22 @@
-# Tranche-10 readiness gate — measured 2026-11-28
+# Tranche-10 readiness gate — measured 2026-11-28 (review round)
 
-snapshot: `/tmp/snap-10` — 15 data files, 987 published output pages, taken from
-`issue/964-tranche-10` at `5389ef2b6ae1a8e38767ce7bed16d629f5fb8eb8` (the commit that lands the readiness
-set, both packs and T5's pin). The manifest's `generated_at` is `2026-11-28T16:09:13.158006Z`; it is
-**not** the run clock — the product derives it from the newest `updated_at` among the `documents`
-artefacts (`crates/pack/src/snapshot.rs::snapshot_generated_at`), so it pins the artefact set, not
-the instant. The snapshot was taken after the commit, and every gate below was re-run against it.
+snapshot: `/tmp/snap-10` — 15 JSON files plus `register.js` and `snapshot.js`, 987 published
+output pages, taken from `issue/964-tranche-10` at
+`5389ef2b6ae1a8e38767ce7bed16d629f5fb8eb8` (the commit that lands the readiness set, both packs and
+T5's pin). The manifest's `generated_at` is `2026-11-28T16:09:13.158006Z`; it is **not** the run
+clock — the product derives it from the newest `updated_at` among the `documents` artefacts
+(`crates/pack/src/snapshot.rs::snapshot_generated_at`), so it pins the artefact set, not the
+instant. The review round's edits (packs, manifest, durable inputs) post-date the snapshot; no pack
+fact (ids, WSJF, published documents) changed, so every gate below was re-run against the same
+snapshot after the edits. The corrected PI meta/objectives and lesson inputs compose at the
+execution's re-promotion; the 16:09 readbacks still carry the earlier text and the
+review-round section records the old → new.
+
+The branch base is `main@ea03b188a`; `origin/main` has since moved to `09838eeb2`. The only changes
+in that range touching cited inputs are three scripts — the new `scripts/ci/registry-throttle.sh`
+and its test, and `scripts/publish-artefact-bodies.py` (+7); the rest is tranche-7's evidence and
+generated pages. No spec, parity, standard, register, manifest, seed or acceptance input changed,
+so the `ea03b188a` measurements stand. The execution slice merges/rebase before its re-snapshot.
 
 ## Content packs
 
@@ -24,9 +35,11 @@ Commands (all at the pinned snapshot):
 Each pack carries the seven A–D artefacts in the standard's order, the five registers, the charter,
 the Statement of Architecture Work, the delivery contract, the Phase-G review, both declared output
 bodies **and the four delivery documents plus the four close-gate documents** — nine documents each
-(the v4 set; tranche 9's packs carried only the architecture-artefact index, which the checker does
-not refuse and the receipt does). T5 carries `closure` and `closure_review`; S12 deliberately does
-not (see below).
+(the v4 set). The review round brought the documents up to the standard's own skeletons: the DoD
+now carries one row per scenario with its command, result, date and commit; the user-stories and
+acceptance-criteria Scenarios are Gherkin with `@verify` ids; the AC Results are a per-criterion
+table; the DoR Dependencies are the typed table; the architecture-artifact index is a seven-row
+table. T5 carries `closure` and `closure_review`; S12 deliberately does not (see below).
 
 ## S12's gate — the measured state half and the deferred closure
 
@@ -40,6 +53,9 @@ only asserts the happy path fails review — and the coverage table has no orpha
   and happy; three are happy-path-only (`board`, `prompt-audit`, `eval-audit`); six miss an empty
   state (`shell-login`, `cockpit`, `benchmarks`, `improvement`, `eval-interop`, `process-map`); two
   render no refusal (`copilot`, `inference-usage`); screen 16 (eval run) has no dedicated spec.
+  `prompt-audit.spec.ts:33` titles a refusal but asserts only the picker's visibility, so it is
+  happy-path-only by the audit's rule. Screen 16's run tab is exercised by `evals.spec.ts`; A1's
+  "spec files" row is therefore met, while the gate's dedicated-spec row is not.
 
 The full per-spec table is in #965, the test-only unit that closes the gap. Because the gate is not
 met at this snapshot, **S12's pack is stay-active**: it carries no `closure`/`closure_review` keys,
@@ -48,22 +64,41 @@ authored after #965 lands. The preview receipt on this snapshot shows exactly th
 clear the document and artefact packages, while `S12-closure-outputs`, `S12-closure-gate`,
 `S12-review` and the two closure P1s stay red until the closure is authored.
 
-## T5's pin — the one acceptance-standard change
+## T5's manifest — two changes, both recorded
 
-T5's record row is `closed` while `acceptance/programme/T5.toml` pinned `T5-project` `active`. That
-pin failed `verify-project.py::check_project` as P0 and made `rework-batch.py::closes_project` return
-false, so a closing pack could not preflight.
+T5 is the tranche's closing member. Its manifest had one recorded change before this round (the
+pin); the review adds the two closure checks a closing member must run.
 
-The pin now states `closed`, the record's measured status. Verified two ways:
+1. **The pin is aligned, not weakened.** `T5-project` expected `active` while the record row was
+   `closed`; it now states `closed`, the record's measured status, and `rework-batch.py::closes_project`
+   returns true. A failed close reddens the check. Evidence: `t5-pin.json`.
+2. **Two closure checks are added**, mirroring the closed S12/S13 exemplars and the tranche-9 S20
+   correction (D4): `T5-closure-outputs` (`meta.closure_outputs=["closure-review"]` and the declared
+   category published) and `T5-closure-gate` (the latest approved closure gate carries an approve
+   decision by an approver other than the requester, targeting this project). The manifest now has
+   17 checks, all named in `gate_checks`.
 
-- `python3 -c '<manifest_status regex>'` → `T5-project pin: closed`
-- `importlib`-loaded `rework-batch.py` → `manifest_status('T5') == 'closed'`;
-  `closes_project({"key":"T5","meta":{"issues":[77,653]}}, {77:"CLOSED",653:"CLOSED"}, content) == True`;
-  `manifest_status('S12') == None` and `closes_project` for S12 also true on all-closed issues and
-  closure content — S12 carries no pin, so its close is decided by the closure content it withholds.
+Readbacks:
+
+```
+$ python3 -c 'import importlib.util; spec=importlib.util.spec_from_file_location("rb","scripts/rework-batch.py"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); assert m.manifest_status("T5")=="closed", m.manifest_status("T5"); print("T5-project pin: closed")'
+T5-project pin: closed
+
+$ python3 -c 'import importlib.util,json; spec=importlib.util.spec_from_file_location("rb","scripts/rework-batch.py"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); c=json.load(open("docs/evidence/rework/tranche-10/rework-content-T5.json")); print(m.closes_project({"key":"T5","meta":{"issues":[77,653]}}, {77:"CLOSED",653:"CLOSED"}, c))'
+True
+```
+
+At the pin `T5-closure-outputs` **passes** (`1 closure outputs published`, document
+`01a21219-ccba-7349-ad69-53093e798c8c`, "Closure review — T5 Kata", 2026-11-25) and
+`T5-closure-gate` **fails** (`no approved closure gate for the project`). The factory's step 11 is
+the route: it reopens the row (step 1), declares the closure outputs (step 3), publishes the
+retrospective closure review (step 8), and requests and decides the closure gate by a distinct
+approver before closing. `rework-project.py` refuses a close without `content.closure` and
+`content.closure_review`, which the pack carries.
 
 T5's three CODE packages (`v1-p119-1`, `v1-p93-1`, `v1-w1b-3`) are carried by #962; the receipt is
-green only when they land, and the pack does not pretend to clear them.
+green only when they land and the closure gate is decided, and the pack does not pretend to clear
+them.
 
 ## Record readiness (replay record, schema 110)
 
@@ -73,34 +108,86 @@ green only when they land, and the pack does not pretend to clear them.
 - The `pi` row carries `meta.pi_plan` (scope S12/T5, capacity, WIP limits, four objectives, four
   dependency edges) and `meta.documents`: `pi-plan` `01a222e3-9670-70fc-8280-50493a8dfbab`,
   `pi-objectives` `01a222e3-c641-7359-95fc-2faea4f9198d` — both published, **P0-scoped**
-  (`01a1dcb8-d24b-76de-b901-56fd56e001bc`) and `unit` `tranche-10`, read back from `outputs.js`.
-  Both were corrected after the spec audit moved S12's closure to #965; the corrected bodies name the
-  gap and the unit.
+  (`01a1dcb8-d24b-76de-b901-56fd56e001bc`) and `unit` `tranche-10`, read back from `outputs.js`
+  (`evidence/pi-documents-unit.md`).
 - The `refinement` row carries `meta.refinement.wsjf_inputs` — S12 8/7/6/8, T5 9/6/9/13 — matching
   the two packs' WBS integers and the `--wsjf` each checker ran with.
-- The PI-plan gate is `approved` (approval `01a222e4-408d-7d71-9931-913ecdfc054c`) as a `rule`
-  decision under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the `pi` row's own
-  state stays `awaiting_approval`, as tranche 9's does.
+- The PI-plan gate is `approved` (approval `01a222e4-408d-7d71-9931-913ecdfc054c`, gate
+  `cadences.approve_plan`, status `approved`) as a `rule` decision under the standing delegation
+  `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the `pi` row's own state stays `awaiting_approval`, as
+  tranche 9's does. The readback surface is `cadences.json`'s `plan_approval` object: the snapshot's
+  `work.json` does not project programme-level `cadences.approve_plan` approvals — its approvals
+  are project- and card-scoped, plus one `tranches.review`. The execution's re-promotion re-reads it
+  live.
 - The tranche lesson `01a222e4-bd0d-7bfb-b7de-976b5ee29493` is linked to the retro cadence with
   `independent_count=2` (anchors `scripts/rework-content-check.py` and `seed/output-standard.json`).
 - Ten readiness acts are journaled (`docs/evidence/record/journal.jsonl`, 524 entries,
   `promote-record.py --check` green), with their inputs under `docs/evidence/record/inputs/tr10/`.
-  The two PI-document corrections and the refinement re-write are updates to rows the journal
-  already creates; they add no duplicate natural key.
 
 The snapshot assertion in the issue's P1.1 passes:
 
 ```
-python3 -c '… msp.json readiness assertion …'
+python3 -c 'import json; d=json.load(open("/tmp/snap-10/data/msp.json")); c={x["kind"]: x for x in d["cadences"] if x.get("period")=="tranche-10"}; assert sorted(c)==["demo","pi","refinement","retro"], sorted(c); w=c["refinement"]["meta"]["refinement"]["wsjf_inputs"]; assert w["S12"]=={"business_value":8,"time_criticality":7,"risk_reduction":6,"job_size":8}; assert w["T5"]=={"business_value":9,"time_criticality":6,"risk_reduction":9,"job_size":13}; assert c["pi"]["meta"]["documents"]; assert any(l.get("cadence_id")==c["retro"]["id"] and l.get("evidence") for l in d["lessons"]); print("tranche-10 readiness: ok")'
 tranche-10 readiness: ok
 ```
+
+### Record transport — the replay copy has been reset
+
+The readiness was written to the replay copy at `127.0.0.1:55458` and pinned at 16:09. Measured
+again at 2026-11-28: the `conveyor` database was recreated at `17:04:57` (its `base/<oid>/PG_VERSION`
+mtime, read as the postgres superuser; `pg_postmaster_start_time()` is 2026-11-26 07:39:38, so this
+is a database-level restore, not a cluster restart). Its cadence periods are `2026-PI-T19F`,
+`0`–`5` and `13`; **no tranche-10 row survives** (none of the four cadence ids resolves). The
+`conveyor_runtime` role cannot read `pg_stat_file`, so the absence is the reproducible observation:
+
+```
+$ docker exec conveyor-restore psql -U postgres -d conveyor -Atc \
+    "select period, count(*) from programme_cadence group by period order by period;"
+2026-PI-T19F|1
+tranche-0|4
+tranche-1|4
+tranche-2|4
+tranche-3|4
+tranche-4|4
+tranche-5|4
+tranche-13|4
+```
+
+Reading the record requires `SET app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'`
+(RLS is forced).
+
+The durable record is the journal plus the `inputs/tr10/` files. `promote-record.py --apply` replays
+`cadences.create`, `documents.compose` and `cadences.approve_plan`; `documents.update` is
+unreplayable and must not be used. **The execution's first step is therefore**: re-establish the
+record from the baseline, replay the journal, and re-read the four cadences, the two PI documents,
+the plan approval and the lesson on a fresh snapshot — only then run the factory dry run. Running
+the dry run against the current 55458 copy would fail on `pi_cadence`/`pi_plan`/`pi_objectives` and
+misread as a pack defect.
+
+### Corrections (2026-11-28 review)
+
+The review corrected the durable inputs below; the 16:09 snapshot's published copies still carry the
+earlier text and are superseded by the re-promotion:
+
+| input | old | new |
+|---|---|---|
+| `tr10/cadence_tranche-10_pi_meta.json` O1 | "S12 is accepted and closed through its closure gate with a published closure review and named closure outputs." | "S12's record is complete and its gate gap is named; its closure is deliberately not authored while the gate's state half is partial and #965 carries the repair." |
+| `tr10/document_pi-plan_tranche-10.json` WSJF | `= 2.6` / `= 1.85` | `= 2.63 (21/8)` / `= 1.85 (24/13)` — one consistent two-decimal display |
+| `tr10/document_pi-objectives_tranche-10.json` O1 | "All nine documents are authored, both declared outputs published…" | "The pack authors all nine documents and both declared outputs… the factory publishes the outputs at execution." |
+| same O2 | "Before #962, the receipt's red is exactly those three packages." | "The three CODE packages keep the receipt's `T5-rework` check red; the preview's other reds are the rows the pack's act creates." |
+| same Business value | prose only | "Planned business value per objective, typed as an integer: O1 8 · O2 9 · O3 8 · O4 8 (O4 uncommitted)." |
+| `tr10/lesson_tranche-10_k1.json` | "Tranche 9's packs carry only the architecture-artefact index" | "The tranche-9 preparation initially carried only the architecture-artefact index and its evaluation added the missing documents" |
+
+The PI documents were authored after the spec audit moved S12's closure to #965; there was no
+post-compose `documents.update` act. The earlier "both were corrected" was a wording error, now
+fixed.
 
 ## The open packages and the route that clears each
 
 | scope | P0 | P1 | cleared by |
 |---|---|---|---|
 | S12 | 1 | 4 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's documents, outputs and close-gate set; `closed_without_closure_review` and `closure_outputs_undeclared` only after #965 lands and the closure review is authored |
-| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #962 only |
+| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #962 only |
 | `tranche-10` | 0 | 2 | `pi_cadence_missing` and `backlog_refinement_missing` by the four cadence rows and the refinement record above |
 
 The P0 is not a pack's to discharge: only the programme owner's gate decision authorises the
@@ -119,37 +206,77 @@ exit=1
 
 This is the **only** refusal: `rework-batch.py::ensure_authorised` refuses a `planned` tranche
 before it reads the roster or the packs. #755 records the tranche-9 review and authorises tranche 10;
-on a fresh snapshot after that, the same command must exit 0 with S12 and T5 `PREFLIGHTED`.
+after authorisation and the record re-promotion, the same command must exit 0 with S12 and T5
+reported **`DRY`** — a dry run writes no journal, and `PREFLIGHTED` is the real run's journal state.
 
 ## Receipt previews at the pin
 
 Both previews were written with `/tmp/tr10/env` sourced (so the charter check can reach the record
 through `PROGRAMME_RECORD_LOCAL_BIN`) and `--evidence-dir /tmp/tr10/verify` (never into the repo's
-evidence directory). A preview run without that env crashes the charter check on a JSON decode —
-an instrument artifact, not a finding. The previews are the factory's to replace; what the factory
-clears is **not claimed here**.
+evidence directory). `T5-charter` is a `command` check: it reads the live store, not the snapshot,
+so that one row is a live read; the rest are snapshot checks. The previews are the factory's to
+replace; what the factory clears is **not claimed here**.
 
-- **S12** — 12 failures: `S12-baseline`, `S12-charter` (`AssertionError: no charter asset`),
+- **S12 — 12 failures, every row named**: `S12-baseline`, `S12-charter` (`no charter asset`),
   `S12-closure-outputs`, `S12-contract`, `S12-review`, `S12-closure-gate`, `S12-wsjf`,
-  `S12-demo-credits`, `S12-artefact-standard`, `S12-rework` and the two gate rows. The two closure
-  P1s (`closed_without_closure_review`, `closure_outputs_undeclared`) are open by design until #965
-  and the closure review; the rest are rows the pack's act creates.
-- **T5** — 10 failures: `T5-baseline`, `T5-charter` (`no charter asset`), `T5-contract`,
-  `T5-review`, `T5-wsjf`, `T5-demo-credits`, `T5-artefact-standard`, `T5-rework` and the two gate
-  rows. `T5-project` passes on the corrected pin; `T5-rework` names the three CODE packages among
-  six unresolved P0/P1 packages.
+  `S12-demo-credits`, `S12-artefact-standard`, `S12-rework`, `gate`, `closed-on-red`. The two
+  closure P1s are open by design until #965 and the closure review; the rest are rows the pack's
+  act creates. `S12-project` passes on the row whose pin is absent.
+- **T5 — 11 failures, every row named**: `T5-baseline`, `T5-charter` (`no charter asset`),
+  `T5-contract`, `T5-review`, `T5-closure-gate` (no approved closure gate yet), `T5-wsjf`,
+  `T5-demo-credits`, `T5-artefact-standard`, `T5-rework`, `gate`, `closed-on-red`. Passing:
+  `T5-project`, **`T5-closure-outputs`** (`1 closure outputs published`), `T5-waivers`,
+  `T5-pi-cadence`, `T5-pi-plan`, `T5-pi-objectives`, `T5-lessons`, `T5-product`. `T5-rework` names
+  the three CODE packages among six unresolved P0/P1 packages.
 
 The exit gate refuses too, as a preparation must: `python3 scripts/check-tranche-exit.py --tranche 10
 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json` → exit 1, with both
 members `stale` — their 2026-11-25 receipts (`37f99108`) are read against the `5389ef2b6` pin. The
-execution slice replaces them at one sha once the two blockers land.
+execution slice replaces them at one sha once the two blockers land and T5's closure gate is
+decided.
 
 ## Delivery gates
 
 ```
-python3 docs/design/scripts/build-docs.py --check        -> check-docs: 566 sources, 0 failure(s)
+python3 docs/design/scripts/build-docs.py --check        -> check-docs: 567 sources, 0 failure(s)
 node docs/design/scripts/check-docs.cjs                  -> check-docs: 12 checks passed
 node docs/design/scripts/check-data.cjs                  -> check-data: 48 checks passed
 python3 scripts/promote-record.py --check                -> 524 entries; journal is well formed
+python3 scripts/ci/board.py --repo nonagenticai/conveyor --dor 964     -> ready, exit 0
+python3 scripts/ci/board.py --repo nonagenticai/conveyor --contract 964 -> complete, exit 0
 git diff --check                                         -> clean
 ```
+
+## Review round — findings and dispositions
+
+The review round (2026-11-28) was an independent agent pass over the preparation: MSP/PMO,
+TOGAF/S12, TOGAF/T5, standards/quality and SAFe/benefits, plus direct verification of each claim
+against the repo, the snapshot and the live record. It accepted and fixed:
+
+- **T5's closing manifest** now checks the closure outputs and the closure gate (S12/S13/S20
+  precedent), and the stale "T5 is NOT built" gate text is corrected.
+- **The record transport** is now written down: the replay copy was reset, the journal is the
+  durable record, and execution must re-promote before the dry run.
+- **The PI meta/objectives/lesson inputs** are corrected (S12-closed claim, published-output claim,
+  three-package prediction, integer business values, the stale tranche-9 comparison).
+- **The packs meet the standard's skeletons**: per-scenario DoD rows, Gherkin `@verify` scenarios,
+  per-criterion AC results, typed DoR dependencies, seven-row artefact indexes.
+- **T5's factual fixes**: A1–A5 name `kata_gets`; the charter has five acceptance rows; the closure
+  review records A6–A8 as not met (#962) and conditions the close; the closure-review double count
+  and the #755/#526 reference are reconciled; PG-3 carries a remedy, owner and reassessment.
+- **The evidence is re-runnable**: exact pin/assertion commands, `t5-pin.json`,
+  `evidence/pi-documents-unit.md`, every preview row named, board.py in the gate.
+
+Findings checked and rejected (with the evidence):
+
+- S12 A1's "screen 16 shares `evals.spec.ts`" is **true** (#965's audit); the gap is the dedicated
+  spec, not the sharing.
+- S12's DoR `B6` is the programme benefit; `S12-B2` is the pack-local row; no correction.
+- 46 screen modules is correct: the 49 `.rs` files include `mod.rs`, `v2.rs` and `v2_data.rs`.
+- `prompt-audit` is happy-path-only by the audit's rule: its refusal-titled test asserts only the
+  picker's visibility.
+- `review.evidence`'s delegation is added by `rework-project.py` step 9; the pack now also states it
+  for self-containment.
+- The nine documents are not in `docs/design/docs/`: publishing is the factory's act, refused for a
+  `planned` tranche; `build-docs --check` is green.
+- Tranche 7's S16 pack has the same empty DoD; that is precedent, not conformance.

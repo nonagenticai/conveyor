@@ -33,7 +33,7 @@
         {
           "id": "O1",
           "committed": true,
-          "statement": "S12 is accepted and closed through its closure gate with a published closure review and named closure outputs.",
+          "statement": "S12's record is complete and its gate gap is named; its closure is deliberately not authored while the gate's state half is partial and #965 carries the repair.",
           "business_value": 8
         },
         {

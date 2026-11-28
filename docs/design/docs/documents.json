@@ -2972,6 +2972,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/pi-cadence.md"
     },
     {
+      "title": "Evidence — tranche-10 PI outputs carry the period in unit",
+      "path": "docs/evidence/rework/tranche-10/evidence/pi-documents-unit.html",
+      "source": "docs/evidence/rework/tranche-10/evidence/pi-documents-unit.md",
+      "section": "Evidence",
+      "sha256": "9cfe29e1b985e323d7487b1fb3cf2dc0a909534825ee713f9441a611fba7b466",
+      "bytes": 2972,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/pi-documents-unit.md"
+    },
+    {
       "title": "Evidence — tranche-10 PI row plan",
       "path": "docs/evidence/rework/tranche-10/evidence/pi-meta.html",
       "source": "docs/evidence/rework/tranche-10/evidence/pi-meta.md",
@@ -3026,12 +3035,12 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/retro-cadence.md"
     },
     {
-      "title": "Tranche-10 readiness gate — measured 2026-11-28",
+      "title": "Tranche-10 readiness gate — measured 2026-11-28 (review round)",
       "path": "docs/evidence/rework/tranche-10/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-10/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "0bbafd76f513bef17fe1cceb45a13c78e2936fb3987131160260543c75c46202",
-      "bytes": 9808,
+      "sha256": "aa0706d9b67853391f5f720107f513175e34be4cabe498fcc11973ae16a19a9d",
+      "bytes": 19598,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/readiness-gate.md"
     },
     {

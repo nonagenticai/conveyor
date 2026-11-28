@@ -28,7 +28,7 @@
       "item": "S12 first, then T5",
       "from": "the seed's membership order (S12, T5)",
       "to": "S12, T5",
-      "why": "S12's record documents come first because they are the cheapest to preflight and its gate gap is a test gap, not a construction gap: the pack authors the nine documents and the close-gate set, and the closure is deferred to #965. T5 is the tranche's only closing pack and carries the three CODE packages (#962), so it is preflighted against a settled S12 record. The factory's roster sorts by project key, which is the same order here."
+      "why": "Confirmed, no change: s12's record documents come first because they are the cheapest to preflight and its gate gap is a test gap, not a construction gap: the pack authors the nine documents and the close-gate set, and the closure is deferred to #965. T5 is the tranche's only closing pack and carries the three CODE packages (#962), so it is preflighted against a settled S12 record. The factory's roster sorts by project key, which is the same order here."
     }
   ],
   "reestimate": {
