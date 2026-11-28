@@ -9,7 +9,7 @@ now measures the **live production record**, where the ten readiness acts were r
 |---|---|
 | pre-write snapshot | `/tmp/snap-8-live`, generated `2026-11-28T17:09:25Z` (newest published-row stamp), manifest sha256 `28ca316c4d51a75d2f8f2d14dbcbda749af4b87c6e105d92c25f37f339e0a78e`, 434 files |
 | post-write snapshot | `/tmp/snap-8-live-post`, generated `2026-11-28T19:22:29Z`, manifest sha256 `71d1a8386df0d247bcd1bb4e09330953c1ed293f4c06eec151032895c013ad83`, 439 files |
-| snapshot `git_sha` | `fb71dca59f0bbffd064d47614d95add40c0e1722` (the lane head; the record moved, the code did not) |
+| snapshot `git_sha` | `fb71dca59f0bbffd064d47614d95add40c0e1722` (the merge commit of `origin/main`; the record moved, the code did not) |
 | transport | the deployed pod binary (`CONVEYOR_GIT_SHA 9ef678e0f`), ssh → `kubectl exec deploy/conveyor`; snapshots from the strato-side probe with the pod's 0600 env |
 | replay input | `docs/evidence/rework/tranche-8/live-readiness-journal.jsonl` (the ten acts, copied from the branch journal; the journal itself is unmodified) |
 | verdict | `live-readiness-promotion.json` (pass 2: the creation) · `live-readiness-replay.json` (the final pass with the checked-in journal path, `complete: true`, 10/10 skipped) |
