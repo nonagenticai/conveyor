@@ -65,8 +65,13 @@ why both packs author them. S14 stays `active` because #29 is open; the factory 
   decision under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the `pi` row's own
   state stays `awaiting_approval`, as tranches 8 and 9 do.
 - The tranche lesson `01a222e7-9249-743b-96cb-d2bd520092a2` is linked to the retro cadence with
-  `independent_count=2` (anchors `docs/evidence/rework-register.json` and
-  `seed/output-standard.json`).
+  `independent_count=2`. **Correction (2026-11-28 evening):** that row was written by a foreign
+  branch binary that accepted path-shaped evidence; `lessons.propose` on this tree requires
+  `{kind: card|run, id}` refs to live rows (schema checked at `LessonEvidenceIn`, unchanged since
+  the lane base). The committed lesson input now names two tranche-11 register cards by
+  `rework_key` — `mandatory_artefacts:tranche-11` and `wbs_absent:tranche-11` — and
+  `scripts/rework-readiness.py` resolves them to the target record's card ids from a fresh
+  snapshot before proposing.
 - Ten readiness acts are journaled (`docs/evidence/record/journal.jsonl`, 524 entries,
   `promote-record.py --check` green), with their inputs under `docs/evidence/record/inputs/tr11/`.
 - The PI objectives document was revised once after its first publication to carry the MSP benefit
@@ -102,9 +107,12 @@ execution session must therefore:
 
 1. take the authorisation record it is given and verify its state (the tranche-11 row and
    S14/T6/T8's rows);
-2. **re-apply the ten inputs** in `docs/evidence/record/inputs/tr11/` with `programme-record.py` —
-   the actions mint **new ids**; record them in `cadences-exec.json` beside the historical
-   `cadences.json`, and never reuse the ids on this page;
+2. **re-apply the ten inputs** in `docs/evidence/record/inputs/tr11/` with
+   `python3 scripts/rework-readiness.py --tranche 11 --inputs docs/evidence/record/inputs/tr11
+   --out docs/evidence/rework/tranche-11/cadences-exec.json --snapshot <fresh snapshot>` — the
+   actions mint **new ids**; the driver writes them to `cadences-exec.json` and never reuses the
+   ids on this page. It adopts rows a prior attempt already created (resumable), passes If-Match
+   on every update, and resolves the lesson's two card refs from the snapshot;
 3. re-run the P1.1 assertion against the fresh snapshot, then the dry run and the factory.
 
 The receipts at `docs/evidence/rework/{S14,T6,T8}.json` are the stale 2026-11-25 red run
@@ -224,3 +232,32 @@ blank line — theirs, not this lane's.
 - **The trigger is unchanged:** #755 records the tranche-10 review and authorises tranche 11; then
   execution verifies the authorisation record, re-applies the ten inputs, takes a fresh snapshot,
   runs the dry run to exit 0 with three `PREFLIGHTED`, and runs the factory with `--publish`.
+
+## Readiness re-apply — rehearsed 2026-11-28 evening
+
+`scripts/rework-readiness.py` now carries execution step 0 as code: it lists what the record
+already carries (cadence rows by kind, the PI documents by title/category/unit), adopts it so a run
+interrupted by the known pool-timeout trap resumes instead of duplicating, creates the missing
+cadences, composes the missing documents, rewrites the ids embedded in the pi-meta,
+refinement-meta, approval and lesson payloads, passes If-Match on every update, resolves the
+lesson's two card refs from a fresh snapshot, and reads the four cadences back.
+
+Rehearsed on the current generation of the shared sandbox copy (`conveyor-restore`, DB `conveyor`,
+`127.0.0.1:55458`), the record the durability section says no longer carries this preparation:
+
+- Ten acts green; the rows minted for the sandbox are `pi` `01a223c2-6d18-74f3-9552-143e7112f535`,
+  `refinement` `01a223c2-6d58-714b-af7f-f736be1d9bd8`, `demo` `01a223c2-6d98-7827-bd6c-248281018981`,
+  `retro` `01a223c2-6dd3-75ea-aa66-a236bdaa4489`, documents
+  `01a223c2-6e18-76af-83c8-8135dec3d7a2` / `01a223c2-6e70-735c-8db9-8b7132d367aa`, lesson
+  `01a223c5-6940-7728-bd32-e1605ff9e299`.
+- A fresh snapshot of that copy (`/tmp/snap-11-exec`, manifest sha256 `598cc678…`, 465 data files
+  plus `docs/outputs.js`) passes the issue's own P1.1 assertion: `tranche-11 readiness: ok`.
+- These ids are the **sandbox's**, not execution's. Execution runs the same command against its
+  authorisation record and records its own ids in `cadences-exec.json`.
+
+The authorisation half was rehearsed separately: a `/tmp` copy of the preparation snapshot with
+**only** the tranche-11 state flipped to `authorised` (`/tmp/snap-11-auth`, marked
+`fixture_authorisation: true`) makes `rework-batch.py --tranche 11 … --dry-run` exit 0 and schedule
+all three members. The unmodified snapshot still exits 1 with exactly the planned-tranche refusal,
+so the refusal is the only difference between the prepared lane and execution. The fixture is a
+rehearsal, not a programme decision, and no review row was written anywhere.
