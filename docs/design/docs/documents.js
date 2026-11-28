@@ -3165,8 +3165,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-4/T14-v4-readiness.html",
       "source": "docs/evidence/rework/tranche-4/T14-v4-readiness.md",
       "section": "Evidence",
-      "sha256": "1e7e9e3a59f59791fdb061b44e249beed090f2d4c545d3583a3d648175fd94e0",
-      "bytes": 6865,
+      "sha256": "f3ac74b0e16fef4512bb36fccb2a0a1c55c020f568ef22c633688d028c6accb5",
+      "bytes": 7350,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
     },
     {

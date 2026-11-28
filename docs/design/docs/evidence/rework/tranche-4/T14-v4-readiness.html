@@ -112,6 +112,7 @@
 <li><code>statement-of-intent</code> and <code>waiver</code> are not class-bound for <code>v2-built</code>; they are absent by design, not by omission.</li>
 <li>The rehearsal's record ids are restore-side, not production; the live run will mint its own and the receipt must cite them.</li>
 <li>The replay/live divergence (six-toolkit receipts versus four published live) is carried in the evidence and closure documents, not hidden.</li>
+<li><strong>Audit runs must pass <code>--out</code>.</strong> <code>audit-programme-conformance.py --report</code> without <code>--out</code> rewrites <code>docs/evidence/conformance-gap-register.json</code>/<code>.md</code> in the working tree from the snapshot it audited; measured 2026-11-28, that made <code>build-docs --check</code> red on an otherwise clean committed HEAD (the index was generated from the committed register). Use <code>--out /tmp/...</code> for every rehearsal audit so the committed register is never replaced by a restore-side measurement.</li>
 </ul>
 </main>
     <footer class="doc-footer">

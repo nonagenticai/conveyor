@@ -101,3 +101,9 @@ measured, never assumed.
   and the receipt must cite them.
 - The replay/live divergence (six-toolkit receipts versus four published live) is carried in
   the evidence and closure documents, not hidden.
+- **Audit runs must pass `--out`.** `audit-programme-conformance.py --report` without `--out`
+  rewrites `docs/evidence/conformance-gap-register.json`/`.md` in the working tree from the
+  snapshot it audited; measured 2026-11-28, that made `build-docs --check` red on an otherwise
+  clean committed HEAD (the index was generated from the committed register). Use
+  `--out /tmp/...` for every rehearsal audit so the committed register is never replaced by a
+  restore-side measurement.
