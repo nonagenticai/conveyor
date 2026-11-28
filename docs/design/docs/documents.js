@@ -3494,12 +3494,21 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/retro-cadence.md"
     },
     {
+      "title": "Tranche-9 execution rehearsal — the full chain on a private copy (2026-11-28)",
+      "path": "docs/evidence/rework/tranche-9/execution-rehearsal.html",
+      "source": "docs/evidence/rework/tranche-9/execution-rehearsal.md",
+      "section": "Evidence",
+      "sha256": "6d1a078a32c0262e327ffb335f57b3a19660b6fa62c5b3e21aadc52ec79f13f1",
+      "bytes": 5020,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/execution-rehearsal.md"
+    },
+    {
       "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)",
       "path": "docs/evidence/rework/tranche-9/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-9/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "3f0bbad4cb1b90d123832f54564e9677f7162b014e4782411d515ff2ad64ba3d",
-      "bytes": 15548,
+      "sha256": "a9b67d99f31bc6cba0de0ef0851126a2823c8722354bad74b98223c27ac3a6a9",
+      "bytes": 17438,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/readiness-gate.md"
     },
     {

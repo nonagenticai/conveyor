@@ -191,10 +191,37 @@ The rehearsal also proves the roster order (S18, S20, S21 — `rework-batch.py` 
 the refinement's WSJF order), the demo cadence lookup on the re-created row, and the `--closes`
 flags the factory will run with (`--keep-active` for S18 and S21, absent for S20).
 
+### The full execution rehearsal (2026-11-28)
+
+The dry run proves the preflight; the execution itself was proved end to end on a **private copy**
+of the rebuilt replay — a 15.8 MB dump restored into a throwaway `postgres:18` on
+`127.0.0.1:55472`, with tranche 9 authorised in the copy by the shape the real chain produces (a
+tranche-8 `programme_tranche_review` with decision `continue`, linked as tranche 9's
+`authorisation_review_id`), and the lane's own binary (`cargo-guard` build at `2c6c80538`) as both
+`PROGRAMME_RECORD_BIN` and `PROGRAMME_RECORD_LOCAL_BIN`. The real record was not written.
+
+`execution-rehearsal.md` records the run and its findings; in short: **S18 green (16 checks), S20
+green (18), S21 green (16)**, and `check-tranche-exit.py --tranche 9` exits 0 at one snapshot sha
+with `ready: true` (`execution-rehearsal-exit.json`). Two traps were found and one fixed on this
+branch:
+
+- the factory's reads use the deployed SSH→kubectl transport unless `PROGRAMME_RECORD_LOCAL_BIN`
+  is set; `rework-batch.py` now derives it from `PROGRAMME_RECORD_BIN` and `rework-project.py`
+  binds it at import, so a replay run cannot read production while it writes the copy (the batch
+  self-test asserts both the derivation and that an explicit value is never overwritten);
+- a bare `authorised` state is not enough for `projects.close`: the close gate reads
+  `authorisation_review_id` and requires a linked `continue` review of the tranche or its
+  predecessor — S20 was refused `closure_tranche_not_authorised` at act 114 until the link
+  existed. The real authorisation always carries it.
+
+The publisher exits 1 on the non-required compliance-review / statement-of-intent / waiver
+categories (`EMPTY_POINTER`: 3, 6 and 3 refusals for S18, S20, S21) while every required category
+applies and the receipts stay green — the known standards defect, not a tranche-9 blocker.
+
 ## Delivery gates (at the rebased head)
 
 ```
-python3 docs/design/scripts/build-docs.py --check   -> exit 0 (611 sources, 0 failure(s))
+python3 docs/design/scripts/build-docs.py --check   -> exit 0 (612 sources, 0 failure(s))
 node docs/design/scripts/check-docs.cjs             -> 12 checks passed
 node docs/design/scripts/check-data.cjs             -> 465 checks passed
 python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 300 -> 300

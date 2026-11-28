@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-9 execution rehearsal — the full chain on a private copy (2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/execution-rehearsal.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-9-execution-rehearsal--the-full-chain-on-a-private-copy-2026-11-28">Tranche-9 execution rehearsal — the full chain on a private copy (2026-11-28)</h1>
+<p>The tranche-9 execution path was run end to end on a <strong>private copy</strong> of the rebuilt replay, with tranche 9 authorised in the copy only. The real record was not written. This is the proof the readiness gate could not make before authorisation: the packs, the factory, the publisher, the three receipts and <code>check-tranche-exit.py</code> all complete at the lane's head.</p>
+<h2 id="setup">Setup</h2>
+<ul>
+<li><strong>Copy.</strong> <code>docker exec conveyor-restore pg_dump -Fc</code> (15.8 MB), restored into a fresh <code>postgres:18</code> container <code>t9-exec-pg</code> on <code>127.0.0.1:55472</code> with the <code>conveyor_runtime</code>, <code>conveyor_migrate</code> and <code>process</code> roles created first; schema 110 on restore. The copy is disposable; <code>conveyor-restore</code> (55458) was only read.</li>
+<li><strong>Binary.</strong> Built from the lane head <code>2c6c80538</code> with <code>cargo-guard.py build --locked --bin conveyor</code> and copied immediately to <code>/tmp/t9-exec/bin/conveyor</code>.</li>
+<li><strong>Worktree.</strong> A detached scratch worktree at <code>HEAD</code> (<code>git worktree add --detach</code>) so the receipts and publisher journals the run writes never touch the lane's tree.</li>
+<li><strong>Authorisation in the copy.</strong> A SQL state flip alone is <strong>not</strong> enough: the close gate refused <code>S20</code> at act 114 with <code>closure_tranche_not_authorised</code> because <code>authorisation_review_id</code> was null. The copy then gained the shape the real chain produces — a <code>programme_tranche_review</code> for <strong>tranche 8</strong> with decision <code>continue</code>, linked as tranche 9's <code>authorisation_review_id</code> — and the close passed. That is the gate doing its job: the authorisation that unblocks tranche 9 is the tranche-8 review, never a state edit.</li>
+<li><strong>Run.</strong> <code>python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/t9-exec/snap/data --content-dir docs/evidence/rework --journal /tmp/t9-exec/tranche-9.jsonl --publish</code>, with <code>PROGRAMME_RECORD_BIN</code> and <code>PROGRAMME_RECORD_LOCAL_BIN</code> both on the lane build, <code>SNAPSHOT_DATABASE_URL</code> and the three <code>DATABASE_*</code> URLs on the copy, <code>APP_KEY</code>, <code>TENANT</code>, and the factory's two delegated identities (<code>CONVEYOR_E2E</code>, <code>CONVEYOR_APPROVER</code>).</li>
+</ul>
+<h2 id="result">Result</h2>
+<table>
+<thead>
+<tr>
+<th>member</th>
+<th>receipt</th>
+<th>checks</th>
+<th>factory</th>
+<th>publisher</th>
+<th>journal time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td>green</td>
+<td>16</td>
+<td>exit 0</td>
+<td>exit 1 (3 non-required refusals)</td>
+<td>20:01:20Z → 20:02:25Z</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>green</td>
+<td>18</td>
+<td>exit 0</td>
+<td>exit 1 (6 non-required refusals)</td>
+<td>20:05:03Z → 20:06:03Z</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>green</td>
+<td>16</td>
+<td>exit 0</td>
+<td>exit 1 (3 non-required refusals)</td>
+<td>20:03:16Z → 20:04:15Z</td>
+</tr>
+</tbody>
+</table>
+<p><code>check-tranche-exit.py --tranche 9</code> at one snapshot sha (<code>2c6c80538</code>) exits 0 with <code>ready: true</code>, every member green and fresh; the exit record is committed beside this file as <code>execution-rehearsal-exit.json</code> (S18 16, S20 18, S21 16 checks; S18/S21 active, S20 closed).</p>
+<h2 id="findings">Findings</h2>
+<ol type="1">
+<li><strong>The transport split — fixed on this branch.</strong> <code>rework-project.py</code> passes <code>PROGRAMME_RECORD_BIN</code> only for the actions it marks branch-only; its reads go through <code>programme-record.py</code>, whose transport is the <em>deployed</em> SSH→kubectl path unless <code>PROGRAMME_RECORD_LOCAL_BIN</code> is set. The first rehearsal attempt therefore read production while its writes would have landed on the copy. <code>scripts/rework-batch.py</code> now derives <code>PROGRAMME_RECORD_LOCAL_BIN</code> from <code>PROGRAMME_RECORD_BIN</code> (and prints which binding it used), <code>scripts/rework-project.py</code> binds it at import the same way, and the batch self-test asserts that the driver's own env is sufficient and an explicit value is never overwritten.</li>
+<li><strong>The publisher exits 1 on non-required categories.</strong> <code>compliance-review</code> (empty Waivers heading), <code>statement-of-intent</code> (no contract row) and <code>waiver</code> (no row) refuse with <code>EMPTY_POINTER</code> — 3, 6 and 3 refusals for S18, S20 and S21. Every <em>required</em> category is applied and the receipts stay green; this is the known standards defect, not a tranche-9 blocker. A future fix belongs to the standard's templates, never to an invented waiver.</li>
+<li><strong>Receipts are tracked files.</strong> A resume after a blocked member is refused by <code>refuse_dirty</code> until the partial run's receipts and publisher journal are committed in the run's worktree. The rehearsal used a checkpoint commit; the real run starts clean and does not hit it.</li>
+<li><strong>The S21 reopen works as designed.</strong> The production-derived record carries S21 <code>closed</code>; the factory's first act reopened it, and the receipt's <code>S21-project</code> check passes with <code>project S21 is active</code> — the manifest pin and the record agree after the rework.</li>
+</ol>
+<h2 id="what-this-does-and-does-not-prove">What this does and does not prove</h2>
+<p>It proves execution at the lane's head: the three packs pass the factory, the publisher applies the required documents, the receipts are green and the tranche exit holds at one sha. It does <strong>not</strong> authorise the real tranche, and the receipts it produced are rehearsal receipts on a disposable copy — they are not the delivery's evidence. The real run still requires the authorisation the readiness gate names: the tranche-8 review recorded by #755, with tr5–tr8 delivered on the record being executed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-9/execution-rehearsal.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

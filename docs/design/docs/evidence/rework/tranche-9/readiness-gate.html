@@ -223,8 +223,16 @@ rework-batch: S21 DRY
 {&quot;blocked&quot;: 0, &quot;green&quot;: 0, &quot;red&quot;: 0}
 exit=0</code></pre>
 <p>The rehearsal also proves the roster order (S18, S20, S21 — <code>rework-batch.py</code> sorts by key, not by the refinement's WSJF order), the demo cadence lookup on the re-created row, and the <code>--closes</code> flags the factory will run with (<code>--keep-active</code> for S18 and S21, absent for S20).</p>
+<h3 id="the-full-execution-rehearsal-2026-11-28">The full execution rehearsal (2026-11-28)</h3>
+<p>The dry run proves the preflight; the execution itself was proved end to end on a <strong>private copy</strong> of the rebuilt replay — a 15.8 MB dump restored into a throwaway <code>postgres:18</code> on <code>127.0.0.1:55472</code>, with tranche 9 authorised in the copy by the shape the real chain produces (a tranche-8 <code>programme_tranche_review</code> with decision <code>continue</code>, linked as tranche 9's <code>authorisation_review_id</code>), and the lane's own binary (<code>cargo-guard</code> build at <code>2c6c80538</code>) as both <code>PROGRAMME_RECORD_BIN</code> and <code>PROGRAMME_RECORD_LOCAL_BIN</code>. The real record was not written.</p>
+<p><code>execution-rehearsal.md</code> records the run and its findings; in short: <strong>S18 green (16 checks), S20 green (18), S21 green (16)</strong>, and <code>check-tranche-exit.py --tranche 9</code> exits 0 at one snapshot sha with <code>ready: true</code> (<code>execution-rehearsal-exit.json</code>). Two traps were found and one fixed on this branch:</p>
+<ul>
+<li>the factory's reads use the deployed SSH→kubectl transport unless <code>PROGRAMME_RECORD_LOCAL_BIN</code> is set; <code>rework-batch.py</code> now derives it from <code>PROGRAMME_RECORD_BIN</code> and <code>rework-project.py</code> binds it at import, so a replay run cannot read production while it writes the copy (the batch self-test asserts both the derivation and that an explicit value is never overwritten);</li>
+<li>a bare <code>authorised</code> state is not enough for <code>projects.close</code>: the close gate reads <code>authorisation_review_id</code> and requires a linked <code>continue</code> review of the tranche or its predecessor — S20 was refused <code>closure_tranche_not_authorised</code> at act 114 until the link existed. The real authorisation always carries it.</li>
+</ul>
+<p>The publisher exits 1 on the non-required compliance-review / statement-of-intent / waiver categories (<code>EMPTY_POINTER</code>: 3, 6 and 3 refusals for S18, S20, S21) while every required category applies and the receipts stay green — the known standards defect, not a tranche-9 blocker.</p>
 <h2 id="delivery-gates-at-the-rebased-head">Delivery gates (at the rebased head)</h2>
-<pre><code>python3 docs/design/scripts/build-docs.py --check   -&gt; exit 0 (611 sources, 0 failure(s))
+<pre><code>python3 docs/design/scripts/build-docs.py --check   -&gt; exit 0 (612 sources, 0 failure(s))
 node docs/design/scripts/check-docs.cjs             -&gt; 12 checks passed
 node docs/design/scripts/check-data.cjs             -&gt; 465 checks passed
 python3 scripts/check-evidence-ratchet.py --base origin/main -&gt; required_absent 300 -&gt; 300
