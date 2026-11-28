@@ -202,6 +202,119 @@
 <li>Run ids above are the durable handles: <code>benchmark_runs.get</code>, <code>benchmark_cases.list</code> and <code>benchmark_runs.compare</code> re-read them.</li>
 <li>The next unit is the baseline arm's source-context cap (a whole-file 64 KiB refusal); #908 remains open for the produced-diff shape. Only after both does a 50-case verdict run have a denominator.</li>
 </ul>
+<h2 id="p21--after-938-the-source-refusal-is-gone-the-524-is-what-remains">P2.1 — after #938: the source refusal is gone; the 524 is what remains</h2>
+<p>#938's deployment-gated DoD, measured on 2026-11-28 at the first deployed revisions that carry the fix. #938 merged as <code>b59c97c8d</code>; <code>0c9d7c36f</code> and <code>e9628d61a</code> both descend from it.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>deployment</td>
+<td><code>CONVEYOR_GIT_SHA</code> <code>0c9d7c36f…</code> at run 1 and at run 2's start; <code>e9628d61a…</code> from the 17:11Z worker roll inside run 2's window — <code>printenv</code> on both deployments, not the manifest</td>
+</tr>
+<tr>
+<td>schema / pods</td>
+<td><code>_sqlx_migrations</code> max 110; <code>conveyor</code> 2/2, <code>conveyor-worker</code> 1/1</td>
+</tr>
+<tr>
+<td>suite, subset</td>
+<td><code>01a1d039-0d04-7568-98ab-457e1d84fab0</code>, the same 12 django instances, <code>with_failing_test=true</code></td>
+</tr>
+<tr>
+<td>run 1</td>
+<td><code>01a22314-5053-7cd0-ab71-536e57e8cae5</code> · arm <code>baseline</code> · <code>concurrency=6</code> · 16:54–17:05Z</td>
+</tr>
+<tr>
+<td>run 2</td>
+<td><code>01a2231d-7a39-79f8-8798-cda45939097f</code> · the same arm at <code>concurrency=2</code> · 17:04–17:29Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="per-case-1">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>run 1 (c=6)</th>
+<th>run 2 (c=2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+<td><code>ok</code> → <code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+<td><code>ok</code> → <code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>ok</code> → <code>apply_failed</code></td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (524)</td>
+<td><code>no_attempt</code> (524)</td>
+</tr>
+</tbody>
+</table>
+<p>Union across the two arms: <strong>three of the five former refusals produce</strong> (<code>11149</code>, <code>11490</code>, <code>13401</code>), and every case the model answered produced — neither arm records a source-cap <code>no_attempt</code>.</p>
+<h3 id="why-the-other-two-never-produced">Why the other two never produced</h3>
+<p><code>11149</code>/<code>11490</code>/<code>13112</code>/<code>13158</code>/<code>13401</code> all show <code>attempts = 3</code> and <code>job.last_error = agent.run: action-upstream-failed: inference answered 524</code>. A source-cap refusal is a different shape: it is recorded on the <strong>first</strong> attempt, with a note naming the file, and the producer stops there. Three spent attempts mean <code>source_context</code> returned a prompt each time — the over-cap source was fetched and carried — and the model call then timed out at the gateway. The 524 is the third cap the P3.1 section above names; it is independent of this fix.</p>
+<h3 id="verdict-on-p21">Verdict on P2.1</h3>
+<ul>
+<li>"None of the five carries a source-cap <code>no_attempt</code>" — <strong>met</strong>, on both arms.</li>
+<li>"Their <code>produce_status</code> is ok" — <strong>not met</strong>: <code>13112</code> and <code>13158</code> were answered by a 524 in both arms, so their produce status is <code>no_attempt</code> for a reason that is not the cap.</li>
+</ul>
+<p>#938 therefore stays open, with this measurement as its evidence: the code is merged, deployed and proven on every case the gateway answered; the live row waits on the 524. No arm recorded <code>idempotency-conflict</code>, and the <code>apply_failed</code> results are #908's shape cap (merged 2026-11-28 as <code>09838eeb2</code>, not yet deployed when these arms ran).</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/2026-11-28-p31-yield.md</code> at build time.</span>
