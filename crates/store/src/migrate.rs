@@ -464,7 +464,9 @@ mod tests {
                 (110, "tool verify".to_owned()),
                 // conveyor#975 (D45): the kata loop's own tenant and the coached tenant a kata
                 // pins as a reference (0111_kata_tenant.sql, SPEC_V2 §6.3).
-                (111, "kata tenant".to_owned()),
+                // Renumbered above #962's 0111 and #976's 0112 while those lanes were
+                // open; the SQL is unchanged.
+                (113, "kata tenant".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

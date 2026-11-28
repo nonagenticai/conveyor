@@ -1,4 +1,4 @@
--- 0111_kata_tenant.sql — the kata loop runs in its own tenant, and a kata pins the tenant it
+-- 0113_kata_tenant.sql — the kata loop runs in its own tenant, and a kata pins the tenant it
 -- coaches (SPEC_V2 §6.3, D45, D-T5-6; conveyor#975).
 --
 -- The improvement loop's rows are written under tenant `kata`: its approvals, autonomy policy,

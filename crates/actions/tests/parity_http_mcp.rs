@@ -4594,11 +4594,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "title": "Parity kata",
                     "target_surface": "procedure",
                     "target_ref": "process:parity",
+                    "target_tenant_id": ctx.tenant_id,
                     "instrument_version_id": ctx.pop("kata.open.instrument"),
                     "threshold": 0.05,
                 })
             });
-            expecting(sample, 201)
+            // conveyor#975: the kata is its own tenant, so a caller acting in the coached
+            // tenant is refused by name — the positive path is
+            // crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant.
+            expecting(sample, 409)
         },
         {
             let mut sample = plain("kata.get", json!({}), None);
