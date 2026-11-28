@@ -10,25 +10,25 @@ Exactly one of irrelevant, consistent, compliant, conformant, fully conformant o
   "count": 1,
   "rows": [
     {
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
-      "created_at": "2026-11-28T20:27:32.187695+00:00",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+      "created_at": "2026-11-28T20:57:56.119431+00:00",
       "evidence": {
         "acceptance_manifest": "acceptance/programme/S09.toml",
         "audit_pack": "docs/evidence/rework/S09.json",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "manifest": "acceptance/programme/S09.toml",
         "published_evidence": "01a1e687-7682-753d-b60e-1f00243b13a3",
-        "sha": "3f23bba34bc48ef469e1e310463fc512f508692c"
+        "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
       },
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "level": "consistent",
       "outcome": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "reviewed_by_name": "conveyor-approver",
-      "updated_at": "2026-11-28T20:27:32.187695+00:00",
+      "updated_at": "2026-11-28T20:57:56.119431+00:00",
       "version": 1
     }
   ],
@@ -42,25 +42,25 @@ Exactly one of irrelevant, consistent, compliant, conformant, fully conformant o
   "count": 1,
   "rows": [
     {
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
-      "created_at": "2026-11-28T20:27:32.187695+00:00",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+      "created_at": "2026-11-28T20:57:56.119431+00:00",
       "evidence": {
         "acceptance_manifest": "acceptance/programme/S09.toml",
         "audit_pack": "docs/evidence/rework/S09.json",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "manifest": "acceptance/programme/S09.toml",
         "published_evidence": "01a1e687-7682-753d-b60e-1f00243b13a3",
-        "sha": "3f23bba34bc48ef469e1e310463fc512f508692c"
+        "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
       },
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "level": "consistent",
       "outcome": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "reviewed_by_name": "conveyor-approver",
-      "updated_at": "2026-11-28T20:27:32.187695+00:00",
+      "updated_at": "2026-11-28T20:57:56.119431+00:00",
       "version": 1
     }
   ],
@@ -78,25 +78,25 @@ The evidence for each finding, against the contract.
   "count": 1,
   "rows": [
     {
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
-      "created_at": "2026-11-28T20:27:32.187695+00:00",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+      "created_at": "2026-11-28T20:57:56.119431+00:00",
       "evidence": {
         "acceptance_manifest": "acceptance/programme/S09.toml",
         "audit_pack": "docs/evidence/rework/S09.json",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "manifest": "acceptance/programme/S09.toml",
         "published_evidence": "01a1e687-7682-753d-b60e-1f00243b13a3",
-        "sha": "3f23bba34bc48ef469e1e310463fc512f508692c"
+        "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
       },
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "level": "consistent",
       "outcome": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "reviewed_by_name": "conveyor-approver",
-      "updated_at": "2026-11-28T20:27:32.187695+00:00",
+      "updated_at": "2026-11-28T20:57:56.119431+00:00",
       "version": 1
     }
   ],
@@ -110,25 +110,25 @@ The evidence for each finding, against the contract.
   "count": 1,
   "rows": [
     {
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
-      "created_at": "2026-11-28T20:27:32.187695+00:00",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+      "created_at": "2026-11-28T20:57:56.119431+00:00",
       "evidence": {
         "acceptance_manifest": "acceptance/programme/S09.toml",
         "audit_pack": "docs/evidence/rework/S09.json",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "manifest": "acceptance/programme/S09.toml",
         "published_evidence": "01a1e687-7682-753d-b60e-1f00243b13a3",
-        "sha": "3f23bba34bc48ef469e1e310463fc512f508692c"
+        "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
       },
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "level": "consistent",
       "outcome": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "reviewed_by_name": "conveyor-approver",
-      "updated_at": "2026-11-28T20:27:32.187695+00:00",
+      "updated_at": "2026-11-28T20:57:56.119431+00:00",
       "version": 1
     }
   ],
@@ -168,13 +168,13 @@ The outcome and the conditions that attach to it.
       "conditions": "none recorded",
       "decision": "consistent",
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "kind": "governing_review",
       "level": "consistent",
       "phase_h_outcome": null,
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by_name": "conveyor-approver",
-      "title": "governing review 01a223d7-73e2-7026-a364-060e756cdfb0: consistent governs; phase-H outcome not recorded (a phase-G decision is its level)"
+      "title": "governing review 01a223f3-489c-7ee9-9453-0240acde63fa: consistent governs; phase-H outcome not recorded (a phase-G decision is its level)"
     }
   ],
   "source": "computed:governing_review"
@@ -187,25 +187,25 @@ The outcome and the conditions that attach to it.
   "count": 1,
   "rows": [
     {
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
-      "created_at": "2026-11-28T20:27:32.187695+00:00",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+      "created_at": "2026-11-28T20:57:56.119431+00:00",
       "evidence": {
         "acceptance_manifest": "acceptance/programme/S09.toml",
         "audit_pack": "docs/evidence/rework/S09.json",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "manifest": "acceptance/programme/S09.toml",
         "published_evidence": "01a1e687-7682-753d-b60e-1f00243b13a3",
-        "sha": "3f23bba34bc48ef469e1e310463fc512f508692c"
+        "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
       },
       "findings": "This retrospective Phase-G review records level consistent for S09 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The snapshot carries no earlier review rows for S09 at all: reviews is empty, so there is no prior Phase-G or compliance review to supersede, and the only governance review touching the slice is the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb that authorised tranche 4 at 2026-11-24T17:04:34Z. The pre-rework audit pack docs/evidence/rework/S09.json records verdict red: no project baseline, no charter, no live board-approved delivery contract, no Phase-G review, no closure outputs and no closure gate, while the project is closed (version 10, updated 2026-11-24T07:41:22Z) with meta.measured_status built and plan_status planned. This rework supplies the missing lifecycle record \u2014 charter, Statement of Architecture Work, delivery contract, the seven Phase A\u2013D artefacts, this review, the project brief and the evidence output \u2014 and re-closes the project retrospectively at 2026-11-24 with the closure and closure review in this pack. Remaining limits are explicit: the snapshot records no run of the plan section 7 properties a to g; the deployed MinIO credentials and bucket policy, and the live strata_ingest path, are unproven; documents.ingest is the one unregistered action of 27 and is a follow-up with a live target; the plan frontmatter still reads planned while the measured status is built; the nine linked issues are recorded closed but their acceptance is not re-verified here; and the strata_rag path contract (/query versus /api/query) remains a stated risk. The level is consistent rather than compliant because the governance record is now complete but the functional gate is not evidenced; a non-conformant verdict would require a waiver the programme forbids.",
-      "id": "01a223d7-73e2-7026-a364-060e756cdfb0",
+      "id": "01a223f3-489c-7ee9-9453-0240acde63fa",
       "level": "consistent",
       "outcome": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
-      "reviewed_at": "2026-11-28T20:27:32.187695+00:00",
+      "reviewed_at": "2026-11-28T20:57:56.119431+00:00",
       "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "reviewed_by_name": "conveyor-approver",
-      "updated_at": "2026-11-28T20:27:32.187695+00:00",
+      "updated_at": "2026-11-28T20:57:56.119431+00:00",
       "version": 1
     }
   ],

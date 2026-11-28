@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T20:26:02.411283+00:00",
+      "created_at": "2026-11-28T20:50:55.926031+00:00",
       "evidence": [
         "acceptance/programme/S07.toml",
         "docs/evidence/rework/S07.json",
         "docs/evidence/rework/S07/acts.md"
       ],
-      "id": "01a223d6-153b-7ee4-a543-9738ee9fdbb6",
+      "id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The requirements and search slice \u2014 one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake",
-      "updated_at": "2026-11-28T20:26:13.628851+00:00",
+      "updated_at": "2026-11-28T20:51:31.850998+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T20:26:02.411283+00:00",
+      "created_at": "2026-11-28T20:50:55.926031+00:00",
       "evidence": [
         "acceptance/programme/S07.toml",
         "docs/evidence/rework/S07.json",
         "docs/evidence/rework/S07/acts.md"
       ],
-      "id": "01a223d6-153b-7ee4-a543-9738ee9fdbb6",
+      "id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The requirements and search slice \u2014 one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake",
-      "updated_at": "2026-11-28T20:26:13.628851+00:00",
+      "updated_at": "2026-11-28T20:51:31.850998+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T20:26:02.411283+00:00",
+      "created_at": "2026-11-28T20:50:55.926031+00:00",
       "evidence": [
         "acceptance/programme/S07.toml",
         "docs/evidence/rework/S07.json",
         "docs/evidence/rework/S07/acts.md"
       ],
-      "id": "01a223d6-153b-7ee4-a543-9738ee9fdbb6",
+      "id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The requirements and search slice \u2014 one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake",
-      "updated_at": "2026-11-28T20:26:13.628851+00:00",
+      "updated_at": "2026-11-28T20:51:31.850998+00:00",
       "version": 2
     }
   ],

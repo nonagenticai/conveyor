@@ -127,7 +127,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   111 cards.move ok
   112 cards.move ok
   card cleared: std-togaf-architecture-artifact-s09:S09
-  card discharge: 3 card(s) cleared of 517 open package(s)
+  card discharge: 3 card(s) cleared of 515 open package(s)
   113 projects.close_request ok
   114 approvals.decide ok
   115 approvals.request ok
@@ -138,7 +138,7 @@ FAILED: projects.close: transport exited 1
 
 [exit 1]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S09 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-oyxctd2m/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-oyxctd2m/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S09-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S09 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-fdvdj_pf/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-fdvdj_pf/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S09-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -147,49 +147,49 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "change-control",
-      "document_id": "01a223d7-c062-74b1-9b29-781ec4445eaf",
-      "natural_key": "artefact:S09:change-control:f09244c893e644a9",
-      "body_sha256": "f09244c893e644a924613c963a14fc6e5cba5232561ffba06642da9f217e2c71"
+      "document_id": "01a223f4-9b30-7274-82cd-10c302cccc1c",
+      "natural_key": "artefact:S09:change-control:732a7b7406333fab",
+      "body_sha256": "732a7b7406333fabec88b9433e2faad52ed909b8c5ab302b3ba956cdddc03a79"
     },
     {
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "compliance-review",
-      "document_id": "01a223d7-c29f-73f7-94ab-eb3ffe24ec1f",
-      "natural_key": "artefact:S09:compliance-review:2c00acf1b6393254",
-      "body_sha256": "2c00acf1b6393254a0a5738f82bdb347342585f94ec9ec80f05247e637c07a69"
+      "document_id": "01a223f4-ac7e-72db-8174-2c5753ae3330",
+      "natural_key": "artefact:S09:compliance-review:988da44c6cd555e3",
+      "body_sha256": "988da44c6cd555e3dc45ecddff97804217d43b36d60d6a762402a75ea10f5170"
     },
     {
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "delivery-contract",
-      "document_id": "01a223d7-c4c8-7006-b329-5d47e4da59b3",
-      "natural_key": "artefact:S09:delivery-contract:caf2f8879bfcd4d7",
-      "body_sha256": "caf2f8879bfcd4d71742c2ae382eb335649ecc15903524b03ba9f36a2fc34190"
+      "document_id": "01a223f4-be5e-74ce-a7f5-6ab89b1e6a67",
+      "natural_key": "artefact:S09:delivery-contract:e344a1cf93c0019d",
+      "body_sha256": "e344a1cf93c0019d102143d763f587035cf0d3dd327bded43eec3e6925bd8f6d"
     },
     {
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "project-baseline",
-      "document_id": "01a223d7-c694-7087-b7e2-831609d4a96d",
-      "natural_key": "artefact:S09:project-baseline:421be82afbdcaf90",
-      "body_sha256": "421be82afbdcaf900c732a04d00427b9e0dcbe39a8595b4dea845e28a89338cf"
+      "document_id": "01a223f4-d180-7658-bd35-d1107b07bbbc",
+      "natural_key": "artefact:S09:project-baseline:57cb5b04d9872bc5",
+      "body_sha256": "57cb5b04d9872bc50b45389d8f06c9a5ab0f4eaf8568b374ef319610d2dc2430"
     },
     {
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "project-registers",
-      "document_id": "01a223d7-c89d-763c-beac-f730cad14e5d",
-      "natural_key": "artefact:S09:project-registers:3c84aca482a08582",
-      "body_sha256": "3c84aca482a085820697269b5df5805d1af2afe4a58807cb8feea899e455d9d3"
+      "document_id": "01a223f4-e50a-7754-ad14-81e0a259f813",
+      "natural_key": "artefact:S09:project-registers:f433b9dda789f441",
+      "body_sha256": "f433b9dda789f44164477fb3d35413c2f142e85002860d2a58d9ffa0cc453b2c"
     },
     {
       "project_key": "S09",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "category": "project-wbs",
-      "document_id": "01a223d7-ca70-72cf-a3e5-99bbca92c347",
-      "natural_key": "artefact:S09:project-wbs:c059b91e07f34c5a",
-      "body_sha256": "c059b91e07f34c5a9d339aca92edd40a399f27fcd183626c7e0776aa536ddd64"
+      "document_id": "01a223f4-f89e-718b-843a-e51a01bc7be0",
+      "natural_key": "artefact:S09:project-wbs:7938aa498fa5dab4",
+      "body_sha256": "7938aa498fa5dab4377c693e2f3f8d97c137aa9dc68df3861e90491d997dac1a"
     }
   ],
   "skipped": [
@@ -398,7 +398,7 @@ S09: 10 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S09 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-ic564unj/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-ic564unj/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S09-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S09 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-yid3ttj4/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S09-snap-yid3ttj4/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S09-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",

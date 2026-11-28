@@ -264,7 +264,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   210 cards.move ok
   211 cards.move ok
   card cleared: std-togaf-phase-f-t10-f:T10
-  card discharge: 25 card(s) cleared of 505 open package(s)
+  card discharge: 25 card(s) cleared of 503 open package(s)
   212 projects.close_request ok
   213 approvals.decide ok
   214 approvals.request ok
@@ -276,7 +276,7 @@ T10: 216 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T10 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T10-snap-30748g40/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T10-snap-30748g40/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T10-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T10 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T10-snap-hk8jr14k/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T10-snap-hk8jr14k/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T10-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",

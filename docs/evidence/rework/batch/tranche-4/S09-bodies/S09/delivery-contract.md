@@ -11,7 +11,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
       "field": "commitments",
       "kind": "contract_field",
       "title": "commitments: S09 commits to the document, repository, secret and read-only display boundary of the delivery track: four tables, the integrations module, 26 of the front matter's 27 actions, nine event types, document bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, reports and metrics that match their SQL counts, and the nine adjacent displays, with a 1 MiB upload round-tripping to an equal sha256.",
@@ -28,8 +28,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a223d7-5144-7610-8eba-ab6250f532cc",
-      "approved_at": "2026-11-28T20:27:23.477443+00:00",
+      "approval_id": "01a223f2-7be5-77a4-a4d6-b98249a0e001",
+      "approved_at": "2026-11-28T20:57:05.062464+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "The live record at the 2026-11-24 rework snapshot: project 01a1d039-0d2d-71f1-a403-c9abe52c1888, key S09, status closed, version 10, updated 2026-11-24T07:41:22Z; meta adm_phase G, plateau delivery, track v1, tranche 4, viability rework, measured_status built, plan_status planned; nine linked issues recorded closed; the evidence page 01a1e687-7682-753d-b60e-1f00243b13a3 published 2026-11-16T22:43:22Z; tranche 4 authorised 2026-11-24T17:04:34Z by review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The project brief was missing before this rework and is published with it.",
@@ -40,8 +40,8 @@ The record the section derives from, or an explicit absence.
         "instrument": "acceptance/programme/S09.toml is the manifest; docs/evidence/rework/S09.json is the pre-rework audit pack and records verdict red on the missing baseline, charter, delivery contract, Phase-G review and closure outputs; docs/plans/slices/S09-documents-integrations.md is the plan of record.",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:27:23.178962+00:00",
-      "id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
+      "created_at": "2026-11-28T20:57:01.92907+00:00",
+      "id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -52,7 +52,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:27:23.477443+00:00",
+      "updated_at": "2026-11-28T20:57:05.062464+00:00",
       "version": 2
     }
   ],
@@ -71,7 +71,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
+      "contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
       "field": "compliance",
       "kind": "contract_field",
       "title": "compliance: S09 is assessed clause by clause against acceptance/programme/S09.toml and the plan section 7 gate. The seven properties are: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, delete yielding 404 and object_store::head NotFound; (b) cap \u2014 10,485,760 bytes accepted and 10,485,761 refused 413; (c) secret \u2014 rotation to version 2 with no plaintext, value key or ciphertext in the response; (d) workers \u2014 live rows plus a stopped-service banner and the breaker open after five failures; (e) reports \u2014 every number equal to its SQL count on the same snapshot; (f) externals \u2014 timeout_ms on every external and zero reqwest:: outside the executor; (g) billing \u2014 no write action and no metering event. The instrument also requires migration 0013 twice, FORCE RLS on the four tables, 26 of 27 actions registered and the nine event types. The snapshot records no run of these properties; this rework supplies the lifecycle record and records the gap.",
@@ -88,8 +88,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a223d7-5144-7610-8eba-ab6250f532cc",
-      "approved_at": "2026-11-28T20:27:23.477443+00:00",
+      "approval_id": "01a223f2-7be5-77a4-a4d6-b98249a0e001",
+      "approved_at": "2026-11-28T20:57:05.062464+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "The live record at the 2026-11-24 rework snapshot: project 01a1d039-0d2d-71f1-a403-c9abe52c1888, key S09, status closed, version 10, updated 2026-11-24T07:41:22Z; meta adm_phase G, plateau delivery, track v1, tranche 4, viability rework, measured_status built, plan_status planned; nine linked issues recorded closed; the evidence page 01a1e687-7682-753d-b60e-1f00243b13a3 published 2026-11-16T22:43:22Z; tranche 4 authorised 2026-11-24T17:04:34Z by review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The project brief was missing before this rework and is published with it.",
@@ -100,8 +100,8 @@ The record the section derives from, or an explicit absence.
         "instrument": "acceptance/programme/S09.toml is the manifest; docs/evidence/rework/S09.json is the pre-rework audit pack and records verdict red on the missing baseline, charter, delivery contract, Phase-G review and closure outputs; docs/plans/slices/S09-documents-integrations.md is the plan of record.",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:27:23.178962+00:00",
-      "id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
+      "created_at": "2026-11-28T20:57:01.92907+00:00",
+      "id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -112,7 +112,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:27:23.477443+00:00",
+      "updated_at": "2026-11-28T20:57:05.062464+00:00",
       "version": 2
     }
   ],
@@ -130,13 +130,13 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approved_at": "2026-11-28T20:27:23.477443+00:00",
+      "approved_at": "2026-11-28T20:57:05.062464+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "id": "01a223d7-5144-7610-8eba-ab6250f532cc",
+      "id": "01a223f2-7be5-77a4-a4d6-b98249a0e001",
       "kind": "contract_approval",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "approved",
-      "title": "approval 01a223d7-5144-7610-8eba-ab6250f532cc \u2014 approved"
+      "title": "approval 01a223f2-7be5-77a4-a4d6-b98249a0e001 \u2014 approved"
     }
   ],
   "source": "computed:contract_approval"
@@ -149,8 +149,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a223d7-5144-7610-8eba-ab6250f532cc",
-      "approved_at": "2026-11-28T20:27:23.477443+00:00",
+      "approval_id": "01a223f2-7be5-77a4-a4d6-b98249a0e001",
+      "approved_at": "2026-11-28T20:57:05.062464+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "The live record at the 2026-11-24 rework snapshot: project 01a1d039-0d2d-71f1-a403-c9abe52c1888, key S09, status closed, version 10, updated 2026-11-24T07:41:22Z; meta adm_phase G, plateau delivery, track v1, tranche 4, viability rework, measured_status built, plan_status planned; nine linked issues recorded closed; the evidence page 01a1e687-7682-753d-b60e-1f00243b13a3 published 2026-11-16T22:43:22Z; tranche 4 authorised 2026-11-24T17:04:34Z by review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The project brief was missing before this rework and is published with it.",
@@ -161,8 +161,8 @@ The record the section derives from, or an explicit absence.
         "instrument": "acceptance/programme/S09.toml is the manifest; docs/evidence/rework/S09.json is the pre-rework audit pack and records verdict red on the missing baseline, charter, delivery contract, Phase-G review and closure outputs; docs/plans/slices/S09-documents-integrations.md is the plan of record.",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:27:23.178962+00:00",
-      "id": "01a223d7-50ad-74c4-9e84-5191d02f0c57",
+      "created_at": "2026-11-28T20:57:01.92907+00:00",
+      "id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -173,7 +173,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:27:23.477443+00:00",
+      "updated_at": "2026-11-28T20:57:05.062464+00:00",
       "version": 2
     }
   ],

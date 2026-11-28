@@ -1,7 +1,7 @@
 {
-  "blocked": 1,
-  "generated_at": "2026-11-28T20:35:48+00:00",
-  "green": 9,
+  "blocked": 0,
+  "generated_at": "2026-11-28T21:43:54+00:00",
+  "green": 10,
   "members": [
     {
       "factory_exit": 0,
@@ -52,18 +52,12 @@
       "state": "RECEIPT_GREEN"
     },
     {
-      "factory_exit": 1,
-      "gaps": [
-        {
-          "detail": "rework: cards.move refused at act 97: error: cards.move refused (409): the project declares no project_type, so no move is legal",
-          "gap": "instrument",
-          "id": null
-        }
-      ],
+      "factory_exit": 0,
+      "gaps": [],
       "key": "T18",
       "log": "docs/evidence/rework/batch/tranche-4/T18.log",
-      "publish_exit": null,
-      "state": "BLOCKED"
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
     },
     {
       "factory_exit": 0,
@@ -91,6 +85,6 @@
     }
   ],
   "red": 0,
-  "snapshot_sha": "3f23bba34bc48ef469e1e310463fc512f508692c",
+  "snapshot_sha": "unknown",
   "tranche": 4
 }

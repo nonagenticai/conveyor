@@ -10,11 +10,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a223d5-2380-7cb7-a66f-b4a88b3a66d8",
+      "baseline_ref": "01a223e8-99e6-7865-bb53-d76573b3dc95",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S05-81ac49",
-      "created_at": "2026-11-28T20:25:10.962037+00:00",
-      "id": "01a223d5-4c38-7696-b830-29d60181ac49",
+      "code": "CH-S05-138ae1",
+      "created_at": "2026-11-28T20:46:54.729981+00:00",
+      "id": "01a223e9-3112-7130-a7c0-350ca5138ae1",
       "impact": null,
       "kind": "change",
       "links": {
@@ -37,7 +37,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S05",
-      "updated_at": "2026-11-28T20:25:11.48823+00:00",
+      "updated_at": "2026-11-28T20:46:58.850023+00:00",
       "version": 2
     }
   ],
@@ -55,11 +55,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a223d5-2380-7cb7-a66f-b4a88b3a66d8",
+      "baseline_ref": "01a223e8-99e6-7865-bb53-d76573b3dc95",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S05-81ac49",
-      "created_at": "2026-11-28T20:25:10.962037+00:00",
-      "id": "01a223d5-4c38-7696-b830-29d60181ac49",
+      "code": "CH-S05-138ae1",
+      "created_at": "2026-11-28T20:46:54.729981+00:00",
+      "id": "01a223e9-3112-7130-a7c0-350ca5138ae1",
       "impact": {
         "scope": "the retrospective rework's record acts"
       },
@@ -84,7 +84,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S05",
-      "updated_at": "2026-11-28T20:25:11.48823+00:00",
+      "updated_at": "2026-11-28T20:46:58.850023+00:00",
       "version": 2
     }
   ],
@@ -98,11 +98,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a223d5-2380-7cb7-a66f-b4a88b3a66d8",
+      "baseline_ref": "01a223e8-99e6-7865-bb53-d76573b3dc95",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S05-81ac49",
-      "created_at": "2026-11-28T20:25:10.962037+00:00",
-      "id": "01a223d5-4c38-7696-b830-29d60181ac49",
+      "code": "CH-S05-138ae1",
+      "created_at": "2026-11-28T20:46:54.729981+00:00",
+      "id": "01a223e9-3112-7130-a7c0-350ca5138ae1",
       "impact": null,
       "kind": "change",
       "links": {
@@ -125,7 +125,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S05",
-      "updated_at": "2026-11-28T20:25:11.48823+00:00",
+      "updated_at": "2026-11-28T20:46:58.850023+00:00",
       "version": 2
     }
   ],
@@ -143,11 +143,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a223d5-2380-7cb7-a66f-b4a88b3a66d8",
+      "baseline_ref": "01a223e8-99e6-7865-bb53-d76573b3dc95",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S05-81ac49",
-      "created_at": "2026-11-28T20:25:10.962037+00:00",
-      "id": "01a223d5-4c38-7696-b830-29d60181ac49",
+      "code": "CH-S05-138ae1",
+      "created_at": "2026-11-28T20:46:54.729981+00:00",
+      "id": "01a223e9-3112-7130-a7c0-350ca5138ae1",
       "impact": null,
       "kind": "change",
       "links": {
@@ -170,7 +170,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S05",
-      "updated_at": "2026-11-28T20:25:11.48823+00:00",
+      "updated_at": "2026-11-28T20:46:58.850023+00:00",
       "version": 2
     }
   ],

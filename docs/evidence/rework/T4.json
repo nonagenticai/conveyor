@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223dc-c34c-7b46-8c93-da4de8003dfe approved by board decision 01a223dc-c3e1-7999-a602-eafa1fda4fab about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a2240f-ef84-7519-8ff8-7c74f8b90289 approved by board decision 01a2240f-f585-72d2-9be8-688eed7cd795 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T4-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a223dc-e0b2-73e7-ad4e-7f854905dacb (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a22410-962d-7019-a4d6-748e9823763b (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T4-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a223dd-488f-7cc9-8bae-8ef818944105 decided by a distinct approver",
+      "detail": "latest closure gate 01a22413-3d98-768e-868e-41efb0046d5e decided by a distinct approver",
       "id": "T4-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -182,16 +182,16 @@
   ],
   "failures": [],
   "gate": "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata",
-  "generated_at": "2026-11-28T20:41:56.672855+00:00",
+  "generated_at": "2026-11-28T21:44:36.166634+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T4.toml",
   "name": "Kanban coach",
   "project": "T4",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T20:34:56.839190+00:00",
-    "git_sha": "3f23bba34bc48ef469e1e310463fc512f508692c",
-    "path": "retained-snapshot/3f23bba34bc48ef469e1e310463fc512f508692c"
+    "generated_at": "2026-11-28T21:38:27.723616+00:00",
+    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
   },
   "verdict": "green",
   "warnings": []

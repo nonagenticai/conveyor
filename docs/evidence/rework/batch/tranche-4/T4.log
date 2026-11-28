@@ -212,7 +212,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   167 cards.move ok
   168 cards.move ok
   card cleared: std-togaf-phase-f-t4-f:T4
-  card discharge: 16 card(s) cleared of 448 open package(s)
+  card discharge: 16 card(s) cleared of 445 open package(s)
   169 projects.close_request ok
   170 approvals.decide ok
   171 approvals.request ok
@@ -223,7 +223,7 @@ FAILED: projects.close: transport exited 1
 
 [exit 1]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T4 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-f149t6f6/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-f149t6f6/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T4-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T4 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-1ucrr2c8/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-1ucrr2c8/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T4-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -232,39 +232,39 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "project_key": "T4",
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "category": "compliance-review",
-      "document_id": "01a223dd-5b8a-7615-8166-8407868f6bed",
-      "natural_key": "artefact:T4:compliance-review:7f787a13340a8b21",
-      "body_sha256": "7f787a13340a8b21aad33e63f3ca2ff6310118f518be1a94de701aaba5c6b07c"
+      "document_id": "01a22413-74c0-77d9-a8c5-6de05eb9b36e",
+      "natural_key": "artefact:T4:compliance-review:5fe810e37a6a901c",
+      "body_sha256": "5fe810e37a6a901c509ea85621d0c105bff04cb04f34aac9c54f859db241cd04"
     },
     {
       "project_key": "T4",
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "category": "delivery-contract",
-      "document_id": "01a223dd-5d45-7699-bc06-705eeabfef1b",
-      "natural_key": "artefact:T4:delivery-contract:67e0fbbd5c2b1b64",
-      "body_sha256": "67e0fbbd5c2b1b64e29f673d9ccfff7b9791b2400584b84700b0e286432c41bf"
+      "document_id": "01a22413-8797-7546-a297-bc5068f01341",
+      "natural_key": "artefact:T4:delivery-contract:5636f80a5ca59422",
+      "body_sha256": "5636f80a5ca594224fb1258c97c3dcc5e068223f080e91d733d8786e325b14f0"
     },
     {
       "project_key": "T4",
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "category": "project-baseline",
-      "document_id": "01a223dd-5ef9-745c-b143-401be9cc08ee",
-      "natural_key": "artefact:T4:project-baseline:864e823a68f5f690",
-      "body_sha256": "864e823a68f5f69075472697f0a99ecc84eca75cd76deaa57cf36eb3d0f0328b"
+      "document_id": "01a22413-99c1-7171-a36b-90326c1524f3",
+      "natural_key": "artefact:T4:project-baseline:7fad1444985bac18",
+      "body_sha256": "7fad1444985bac1805623da7c54fa326d3ca2789882cd08676d7e0d1ee55d455"
     },
     {
       "project_key": "T4",
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "category": "project-registers",
-      "document_id": "01a223dd-60f8-7014-bafe-5a6e7cd7921c",
-      "natural_key": "artefact:T4:project-registers:a1b45f23d4941d9e",
-      "body_sha256": "a1b45f23d4941d9e2cc9b32eccf9f6452538acf1bc772a240bb7e80015693c65"
+      "document_id": "01a22413-acc1-7263-9f3a-1e7743ca9d62",
+      "natural_key": "artefact:T4:project-registers:0703f551433688b8",
+      "body_sha256": "0703f551433688b8427750386349b5ebfb5b722232cb8cd17d7f57cdee709c5e"
     },
     {
       "project_key": "T4",
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "category": "project-wbs",
-      "document_id": "01a223dd-62ba-718c-8756-9d3145d4a6c0",
+      "document_id": "01a22413-bfb6-744f-af1d-1869e345e516",
       "natural_key": "artefact:T4:project-wbs:5fce6d9540001a8d",
       "body_sha256": "5fce6d9540001a8d130e2bcffd23648c4a03b78108aca2a1983d9da9f8b47d94"
     }
@@ -478,7 +478,7 @@ T4: 11 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T4 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-x8lko8_j/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-x8lko8_j/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T4-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T4 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-plgoue_a/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T4-snap-plgoue_a/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T4-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",

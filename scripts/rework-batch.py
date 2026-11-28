@@ -606,8 +606,16 @@ def run_one(
 def load_snapshot_sha(snapshot: Path) -> str:
     manifest = load_json(snapshot / "manifest.json")
     sha = str(manifest.get("git_sha") or "")
+    # A snapshot taken without `--git-sha` records the literal "unknown"; inheriting it makes
+    # every receipt cite an unknown head and the tranche exit reads the whole roster as stale
+    # (measured on the live tranche-4 batch, 2026-11-28). The lane head is the honest fallback.
+    if not sha or sha == "unknown":
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+        )
+        sha = completed.stdout.strip() if completed.returncode == 0 else ""
     if not sha:
-        raise Refused(f"snapshot {snapshot} has no manifest git_sha")
+        raise Refused(f"snapshot {snapshot} has no manifest git_sha and the head is unreadable")
     return sha
 
 

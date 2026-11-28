@@ -123,14 +123,14 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   105 cards.move ok
   106 cards.move ok
   card cleared: std-togaf-architecture-artifact-s05:S05
-  card discharge: 3 card(s) cleared of 548 open package(s)
+  card discharge: 3 card(s) cleared of 546 open package(s)
   closure: not applicable (the project stays active)
 S05: 106 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S05 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-631_0n6f/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-631_0n6f/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S05-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S05 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-r78e128l/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-r78e128l/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S05-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -139,49 +139,49 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "change-control",
-      "document_id": "01a223d5-858f-710c-8306-502af5cf4c3c",
-      "natural_key": "artefact:S05:change-control:9d3519f2fab8de45",
-      "body_sha256": "9d3519f2fab8de457c9d46bd26a871d207f13eab89a79101df68f885e8c82e3d"
+      "document_id": "01a223ea-25cd-7758-bf34-b025f17e2b68",
+      "natural_key": "artefact:S05:change-control:e71ff7e4d23cb77a",
+      "body_sha256": "e71ff7e4d23cb77a6416c8a8256b6d7b8c0b0a3165eb0acc038213c15534e26d"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "compliance-review",
-      "document_id": "01a223d5-88ac-763d-9c3a-7f14c0182c89",
-      "natural_key": "artefact:S05:compliance-review:920f88ce6148c369",
-      "body_sha256": "920f88ce6148c369771fc8410228d5f65f92ecbb76f4ce9d1c3fe7753f4bec8f"
+      "document_id": "01a223ea-379c-755d-83a8-cc924968fc28",
+      "natural_key": "artefact:S05:compliance-review:a38fea1c773311bf",
+      "body_sha256": "a38fea1c773311bf5726c0368a1f376cf65b659bd6c1fc0518bd79388fcdc682"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "delivery-contract",
-      "document_id": "01a223d5-8b58-763c-9470-4f6e142396b7",
-      "natural_key": "artefact:S05:delivery-contract:1ed974230c524b45",
-      "body_sha256": "1ed974230c524b453e85ff04893c15a5f3770af421a1746c178672ec8844704e"
+      "document_id": "01a223ea-49ee-701a-b354-ffffabaa6fc2",
+      "natural_key": "artefact:S05:delivery-contract:387539191232b747",
+      "body_sha256": "387539191232b747f06554c881a4d4e45270c398892999632c91196deb308456"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "project-baseline",
-      "document_id": "01a223d5-8dcb-713d-94f2-04f131e721eb",
-      "natural_key": "artefact:S05:project-baseline:38879785dd30981d",
-      "body_sha256": "38879785dd30981d0078c933530a466a418bc3d96e2c5ab0005c8757e86f6d8e"
+      "document_id": "01a223ea-5c91-75a4-9a57-d9f05c463b2a",
+      "natural_key": "artefact:S05:project-baseline:39d24cda9c02938d",
+      "body_sha256": "39d24cda9c02938d946d1cc0270f220b3b4284d6e8e71e0d7f26d1a8f3383e28"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "project-registers",
-      "document_id": "01a223d5-90ee-747b-953f-e2d2aa73a6e2",
-      "natural_key": "artefact:S05:project-registers:14d5ae23e22810fc",
-      "body_sha256": "14d5ae23e22810fc59db2029cd8b1339958b2fdd0cf78cfe43e0970e25b70119"
+      "document_id": "01a223ea-70ca-742d-afdc-1755279c6845",
+      "natural_key": "artefact:S05:project-registers:842e8df363f9247d",
+      "body_sha256": "842e8df363f9247dc0d60cb784077fb74af6aa573b3ec0553dc35ddca643fb6f"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "project-wbs",
-      "document_id": "01a223d5-934e-71d0-963c-67385633f7e5",
-      "natural_key": "artefact:S05:project-wbs:bedd046a0f8aec2d",
-      "body_sha256": "bedd046a0f8aec2d74bcc1a937f6a585995fed4c404af346d10f676eacbe410b"
+      "document_id": "01a223ea-8368-72da-9980-caa81e031111",
+      "natural_key": "artefact:S05:project-wbs:247375e5a3f4f83f",
+      "body_sha256": "247375e5a3f4f83f677fa229d40abddb606ac769dd1c6e76ece9acff7b110665"
     }
   ],
   "skipped": [

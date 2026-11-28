@@ -66,7 +66,7 @@ T14: 16 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T14 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T14-snap-fz52g3s8/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T14-snap-fz52g3s8/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T14-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T14 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T14-snap-_o86q6fw/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T14-snap-_o86q6fw/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T14-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -75,7 +75,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "project_key": "T14",
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "category": "compliance-review",
-      "document_id": "01a223d9-aa88-721a-bc23-78e33441a849",
+      "document_id": "01a223fe-87cc-766f-8025-e8b36577e146",
       "natural_key": "artefact:T14:compliance-review:a25b9b8ee860df82",
       "body_sha256": "a25b9b8ee860df825586912dd448cf2218c3273dffa3309cfa0e986d8042e152"
     }

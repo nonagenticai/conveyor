@@ -11,7 +11,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "contract_id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "field": "commitments",
       "kind": "contract_field",
       "title": "commitments: T4 commits to the kanban coach as one write path over the board and the action spine: one interruption yields one coach card, one triage from the closed five-term set and at most one remedy from the closed six-term set; a repeat signature inside the coach.window policy escalates instead of opening a second card; a systemic class opens one measured kata; and no coach card is ever opened about a coach card.",
@@ -73,15 +73,15 @@ The record the section derives from, or an explicit absence.
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "superseded",
-      "superseded_by_id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "superseded_by_id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "supersedes_id": "01a2028d-942b-759a-ad59-ab9c38629977",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, U5a) \u2014 v2",
-      "updated_at": "2026-11-28T20:33:20.200525+00:00",
+      "updated_at": "2026-11-28T21:29:13.857335+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a223dc-c3e1-7999-a602-eafa1fda4fab",
-      "approved_at": "2026-11-28T20:33:20.494991+00:00",
+      "approval_id": "01a2240f-f585-72d2-9be8-688eed7cd795",
+      "approved_at": "2026-11-28T21:29:16.939727+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "SPEC_V2 \u00a712's gate, executable in scripts/check-t4-coach-gate.py and proved by the twelve tests in crates/actions/tests/coach.rs: one interruption yields one coach card, one triage and one remedy; a repeat signature escalates and an escalated signature is not retried; no coach card about a coach card, because a failed coach run never opens one, a nested run is refused, the public card path refuses card_type coach, and the chain settles at one card; a systemic class opens one measured kata, a systemic class without a pinned instrument escalates, and a transient class opens no kata. The manifest is acceptance/programme/T4.toml. The gate is red at the 2026-11-24 snapshot, so this contract records the acceptance terms and does not certify them.",
@@ -94,8 +94,8 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/T4.toml",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:33:20.200525+00:00",
-      "id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "created_at": "2026-11-28T21:29:13.857335+00:00",
+      "id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": "01a21d2c-88df-7544-8271-da1ba078edf4",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:33:20.494991+00:00",
+      "updated_at": "2026-11-28T21:29:16.939727+00:00",
       "version": 2
     }
   ],
@@ -125,7 +125,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "contract_id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "field": "compliance",
       "kind": "contract_field",
       "title": "compliance: The Phase-G findings record the level non_conformant carried by the facts: the live delivery contract review 01a2028e-a1be-779d-a762-8d118fc2ec0b has no published delegation_ref and no active waiver exists, while the acceptance record docs/evidence/rework/T4.json is red on the charter, review, artefact-standard and rework-resolution checks and fifteen mandatory artefact packages remain open.",
@@ -187,15 +187,15 @@ The record the section derives from, or an explicit absence.
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "superseded",
-      "superseded_by_id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "superseded_by_id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "supersedes_id": "01a2028d-942b-759a-ad59-ab9c38629977",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, U5a) \u2014 v2",
-      "updated_at": "2026-11-28T20:33:20.200525+00:00",
+      "updated_at": "2026-11-28T21:29:13.857335+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a223dc-c3e1-7999-a602-eafa1fda4fab",
-      "approved_at": "2026-11-28T20:33:20.494991+00:00",
+      "approval_id": "01a2240f-f585-72d2-9be8-688eed7cd795",
+      "approved_at": "2026-11-28T21:29:16.939727+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "SPEC_V2 \u00a712's gate, executable in scripts/check-t4-coach-gate.py and proved by the twelve tests in crates/actions/tests/coach.rs: one interruption yields one coach card, one triage and one remedy; a repeat signature escalates and an escalated signature is not retried; no coach card about a coach card, because a failed coach run never opens one, a nested run is refused, the public card path refuses card_type coach, and the chain settles at one card; a systemic class opens one measured kata, a systemic class without a pinned instrument escalates, and a transient class opens no kata. The manifest is acceptance/programme/T4.toml. The gate is red at the 2026-11-24 snapshot, so this contract records the acceptance terms and does not certify them.",
@@ -208,8 +208,8 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/T4.toml",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:33:20.200525+00:00",
-      "id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "created_at": "2026-11-28T21:29:13.857335+00:00",
+      "id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -220,7 +220,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": "01a21d2c-88df-7544-8271-da1ba078edf4",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:33:20.494991+00:00",
+      "updated_at": "2026-11-28T21:29:16.939727+00:00",
       "version": 2
     }
   ],
@@ -238,13 +238,13 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approved_at": "2026-11-28T20:33:20.494991+00:00",
+      "approved_at": "2026-11-28T21:29:16.939727+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "id": "01a223dc-c3e1-7999-a602-eafa1fda4fab",
+      "id": "01a2240f-f585-72d2-9be8-688eed7cd795",
       "kind": "contract_approval",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "approved",
-      "title": "approval 01a223dc-c3e1-7999-a602-eafa1fda4fab \u2014 approved"
+      "title": "approval 01a2240f-f585-72d2-9be8-688eed7cd795 \u2014 approved"
     }
   ],
   "source": "computed:contract_approval"
@@ -302,15 +302,15 @@ The record the section derives from, or an explicit absence.
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "superseded",
-      "superseded_by_id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "superseded_by_id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "supersedes_id": "01a2028d-942b-759a-ad59-ab9c38629977",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, U5a) \u2014 v2",
-      "updated_at": "2026-11-28T20:33:20.200525+00:00",
+      "updated_at": "2026-11-28T21:29:13.857335+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a223dc-c3e1-7999-a602-eafa1fda4fab",
-      "approved_at": "2026-11-28T20:33:20.494991+00:00",
+      "approval_id": "01a2240f-f585-72d2-9be8-688eed7cd795",
+      "approved_at": "2026-11-28T21:29:16.939727+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance": "SPEC_V2 \u00a712's gate, executable in scripts/check-t4-coach-gate.py and proved by the twelve tests in crates/actions/tests/coach.rs: one interruption yields one coach card, one triage and one remedy; a repeat signature escalates and an escalated signature is not retried; no coach card about a coach card, because a failed coach run never opens one, a nested run is refused, the public card path refuses card_type coach, and the chain settles at one card; a systemic class opens one measured kata, a systemic class without a pinned instrument escalates, and a transient class opens no kata. The manifest is acceptance/programme/T4.toml. The gate is red at the 2026-11-24 snapshot, so this contract records the acceptance terms and does not certify them.",
@@ -323,8 +323,8 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/T4.toml",
         "retrospective": true
       },
-      "created_at": "2026-11-28T20:33:20.200525+00:00",
-      "id": "01a223dc-c34c-7b46-8c93-da4de8003dfe",
+      "created_at": "2026-11-28T21:29:13.857335+00:00",
+      "id": "01a2240f-ef84-7519-8ff8-7c74f8b90289",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
@@ -335,7 +335,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": "01a21d2c-88df-7544-8271-da1ba078edf4",
       "title": "Delivery contract \u2014 T4 Kanban coach (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-28T20:33:20.494991+00:00",
+      "updated_at": "2026-11-28T21:29:16.939727+00:00",
       "version": 2
     }
   ],

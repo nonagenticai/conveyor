@@ -331,7 +331,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   263 cards.move ok
   264 cards.move ok
   card cleared: v1-w2a-6:T9
-  card discharge: 30 card(s) cleared of 436 open package(s)
+  card discharge: 30 card(s) cleared of 433 open package(s)
   265 projects.close_request ok
   266 approvals.decide ok
   267 approvals.request ok
@@ -343,7 +343,7 @@ T9: 269 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T9 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-ricy8zbh/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-ricy8zbh/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T9-bodies --local-bin /tmp/t14-live/conveyor-host
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T9 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-7bt1zg86/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-7bt1zg86/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T9-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
