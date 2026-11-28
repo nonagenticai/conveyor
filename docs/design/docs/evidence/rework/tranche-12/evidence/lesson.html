@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="evidence--tranche-12-retro-lesson">Evidence — tranche-12 retro lesson</h1>
-<p><code>lesson:tranche-12:k1</code> is proposed against the retro cadence. Statement: a closed project can carry a stale acceptance manifest — an <code>active</code> pin and a gate text that says it is not built — while its record and closure review say the opposite; the pin is machine-read and the text is not, so both must be reconciled before the pack is preflighted. Anchors: <code>acceptance/programme/T15.toml</code> and <code>docs/plans/T15/closure-review.md</code>. Read back through <code>programme_lessons.list</code>.</p>
+<p><code>lesson:tranche-12:k1</code> is proposed against the retro cadence. Statement: a closed project can carry a stale acceptance manifest — an <code>active</code> pin and a gate text that says it is not built — while its record and closure review say the opposite; the pin is machine-read and the text is not, so both must be reconciled before the pack is preflighted. Evidence: two live cards in the tenant — the T15 delivery card <code>01a1d3e7-b34b-7ba6-b2a1-8db7796effa2</code> ("Tool authoring and BYO") and the T15 artefact-gap card <code>01a20ecc-c417-7f7d-b801-1e4f070a3d77</code> ("TOGAF artefact partial: architecture-artifact [T15]"). <code>lessons.propose</code> resolves <code>{kind: "card", id}</code> refs to live rows and counts the distinct ones; path evidence is refused by the action at HEAD (<code>LessonEvidenceIn</code> requires <code>id: Uuid</code>). Read back through <code>programme_lessons.list</code>.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-12/evidence/lesson.md</code> at build time.</span>

@@ -109,8 +109,13 @@ These rows are present in `/tmp/snap-12/data` (the 16:10Z snapshot):
   decision under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the `pi` row's own
   state stays `awaiting_approval`, as tranches 8 and 9 do.
 - The tranche lesson `01a222e2-d4e6-76fe-a524-32355e0e920d` is linked to the retro cadence with
-  `finding_key k1` and two anchors (`acceptance/programme/T15.toml` and
-  `docs/plans/T15/closure-review.md`); the statement records the measured manifest trap.
+  `finding_key k1` and two **card** refs — the T15 delivery card
+  `01a1d3e7-b34b-7ba6-b2a1-8db7796effa2` and the T15 artefact-gap card
+  `01a20ecc-c417-7f7d-b801-1e4f070a3d77`; the statement records the measured manifest trap.
+  **Corrected 2026-11-28:** the committed input carried path evidence (`{kind: "path", value}`),
+  which `lessons.propose` refuses at HEAD (`LessonEvidenceIn` requires `{kind, id}` resolved to a
+  live card or run), so the step-0 act would have failed 422. The two cards above were proved on
+  the private rehearsal record (`independent_count 2`).
 - Ten readiness acts are journaled (`docs/evidence/record/journal.jsonl` — **525 lines = one
   schema header + 524 acts** at the preparation head; after the `origin/main` merge at
   `329fbea78` the journal is **526 lines = one schema header + 525 acts**, and
@@ -201,6 +206,58 @@ exit=0
 WSJF/demo-cadence resolution, `closes_project`, the real content check and command construction —
 not the factory, publisher, verifier, receipt, exit or step 0. It flips one bit in a temp copy; the
 real run still needs #755's record fact, and this is **not** P1.2's exit-0 half.
+
+## Full execution rehearsal — private record, construction only (2026-11-28)
+
+The whole execution path was then rehearsed on a **private record**, not the shared one, so that the
+only remaining unknown is #755's authorisation.
+
+**Record and engine.** A private `postgres:18` container (`conveyor-tr12-rehearsal`,
+`127.0.0.1:55464`) was restored from the shared replay's `conveyor` database (the promoted production
+state: 85 projects, 37 cadences, 818 documents). The restore needs the runtime roles first
+(`conveyor_migrate`, `conveyor_runtime`, `process`) or the RLS policies fail, and the environment
+takes the record's `APP_KEY`. The shared `target/claude/debug/conveyor` was **not** used: its strings
+reference `work_package_spec`, a table absent from this HEAD — it is another branch's build. The
+branch binary was built with `cargo-guard.py build -p conveyor-server --bin conveyor` (1m33s), copied
+to `/tmp/tr12r/conveyor`, `migrate` applied to the private record, and set as **both**
+`PROGRAMME_RECORD_BIN` and `PROGRAMME_RECORD_LOCAL_BIN` — the second is what forces every factory
+read and write through the private DB instead of the SSH deployment.
+
+**Step 0, for real.** The ten committed inputs were re-applied with new ids by direct
+`admin action invoke` calls (`--if-match` on the two cadence updates): four cadences
+(`pi` `01a223bf-5379-…`, `refinement` `-7441-…`, `demo` `-7493-…`, `retro` `-74e5-…`), the two PI
+documents (`01a223bf-75a0-…`, `-761f-…`, published on compose), the PI meta with the new refinement
+and document ids, the refinement meta, the plan approval, and the lesson (`01a223c0-f4db-…`,
+`independent_count 2`). The ids are recorded in `/tmp/tr12r/cadences-exec.json`.
+
+**The synthetic authorisation — a fixture, not a decision.** Tranche 12 was set `authorised` on the
+private copy only, and a `programme_tranche_review` row (`01a223c5-6579-…`, decision `continue`, on
+tranche 11, evidence marked construction) was inserted so `authorisation_review_id` resolves. That
+mirrors the engine's rule (`assert_project_tranche_authorised_tx`): a bare state flip is not enough,
+the authorising review must exist. Nothing was written to the shared record or production.
+
+**Result.** A fresh snapshot (`git_sha c63fdb96e`, 17 data files) → dry run exit 0 with `T15 DRY`.
+`rework-batch.py --tranche 12 … --publish` ran the factory to **`T15: green — 16 checks, 0 failures,
+0 warnings` / `RECEIPT_GREEN`**, then `check-tranche-exit.py --tranche 12` → exit 0,
+`tranche 12 exit criteria hold: every member is green and fresh`, `ready: true`. The factory needed
+the documented resumable path once (the first `projects.close` refused on the publisher's
+`project-registers`/`project-wbs`; the publish and the second pass then closed). The post snapshot
+must carry the **full** receipt sha (`c63fdb96e5c181…`): with a short sha the exit check reports the
+receipt as stale — an artefact trap for the real run, not a product defect.
+
+**Two defects this surfaced, both now fixed:**
+
+1. `lessons.propose` at HEAD requires `{kind: "card"|"run", id}` evidence resolved to live rows
+   (`crates/actions/src/lesson.rs::LessonEvidenceIn`); the committed input carried
+   `{kind: "path", value}`, so the step-0 lesson act would have failed 422. The input now names the
+   two T15 cards (delivery `01a1d3e7-b34b-…`, artefact gap `01a20ecc-c417-…`), proved at
+   `independent_count 2`.
+2. The shared debug binary is a foreign build; execution must use a binary built from the branch
+   head (above). Same staleness rule as `conveyor-record-binary-staleness`.
+
+**Not evidence.** The receipt and exit above are construction artefacts of a private copy with a
+synthetic authorisation. P3.1/P4.1 stay blocked on #755; the real run repeats this recipe against a
+private copy of the record that carries the actual tranche-11 review, with no fixture.
 
 ## Execution readiness — the fifteen `T15-*` gate checks
 
@@ -320,8 +377,11 @@ After #755 records the tranche-11 review and authorises tranche 12:
 1. Re-merge `origin/main` if it moved; resolve the journal as above; re-run every gate in this file.
 2. **Execution step 0:** re-apply the ten readiness inputs against the private copy of the record
    that carries #755's review (see the substrate note), substituting ids by the mechanism above;
-   write `cadences-exec.json`; verify the lineage authorises tranche 12.
-3. Take a fresh snapshot at the branch head (`/tmp/snap-12-exec`); record its `git_sha` and
+   write `cadences-exec.json`; verify the lineage authorises tranche 12. Use a binary built from the
+   branch head, copied out of the shared target, as **both** `PROGRAMME_RECORD_BIN` and
+   `PROGRAMME_RECORD_LOCAL_BIN`; direct `admin action invoke` calls with `--if-match` on the cadence
+   updates are the proved path.
+3. Take a fresh snapshot at the branch head (`/tmp/snap-12-exec`); record its **full** `git_sha` and
    `generated_at`; re-run the P1.1 assertion against it.
 4. Dry run against the fresh snapshot → exit 0 with **T15 `DRY`** and
    `{"blocked": 0, "green": 0, "red": 0}`.
@@ -330,7 +390,7 @@ After #755 records the tranche-11 review and authorises tranche 12:
    named cause, re-run with `--repair` — never the check.
 6. `python3 scripts/verify-project.py --project T15 --snapshot /tmp/snap-12-exec/data` → the
    receipt `docs/evidence/rework/T15.json` is `green` at the snapshot's `git_sha`.
-7. `python3 scripts/check-tranche-exit.py --tranche 12 --snapshot /tmp/snap-12-exec/data --json-out docs/evidence/rework/tranche-12/tranche-exit.json` → exit 0, `ready: true`.
+7. `python3 scripts/check-tranche-exit.py --tranche 12 --snapshot /tmp/snap-12-exec/data --json-out docs/evidence/rework/tranche-12/tranche-exit.json` → exit 0, `ready: true`. The snapshot handed to the exit must carry the **full** receipt sha, or the check reports the receipt stale.
 8. Commit the receipt, the exit, the batch journal and the rendered pages; fill P3.1/P4.1 in #961;
    open the one PR `Closes #961`; merge; delete the branch.
 

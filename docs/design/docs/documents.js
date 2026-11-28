@@ -3138,8 +3138,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-12/evidence/lesson.html",
       "source": "docs/evidence/rework/tranche-12/evidence/lesson.md",
       "section": "Evidence",
-      "sha256": "36c66edede7200fb23c52a4bd8837fb70d2af30db628311f276ec88057190151",
-      "bytes": 517,
+      "sha256": "c287b3f66e1930c6a2eda5c4394902c177ce2a92b4fd6c35631a3aac242915e7",
+      "bytes": 878,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/lesson.md"
     },
     {
@@ -3228,8 +3228,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-12/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-12/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "5ccc5a7410a97e85468291fda3e3e88c0ad3b4467189caba48805e1da0f2a344",
-      "bytes": 22562,
+      "sha256": "119ef5123005b319221fbbaa059e55eb91f7d448fcc9641548a700cfc3fec53f",
+      "bytes": 27235,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/readiness-gate.md"
     },
     {
