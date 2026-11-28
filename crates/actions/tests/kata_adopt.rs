@@ -14,7 +14,7 @@ use uuid::Uuid;
 #[tokio::test]
 async fn the_kata_cannot_approve_its_own_adoption() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     // A measured improvement: candidate 0.9, baseline 0.4 on the held-out side.
     let instrument = support::kata::instrument(
         &pg,
@@ -39,7 +39,7 @@ async fn the_kata_cannot_approve_its_own_adoption() {
     let (status, body) = running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "candidate_run_id": instrument.candidate_run_id,
@@ -95,7 +95,7 @@ async fn the_kata_cannot_approve_its_own_adoption() {
     let (status, body) = running
         .invoke(
             "kata.get",
-            "dev:alice",
+            anchor.token,
             json!({"id": kata_id}),
             None,
             None,
@@ -113,7 +113,7 @@ async fn the_kata_cannot_approve_its_own_adoption() {
     let (status, body) = running
         .invoke(
             "kata.adopt",
-            "dev:alice",
+            anchor.token,
             json!({ "kata_id": kata_id, "note": "worth keeping" }),
             None,
             None,
