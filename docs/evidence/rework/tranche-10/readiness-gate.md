@@ -1,4 +1,4 @@
-# Tranche-10 readiness gate — measured 2026-11-28 (review round)
+# Tranche-10 readiness gate — measured 2026-11-28 (second review round)
 
 snapshot: `/tmp/snap-10` — 15 JSON files plus `register.js` and `snapshot.js`, 987 published
 output pages, taken from `issue/964-tranche-10` at
@@ -6,17 +6,24 @@ output pages, taken from `issue/964-tranche-10` at
 T5's pin). The manifest's `generated_at` is `2026-11-28T16:09:13.158006Z`; it is **not** the run
 clock — the product derives it from the newest `updated_at` among the `documents` artefacts
 (`crates/pack/src/snapshot.rs::snapshot_generated_at`), so it pins the artefact set, not the
-instant. The review round's edits (packs, manifest, durable inputs) post-date the snapshot; no pack
+instant. The review rounds' edits (packs, manifest, durable inputs) post-date the snapshot; no pack
 fact (ids, WSJF, published documents) changed, so every gate below was re-run against the same
 snapshot after the edits. The corrected PI meta/objectives and lesson inputs compose at the
-execution's re-promotion; the 16:09 readbacks still carry the earlier text and the
-review-round section records the old → new.
+execution's re-promotion; the 16:09 readbacks still carry the earlier text and the corrections table
+records the old → new. The second round measured S12's gate at main's `9ef678e0f` (#965 closed),
+authored S12's closure and closure review, and corrected every claim that still deferred to #965;
+the snapshot's registry predates that merge, so its two S12 closure packages still read open — the
+execution's re-snapshot and the factory carry them.
 
-The branch base is `main@ea03b188a`; `origin/main` has since moved to `09838eeb2`. The only changes
-in that range touching cited inputs are three scripts — the new `scripts/ci/registry-throttle.sh`
-and its test, and `scripts/publish-artefact-bodies.py` (+7); the rest is tranche-7's evidence and
-generated pages. No spec, parity, standard, register, manifest, seed or acceptance input changed,
-so the `ea03b188a` measurements stand. The execution slice merges/rebase before its re-snapshot.
+The branch base is `main@ea03b188a`; `origin/main` has since moved to `491be125e`, and to
+`a4d049ee7` with #974's automated registry refresh as this round closed (generated data only; no
+spec, seed or acceptance input). In that range
+#965 landed (PR #973, `9ef678e0f`, +451/−6 across 12 e2e specs, adding
+`apps/web/e2e/eval-run.spec.ts`), alongside #970 (T13's SoAW), #971 (S15's memory write) and #942
+(the automated registry refresh). The spec files are exactly the input S12's gate measures, so the
+first round's "no spec changed" note is superseded: the `ea03b188a` audit stands as the historical
+baseline and the `9ef678e0f` measurement below is the gate's current reading. No parity, standard,
+register, manifest or seed input changed. The execution slice merges/rebase before its re-snapshot.
 
 ## Content packs
 
@@ -29,7 +36,7 @@ exit=0
 
 Commands (all at the pinned snapshot):
 
-- `python3 scripts/rework-content-check.py --project S12 --content docs/evidence/rework/tranche-10/rework-content-S12.json --snapshot /tmp/snap-10/data --wsjf 8,7,6,8 --closes false`
+- `python3 scripts/rework-content-check.py --project S12 --content docs/evidence/rework/tranche-10/rework-content-S12.json --snapshot /tmp/snap-10/data --wsjf 8,7,6,8 --closes true`
 - `python3 scripts/rework-content-check.py --project T5 --content docs/evidence/rework/tranche-10/rework-content-T5.json --snapshot /tmp/snap-10/data --wsjf 9,6,9,13 --closes true`
 
 Each pack carries the seven A–D artefacts in the standard's order, the five registers, the charter,
@@ -39,44 +46,53 @@ bodies **and the four delivery documents plus the four close-gate documents** �
 now carries one row per scenario with its command, result, date and commit; the user-stories and
 acceptance-criteria Scenarios are Gherkin with `@verify` ids; the AC Results are a per-criterion
 table; the DoR Dependencies are the typed table; the architecture-artifact index is a seven-row
-table. T5 carries `closure` and `closure_review`; S12 deliberately does not (see below).
+table. Both packs carry `closure` and `closure_review` (S12's follows #965's closure; see below).
 
-## S12's gate — the measured state half and the deferred closure
+## S12's gate — met at `9ef678e0f`; the closure and its review authored
 
 S12's project gate is: every spec asserts empty state, error state and happy path — a spec that
-only asserts the happy path fails review — and the coverage table has no orphan. Measured on
-2026-11-28 at `main@ea03b188a`:
+only asserts the happy path fails review — and the coverage table has no orphan.
 
 - **Coverage half met.** `python3 scripts/check-parity.py --require-native` → `parity: OK: 2d7b93c56a07
-  signed, 1300 rows (used 218, rare 295, unused 543, dropped 244); native map present`.
-- **State half partial.** 21 distinct screen specs exist for the 22 rows. Ten assert empty, error
-  and happy; three are happy-path-only (`board`, `prompt-audit`, `eval-audit`); six miss an empty
-  state (`shell-login`, `cockpit`, `benchmarks`, `improvement`, `eval-interop`, `process-map`); two
-  render no refusal (`copilot`, `inference-usage`); screen 16 (eval run) has no dedicated spec.
-  `prompt-audit.spec.ts:33` titles a refusal but asserts only the picker's visibility, so it is
-  happy-path-only by the audit's rule. Screen 16's run tab is exercised by `evals.spec.ts`; A1's
-  "spec files" row is therefore met, while the gate's dedicated-spec row is not.
+  signed, 1300 rows (used 218, rare 295, unused 543, dropped 244); native map present`, re-run green
+  on this branch tree.
+- **State half met at `9ef678e0f`.** The `ea03b188a` audit (kept as the historical baseline) found
+  ten specs carrying all three states; three happy-path-only (`board`, `prompt-audit`, `eval-audit`);
+  six missing an empty state (`shell-login`, `cockpit`, `benchmarks`, `improvement`, `eval-interop`,
+  `process-map`); two rendering no refusal (`copilot`, `inference-usage`); and screen 16 (eval run)
+  without a dedicated spec. PR #973 (commit `9ef678e0f`, merged 2026-11-28T18:28:57Z) repaired every
+  one from the assertion bodies — each now asserts its screen's own empty state, a screen-rendered
+  error or refusal, and its happy path — and added `apps/web/e2e/eval-run.spec.ts` as screen 16's
+  dedicated spec. The suite is 52 spec files, 22 for the declared rows.
+  - Recorded caveat: the empty-state tests in `shell-login`, `benchmarks`, `improvement` and
+    `process-map` are `test.skip(!isDevAuth())` — the deployed suite has one principal, so the
+    second-principal (`fr-test`) empty tests run only in the dev-auth suite, which is the mode the
+    S12 gate command itself runs (`DEV_AUTH_TOKEN`). The skip is the environment's, stated in the
+    test, not a gap papered over.
 
-The full per-spec table is in #965, the test-only unit that closes the gap. Because the gate is not
-met at this snapshot, **S12's pack is stay-active**: it carries no `closure`/`closure_review` keys,
-the checker runs with `--closes false`, and the closure review and the declared closure outputs are
-authored after #965 lands. The preview receipt on this snapshot shows exactly that: the factory will
-clear the document and artefact packages, while `S12-closure-outputs`, `S12-closure-gate`,
-`S12-review` and the two closure P1s stay red until the closure is authored.
+Because both halves are met, **S12's pack now closes**: it carries `closure` and `closure_review`,
+the checker passes with `--closes true`, `closes_project` returns true (the manifest has no project
+pin and all 15 linked issues are CLOSED at `5389ef2b6`), and the factory's steps 3/8/11 declare,
+publish and decide. The two record P1s (`closed_without_closure_review`,
+`closure_outputs_undeclared`) still read open at the pinned snapshot — its registry predates #973 —
+and clear at the factory. The preview's record checks therefore stay red at the pin; they are the
+factory's acts, not the pack's.
 
 ## T5's manifest — two changes, both recorded
 
-T5 is the tranche's closing member. Its manifest had one recorded change before this round (the
-pin); the review adds the two closure checks a closing member must run.
+T5 is a closing member of the tranche (S12 is too now, since #965 met its gate). Its manifest had
+one recorded change before the first round (the pin); the review adds the two closure checks a
+closing member must run.
 
 1. **The pin is aligned, not weakened.** `T5-project` expected `active` while the record row was
    `closed`; it now states `closed`, the record's measured status, and `rework-batch.py::closes_project`
    returns true. A failed close reddens the check. Evidence: `t5-pin.json`.
-2. **Two closure checks are added**, mirroring the closed S12/S13 exemplars and the tranche-9 S20
-   correction (D4): `T5-closure-outputs` (`meta.closure_outputs=["closure-review"]` and the declared
-   category published) and `T5-closure-gate` (the latest approved closure gate carries an approve
-   decision by an approver other than the requester, targeting this project). The manifest now has
-   17 checks, all named in `gate_checks`.
+2. **Two closure checks are added**, mirroring the closed S12 and S13 exemplars: `T5-closure-outputs`
+   (`meta.closure_outputs=["closure-review"]` and the declared category published) and
+   `T5-closure-gate` (the latest approved closure gate carries an approve decision by an approver
+   other than the requester, targeting this project). The manifest now has 17 checks, all named in
+   `gate_checks`. (`S20.toml` pins `active` and carries no closure checks, so the tranche-9 S20 is
+   not an exemplar for these two.)
 
 Readbacks:
 
@@ -178,6 +194,16 @@ earlier text and are superseded by the re-promotion:
 | same Business value | prose only | "Planned business value per objective, typed as an integer: O1 8 · O2 9 · O3 8 · O4 8 (O4 uncommitted)." |
 | `tr10/lesson_tranche-10_k1.json` | "Tranche 9's packs carry only the architecture-artefact index" | "The tranche-9 preparation initially carried only the architecture-artefact index and its evaluation added the missing documents" |
 
+Second round (after #965 closed at 2026-11-28T18:28:59Z; these supersede the first table's "new"
+column for the rows they touch):
+
+| input | old | new |
+|---|---|---|
+| `tr10/cadence_tranche-10_pi_meta.json` O1 | "its closure is deliberately not authored while the gate's state half is partial and #965 carries the repair." | "its gate is met: #965 (PR #973) repaired the state half at `9ef678e0f`, and the closure and its review are authored in the pack." |
+| `tr10/document_pi-plan_tranche-10.json` O1, O4, Plan, Evidence | closure "deferred to #965"; exit after "#962 and #965 have landed" | the closure authored because #965 met the state half; the exit after #962 and both closure gates; the S12 checker `--closes true` |
+| `tr10/document_pi-objectives_tranche-10.json` O1, O4, Measurement, Evidence | "state half is measured partial and carried by #965" | "met at `9ef678e0f` by #965 (PR #973), and the closure and its review are authored in the pack"; the per-spec read at `9ef678e0f` is the instrument |
+| `tr10/cadence_tranche-10_refinement_meta.json` why, S12 roster | "T5 is the tranche's only closing pack"; the two closure P1s "stay open until #965 lands" | "T5 is a closing pack too"; the two closure P1s clear at the factory's steps 3/8/11 |
+
 The PI documents were authored after the spec audit moved S12's closure to #965; there was no
 post-compose `documents.update` act. The earlier "both were corrected" was a wording error, now
 fixed.
@@ -186,7 +212,7 @@ fixed.
 
 | scope | P0 | P1 | cleared by |
 |---|---|---|---|
-| S12 | 1 | 4 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's documents, outputs and close-gate set; `closed_without_closure_review` and `closure_outputs_undeclared` only after #965 lands and the closure review is authored |
+| S12 | 1 | 4 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's documents, outputs and close-gate set; `closed_without_closure_review` and `closure_outputs_undeclared` by the factory's steps 3/8/11 — the closure and its review are now authored, #965 having landed at `9ef678e0f` |
 | T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #962 only |
 | `tranche-10` | 0 | 2 | `pi_cadence_missing` and `backlog_refinement_missing` by the four cadence rows and the refinement record above |
 
@@ -215,13 +241,17 @@ Both previews were written with `/tmp/tr10/env` sourced (so the charter check ca
 through `PROGRAMME_RECORD_LOCAL_BIN`) and `--evidence-dir /tmp/tr10/verify` (never into the repo's
 evidence directory). `T5-charter` is a `command` check: it reads the live store, not the snapshot,
 so that one row is a live read; the rest are snapshot checks. The previews are the factory's to
-replace; what the factory clears is **not claimed here**.
+replace; what the factory clears is **not claimed here**. Both were re-run at the second-round head
+and return the same lists: S12 12 failures, T5 11 (`T5-closure-outputs` passing). The docs index was
+regenerated after this file's edits (`build-docs --check` 567/0).
 
-- **S12 — 12 failures, every row named**: `S12-baseline`, `S12-charter` (`no charter asset`),
+- **S12 — 12 failures at the pin, every row named**: `S12-baseline`, `S12-charter` (`no charter asset`),
   `S12-closure-outputs`, `S12-contract`, `S12-review`, `S12-closure-gate`, `S12-wsjf`,
   `S12-demo-credits`, `S12-artefact-standard`, `S12-rework`, `gate`, `closed-on-red`. The two
-  closure P1s are open by design until #965 and the closure review; the rest are rows the pack's
-  act creates. `S12-project` passes on the row whose pin is absent.
+  closure P1s read open at this snapshot because its registry predates #973; the pack now carries
+  the closure and its review, so the factory's steps 3/8/11 clear them, and the rest are rows the
+  pack's act creates. `S12-project` passes on the row whose pin is absent. The content checker,
+  which the preview does not read, passes with `--closes true`.
 - **T5 — 11 failures, every row named**: `T5-baseline`, `T5-charter` (`no charter asset`),
   `T5-contract`, `T5-review`, `T5-closure-gate` (no approved closure gate yet), `T5-wsjf`,
   `T5-demo-credits`, `T5-artefact-standard`, `T5-rework`, `gate`, `closed-on-red`. Passing:
@@ -232,8 +262,7 @@ replace; what the factory clears is **not claimed here**.
 The exit gate refuses too, as a preparation must: `python3 scripts/check-tranche-exit.py --tranche 10
 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json` → exit 1, with both
 members `stale` — their 2026-11-25 receipts (`37f99108`) are read against the `5389ef2b6` pin. The
-execution slice replaces them at one sha once the two blockers land and T5's closure gate is
-decided.
+execution slice replaces them at one sha once #962 lands and both closure gates are decided.
 
 ## Delivery gates
 
@@ -253,7 +282,7 @@ The review round (2026-11-28) was an independent agent pass over the preparation
 TOGAF/S12, TOGAF/T5, standards/quality and SAFe/benefits, plus direct verification of each claim
 against the repo, the snapshot and the live record. It accepted and fixed:
 
-- **T5's closing manifest** now checks the closure outputs and the closure gate (S12/S13/S20
+- **T5's closing manifest** now checks the closure outputs and the closure gate (S12/S13
   precedent), and the stale "T5 is NOT built" gate text is corrected.
 - **The record transport** is now written down: the replay copy was reset, the journal is the
   durable record, and execution must re-promote before the dry run.
@@ -280,3 +309,40 @@ Findings checked and rejected (with the evidence):
 - The nine documents are not in `docs/design/docs/`: publishing is the factory's act, refused for a
   `planned` tranche; `build-docs --check` is green.
 - Tranche 7's S16 pack has the same empty DoD; that is precedent, not conformance.
+
+## Second review round (2026-11-28, after #965 closed)
+
+Four agent reviews ran against the moved world: a per-spec read of #973's assertion bodies, a
+stale-claim inventory of every "#965" citation, an independent T5 pack and manifest re-audit, and a
+plan-level stress-test of the S12 closure design. Each finding was re-checked against the repo
+before it entered the fix list.
+
+- **S12's gate measured met at `9ef678e0f`** (the per-spec read above), and **S12's closure and its
+  review are authored**; the checker passes with `--closes true` and `closes_project` returns true.
+- **Every stale #965 deferral is corrected** — in the S12 pack (~25 sites), the four durable record
+  inputs, the issue and this gate; the `ea03b188a` audit and the 16:09 snapshot remain as dated
+  history.
+- **T5's five re-audit findings are fixed**: the `evidence_output` verification lists all five gate
+  suites; the DoR's duplicate `related #755` becomes `acceptance-blocked-by #755`; the SoAW and the
+  SoAW document say A1–A5 by test and A6–A8 to create; the requirements catalog gains R1's
+  `kata_gets` and R4's flat-result tests; the closure review's Open items no longer names S12's
+  #965 as outstanding.
+- **The S20 precedent claim is withdrawn**: `S20.toml` pins `active` and carries no closure checks.
+- **The replay list is named in full** in the transport section (`cadences.create`,
+  `cadences.update`, `documents.compose`, `documents.publish`, `cadences.approve_plan`,
+  `lessons.propose`); `documents.update` remains unreplayable.
+
+Findings checked and rejected:
+
+- "S12's closure cannot be authored because the pinned snapshot predates #973" — rejected: the
+  closure's evidence is dated at `9ef678e0f`, the record's own closure checks stay red until the
+  factory, and the execution's re-snapshot carries the merge. The frame is stated, not hidden.
+- "The dev-auth-gated empty tests make A5 false" — rejected as stated: the tests assert their
+  states and run in the gate command's own mode; the limitation is recorded in the closure review's
+  A5 row and the DoD rather than waived.
+- "T5's `related | #965` row must be removed" — rejected: a related edge does not expire; only the
+  duplicate `#755` row was wrong.
+
+A fresh `validator-deep` reproduced every gate above and returned **YES**; its two minor findings
+were fixed before the commit: the two PI documents' O1 headings now read "its gate is met and its
+closure is authored", and the origin/main note names `a4d049ee7` (#974's generated-data refresh).

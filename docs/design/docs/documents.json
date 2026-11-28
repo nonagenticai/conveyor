@@ -3035,12 +3035,12 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/retro-cadence.md"
     },
     {
-      "title": "Tranche-10 readiness gate — measured 2026-11-28 (review round)",
+      "title": "Tranche-10 readiness gate — measured 2026-11-28 (second review round)",
       "path": "docs/evidence/rework/tranche-10/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-10/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "aa0706d9b67853391f5f720107f513175e34be4cabe498fcc11973ae16a19a9d",
-      "bytes": 19598,
+      "sha256": "3edcb1bf051ac323c1225c6991f00d7a17811c34cd791da33139f3ec27c8b1b6",
+      "bytes": 25178,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/readiness-gate.md"
     },
     {

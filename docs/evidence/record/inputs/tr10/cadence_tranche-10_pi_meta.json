@@ -33,7 +33,7 @@
         {
           "id": "O1",
           "committed": true,
-          "statement": "S12's record is complete and its gate gap is named; its closure is deliberately not authored while the gate's state half is partial and #965 carries the repair.",
+          "statement": "S12's record is complete and its gate is met: #965 (PR #973) repaired the state half at `9ef678e0f`, and the closure and its review are authored in the pack.",
           "business_value": 8
         },
         {
