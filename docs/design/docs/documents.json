@@ -3188,6 +3188,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
     },
     {
+      "title": "T16 — the v4 pack, re-based on the live record (readiness, 2026-11-28)",
+      "path": "docs/evidence/rework/tranche-4/T16-pack-readiness.html",
+      "source": "docs/evidence/rework/tranche-4/T16-pack-readiness.md",
+      "section": "Evidence",
+      "sha256": "baef96bb6d2910d68d364cc4934297020f1d96b22f79860faee93d4a2df499ed",
+      "bytes": 3772,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T16-pack-readiness.md"
+    },
+    {
       "title": "T16 — the two CODE findings (v1-p56-1, v1-p56-2), resolved",
       "path": "docs/evidence/rework/tranche-4/p56-code.html",
       "source": "docs/evidence/rework/tranche-4/p56-code.md",
