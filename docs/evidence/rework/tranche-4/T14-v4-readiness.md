@@ -81,13 +81,12 @@ the live row and the rehearsal's re-close.
   The checkers: `rework-content-check.py --project T14 --snapshot /tmp/snap-t14-final/data
   --wsjf 10,9,10,8 --closes true` exits 0.
 
-## Live execution (next step on this lane)
+## Live execution (done 2026-11-28)
 
-Run the same sequence against production with the pod binary shim (the #852 pattern), never
-with the restore env: factory → publisher → factory (the resumable close order), then the
-live snapshot, the receipt at the deployed head, and the journal entries for the promotion.
-The restore has proved the sequence; the live run is a separate act and its result is
-measured, never assumed.
+Executed against the deployed record (`CONVEYOR_GIT_SHA 9ef678e0f`) with the pod binary shim:
+factory → body publisher → factory. T14 re-closed live at version 15, the receipt is green 16/16
+at the live snapshot, and the audit derives 0 T14 packages. The live ids, commands and results are
+in `T14-live-execution.md`; the restore ids above are the rehearsal's and are not the live rows.
 
 ## Findings and limits
 

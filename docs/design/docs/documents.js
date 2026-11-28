@@ -1419,8 +1419,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/T14/acts.html",
       "source": "docs/evidence/rework/T14/acts.md",
       "section": "Evidence",
-      "sha256": "f2bb49a48dec134377919a974845d9857cb1346e58f785ba68275ef6dcbfc91d",
-      "bytes": 688,
+      "sha256": "dd5ea462eaeb6c41d88110a069f547637ea7bb923924382e00bc03419a2ad69b",
+      "bytes": 752,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/acts.md"
     },
     {
@@ -2364,7 +2364,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.md",
       "section": "Evidence",
-      "sha256": "fe12e4fb8f90d1870774e5bf3109acbb513c82ee0b50db1348e79ac78b2bf98f",
+      "sha256": "ccbd0c87b5ba727dd2e6ada61c7076e8c8554d8bf63a45addcc68d2690361c8b",
       "bytes": 5573,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/change-control.md"
     },
@@ -2382,8 +2382,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.md",
       "section": "Evidence",
-      "sha256": "7f80f636b2f40746ef1b5c9e2b6f3c526bbf34f28c3727fc79e419d9f659b99d",
-      "bytes": 15872,
+      "sha256": "7f5cfbc8c9162978df03a5a41e922fc82fff8e89e3d634c24f008072309d693c",
+      "bytes": 15875,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/delivery-contract.md"
     },
     {
@@ -2391,8 +2391,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.md",
       "section": "Evidence",
-      "sha256": "b5154393eedeed14660ea62fb5d3647109f0e6c94e29134d08621595e367d862",
-      "bytes": 89734,
+      "sha256": "551e1d82627e22619f7feb2905f2d8054436058c0ed1414c96d3a0633eab605f",
+      "bytes": 89733,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-baseline.md"
     },
     {
@@ -2400,7 +2400,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.md",
       "section": "Evidence",
-      "sha256": "a70aa8900e17b3676b6a2888af06f3ae8e1a5539dc8dfa0ef900ca4787eaeccc",
+      "sha256": "8c8c7dbca8c09e218797507143d065151e519f135889fda26448f0aef1c233cc",
       "bytes": 18829,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-registers.md"
     },
@@ -2409,7 +2409,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.html",
       "source": "docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.md",
       "section": "Evidence",
-      "sha256": "026fa45b4f35a59b32f303bbbf8a32632df07620515c1b8018c1bb81de9e5cba",
+      "sha256": "b9095ab748507829c0409914ff78d71727e2dde36768b586a2fdaa3ae149c162",
       "bytes": 3099,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-4/T14-bodies/T14/project-wbs.md"
     },
@@ -3161,12 +3161,21 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/S05-gate-analysis.md"
     },
     {
+      "title": "T14 — the live execution of the v4 artefact set (slice of #854)",
+      "path": "docs/evidence/rework/tranche-4/T14-live-execution.html",
+      "source": "docs/evidence/rework/tranche-4/T14-live-execution.md",
+      "section": "Evidence",
+      "sha256": "4526e3e8deda9045d4b20d17b9af86e09a3f6b0641b162d8f37e9b51503f2fa9",
+      "bytes": 5356,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-live-execution.md"
+    },
+    {
       "title": "T14 — the v4 artefact set, rehearsed (slice of #854)",
       "path": "docs/evidence/rework/tranche-4/T14-v4-readiness.html",
       "source": "docs/evidence/rework/tranche-4/T14-v4-readiness.md",
       "section": "Evidence",
-      "sha256": "f3ac74b0e16fef4512bb36fccb2a0a1c55c020f568ef22c633688d028c6accb5",
-      "bytes": 7350,
+      "sha256": "70fef53e554e3e6b72fd9a7aa6e7c25ae47e59b4d3317c4fa7f3c08d55519fca",
+      "bytes": 7345,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-v4-readiness.md"
     },
     {

@@ -104,8 +104,8 @@
 <li>Final audit with the regenerated findings: 613 packages programme-wide, <strong>0 for T14</strong> (from 14). The 14 packages are cleared; no T14 row remains at any severity.</li>
 <li>The acts are <code>docs/evidence/rework/T14/acts.md</code> and <code>transcript.jsonl</code> (431 acts); the composed bodies are under <code>docs/evidence/rework/batch/tranche-4/T14-bodies/T14/</code>. The checkers: <code>rework-content-check.py --project T14 --snapshot /tmp/snap-t14-final/data --wsjf 10,9,10,8 --closes true</code> exits 0.</li>
 </ul>
-<h2 id="live-execution-next-step-on-this-lane">Live execution (next step on this lane)</h2>
-<p>Run the same sequence against production with the pod binary shim (the #852 pattern), never with the restore env: factory → publisher → factory (the resumable close order), then the live snapshot, the receipt at the deployed head, and the journal entries for the promotion. The restore has proved the sequence; the live run is a separate act and its result is measured, never assumed.</p>
+<h2 id="live-execution-done-2026-11-28">Live execution (done 2026-11-28)</h2>
+<p>Executed against the deployed record (<code>CONVEYOR_GIT_SHA 9ef678e0f</code>) with the pod binary shim: factory → body publisher → factory. T14 re-closed live at version 15, the receipt is green 16/16 at the live snapshot, and the audit derives 0 T14 packages. The live ids, commands and results are in <code>T14-live-execution.md</code>; the restore ids above are the rehearsal's and are not the live rows.</p>
 <h2 id="findings-and-limits">Findings and limits</h2>
 <ul>
 <li><code>compliance-review</code> cannot compose while the project has no waiver row because the v4 template's <code>Waivers</code> section requires a row; the project has no waiver by decision. The standards generator still reports no T14 finding (the artefact is row-evidenced), but the document absence is recorded here rather than worked around with a false waiver.</li>

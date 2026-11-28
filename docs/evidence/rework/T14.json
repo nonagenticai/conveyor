@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "T14 is closed \u2014 closed 2026-11-27 at version 13 on the live closure review 01a21ca3-bfd4-739f-828d-4972d2b801ea; the 2026-11-28 v4 rework re-closes it on the same finding, with scientific_processor as open item 1",
+      "description": "T14 is closed \u2014 first closed 2026-11-27 at version 13 on the live closure review 01a21ca3-bfd4-739f-828d-4972d2b801ea; re-closed live 2026-11-28 at version 15 on the retrospective closure review 01a223a0-ae4b-7140-9d46-346e4d071d1b, with scientific_processor as open item 1",
       "detail": "project T14 is closed",
       "id": "T14-project",
       "kind": "snapshot",
@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a22323-304e-75dc-8cf3-9da95fcb427b approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a223a0-5853-792f-9e03-8f713960a806 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "T14-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22322-e85b-705b-b10d-21d99843f3f8 approved by board decision 01a22322-e903-744e-9091-3e7c4bcb4b69 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a2239b-652b-76c8-bfbc-c75eed25c9fd approved by board decision 01a2239b-7489-78c6-9939-07b4263864a5 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T14-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22323-45b5-768a-ad1b-5b54a72f6c23 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a223a1-31bc-7792-8cb2-b6e6f29ee4df (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T14-review",
       "kind": "snapshot",
       "result": "pass",
@@ -151,16 +151,16 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-11-28T17:13:46.478195+00:00",
+  "generated_at": "2026-11-28T19:38:20.081534+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T17:11:31.852415+00:00",
-    "git_sha": "8b7672242e31a0202724920c2d427306aa38ac70",
-    "path": "retained-snapshot/8b7672242e31a0202724920c2d427306aa38ac70"
+    "generated_at": "2026-11-28T19:34:24.052174+00:00",
+    "git_sha": "3002465df4322cb3300080ba9ee5a81341c755ae",
+    "path": "retained-snapshot/3002465df4322cb3300080ba9ee5a81341c755ae"
   },
   "verdict": "green",
   "warnings": []
