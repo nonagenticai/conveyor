@@ -1,0 +1,19 @@
+{
+ "schema": "tranche-exit/v1",
+ "tranche": 13,
+ "snapshot_sha": "8229f8cfdd387b909b9c9188b1e9eaa42cfb6122",
+ "members": [
+  {
+   "key": "T12",
+   "status": "active",
+   "receipt_sha": "8229f8cfdd387b909b9c9188b1e9eaa42cfb6122",
+   "verdict": "red",
+   "state": "red",
+   "reason": "verdict 'red'"
+  }
+ ],
+ "ready": false,
+ "blocking": [
+  "T12: red \u2014 verdict 'red'"
+ ]
+}
