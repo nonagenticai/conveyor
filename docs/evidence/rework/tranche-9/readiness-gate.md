@@ -1,27 +1,49 @@
-# Tranche-9 readiness gate — measured 2026-11-28 (re-qualification slice)
+# Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)
 
-snapshot: `/tmp/snap-9b` — 17 data files and 1,003 indexed files, taken from the replay record; its
-manifest `generated_at` is `2026-11-28T16:03:37Z`, the newest tranche-9 write (later replay writes
-belong to tranches 10–12, other lanes). The branch base is `main@e9628d61a`; the earlier reads at
-`main@9ff85293d` and `/tmp/snap-9` are superseded.
+snapshot: `/tmp/snap-9c` — 461 data files, `generated_at` `2026-11-28T19:20:49Z`, `git_sha`
+`23cdd0489`, migration 110, taken from the rebuilt replay record. The branch is rebased onto
+`main@491be125e`; the earlier `/tmp/snap-9` and `/tmp/snap-9b` reads, and every record id they
+cite, are superseded by this slice.
 
-Two slices are recorded here. The first evaluated the preparation reported at `bff91455c`
-independently and corrected four hard defects and three quality defects. The second rebased the
-lane onto `e9628d61a` and re-qualified it against the machinery that will actually execute the
-tranche; **no pack content changed**, and every gate below was re-run at the rebased head.
+## The replay rebuild — why this slice exists
 
-## Why the rebase is a precondition, not housekeeping
+Measured at 19:11Z on the replay record `conveyor-restore` (`127.0.0.1:55458`, Postgres 18,
+schema 110):
 
-`main` advanced four commits after the lane's base. Two change the scripts that run a tranche, and
-without them the lane fails at its first real execution — after authorisation, which is the most
-expensive moment to discover it:
+| table | measurement |
+|---|---|
+| `programme_tranche` | tr0–3 `closed`, **tr4 `authorised`**, tr5–13 `planned` |
+| `programme_cadence` | **0** rows at `period='tranche-9'` (tr6–tr12 also 0; tr13's rows exist, written 17:06Z/19:06Z by a sibling) |
+| `document` | **0** rows at `unit='tranche-9'` |
+| `project` | S18 `active`, S20 `closed`, S21 `closed`; ids unchanged |
+| standing delegation | document `01a1ff1f-e4ba-72dc-9c1a-13049933cf14` published under P0 |
 
-| Commit | Change | Why tranche 9 needs it |
+The record was rebuilt from a fresh production dump after the previous session staged the readiness.
+Sibling sessions measured the rebuild at 17:04Z, and the container log shows the missing-table
+windows at 17:03–17:05 and 17:43–17:44Z. The previous handoff (17:13:53Z) was written from a
+16:03:37Z snapshot taken **before** the rebuild, so every record-side claim in it — four cadences,
+two published PI documents, the plan approval, the lesson, "two reviews away" — was already stale.
+
+The ten readiness acts were re-applied with new ids; the two PI documents were composed with the
+corrected bodies and then updated to the rebuilt record's measured counts; the refinement's S21
+re-estimate was corrected at version 3; the plan gate is re-approved as a `rule` under the same
+standing delegation; the lesson is re-proposed on the new retro cadence. `restage.json` records
+every act, the new ids and the superseded set.
+
+| artefact | pre-rebuild id | rebuilt id |
 |---|---|---|
-| `ea03b188a` | `rework-project.py`: the artefact repair loop re-reads the record before repairing | the stale view superseded a row twice and the record refused `412 "the architecture artefact moved"` (measured on T13, 2026-11-28) |
-| `ea03b188a` | `compose-artefact-bodies.py`: passes `class_by_key` to `gen.applies` | without it every class-declared v4 category answered `NOT_APPLICABLE`, so the class's due set was invisible to the composer and `--check-category` could never pass |
-| `1ccd0686a` | `publish-artefact-bodies.py`: skips an `authored` row with a state instead of composing it | an authored-due row reached `row["_summary"]` and **crashed the apply**; each tranche-9 pack adds nine authored documents, so the batch's publish-and-resume would have hit it |
-| `ea03b188a` | `check-evidence-ratchet.py`: a re-baseline pinned to the required gap | a new gate the lane's evidence must satisfy — `--base origin/main` gives `required_absent 301 -> 301` |
+| pi cadence | `01a222b4-5097-…` | `01a22396-79af-7b5c-b9a7-ecc0de937c88` |
+| refinement cadence | `01a222b4-513e-…` | `01a22396-8467-7b25-9958-1c7632c913f4` |
+| demo cadence | `01a222b4-51df-…` | `01a22396-84fe-7a01-aba8-f610889b37ec` |
+| retro cadence | `01a222b4-5278-…` | `01a22396-8596-7733-a3f3-2af7f9b0062b` |
+| pi-plan document | `01a222b4-5dee-…` | `01a22396-a518-7613-b481-abdafa8dbf71` |
+| pi-objectives document | `01a222b4-5eb7-…` | `01a22396-a5cd-7419-b139-e399b60482bb` |
+| plan approval | `01a222b4-f15c-…` | `01a22397-27d3-70d4-b29a-cc6835ddab66` |
+| lesson | `01a222b5-1061-…` | `01a22397-8d3c-7b87-9f11-1243b87cee24` |
+
+**The journal is untouched.** Its ten tranche-9 lines remain the history of the first staging; the
+promotion (#852) must read `restage.json` and the versioned inputs (`_v2` / `_v3`), because the
+journal's two `documents.compose` lines carry the pre-correction bodies.
 
 ## Content packs
 
@@ -31,13 +53,13 @@ rework-content-check: S20 content is consistent with the facts   exit=0
 rework-content-check: S21 content is consistent with the facts   exit=0
 ```
 
-Commands (all at `/tmp/snap-9b/data`):
+Commands (all at `/tmp/snap-9c/data`):
 
-- `python3 scripts/rework-content-check.py --project S18 --content docs/evidence/rework/tranche-9/rework-content-S18.json --snapshot /tmp/snap-9b/data --wsjf 9,6,9,13 --closes false`
-- `python3 scripts/rework-content-check.py --project S20 --content docs/evidence/rework/tranche-9/rework-content-S20.json --snapshot /tmp/snap-9b/data --wsjf 7,5,6,5 --closes true`
-- `python3 scripts/rework-content-check.py --project S21 --content docs/evidence/rework/tranche-9/rework-content-S21.json --snapshot /tmp/snap-9b/data --wsjf 9,6,7,8 --closes false`
+- `python3 scripts/rework-content-check.py --project S18 --content docs/evidence/rework/tranche-9/rework-content-S18.json --snapshot /tmp/snap-9c/data --wsjf 9,6,9,13 --closes false`
+- `python3 scripts/rework-content-check.py --project S20 --content docs/evidence/rework/tranche-9/rework-content-S20.json --snapshot /tmp/snap-9c/data --wsjf 7,5,6,5 --closes true`
+- `python3 scripts/rework-content-check.py --project S21 --content docs/evidence/rework/tranche-9/rework-content-S21.json --snapshot /tmp/snap-9c/data --wsjf 9,6,7,8 --closes false`
 
-Each pack now authors the nine documents the post-v4 class binds (the tranche-7 S16 pack is the
+Each pack authors the nine documents the post-v4 class binds (the tranche-7 S16 pack is the
 exemplar): `architecture-artifact`, `inception-analysis`, `architecture-analysis`,
 `architecture-design`, `statement-of-architecture-work`, `user-stories`, `acceptance-criteria`,
 `definition-of-ready`, `definition-of-done`. S18 (level `consistent`) and S21 (`compliant`) carry
@@ -57,138 +79,158 @@ satisfied only by a written body" (`state: authored`). The pack is therefore the
 `inception-analysis`, `architecture-analysis`, `architecture-design`, `user-stories`,
 `acceptance-criteria`, `definition-of-ready` and `definition-of-done`. Without them the close is
 refused `409 closure_mandatory_artefacts_missing`, and the batch's publish-and-resume cannot clear
-it. (Before `ea03b188a` the composer could not reach *any* class-declared category; that bug is
-fixed upstream, and the authored rule is the permanent reason the pack must write them.)
+it.
 
-Coverage measured on the corrected pack at the rebased head (14/14):
+Coverage measured on the corrected pack (14/14):
 
 | category | source |
 |---|---|
-| project-brief, evidence | `meta.expected_outputs`; the factory publishes each from the pack's `project_brief_output` / `evidence_output` (`rework-project.py` step 8b) — verified present in all three packs |
+| project-brief, evidence | `meta.expected_outputs`; the factory publishes each from the pack's `project_brief_output` / `evidence_output` (`rework-project.py` step 8b) — present in all three packs |
 | inception-analysis, architecture-analysis, architecture-design | pack document |
 | architecture-artifact, statement-of-architecture-work | pack document |
 | user-stories, acceptance-criteria, definition-of-ready, definition-of-done | pack document |
 | project-wbs, project-registers | publisher composes from the record rows, on the batch's publish-and-resume path (both are non-authored templates) |
 | closure-review | factory close step: it declares `meta.closure_outputs = ["closure-review"]` and publishes the review before closing |
 
-That fix does not create a second published body per category: it only makes `applies()` true for
-class-declared categories, and the publisher skips any category that already has a published
-document (a second row needs an explicit `--republish-stale`). The pack publishes first, so the
-resume pass sees those rows present and composes only what is still due.
+The composer fix does not create a second published body per category: it only makes `applies()`
+true for class-declared categories, and the publisher skips any category that already has a
+published document (a second row needs an explicit `--republish-stale`). The pack publishes first,
+so the resume pass sees those rows present and composes only what is still due.
+
+### The S21 correction
+
+The production-derived record carries **S21 `closed`** (the pre-rebuild replay had it `active`).
+The manifest `acceptance/programme/S21.toml` pins `S21-project` `active`, and `rework-project.py`
+reopens any closed project as its first act, so the rework runs and ends with S21 active — the
+manifest is right, but the record's starting state and the measured package set changed:
+
+| member | measured at `/tmp/snap-9c` | disposition |
+|---|---|---|
+| S18 | 4 packages: P1 `project_in_unauthorised_tranche`, `unpublished_declared_output`, `mandatory_artefacts`; P2 `wbs_absent` | the pack supplies the outputs, artefacts and WBS; the unauthorised package clears on authorisation |
+| S20 | 5 packages: P0 `project_in_unauthorised_tranche`; P1 `closed_without_closure_review`, `closure_outputs_undeclared`, `unpublished_declared_output`, `mandatory_artefacts` | the pack supplies the closure review, the declared closure outputs, the outputs and artefacts; the P0 clears on authorisation |
+| S21 | 5 packages: P0 `project_in_unauthorised_tranche` (P0 because the record carries S21 closed in an unauthorised tranche); P1 `closed_without_closure_review`, `closure_outputs_undeclared`, `unpublished_declared_output`, `mandatory_artefacts` | the factory's reopen clears the two closure packages before the rework; the pack supplies the outputs and artefacts; the unauthorised package clears on authorisation; no `wbs_absent` is measured for S21 on this record |
+
+The S21 pack was corrected to that measured set (its `documents` 6–8, the Issue register rows, the
+charter status, the SoAW retrospective and the Phase-G findings no longer claim eleven/four
+packages or an active record), and the two published PI documents and the refinement re-estimate
+were corrected to S18 4 / S20 5 / S21 5 (14 packages). The verify commands in the pack now cite
+`/tmp/snap-9c/data` and `--closes false`, matching the manifest.
 
 ## S20's manifest — two changes, both recorded
 
 1. **The pin is aligned, not weakened.** `S20-project` expected `active` while the record row was
    `closed`; it now states `closed`, which is what the factory's close step leaves behind and what
-   `check_project` asserts. A failed close reddens the check. `manifest_status` is the only script
-   reader of the id.
+   `check_project` asserts. A failed close reddens the check.
 2. **Two closure checks are added**, mirroring the closed `v1-built` exemplar S13:
-   `S20-closure-outputs` (S20's `meta.closure_outputs` is non-empty and each declared category is
-   published in the snapshot) and `S20-closure-gate` (the latest approved closure gate carries an
-   approve decision by an approver other than the requester, targeting this project). The manifest
-   now has 17 checks, all named in `gate_checks`.
+   `S20-closure-outputs` and `S20-closure-gate`. The manifest now has 17 checks, all named in
+   `gate_checks`.
 
-## Record readiness (replay record, schema 110)
+## Record readiness (rebuilt replay, schema 110)
 
-- Four `programme_cadence` rows at `period='tranche-9'`: `pi` `01a222b4-5097-7fee-94ac-e7adeb1bb79c`,
-  `refinement` `01a222b4-513e-761c-af98-64ef0334e89b` (version 4), `demo`
-  `01a222b4-51df-7576-997f-ad1f6fdc66f0`, `retro` `01a222b4-5278-757b-aa65-184fd4d5de28`.
+- Four `programme_cadence` rows at `period='tranche-9'`: `pi` `01a22396-79af-7b5c-b9a7-ecc0de937c88`
+  (version 2, `awaiting_approval`), `refinement` `01a22396-8467-7b25-9958-1c7632c913f4` (version 3),
+  `demo` `01a22396-84fe-7a01-aba8-f610889b37ec`, `retro` `01a22396-8596-7733-a3f3-2af7f9b0062b`.
 - The `pi` row carries `meta.pi_plan` and `meta.documents`: `pi-plan`
-  `01a222b4-5dee-7060-a889-af69cf6d2ddf`, `pi-objectives`
-  `01a222b4-5eb7-777f-b317-c0e445e762d7` — both published, P0-scoped and `unit: tranche-9`.
+  `01a22396-a518-7613-b481-abdafa8dbf71`, `pi-objectives` `01a22396-a5cd-7419-b139-e399b60482bb` —
+  both published, P0-scoped and `unit: tranche-9`, with the corrected bodies (version 2).
 - The `refinement` row carries `meta.refinement.wsjf_inputs` — S18 9/6/9/13, S20 7/5/6/5,
-  S21 9/6/7/8 — matching the packs' WBS integers and the `--wsjf` each checker ran with.
-- The PI-plan gate is `approved` as `kind=plan` (approval `01a222b4-f15c-7c4e-ae37-153f5bfc3e80`)
+  S21 9/6/7/8 — matching the packs' WBS integers and the `--wsjf` each checker ran with, and the
+  corrected S21 re-estimate.
+- The PI-plan gate is `approved` as `kind=plan` (approval `01a22397-27d3-70d4-b29a-cc6835ddab66`)
   under the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the row's state stays
   `awaiting_approval`, as tranche 7's and tranche 8's do.
-- The lesson `01a222b5-1061-79dc-be2f-b1bff735a0e0` is linked to the retro cadence with
+- The lesson `01a22397-8d3c-7b87-9f11-1243b87cee24` is linked to the retro cadence with
   `independent_count=2`.
 
-**Record correction (live-only).** The earlier PI plan, PI objectives and refinement meta carried a
-false count — "37 open packages", S18/S21 11 (3 P1, 8 P2), S20 13 (1 P0, 4 P1, 8 P2). The derived
-register carries none of the eight per-member P2s. The three texts were corrected on the replay
-record on 2026-11-28 with `documents.update` + `documents.publish` (both documents at version 2,
-`published_at` set) and `cadences.update` (refinement at version 4), read back with the corrected
-counts; the evidence notes are `evidence/pi-plan-correction.md`, `evidence/pi-objectives-correction.md`
-and `evidence/refinement-correction.md`. These acts are **not journaled**: `promote-record.py`
-refuses `documents.update` as unreplayable, so the promotion ledger (525 entries at the rebased
-head, still green)
-does not carry them — #852 must replay the correction when it promotes.
-
-Reading the replay record requires `SET app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'`
+Reading the replay requires `SET app.current_tenant='01a1cf6d-23af-7e0e-8b07-89c8f06bafb4'`
 (RLS is forced); without it every table reads empty.
 
-## The measured register: 13 open packages, not 37
+## The measured register — 14 packages across the three members
 
-Source: `scripts/rework_register.py::build` on `/tmp/snap-9b` (the same derivation the receipt's
-`rework` check uses). The committed `docs/evidence/rework-register.json` agrees on the member sets
-(4/5/4) but still lists the two tranche-scope packages (`pi_cadence_missing:tranche-9`,
-`backlog_refinement_missing:tranche-9`); the readiness rows clear them in the derived view, which
-is the one the receipt reads.
+Source: `scripts/rework_register.py --snapshot /tmp/snap-9c/data --out /tmp/rework9c.json` (the
+same derivation the receipt's `rework` check uses). The register carries 611 packages programme-wide;
+the three members' sets are S18 4, S20 5, S21 5. `project_in_unauthorised_tranche` is measured at
+P0 for S20 and S21 only because both records are `closed`; for S18 it is P1.
 
-| scope | total | P0 | P1 | P2 | cleared by |
-|---|---|---|---|---|---|
-| S18 | 4 | 0 | 3 | 1 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's outputs and seven A–D artefacts; `wbs_absent` by the WBS deliverable |
-| S20 | 5 | 1 | 4 | 0 | `project_in_unauthorised_tranche` (P0) by authorisation only; `closed_without_closure_review` and `closure_outputs_undeclared` by the published closure review and the factory's declaration; `unpublished_declared_output` and `mandatory_artefacts` by the pack |
-| S21 | 4 | 0 | 3 | 1 | the same routes as S18 |
-| `tranche-9` | 0 | — | — | — | the two tranche-scope packages were cleared by the four readiness rows |
+`project_in_unauthorised_tranche` clears only on authorisation — no pack can discharge it; at
+execution the tranche is `authorised`, so the package is absent from the receipt's snapshot.
 
-`project_in_unauthorised_tranche:S20` is P0 and the only package no pack can clear.
+## Authorisation — four tranche exits away, not two
 
-## Batch gate — the expected authorisation precondition
+The rebuilt record is at tr4 `authorised`; tr5–tr8 are `planned`. Tranche 9 is authorised by the
+tranche-8 review recorded by #755, and the chain runs through the tranche-4 exit (#854), the
+tranche-5 exit (#958), the tranche-6 completion (#959) and the tranche-8 lane (#952). The previous
+handoff's "two reviews away" read the pre-rebuild record and is retired. The tranche-8 plan's
+premise (tr7 already `authorised`) reads the same pre-rebuild state.
+
+## Batch gate — the refusal, and the rehearsal that used to be missing
 
 ```
-$ python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/snap-9b/data \
+$ python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/snap-9c/data \
     --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-9.jsonl --dry-run
 tranche 9 is 'planned'; only authorised/closed/in_review may be reworked
 exit=1
 ```
 
-This is the only refusal: `ensure_authorised` refuses a `planned` tranche before reading the roster
-or the packs. #755 records the tranche-8 review and authorises tranche 9; on a fresh snapshot after
-that, the same command must exit 0 with all three members reported `DRY` (a dry run writes no
-journal; `PREFLIGHTED` is the real run's journal state). Exit 0 is not claimed here.
-
-## Delivery gates (measured at this slice)
+The refusal is the expected precondition and is never recorded as a pass. The branch the previous
+gate left unproven — "exit 0 with all three members reported DRY" — is now measured on a copy of
+the snapshot whose `msp.json` has `tranches[9].state` flipped to `authorised` (the record is
+untouched; a dry run writes no journal):
 
 ```
-python3 docs/design/scripts/build-docs.py --check   -> exit 0 (600 sources, 0 failure(s))
+$ python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/snap-9r/data \
+    --content-dir docs/evidence/rework --journal /tmp/t9-rehearsal.jsonl --dry-run
+rework-batch: S18 DRY
+rework-batch: S20 DRY
+rework-batch: S21 DRY
+{"blocked": 0, "green": 0, "red": 0}
+exit=0
+```
+
+The rehearsal also proves the roster order (S18, S20, S21 — `rework-batch.py` sorts by key, not by
+the refinement's WSJF order), the demo cadence lookup on the re-created row, and the `--closes`
+flags the factory will run with (`--keep-active` for S18 and S21, absent for S20).
+
+## Delivery gates (at the rebased head)
+
+```
+python3 docs/design/scripts/build-docs.py --check   -> exit 0 (611 sources, 0 failure(s))
 node docs/design/scripts/check-docs.cjs             -> 12 checks passed
-node docs/design/scripts/check-data.cjs             -> 48 checks passed
-python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 301 -> 301
+node docs/design/scripts/check-data.cjs             -> 465 checks passed
+python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 300 -> 300
 python3 scripts/promote-record.py --check           -> 525 entries; journal is well formed
 python3 scripts/ci/board.py --contract-body …       -> the issue content contract is complete
 python3 scripts/ci/board.py --dor 954               -> the Programme, INVEST, acceptance and story contract is complete; ready
-bash scripts/ci/no-private-refs.sh                  -> 8,472 tracked files clean (34 allowlisted)
+bash scripts/ci/no-private-refs.sh                  -> 8,500 tracked files clean (34 allowlisted)
 git diff --check                                    -> clean
 ```
 
-## Corrections from the independent evaluation
+## Corrections from the independent evaluation (superseded where noted)
 
-- **D1 — issue contract.** #948 requires `## User story` and one DoD row per `@verify` id for an
-  issue created on/after 2026-11-28. The body now carries both; `board.py --contract-body` and
-  `--dor 954` exit 0 on `main@9ff85293d`.
-- **D2 — base.** The branch was rebased onto `main@9ff85293d`, and again onto `main@e9628d61a` when
-  main moved four commits during the session. The design index was regenerated, and the record
-  journal was resolved as a union — main's tranche-7 lesson line ahead of the ten tranche-9 lines —
-  never by hand-editing generated data.
+- **D1 — issue contract.** #948 requires `## User story` and one DoD row per `@verify` id; the body
+  carries both, and `board.py --contract-body` / `--dor 954` exit 0.
+- **D2 — base.** The branch was rebased onto `main@491be125e` for this slice (the evidence ratchet
+  compares the working tree against that ref; the six commits since `e9628d61a` include the
+  standards evidence that keeps the required gap flat).
 - **D3 — the nine documents.** Added to all three packs; the S20 coverage proof above closes the
   close-gate hole.
 - **D4 — S20's closure checks.** Added, mirroring S13.
-- **Q1 — S20's closure text** no longer claims the review preceded the close; it states the record
-  and conditions the re-close on authorisation.
-- **Q2 — S18's findings** name the measured 4 packages and no `(P0)` P2; the artefact checks are
-  exact commands and the states name the suite that proves each or say it has none.
+- **Q1 — S20's closure text** states the record and conditions the re-close on authorisation.
+- **Q2 — S18's findings** name the measured 4 packages.
 - **Q3 — S21's suite inventory** is reconciled against the tree (14 names, each a test target;
   `ladder_laya` is stale and dropped), and the `(prompt_ref, prompt_sha256)` pair is recorded as a
   design claim with no suite asserting it at this date.
+- **Superseded:** the pre-rebuild correction's 4/5/4 package counts. The rebuilt record measures
+  4/5/5 (14), and the packs, the PI documents and the refinement row now state that measurement.
 
 ## Open items (recorded, not this pack's to clear)
 
 - `project_in_unauthorised_tranche:S20` is P0 and clears only on the sponsoring group's
-  authorisation of tranche 9 (#755).
+  authorisation of tranche 9 (#755); `project_in_unauthorised_tranche:S21` is P0 for the same
+  reason while the record carries S21 closed, and its severity follows the factory's reopen.
 - S20's gate text still names `rbuild --gate`, retired by the owner on 2026-11-20; the replacement
   is the repository's `preflight.yml`. The text is the owner's acceptance statement and is not
   edited here.
 - S18's live katas proof is issue #12's; the project stays active and its manifest pins it active.
-- The record correction is live-only; #852 must replay it.
+- The record can be rebuilt again; `restage.json` and this section are the re-staging recipe, and
+  a rebuild requires re-running the ten acts before any snapshot is trusted.

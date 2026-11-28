@@ -3395,6 +3395,96 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/refinement-wsjf.md"
     },
     {
+      "title": "Evidence — tranche-9 readiness re-staged: demo cadence",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-demo-cadence.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-demo-cadence.md",
+      "section": "Evidence",
+      "sha256": "bc8489aafc363c77271db3e44c5dfc9e4617d2ac72ca638f43b0b475bbcfc58d",
+      "bytes": 304,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-demo-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-9 lesson re-proposed",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-lesson.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-lesson.md",
+      "section": "Evidence",
+      "sha256": "60be43860c4a2d795e2b7fe064959579e07fa6a1545ff08944a3399c28e274cc",
+      "bytes": 524,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-lesson.md"
+    },
+    {
+      "title": "Evidence — tranche-9 PI plan approval re-opened and decided",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-pi-approval.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-pi-approval.md",
+      "section": "Evidence",
+      "sha256": "9db3643d79951465caf278f864ce20ccb2bc086c327bee076f0ed6bc2feafc52",
+      "bytes": 523,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-pi-approval.md"
+    },
+    {
+      "title": "Evidence — tranche-9 readiness re-staged: pi cadence",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-pi-cadence.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-pi-cadence.md",
+      "section": "Evidence",
+      "sha256": "b356e64be8b494bb4cf1196df0fc72aa74018947e915dbfb2e2ee2cf334bf36a",
+      "bytes": 527,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-pi-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-9 PI row plan re-written",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-pi-meta.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-pi-meta.md",
+      "section": "Evidence",
+      "sha256": "00d0a1abb0b7aaab1dbbba3d8dde6c7ec0449101bb1df4beb895fbacf3f12c9c",
+      "bytes": 319,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-pi-meta.md"
+    },
+    {
+      "title": "Evidence — tranche-9 PI objectives re-composed",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-pi-objectives-document.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-pi-objectives-document.md",
+      "section": "Evidence",
+      "sha256": "f1d131a499b83793c2bfdc8c2109935b84f36aab4a942603d8df84878934e3cb",
+      "bytes": 405,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-pi-objectives-document.md"
+    },
+    {
+      "title": "Evidence — tranche-9 PI plan re-composed",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-pi-plan-document.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-pi-plan-document.md",
+      "section": "Evidence",
+      "sha256": "e4f7aa53b2c4e54dd1c0142653e73db428391befdb02f40f7459496b6247e739",
+      "bytes": 445,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-pi-plan-document.md"
+    },
+    {
+      "title": "Evidence — tranche-9 readiness re-staged: refinement cadence",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-refinement-cadence.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-refinement-cadence.md",
+      "section": "Evidence",
+      "sha256": "9226efef16e26fe7e482637bbc4210398f163a3892e457514628462dcf69920a",
+      "bytes": 403,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-refinement-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-9 refinement re-written",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-refinement-meta.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-refinement-meta.md",
+      "section": "Evidence",
+      "sha256": "3e9286c5cee13fdd69c10ccbb0cd5918eaf6816921863baf6d8b6da8d7e7fc4b",
+      "bytes": 426,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-refinement-meta.md"
+    },
+    {
+      "title": "Evidence — tranche-9 readiness re-staged: retro cadence",
+      "path": "docs/evidence/rework/tranche-9/evidence/restage-retro-cadence.html",
+      "source": "docs/evidence/rework/tranche-9/evidence/restage-retro-cadence.md",
+      "section": "Evidence",
+      "sha256": "b7b2fd901e2be059ec80d0c91ced3923f5277d01c524eb2c441de74119f6fa5b",
+      "bytes": 306,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/restage-retro-cadence.md"
+    },
+    {
       "title": "Evidence — tranche-9 retro cadence",
       "path": "docs/evidence/rework/tranche-9/evidence/retro-cadence.html",
       "source": "docs/evidence/rework/tranche-9/evidence/retro-cadence.md",
@@ -3404,12 +3494,12 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/evidence/retro-cadence.md"
     },
     {
-      "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-qualification slice)",
+      "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)",
       "path": "docs/evidence/rework/tranche-9/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-9/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "64c2e59f045193e05d587054a206d5c81924182925a1c3a23b3ae86c3b664db2",
-      "bytes": 13552,
+      "sha256": "3f0bbad4cb1b90d123832f54564e9677f7162b014e4782411d515ff2ad64ba3d",
+      "bytes": 15548,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/readiness-gate.md"
     },
     {
