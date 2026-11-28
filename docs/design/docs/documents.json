@@ -3242,22 +3242,22 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/retro-cadence.md"
     },
     {
-      "title": "Tranche-13 execution rehearsal — measured 2026-11-28",
-      "path": "docs/evidence/rework/tranche-13/execution-rehearsal.html",
-      "source": "docs/evidence/rework/tranche-13/execution-rehearsal.md",
-      "section": "Evidence",
-      "sha256": "8043a3506720702e8d160603ac0cbd10f0cfd8a84f44efcf7a344b5274508154",
-      "bytes": 5934,
-      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/execution-rehearsal.md"
-    },
-    {
       "title": "Tranche-13 readiness gate — measured 2026-11-28",
       "path": "docs/evidence/rework/tranche-13/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-13/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "e8bbca6c78823eb420f215b8867b16d3206d977a7c84d78763c0ced9890bd0d3",
-      "bytes": 8721,
+      "sha256": "9b0b2f9fab544a787791de3eb47c684273ba98da9b18d4f9178b265f1f270547",
+      "bytes": 9203,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/readiness-gate.md"
+    },
+    {
+      "title": "Tranche-13 execution rehearsal — private copy, 2026-11-28",
+      "path": "docs/evidence/rework/tranche-13/rehearsal.html",
+      "source": "docs/evidence/rework/tranche-13/rehearsal.md",
+      "section": "Evidence",
+      "sha256": "da6c7303cfede3fcfb3858de3a3d99fc5e72ce63d880543686451a7f8e17bf2b",
+      "bytes": 3058,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/rehearsal.md"
     },
     {
       "title": "T2 — the superseding delivery contract and its Phase-G re-review",

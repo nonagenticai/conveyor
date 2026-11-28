@@ -147,8 +147,8 @@ check shells the same recorder without the variable.
 | Gate | Result |
 |---|---|
 | `promote-record.py --check` | exit 0, 525 entries, journal well formed |
-| `build-docs.py` render | exit 0, 600 documents → `docs/design/docs` |
-| `build-docs.py --check` | exit 0, `check-docs: 600 sources, 0 failure(s)` |
+| `build-docs.py` render | exit 0, 601 documents → `docs/design/docs` |
+| `build-docs.py --check` | exit 0, `check-docs: 601 sources, 0 failure(s)` |
 | `check-docs.cjs` | exit 0, `check-docs: 12 checks passed` |
 | `check-data.cjs` | exit 0, `check-data: 465 checks passed` |
 | `check-standards.cjs` | exit 0, `check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent` |

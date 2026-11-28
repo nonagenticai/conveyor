@@ -163,7 +163,8 @@ exit=1
 tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworked</code></pre>
 <p>That is the only refusal: the pack passes the checker and the readiness rows read back. After #755 records the tranche-12 review, the same command on a fresh snapshot must exit 0 with T12 <code>PREFLIGHTED</code>; the factory run is the post-authorisation act and is not claimed here.</p>
 <h2 id="execution-rehearsal">Execution rehearsal</h2>
-<p>The post-authorisation path was rehearsed on a scratch copy of the record (container <code>conv13-rehearsal</code>, port 55475, restored from 55458) with the factory's full act set: <strong>175 acts succeeded</strong> and the only refusal was <code>projects.close</code> (409, "the project's tranche is not authorised; the programme's review authorises it"). The receipt against a fresh scratch snapshot carries <strong>11 passing checks and 5 failures, every one traced to that authorisation</strong> (<code>T12-project</code>, <code>T12-product</code>'s programme-wide unauthorised-tranche packages, <code>T12-artefact-standard</code>, <code>T12-rework</code> with <code>seed_live_drift</code>, and the aggregate gate). No shared-record write, no review recorded, no receipt in this repository. Commands, counts and the transport trap: <code>execution-rehearsal.md</code>.</p>
+<p><code>rehearsal.md</code> records the post-authorisation path on a private copy of the record: with a tranche-12 review as a fixture on the copy only, the factory applied the pack, closed T12 through the gate with a distinct approver, and the receipt ran <strong>14 PASS / 3 FAIL of 17</strong>. The three failures have one cause — the <code>project_in_unauthorised_tranche</code> packages that <code>governance/conformance.json</code> attributes to T12 (<code>owner_project: "T12"</code>, since #504) for every closed project in a still-planned tranche — plus the derived gate and <code>closed-on-red</code>. The exit check exits 1 (<code>ready: false</code>): the honest negative control. <strong>Authorising tranche 13 alone does not make T12 green</strong>; the packages clear only as #755 closes tranches 7–12 and authorises 8–13.</p>
+<p><strong>Transport trap, measured.</strong> <code>rework-project.py</code> passes <code>--local-bin</code> only for the actions it marks <code>local=True</code>; every other act uses the deployed transport. A rehearsal or factory run aimed at a copy must export <code>PROGRAMME_RECORD_LOCAL_BIN</code> (not only <code>PROGRAMME_RECORD_BIN</code>) or it writes to production. Observed twice: the first attempt died on <code>CONVEYOR_SSH_KEY is required for the real transport</code> and wrote nothing, and <code>T12-charter</code> reds with a JSON decode error because its command check shells the same recorder without the variable.</p>
 <h2 id="delivery-gates">Delivery gates</h2>
 <table>
 <thead>
@@ -179,11 +180,11 @@ tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworke
 </tr>
 <tr>
 <td><code>build-docs.py</code> render</td>
-<td>exit 0, 598 documents → <code>docs/design/docs</code>; only the index and the new tranche-13 pages changed</td>
+<td>exit 0, 601 documents → <code>docs/design/docs</code></td>
 </tr>
 <tr>
 <td><code>build-docs.py --check</code></td>
-<td>exit 0, <code>check-docs: 598 sources, 0 failure(s)</code></td>
+<td>exit 0, <code>check-docs: 601 sources, 0 failure(s)</code></td>
 </tr>
 <tr>
 <td><code>check-docs.cjs</code></td>
@@ -191,11 +192,11 @@ tranche 13 is &#39;planned&#39;; only authorised/closed/in_review may be reworke
 </tr>
 <tr>
 <td><code>check-data.cjs</code></td>
-<td>exit 0, <code>check-data: 48 checks passed</code></td>
+<td>exit 0, <code>check-data: 465 checks passed</code></td>
 </tr>
 <tr>
 <td><code>check-standards.cjs</code></td>
-<td>exit 0, <code>check-standards: 1300 artefacts, 489 evidenced, 239 partial, 572 absent</code></td>
+<td>exit 0, <code>check-standards: 1300 artefacts, 490 evidenced, 240 partial, 570 absent</code></td>
 </tr>
 <tr>
 <td><code>git diff --check</code></td>
