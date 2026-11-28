@@ -24,89 +24,83 @@
       >
     </header>
     <main class="doc-body"><h1 id="tranche-8-readiness-gate--measured-2026-11-28">Tranche-8 readiness gate — measured 2026-11-28</h1>
-<blockquote>
-<p><strong>The staging record this gate measured was destroyed at 2026-11-28T17:04:57Z.</strong> See <em>The record the gate measured no longer exists</em> below before acting on any line of it.</p>
-</blockquote>
-<p>snapshot: <code>/tmp/snap-8</code> — taken at <code>44aecddc2</code>, generated <code>2026-11-28T15:09:49Z</code>, manifest sha256 <code>f8f428d8d1937bf9d7e4ebe048cb8bcd97b5a22e7c302d9577a9d72b6aec9523</code>. The manifest's <code>files</code> count (999 at this cut) drifts as the shared replay record grows — its sha256 is the snapshot's identity, never the count.</p>
-<h2 id="content-packs">Content packs</h2>
-<pre><code>rework-content-check: S06d content is consistent with the facts
-exit=0
-rework-content-check: S13 content is consistent with the facts
-exit=0
-rework-content-check: S19 content is consistent with the facts
-exit=0</code></pre>
-<p>Commands (all at the pinned snapshot):</p>
-<ul>
-<li><code>python3 scripts/rework-content-check.py --project S06d --content docs/evidence/rework/tranche-8/rework-content-S06d.json --snapshot /tmp/snap-8/data --wsjf 7,6,7,8 --closes true</code></li>
-<li><code>python3 scripts/rework-content-check.py --project S13 --content docs/evidence/rework/tranche-8/rework-content-S13.json --snapshot /tmp/snap-8/data --wsjf 9,7,9,13 --closes true</code></li>
-<li><code>python3 scripts/rework-content-check.py --project S19 --content docs/evidence/rework/tranche-8/rework-content-S19.json --snapshot /tmp/snap-8/data --wsjf 8,6,8,8 --closes false</code></li>
-</ul>
-<h2 id="record-readiness-replay-record-schema-110">Record readiness (replay record, schema 110)</h2>
-<ul>
-<li>Four <code>programme_cadence</code> rows at <code>period='tranche-8'</code>: <code>pi</code> <code>01a2229e-29a7-7c97-82bb-07e11fd358dc</code>, <code>refinement</code> <code>01a2229e-3862-7591-9819-c009d7d9615b</code>, <code>demo</code> <code>01a2229e-391f-75c4-a165-d3af214b4989</code>, <code>retro</code> <code>01a2229e-39c5-787f-9e98-8f148bc74ad2</code>.</li>
-<li>The <code>pi</code> row carries <code>meta.pi_plan</code> (scope, capacity, WIP, objectives, dependencies) and <code>meta.documents</code>: <code>pi-plan</code> <code>01a2229e-663b-7081-816f-da0c5557549a</code>, <code>pi-objectives</code> <code>01a2229e-66df-7557-b881-9f29be775395</code> — both published and <strong>P0-scoped</strong>, unit <code>tranche-8</code>.</li>
-<li>The <code>refinement</code> row carries <code>meta.refinement.wsjf_inputs</code> — S19 8/6/8/8, S06d 7/6/7/8, S13 9/7/9/13 — matching the three packs' WSJF.</li>
-<li>The PI-plan gate is <code>approved</code> (approval <code>01a2229e-bdf3-74ca-bf5f-17f28543c095</code>) as a <code>rule</code> under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</li>
-<li>The tranche lesson <code>01a2229e-ca74-7da8-b5db-c807b58d4036</code> is linked to the retro cadence with <code>independent_count=2</code> (card anchors <code>01a20ea0-7dec-79d0-b350-e193e9778941</code> and <code>01a20ec4-d2f2-7dbc-a0c7-417e484a32f0</code>).</li>
-<li>Ten readiness acts are journaled (<code>docs/evidence/record/journal.jsonl</code>, 508 entries, <code>promote-record.py --check</code> green), with their inputs under <code>docs/evidence/record/inputs/tr8/</code>.</li>
-<li>The PI-plan body was corrected in place after this cut: <code>documents.update</code> version 4 (same id <code>01a2229e-663b-7081-816f-da0c5557549a</code>, <code>published_at</code> preserved) — the Backlog-refinement paragraph now reads 13/14/11 and the Evidence paragraph no longer pins a file count. The correction is a local repair on the replay copy, not a new journaled act: the journal's <code>documents.compose</code> entry names the corrected input file, so the promotion replay composes the corrected body. Evidence: <code>evidence/pi-plan-body-correction.md</code>.</li>
-</ul>
-<h2 id="batch-gate--the-expected-authorisation-precondition">Batch gate — the expected authorisation precondition</h2>
-<pre><code>$ python3 scripts/rework-batch.py --tranche 8 --snapshot /tmp/snap-8/data \
-    --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-8.jsonl --dry-run
-tranche 8 is &#39;planned&#39;; only authorised/closed/in_review may be reworked
-exit=1</code></pre>
-<p>This is the <strong>only</strong> refusal: <code>rework-batch.py:113-123</code> refuses a <code>planned</code> tranche before it reads the roster or the packs. #755 records the tranche-7 review and authorises tranche 8; on a fresh pre-write snapshot (<code>/tmp/snap-8-exec</code>) after that, the same command must exit 0 with three <code>rework-batch: &lt;KEY&gt; DRY</code> lines and <code>{"blocked": 0, "green": 0, "red": 0}</code> — <code>PREFLIGHTED</code> is the journal state of the real run, never a dry-run output. Exit 0 is not claimed here — the refusal is construction's boundary, not a readiness proof. The real act is the factory command with <code>--publish</code> (the close gate reads the publisher's documents); receipts and the exit then verify against <code>/tmp/snap-8-post</code>, the snapshot taken after that run.</p>
-<h2 id="verifier-preview-s06d-same-snapshot">Verifier preview (S06d, same snapshot)</h2>
-<p><code>python3 scripts/verify-project.py --project S06d --snapshot /tmp/snap-8/data --kind snapshot --evidence-dir /tmp/tr8-verify</code> (the receipt is written outside the repository):</p>
-<pre><code>PASS  S06d-pi-cadence      PI cadence 01a2229e-29a7-… and refinement 01a2229e-3862-… for tranche-8
-PASS  S06d-pi-plan         the tranche-8 PI plan is published
-PASS  S06d-pi-objectives   the tranche-8 PI objectives are published
-PASS  S06d-lessons         lesson 01a2229e-ca74-… carries a statement and evidence from the tranche-8 retro
-S06d: red — 18 checks, 12 failures, 0 warnings</code></pre>
-<p>The red is the expected pre-factory state: baseline, charter, contract, review, closure gate, WBS, demo credit, product and the artefact/rework standard are the factory's acts. The four PASS lines are the readiness subset — the receipt the factory writes after applying the pack, not this preview, is the acceptance.</p>
-<h2 id="the-record-the-gate-measured-no-longer-exists--2026-11-28t170457z">The record the gate measured no longer exists — 2026-11-28T17:04:57Z</h2>
-<p>Measured before and after:</p>
+<p>The readiness the first cut of this gate measured lived on a staging record that was destroyed at <code>2026-11-28T17:04:57Z</code> (history in <em>The staging record the first cut measured</em> below). This gate now measures the <strong>live production record</strong>, where the ten readiness acts were replayed at <code>2026-11-28T19:20Z</code>. The tranche is still <code>planned</code>; none of this authorises it.</p>
 <table>
 <thead>
 <tr>
 <th></th>
-<th>before (15:09Z snapshot, re-read 16:05Z)</th>
-<th>after (17:05Z onward)</th>
+<th>value</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>tranches</td>
-<td>0–6 <code>closed</code>, 7 <code>authorised</code>, 8 <code>planned</code></td>
-<td>0–3 <code>closed</code>, 4 <code>authorised</code>, 5–13 <code>planned</code></td>
+<td>pre-write snapshot</td>
+<td><code>/tmp/snap-8-live</code>, generated <code>2026-11-28T17:09:25Z</code> (newest published-row stamp), manifest sha256 <code>28ca316c4d51a75d2f8f2d14dbcbda749af4b87c6e105d92c25f37f339e0a78e</code>, 434 files</td>
 </tr>
 <tr>
-<td><code>programme_cadence</code></td>
-<td>four tranche-7 and four tranche-8 rows</td>
-<td>none after tranche 5</td>
+<td>post-write snapshot</td>
+<td><code>/tmp/snap-8-live-post</code>, generated <code>2026-11-28T19:22:29Z</code>, manifest sha256 <code>71d1a8386df0d247bcd1bb4e09330953c1ed293f4c06eec151032895c013ad83</code>, 439 files</td>
 </tr>
 <tr>
-<td>S06c/S15/S16 (tr7)</td>
-<td>9 baselines, 9 risks, 15 documents</td>
-<td>2 documents each, 0 baselines</td>
+<td>snapshot <code>git_sha</code></td>
+<td><code>fb71dca59f0bbffd064d47614d95add40c0e1722</code> (the lane head; the record moved, the code did not)</td>
 </tr>
 <tr>
-<td>tranche-8 PI documents</td>
-<td>two, published, P0-scoped</td>
-<td>absent</td>
+<td>transport</td>
+<td>the deployed pod binary (<code>CONVEYOR_GIT_SHA 9ef678e0f</code>), ssh → <code>kubectl exec deploy/conveyor</code>; snapshots from the strato-side probe with the pod's 0600 env</td>
 </tr>
 <tr>
-<td><code>workflow</code> rows</td>
-<td>—</td>
-<td>0</td>
+<td>replay input</td>
+<td><code>docs/evidence/rework/tranche-8/live-readiness-journal.jsonl</code> (the ten acts, copied from the branch journal; the journal itself is unmodified)</td>
+</tr>
+<tr>
+<td>verdict</td>
+<td><code>live-readiness-promotion.json</code> (pass 2: the creation) · <code>live-readiness-replay.json</code> (the final pass with the checked-in journal path, <code>complete: true</code>, 10/10 skipped)</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>conveyor</code> database in the <code>conveyor-restore</code> container (<code>127.0.0.1:55458</code>) was recreated at 17:04:57Z (<code>pg_database</code>'s <code>PG_VERSION</code> mtime, and the container log's forced checkpoint); it now holds the <strong>promoted production</strong> record — the state #852/#945 lifted live at 12:46Z. Two peer sessions were asked; neither restored it and neither holds a dump.</p>
-<p><strong>What survives.</strong> The three content packs and every repository artefact on this branch; the pinned snapshots <code>/tmp/snap-7</code> (<code>7e93a325f</code>) and <code>/tmp/snap-8</code> (<code>44aecddc2</code>), which carry the pre-loss rows as read-only JSON; and the journal's <strong>ten tranche-8 readiness acts</strong>, each with its input file under <code>docs/evidence/record/inputs/tr8/</code> (<code>promote-record.py --dry-run</code> exit 0).</p>
-<p><strong>What does not.</strong> The tranche-5–7 closures and their members' factory rows. The journal's 129 <code>documents.compose</code> acts target P0, PLATFORM, T3, T13, S04 and tranche-4 members only — none target S06/S08/S17/T17, S06b/S10/S11/T19F or S06c/S15/S16 — and it carries exactly one <code>tranches.review</code> (tranche 3) and one <code>tranches.authorise</code> (tranche 4). A journal replay onto the current record therefore reproduces the promoted production state, not the rework replay.</p>
-<p><strong>Consequence for this unit.</strong> Tranche 8 can only be authorised by a tranche-7 review, and tranche 7 cannot be reviewed until tranche 4 is reworked and reviewed on the current record (#854 → #958 → #959 → #755). The tranche-8 readiness acts replay in order once that chain puts tranche 7 back at <code>closed</code> and tranche 8 at <code>planned</code>; nothing else here needs re-authoring.</p>
+<h2 id="content-packs--re-validated-against-the-live-record">Content packs — re-validated against the live record</h2>
+<pre><code>rework-content-check: S06d content is consistent with the facts   exit=0
+rework-content-check: S13 content is consistent with the facts    exit=0
+rework-content-check: S19 content is consistent with the facts    exit=0</code></pre>
+<ul>
+<li><code>python3 scripts/rework-content-check.py --project S06d --content docs/evidence/rework/tranche-8/rework-content-S06d.json --snapshot /tmp/snap-8-live-post/data --wsjf 7,6,7,8 --closes true</code></li>
+<li><code>python3 scripts/rework-content-check.py --project S13 --content docs/evidence/rework/tranche-8/rework-content-S13.json --snapshot /tmp/snap-8-live-post/data --wsjf 9,7,9,13 --closes true</code></li>
+<li><code>python3 scripts/rework-content-check.py --project S19 --content docs/evidence/rework/tranche-8/rework-content-S19.json --snapshot /tmp/snap-8-live-post/data --wsjf 8,6,8,8 --closes false</code></li>
+</ul>
+<p>The packs are unchanged since the first cut; only their verification subject moved from the dead staging snapshot to the live one.</p>
+<h2 id="record-readiness-live-record-schema-110">Record readiness (live record, schema 110)</h2>
+<ul>
+<li>Four <code>programme_cadence</code> rows at <code>period='tranche-8'</code>: <code>pi</code> <code>01a22399-f85e-7187-93d1-a5152a2a8ae7</code>, <code>refinement</code> <code>01a2239a-0803-72eb-8f6a-6d18233495d6</code>, <code>demo</code> <code>01a2239a-1600-773d-a35f-554d4f8c8c81</code>, <code>retro</code> <code>01a2239a-2408-7694-9918-32f04275fdc0</code> (recorded in <code>cadences.json</code>).</li>
+<li>The <code>pi</code> row carries <code>meta.pi_plan</code> (scope, capacity, WIP, objectives, dependencies) and <code>meta.documents</code>: <code>pi-plan</code> <code>01a2239a-31d1-762c-b3ff-fe637bc38544</code>, <code>pi-objectives</code> <code>01a2239a-419e-7261-9f63-5b3e70b1da40</code> — both published, <strong>P0-scoped</strong> (<code>project_id 01a1dcb8-d24b-76de-b901-56fd56e001bc</code>), unit <code>tranche-8</code>. The ids resolve: the replay maps the staging document ids through the compose outputs before the meta write (see <em>Replay order</em> below).</li>
+<li>The <code>refinement</code> row carries <code>meta.refinement.wsjf_inputs</code> — S19 8/6/8/8, S06d 7/6/7/8, S13 9/7/9/13 — matching the three packs' WSJF.</li>
+<li>The PI-plan gate <code>01a2239a-69e9-70b9-a00e-68712c047657</code> is <code>approved</code> as a <strong><code>rule</code></strong> decision under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> (<code>approval_decision</code>, not <code>service</code>).</li>
+<li>The tranche lesson <code>01a2239a-8339-706f-a7a1-76d4f93fd956</code> is linked to the retro cadence with two card anchors (<code>01a20ea0-7dec-79d0-b350-e193e9778941</code>, <code>01a20ec4-d2f2-7dbc-a0c7-417e484a32f0</code>).</li>
+<li>Tranche 7 and tranche 8 are both still <code>planned</code>; the tranche-4 review that starts the chain is unrecorded.</li>
+</ul>
+<h3 id="p1-assertion-post-snapshot">P1 assertion (post snapshot)</h3>
+<pre><code>cadences: [&#39;demo&#39;, &#39;pi&#39;, &#39;refinement&#39;, &#39;retro&#39;]
+documents: {&#39;pi-objectives&#39;: &#39;01a2239a-419e-…&#39;, &#39;pi-plan&#39;: &#39;01a2239a-31d1-…&#39;}
+lesson: 01a2239a-8339-706f-a7a1-76d4f93fd956
+tranche-8 readiness: ok          exit=0</code></pre>
+<p><code>verify-project.py --project S06d --snapshot /tmp/snap-8-live-post/data --evidence-dir /tmp/tr8-verify-live</code> PASSes the readiness subset with the live ids (<code>S06d-pi-cadence</code>, <code>S06d-pi-plan</code>, <code>S06d-pi-objectives</code>, <code>S06d-lessons</code>) and is red only on the factory's future acts (18 checks, 12 failures) — the same pre-factory shape the first cut recorded.</p>
+<h2 id="replay-and-its-two-real-findings">Replay and its two real findings</h2>
+<p>Pass log (<code>promote-record.py --apply --local-bin &lt;pod shim&gt; --journal live-readiness-journal.jsonl</code>):</p>
+<ol type="1">
+<li><strong>Pass 1</strong> — 9 created; <code>cadence:tranche-8/pi/meta</code> refused <strong>412</strong> <em>the cadence row changed since it was read</em>. Cause: the live engine bumps a newly created cadence's version on its state transition, while the create's output carries the pre-transition version, so the recorded <code>If-Match</code> is stale. A re-run reads fresh state and applies the act.</li>
+<li><strong>Pass 2</strong> — 9 skipped, <code>pi/meta</code> created. Exit 0.</li>
+<li><strong>Pass 3</strong> — 10/10 skipped, <code>complete: true</code>, run with the checked-in journal path (<code>live-readiness-replay.json</code>). Its journal sha256 <code>b0cc6aa2…</code> is the same file the creation pass consumed from <code>/tmp/journal-tr8-ord.jsonl</code>; the two copies are byte-identical.</li>
+</ol>
+<p><strong>Replay order.</strong> The ten acts are replayed <code>creates → documents.compose → meta updates → approve_plan → lesson</code>, not the journal's historical order. The <code>pi/meta</code> input names the two PI documents by their staging ids; <code>promote-record.py</code> remaps such ids only from outputs produced earlier in the same run, so the composes must precede the meta write or the cadence would point at documents that do not exist on this record (measured: the first ordering test left exactly that dangling reference on the restore copy). The journal is unmodified; the reordered copy is the checked-in replay input.</p>
+<h2 id="batch-gate--the-expected-authorisation-precondition-live-snapshot">Batch gate — the expected authorisation precondition (live snapshot)</h2>
+<pre><code>$ python3 scripts/rework-batch.py --tranche 8 --snapshot /tmp/snap-8-live-post/data \
+    --content-dir docs/evidence/rework --journal /tmp/tr8-batch-dry-live.jsonl --dry-run
+tranche 8 is &#39;planned&#39;; only authorised/closed/in_review may be reworked
+exit=1</code></pre>
+<p>This is the <strong>only</strong> refusal: <code>rework-batch.py:113-123</code> refuses a <code>planned</code> tranche before it reads the roster or the packs. When #755 records the tranche-7 review and tranche 8 is authorised, a fresh pre-write snapshot (<code>/tmp/snap-8-exec</code>) must make the same command exit 0 with three <code>rework-batch: &lt;KEY&gt; DRY</code> lines and <code>{"blocked": 0, "green": 0, "red": 0}</code> — <code>PREFLIGHTED</code> is the journal state of the real run, never a dry-run output. Exit 0 is not claimed here. The real act is the factory command with <code>--publish</code>; receipts and the exit then verify against <code>/tmp/snap-8-post</code>.</p>
+<h2 id="the-staging-record-the-first-cut-measured-historical">The staging record the first cut measured (historical)</h2>
+<p>The first cut measured <code>/tmp/snap-8</code> (<code>2026-11-28T15:09:49Z</code>, manifest <code>f8f428d8…</code>) on the <code>conveyor-restore</code> staging copy, which held tranches 0–6 <code>closed</code>, 7 <code>authorised</code>, 8 <code>planned</code>, four tranche-7 and four tranche-8 cadences, and the prepared PI documents. At <code>17:04:57Z</code> that database was recreated from a production dump; it now holds the promoted production record. The staging ids in the first cut (<code>01a2229e-…</code>) no longer exist anywhere and are superseded by the live ids above. What survived, and was used here: the three packs, the pinned snapshots <code>/tmp/snap-7</code> and <code>/tmp/snap-8</code>, and the journal's ten tranche-8 acts with their inputs under <code>docs/evidence/record/inputs/tr8/</code>.</p>
+<p>Consequence, unchanged: tranche 8 is authorised only by a tranche-7 review, and tranche 7 cannot be reviewed until tranche 4 is reworked and reviewed on this record (<strong>#854 → #958 → #959 → #755</strong>).</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-8/readiness-gate.md</code> at build time.</span>

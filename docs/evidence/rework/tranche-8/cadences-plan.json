@@ -4,7 +4,7 @@
   "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
   "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
-  "note": "The inputs for the tranche-8 readiness step, in order. Each is written through scripts/programme-record.py (write + read-back + evidence); the returned ids are recorded in cadences.json beside this file. The refinement row's meta is written after its create, because meta.refinement.wsjf_inputs is what rework-batch.py reads and what rework-content-check.py --wsjf must match. The tranche is `planned` until #755 records the tranche-7 review; these rows are construction, not authorisation.",
+  "note": "The inputs for the tranche-8 readiness step, in order. Each is written through scripts/programme-record.py (write + read-back + evidence); the returned ids are recorded in cadences.json beside this file. The refinement row's meta is written after its create, because meta.refinement.wsjf_inputs is what rework-batch.py reads and what rework-content-check.py --wsjf must match. The tranche is `planned` until #755 records the tranche-7 review; these rows are construction, not authorisation. Replay onto a fresh record (2026-11-28, live) must order the two documents.compose acts before the pi/meta update: the meta names those documents by their staging ids, and promote-record.py remaps an id only from an output produced earlier in the same run. The replay input and its verdicts are live-readiness-journal.jsonl, live-readiness-promotion.json and live-readiness-idempotency.json beside this file; readiness-gate.md records the measurement.",
   "creates": [
     {
       "kind": "pi",
