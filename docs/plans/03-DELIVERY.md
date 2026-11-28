@@ -378,9 +378,16 @@ gh pr create --base main --head issue/N-<slug> \
   run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
-- **One issue is one branch and exactly one PR.** Claims and concurrent lanes are unlimited —
-  there is no repository-wide ceiling on open `issue/*` PRs, and a session never waits on a count.
-  Parallel lanes cost CI runs; that cost is managed in the pipeline, never by refusing work.
+- **One issue is one branch and exactly one PR.** Exactly four active lanes may exist at a time.
+  An active lane is a live `issue/<n>-*` branch or an open PR from one; a claimed issue with
+  neither is a reservation, not a lane, and does not count against the cap. **Drain before add:**
+  at four active lanes a fifth claim is refused at branch or PR creation until a lane merges,
+  closes or is handed off. **Idle ladder:** a lane with no push and no comment for 12 h is named
+  by the board for `status:blocked` + a handoff, at 24 h it is a reaper candidate, and at 48 h it
+  is adoptable by the next session (`issue-pickup`). **Overridable, only audited:** the cap may be
+  exceeded solely with `CONVEYOR_LANE_CAP_OVERRIDE` set to a written reason (at least 20
+  characters); the override is logged with the lane it admits. Parallel lanes cost CI runs; the
+  cap bounds that cost instead of letting the queue decide the work.
 
 ## Handoff — mandatory when stopping before merge
 
