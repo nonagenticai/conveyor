@@ -1,6 +1,6 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `4f771d537181b44a69d4291e239eee2d436b734e` generated `2026-11-28T12:46:29.116452+00:00` from `docs/design/data`.
+Snapshot: `9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7` generated `2026-11-28T17:09:25.880434+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
