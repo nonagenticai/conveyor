@@ -1,0 +1,8 @@
+{
+ "title": "PI objectives — tranche 13 (retrospective, 2026-11-28)",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "category": "pi-objectives",
+ "unit": "tranche-13",
+ "publishable": true,
+ "body": "# PI objectives — tranche 13 (retrospective, 2026-11-28)\n\n## Committed\n\nO1: T12's pack is consistent at the pinned snapshot and the manifest gate text is reconciled. Business value 9. Verified by the offline content checker and the manifest one-liner in the issue's DoD.\nO2: The closure review is published with Outcome vs acceptance, Evidence, Open items and Decision, and the four open items are named. Business value 9. Verified by the pack's closure-review document assertions.\nO3: The tranche-13 factory run, T12 receipt and exit execute after #755 records the tranche-12 review. Business value 8. Acceptance-blocked by #755.\n\n## Stretch\n\nO4: The published snapshot and the replay copy are reconciled through #852. Business value 6.\n\n## Dependencies\n\nEvery T slice and P0 are delivered; #8 gates the P6/P7 live halves; #755 gates the authorisation; #852 gates promotion.\n\n## Outcome\n\nThe tranche is prepared, not executed. The committed objectives are the preparation's; the execution objectives are carried, visibly blocked by #755."
+}
