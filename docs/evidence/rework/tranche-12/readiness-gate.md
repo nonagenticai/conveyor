@@ -169,6 +169,19 @@ array with the new PI output ids, re-run this gate's P1.1 assertion against the 
 assert the lineage reads tranche 11 `closed` and tranche 12 `authorised` with a non-null
 `authorisation_review_id`.
 
+`scripts/tranche-readiness-apply.py` implements exactly this: it runs the ten acts through a
+branch-built binary, substitutes every minted id (pi/refinement/demo/retro, the two PI documents,
+the `cadence_id` in the approve and lesson payloads), asserts the read-back and writes the mapping to
+`--out`. `--self-test` proves the substitution with no record; it was then re-proved on a fresh
+private record — ten acts applied, `script-applied readiness: ok`. The command step 2 should use is:
+
+```bash
+python3 scripts/tranche-readiness-apply.py --tranche 12 \
+  --inputs docs/evidence/record/inputs/tr12 \
+  --bin /tmp/snap-12-exec/conveyor \
+  --out docs/evidence/rework/tranche-12/cadences-exec.json
+```
+
 **Open item — the substrate is the owner/#755's decision, not this lane's.** #961 says the unit
 "writes the replay copy, never production", while #755 is a live governance act. If #755 writes a
 record this lane cannot copy or re-read, stop and route the sync/promotion decision; the factory
@@ -228,7 +241,10 @@ read and write through the private DB instead of the SSH deployment.
 (`pi` `01a223bf-5379-…`, `refinement` `-7441-…`, `demo` `-7493-…`, `retro` `-74e5-…`), the two PI
 documents (`01a223bf-75a0-…`, `-761f-…`, published on compose), the PI meta with the new refinement
 and document ids, the refinement meta, the plan approval, and the lesson (`01a223c0-f4db-…`,
-`independent_count 2`). The ids are recorded in `/tmp/tr12r/cadences-exec.json`.
+`independent_count 2`). The ids are recorded in `/tmp/tr12r/cadences-exec.json`. The same ten acts
+are now implemented by `scripts/tranche-readiness-apply.py`; its self-test passes and a fresh
+private-record run applied all ten and passed the readiness assertion (`script-applied readiness:
+ok`).
 
 **The synthetic authorisation — a fixture, not a decision.** Tranche 12 was set `authorised` on the
 private copy only, and a `programme_tranche_review` row (`01a223c5-6579-…`, decision `continue`, on
@@ -379,8 +395,9 @@ After #755 records the tranche-11 review and authorises tranche 12:
    that carries #755's review (see the substrate note), substituting ids by the mechanism above;
    write `cadences-exec.json`; verify the lineage authorises tranche 12. Use a binary built from the
    branch head, copied out of the shared target, as **both** `PROGRAMME_RECORD_BIN` and
-   `PROGRAMME_RECORD_LOCAL_BIN`; direct `admin action invoke` calls with `--if-match` on the cadence
-   updates are the proved path.
+   `PROGRAMME_RECORD_LOCAL_BIN`; `scripts/tranche-readiness-apply.py --tranche 12 --inputs
+   docs/evidence/record/inputs/tr12 --bin <copy> --out …` is the proved path (direct
+   `admin action invoke` calls with `--if-match` are what it runs).
 3. Take a fresh snapshot at the branch head (`/tmp/snap-12-exec`); record its **full** `git_sha` and
    `generated_at`; re-run the P1.1 assertion against it.
 4. Dry run against the fresh snapshot → exit 0 with **T15 `DRY`** and
