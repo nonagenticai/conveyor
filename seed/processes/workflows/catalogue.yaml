@@ -1,0 +1,72 @@
+version: 1
+# The reusable tool sequences — `workflow` rows a process `call` step resolves (S13 §5.2).
+#
+# A workflow is ONE document: `{schema: 1, nodes, edges}`. The closed node vocabulary is
+# `action | procedure | condition | loop | gate`; the actions a node names must exist in the live
+# registry, and the graph may not cycle without a loop. Those rules are enforced when the row is
+# published; this file only checks the document's shape, so a malformed entry fails the loader's
+# own tests instead of a run.
+#
+# Scope: these are the sequences worth naming twice. The 348 n8n flows are NOT being ported
+# (owner audit 2026-11-10) — a sequence earns a row here only when more than one process needs it
+# as one step. Templates address the caller's input (`run.inputs.<name>`) and an earlier node's
+# output (`steps.<position>.output.<name>`); there is no other root.
+workflows:
+  - key: flow.card-brief
+    title: Read a card and attach a Markdown brief to it
+    definition:
+      schema: 1
+      nodes:
+        - id: read
+          kind: action
+          action: cards.get
+          input_template:
+            id: "{{run.inputs.card_id}}"
+        - id: brief
+          kind: action
+          action: documents.compose
+          input_template:
+            title: "{{run.inputs.title}}"
+            card_id: "{{run.inputs.card_id}}"
+            body: "{{run.inputs.body}}"
+            category: "{{run.inputs.category}}"
+      edges:
+        - {from: read, to: brief}
+
+  - key: flow.card-note
+    title: Read a card and record a note on it
+    definition:
+      schema: 1
+      nodes:
+        - id: read
+          kind: action
+          action: cards.get
+          input_template:
+            id: "{{run.inputs.card_id}}"
+        - id: note
+          kind: action
+          action: cards.comment
+          input_template:
+            id: "{{run.inputs.card_id}}"
+            body: "{{run.inputs.body}}"
+      edges:
+        - {from: read, to: note}
+
+  - key: flow.document-revise
+    title: Read a document and replace its body
+    definition:
+      schema: 1
+      nodes:
+        - id: read
+          kind: action
+          action: documents.get
+          input_template:
+            id: "{{run.inputs.document_id}}"
+        - id: revise
+          kind: action
+          action: documents.update
+          input_template:
+            id: "{{run.inputs.document_id}}"
+            body: "{{run.inputs.body}}"
+      edges:
+        - {from: read, to: revise}

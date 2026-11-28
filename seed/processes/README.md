@@ -36,7 +36,7 @@ loader skips any published key).
 | `named.yaml` | the 51 `cap.<family>.<fn>` + `ask_fr` + `kata.open` processes |
 | `manifest.yaml` | the generated index: 280 entries, `key → {type file, list}` |
 | `maps.yaml` | the three `process_map` phase DAGs (`it`, `kata`, `py2rust`); applied by `apply_all` after `named.yaml` |
-| `workflows/<name>.yaml` | **NOT SHIPPED — a deliberate scope call, not a blocker.** The reusable tool sequences would be published `workflow` rows a process `call` step resolves (process-first, workflow-second). The earlier note here claimed the repo had no action a sequence could name; that is FALSE — `coding_jobs.create\|get`, the `cards.*`, `requirements.*`, `documents.*` and `artifacts.*` families are all registered. What is missing is the AUTHORING: the old n8n tool sequences are not being ported (owner audit 2026-11-10, § Scope correction: re-authoring the 348 flows is not a launch requirement). The `call` step's workflow limb is proved by `crates/actions/tests/call_step.rs`; the catalogue's own calls target published PROCESSES (`kata.open`). |
+| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`). |
 
 
 ## Coverage: which catalogue types have processes, and which do not
