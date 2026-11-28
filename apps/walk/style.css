@@ -318,8 +318,21 @@ a {
 
 .table {
   width: 100%;
+  /* A table's min-content width is its content: without these two lines a wide table widens every
+     block above it and the PAGE scrolls horizontally at 390 px (measured 511 px of content in a
+     390 px viewport, 2026-11-28). The scroll belongs to the table, not the document. */
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.92rem;
+}
+
+/* A flex/grid child's default `min-width: auto` refuses to shrink below its content, which is how
+   the table above could still push the destination wider than the screen. */
+.destination,
+.destination-body {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .table th,
@@ -605,7 +618,9 @@ a {
   }
 
   .screen {
-    padding: 14px;
+    /* SPEC §8: a 16 px gutter at 390 px. This rule said 14 px and the a11y record still claimed
+       the budget was met — measured 2026-11-28 at 390 px, the computed padding was 14 px. */
+    padding: 16px;
   }
 
   .table {
