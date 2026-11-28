@@ -11,6 +11,19 @@ const RESULT = { id: "00000000-0000-4000-8000-000000001002", source: "the hiring
 // fixture invented `title`, which is why the always-empty first column could not be seen (#910).
 const ASSET = { id: "00000000-0000-4000-8000-000000001003", key: "the hiring SOP", kind: "sop", status: "draft" };
 
+/** Ensure these actions are in the role's manifest, so the screen's gate lets the read through. */
+async function grant(page: any, ...names: string[]) {
+  await page.route(/\/api\/actions$/, async (route: any) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const present = new Set((body.actions ?? []).map((entry: any) => entry.name));
+    for (const name of names) {
+      if (!present.has(name)) body.actions = [...(body.actions ?? []), { name, kind: "internal" }];
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+}
+
 function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
 }
@@ -68,6 +81,7 @@ test("a read failure is the problem panel", async ({ page }) => {
 // #910. `CapabilityListIn` flattens `PageIn`, so the limit must ride at the top level; a nested
 // `{ page: { limit } }` is silently ignored and the server's default applies.
 test("the capability read sends the flattened paging shape the action accepts", async ({ page }) => {
+  await grant(page, "capabilities.list");
   let sent: any = null;
   await page.route("**/api/actions/capabilities.list/invocations", async (route: any) => {
     sent = route.request().postDataJSON();
@@ -106,6 +120,7 @@ test("a query with no capability is refused locally, and nothing is sent", async
 // #910. `AuthoringAssetsIn` flattens `PageIn` too (authoring/mod.rs:242-243) — my first pass
 // wrongly recorded it as nested and left the call alone. The same flattened shape is asserted here.
 test("the intake catalogue read sends the flattened paging shape too", async ({ page }) => {
+  await grant(page, "authoring.assets");
   await page.route("**/api/actions/capabilities.list/invocations", (route: any) =>
     json(route, { items: [CAPABILITY] }),
   );
