@@ -261,3 +261,11 @@ The authorisation half was rehearsed separately: a `/tmp` copy of the preparatio
 all three members. The unmodified snapshot still exits 1 with exactly the planned-tranche refusal,
 so the refusal is the only difference between the prepared lane and execution. The fixture is a
 rehearsal, not a programme decision, and no review row was written anywhere.
+
+**The publish half is transport-bound.** `rework-project.py` reads through the deployed engine
+(the SSH transport, `CONVEYOR_SSH_KEY`/`CONVEYOR_HOST`); only branch-only actions take
+`PROGRAMME_RECORD_BIN`. A copy-based `--publish` rehearsal therefore cannot be faithful. Attempted
+at the fresh snapshot anyway: the driver passed its own pre-write content gate for all three
+packs, then blocked every member on `architecture.board_list` with exactly
+`CONVEYOR_SSH_KEY is required for the real transport` — an instrument gap, no write and no
+receipt. Execution runs the factory from the deployed transport, exactly as #854's live runs do.
