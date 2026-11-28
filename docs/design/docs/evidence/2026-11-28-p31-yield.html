@@ -315,6 +315,31 @@
 <li>"Their <code>produce_status</code> is ok" — <strong>not met</strong>: <code>13112</code> and <code>13158</code> were answered by a 524 in both arms, so their produce status is <code>no_attempt</code> for a reason that is not the cap.</li>
 </ul>
 <p>#938 therefore stays open, with this measurement as its evidence: the code is merged, deployed and proven on every case the gateway answered; the live row waits on the 524. No arm recorded <code>idempotency-conflict</code>, and the <code>apply_failed</code> results are #908's shape cap (merged 2026-11-28 as <code>09838eeb2</code>, not yet deployed when these arms ran).</p>
+<h2 id="the-524-was-the-tenants-public-endpoint--fixed-and-the-budget-is-what-remains">The 524 was the tenant's public endpoint — fixed, and the budget is what remains</h2>
+<p>Later on 2026-11-28 the 524's cause was found and changed, so this record's "524" is now history.</p>
+<p><strong>Cause.</strong> <code>tenant_inference_endpoint</code> for tenant <code>nonagentic</code> held <code>https://api.nonagentic.ai/inference-router</code> — the <strong>public Cloudflare path</strong> — and a tenant row takes precedence over the platform <code>CONVEYOR_EXTERNAL_INFERENCE_URL</code> (already the in-cluster service). Cloudflare cuts a long non-streamed response at ~100 s as 524, which the producer records as <code>inference answered 524</code>. The same fact is in the #307 evidence (2026-11-17: "runs past the CDN's response window and is cut as 524").</p>
+<p><strong>Change.</strong> <code>inference_endpoint.set</code> → <code>http://inference-router.inference-router.svc.cluster.local:8150</code> (credential retained; rollback = the public URL above). Verified: the internal <code>/health</code> is 200 from the conveyor pod, and the smoke call was accepted by the router, not refused.</p>
+<p><strong>Re-measurement at <code>09838eeb2</code> (the #908 image), one 12-case direct arm, <code>concurrency=6</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a223ca-9336-72fd-b40e-e2a336d188f9</code> · arm <code>baseline</code> · label <code>baseline-oracle-files+failing-test-internal</code> · 20:19–20:27Z</td>
+</tr>
+<tr>
+<td>result</td>
+<td>5 <code>ok</code> (<code>11880</code> resolved, <code>11848</code>/<code>11451</code>/<code>11163</code>/<code>11149</code> apply_failed), 7 <code>no_attempt</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>no_attempt</code> in this arm is <code>attempts = 1</code> and <code>agent.timeout: the agent ran 300000 ms; its cap is 300000 ms</code> — the agent budget, not transport. With 6 concurrent calls the pgx engine queues them and the large prompts exceed the 300 s cap; the earlier Cloudflare path had cut those calls earlier at 100 s, which is why that arm's ratio was similar for a different reason.</p>
+<p><strong>State after the change:</strong> the transport cap is gone; the binding constraint on the largest prompts is the <strong>300 s agent budget (CONTRACT §17)</strong> — the agent loop refuses any <code>timeout_ms</code> above the anatomy bound, so raising it is a bound decision, and shrinking the #938 excerpt is the alternative. A single-case arm of <code>13158</code> also showed the 300 s call outliving the produce job's attempt window and colliding with its own in-flight claim (<code>idempotency-conflict</code> on the retry), which is the #900 class reachable only once calls can exceed ~100 s. #12's decisive verdict waits on that decision, not on the instrument.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/2026-11-28-p31-yield.md</code> at build time.</span>
