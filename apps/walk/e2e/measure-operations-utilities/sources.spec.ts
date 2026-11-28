@@ -102,3 +102,20 @@ test("a query with no capability is refused locally, and nothing is sent", async
   await expect(page.getByText("Choose a capability; knowledge.query needs one.")).toBeVisible();
   expect(queried).toBe(false);
 });
+
+// #910. `AuthoringAssetsIn` flattens `PageIn` too (authoring/mod.rs:242-243) — my first pass
+// wrongly recorded it as nested and left the call alone. The same flattened shape is asserted here.
+test("the intake catalogue read sends the flattened paging shape too", async ({ page }) => {
+  await page.route("**/api/actions/capabilities.list/invocations", (route: any) =>
+    json(route, { items: [CAPABILITY] }),
+  );
+  let sent: any = null;
+  await page.route("**/api/actions/authoring.assets/invocations", async (route: any) => {
+    sent = route.request().postDataJSON();
+    await json(route, { items: [ASSET] });
+  });
+  await page.goto("/knowledge/sources");
+  await expect(page.getByTestId("sources-assets")).toContainText("the hiring SOP");
+  await expect.poll(() => sent?.limit).toBe(100);
+  expect(sent?.page).toBeUndefined();
+});
