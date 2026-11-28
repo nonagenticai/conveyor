@@ -1323,3 +1323,195 @@ async fn publishing_a_process_whose_sop_pins_a_missing_eval_is_refused() {
         .await;
     assert_eq!(status, 200, "a live eval pin publishes: {body}");
 }
+
+// ── S15 gate property (d): the memory write's real transaction boundary (#969) ──────────────
+//
+// The invocation contract (see `process/step.rs`'s header) runs a step as tx1 claim → NO
+// transaction invoke → tx2 record, so an action commits in its own transaction and cannot join
+// the step's. These three tests prove what that guarantees and pin the boundary the CCR records:
+// the row and its event share one commit, the row is recallable with its metadata, and a later
+// failing step does not roll the earlier write back.
+
+/// The card's hot memory rows: `(id, source, body, meta)`.
+async fn memory_rows(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    card: &str,
+) -> Vec<(Uuid, String, String, Value)> {
+    sqlx::query_as(
+        "SELECT id, source, body, meta FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 ORDER BY created_at",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(card).expect("card id"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the memory rows")
+}
+
+/// `memory.recorded` events for one row — the event appended in the row's own transaction.
+///
+/// The run also writes its terminal `attempt` memory (S21, `record_run_memory`), so a card
+/// carries more rows than the action's own; each row's event names it in the payload.
+async fn memory_recorded_events(pg: &support::Pg, seeded: &support::Seeded, memory: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'memory.recorded'
+            AND payload->>'memory_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(memory.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("memory events")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_remember_step_writes_row_and_event() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-step-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let process = create_process(
+        &running,
+        "dev-memory-step",
+        &sop,
+        json!([{"action": "memory.remember",
+        "input_template": {
+            "card_id": "{{card.id}}",
+            "run_id": "{{run.id}}",
+            "kind": "fact",
+            "body": "the step learned this",
+            "meta": {"spec_ref": "S15-7", "confidence": 0.9}
+        }}]),
+    )
+    .await;
+    publish(&running, &process).await;
+    let run = start(&running, &card, "dev-memory-step", json!({})).await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+
+    let (status, _, _, out, error) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(
+        out["meta"],
+        json!({"spec_ref": "S15-7", "confidence": 0.9}),
+        "the action returns the metadata it was written with: {out}"
+    );
+
+    let rows = memory_rows(&pg, &seeded, &card).await;
+    // The run writes its own terminal `attempt` row in its transition's transaction; the
+    // action's row is the one this step wrote.
+    let learned: Vec<_> = rows
+        .iter()
+        .filter(|(_, _, body, _)| body == "the step learned this")
+        .collect();
+    assert_eq!(
+        learned.len(),
+        1,
+        "exactly one row from the action, beside the executor's attempt rows: {rows:?}"
+    );
+    let (id, source, _, meta) = learned[0];
+    assert_eq!(source, "system", "the executor invokes as a service");
+    assert_eq!(meta, &json!({"spec_ref": "S15-7", "confidence": 0.9}));
+    assert_eq!(
+        memory_recorded_events(&pg, &seeded, *id).await,
+        1,
+        "the row and its memory.recorded event are one commit"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_remember_is_visible_to_recall() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-step-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let process = create_process(
+        &running,
+        "dev-memory-recall",
+        &sop,
+        json!([{"action": "memory.remember",
+        "input_template": {
+            "card_id": "{{card.id}}",
+            "kind": "decision",
+            "body": "recall me",
+            "meta": {"layer": "platform", "pack": "kb@1"}
+        }}]),
+    )
+    .await;
+    publish(&running, &process).await;
+    let run = start(&running, &card, "dev-memory-recall", json!({})).await;
+    execute(&pg, &seeded, &run, 1, 1).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let hot = output(&body)["hot"].as_array().expect("hot rows");
+    let learned = hot
+        .iter()
+        .find(|row| row["body"] == "recall me")
+        .unwrap_or_else(|| panic!("the step's memory is recallable: {body}"));
+    assert_eq!(learned["kind"], "decision");
+    assert_eq!(learned["source"], "system");
+    assert_eq!(
+        learned["meta"],
+        json!({"layer": "platform", "pack": "kb@1"}),
+        "the consumer sees the metadata it was written with: {body}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_later_failing_step_does_not_roll_back_the_memory() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-step-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let process = create_process(
+        &running,
+        "dev-memory-then-fail",
+        &sop,
+        json!([
+            {"action": "memory.remember",
+             "input_template": {"card_id": "{{card.id}}", "body": "written before the failure"}},
+            {"action": "cards.get", "input_template": {"id": "{{run.inputs.missing}}"}}
+        ]),
+    )
+    .await;
+    publish(&running, &process).await;
+    let run = start(
+        &running,
+        &card,
+        "dev-memory-then-fail",
+        json!({"missing": Uuid::now_v7().to_string()}),
+    )
+    .await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+    execute(&pg, &seeded, &run, 2, 1).await;
+
+    let (step_two, _, _, _, error) = step_row(&pg, &seeded, &run, 2, 1).await;
+    assert_eq!(step_two, "failed", "the second step fails: {error:?}");
+    let (status, error_class) = run_status(&pg, &seeded, &run).await;
+    assert_eq!(status, "failed");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+    let rows = memory_rows(&pg, &seeded, &card).await;
+    let written: Vec<_> = rows
+        .iter()
+        .filter(|(_, _, body, _)| body == "written before the failure")
+        .collect();
+    assert_eq!(
+        written.len(),
+        1,
+        "the action committed in its own transaction before the step result; a later failure \
+         cannot roll it back — the boundary the CCR records: {rows:?}"
+    );
+}
