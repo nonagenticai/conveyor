@@ -297,10 +297,11 @@
           817,
           910,
           912,
-          916
+          916,
+          981
         ],
-        "open": 4,
-        "ready": 0,
+        "open": 5,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -392,7 +393,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 2,
         "numbers": [
           16,
           17,
@@ -423,7 +424,7 @@
           819
         ],
         "open": 6,
-        "ready": 2,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -2430,17 +2431,16 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 3,
         "numbers": [
           77,
           653,
-          962,
           964,
           975,
           976
         ],
-        "open": 4,
-        "ready": 2,
+        "open": 3,
+        "ready": 0,
         "unknown": 0
       }
     },
