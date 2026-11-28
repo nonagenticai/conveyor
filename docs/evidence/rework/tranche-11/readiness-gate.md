@@ -92,8 +92,9 @@ a before/after pair of snapshots of the same record:
 Re-measured at 17:07 UTC on the same container (`conveyor-restore`, `Created` 2026-11-26,
 `RestartCount=0` — it was not restarted), the `conveyor` database holds a different programme
 state: tranches 0–3 `closed`, 4 `authorised`, 5–13 `planned`; cadence periods `tranche-0`…`5` plus
-`tranche-13` (written 17:06 UTC by another lane). None of the ids recorded here resolves; the
-database inside the container was replaced after the snapshot.
+`tranche-13` (written 17:06 UTC by another lane). A peer lane measured the database recreated in
+place at 17:04:57 UTC and now holding the **promoted production state**; none of the ids recorded
+here resolves. The database inside the container was replaced after the snapshot.
 
 The journal's `readback: copy:55458` lines describe the state at 16:05–16:07 UTC and are anchored
 by the 16:10 UTC snapshot; the journal is append-only history and is **never rewritten**. The
