@@ -124,6 +124,17 @@ That is the only refusal: the pack passes the checker and the readiness rows rea
 records the tranche-12 review, the same command on a fresh snapshot must exit 0 with T12
 `PREFLIGHTED`; the factory run is the post-authorisation act and is not claimed here.
 
+## Execution rehearsal
+
+The post-authorisation path was rehearsed on a scratch copy of the record (container
+`conv13-rehearsal`, port 55475, restored from 55458) with the factory's full act set: **175 acts
+succeeded** and the only refusal was `projects.close` (409, "the project's tranche is not
+authorised; the programme's review authorises it"). The receipt against a fresh scratch snapshot
+carries **11 passing checks and 5 failures, every one traced to that authorisation** (`T12-project`,
+`T12-product`'s programme-wide unauthorised-tranche packages, `T12-artefact-standard`, `T12-rework`
+with `seed_live_drift`, and the aggregate gate). No shared-record write, no review recorded, no
+receipt in this repository. Commands, counts and the transport trap: `execution-rehearsal.md`.
+
 ## Delivery gates
 
 | Gate | Result |
@@ -139,5 +150,5 @@ records the tranche-12 review, the same command on a fresh snapshot must exit 0 
 The evidence markdown for every record act is under
 `docs/evidence/rework/tranche-13/evidence/`; `pi-corrections.md` records the four measurements that
 shaped the final rows (If-Match on `cadences.update`, the document links at the top of the cadence
-meta, the PI bodies' required sections, and the mid-run close that moved the pack from
+meta, the PI bodies' required sections, and the record replacement that moved the pack from
 `--closes false` to `--closes true`).
