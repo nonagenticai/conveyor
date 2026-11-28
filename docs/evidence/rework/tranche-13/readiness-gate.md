@@ -7,17 +7,31 @@ derives it from the newest `updated_at` among the `documents` artefacts, so it p
 set, not the instant. The snapshot was taken after the pack was committed and again after the ten
 record acts, at the same commit.
 
-**The record changed mid-run, and the pack follows the final state.** The first readiness snapshot
-(manifest `generated_at` 2026-11-28T16:10Z, written 17:03Z) read T12 as `active` with `updated_at`
-2026-11-26T10:40Z. The later snapshot
-reads **`closed` at version 12** with `updated_at` 2026-11-27T03:02:59Z and a reshaped
-`meta.depends_on`, so the row changed between the two snapshots with a historical timestamp.
-**No action audit row binds that change to an act or an actor**: the only **refused** `projects.close` on
-2026-11-28 (`details.outcome: refused`) carries no resource id and no subject, and the 17:12:09Z
-successful close belongs to T14 (`01a1d039-0d37-7896-…`). The act and actor are undetermined; the pack is built on the measured state the factory will see — `closed` — with
-`--closes true`, `closure`/`closure_review`, and a `closed` manifest pin. An earlier draft argued a
-`closed`-vs-`active` divergence between the published snapshot and the replay; both now read
-`closed`, and that draft's `--closes false` premise was a stale measurement.
+**The record was replaced mid-run, and the pack follows the record that now exists.** The
+`/tmp/snap-13-pre` snapshot (manifest `generated_at` 2026-11-28T16:10:15Z, written 17:03Z) read T12
+as `active` v12 with `updated_at` 2026-11-26T10:40:28Z. At **2026-11-28T17:04:57.486Z** the record
+was replaced by a copy of the promoted production state — the database's `base` directory carries
+that creation time, and the first writes on the new copy are the tranche-13 cadence rows at
+17:06:48Z. The copy now present carries T12 as **`closed` at version 12 with `updated_at`
+2026-11-27T03:02:59Z**, `meta.measured_status` built.
+
+Two independent measurements make this a replacement rather than an act:
+
+- **The row's timestamp predates today.** A close written on this record today would carry today's
+  `updated_at`; this row's is 2026-11-27T03:02:59Z. The audit holds six events for T12 (all reads,
+  2026-11-19…21) and **no** `projects.close` at any date. The only refused `projects.close` on
+  2026-11-28 (`details.outcome: refused`, `gate_refusal` row `01a22323-949a-…`) carries no resource
+  id and belongs to T14's sequence: request 17:11:03.378Z, refused 17:11:04.087Z, success
+  17:12:09.139Z.
+- **The state moved backwards.** The pre-reset copy had tranches 0–6 `closed` and 7 `authorised`;
+  the present copy has 0–3 `closed`, 4 `authorised`, 5–13 `planned`. No forward-only action
+  un-closes a tranche or un-authorises one, so the two snapshots are different records, not two
+  readings of one.
+
+The pack is therefore built on the state the factory will see — `closed` — with `--closes true`,
+`closure`/`closure_review`, and a `closed` manifest pin. An earlier draft argued a `closed`-vs-
+`active` divergence between the published snapshot and the replay; both now read `closed`, and that
+draft's `--closes false` premise was a stale measurement.
 
 ## Content packs
 

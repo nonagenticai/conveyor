@@ -15,13 +15,17 @@ Four measurements corrected the work and are recorded rather than hidden:
 
 Each correction is the action's own refusal, not a guess; the final rows are the read-backed ones.
 
-4. **The record changed mid-run.** The first readiness snapshot (2026-11-28T16:10Z) read T12 as
-   `active` with `updated_at` 2026-11-26T10:40Z, so the first pack draft used `--closes false` and
-   published the closure review as a document. Between that snapshot and the later one the row became
-   `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a reshaped `meta.depends_on`. **No
-   action audit row binds the change to an act or actor**: the only **refused** `projects.close` on
-   2026-11-28 carries no resource id and no subject, and the 17:12:09Z success belongs to T14. The act is
-   undetermined. The pack was rebuilt on the measured closed state with
-   `--closes true`, `closure` and `closure_review`, the manifest pin moved from `active` to
-   `closed`, and a second correction removed an earlier draft's false attribution of the write to
-   the refused close. Fresh validators caught both; each re-measurement confirmed the correction.
+4. **The record was replaced mid-run.** The `/tmp/snap-13-pre` snapshot (manifest `generated_at`
+   2026-11-28T16:10:15Z, written 17:03:33Z) read T12 as `active` with `updated_at`
+   2026-11-26T10:40:28Z, so the first pack draft used `--closes false` and published the closure
+   review as a document. At **2026-11-28T17:04:57.486Z** the record was replaced by a copy of the
+   promoted production state — the database's `base` directory carries that creation time — and the
+   copy now present carries T12 as `closed` v12 with `updated_at` 2026-11-27T03:02:59Z and a
+   reshaped `meta.depends_on`. **No action wrote that row on this record**: its timestamp predates
+   today, this copy's audit holds no `projects.close` for T12 at any date, and the state itself
+   proves a replacement — the pre-reset copy had tranches 0–6 closed and 7 authorised, this copy has
+   0–3 closed, 4 authorised, 5–13 planned, which no forward-only action can produce. The only
+   refused `projects.close` on 2026-11-28 carries no resource id and belongs to T14's sequence. The
+   pack was rebuilt on the measured closed state with `--closes true`, `closure` and
+   `closure_review`, the manifest pin moved from `active` to `closed`, and this correction replaces
+   two earlier drafts — one attributing the row to a concurrent close, one to an unlogged writer.
