@@ -1745,7 +1745,8 @@ async fn send_metered_stream(
     }
 }
 
-/// Read an SSE body to its terminator and return the assembled `chat.completion` document.
+/// Read an SSE body to its terminator — plus one short grace read for a usage chunk a provider
+/// may send after it — and return the assembled `chat.completion` document.
 ///
 /// A non-2xx answer is returned as-is: the caller's error mapping needs the upstream body. A
 /// stream that closes without `data: [DONE]` is assembled from what arrived, and the call's own
@@ -1770,20 +1771,34 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
     }
     let mut assembler = crate::invoke_stream::CompletionAssembler::default();
     let mut pending: Vec<u8> = Vec::new();
+    // `[DONE]` normally ends the stream, but a provider may append the usage chunk AFTER the
+    // terminator. One bounded grace read after it keeps that chunk from being dropped (a
+    // usage-bearing empty answer would otherwise read as "served nothing" and be re-billed on
+    // retry); EOF returns at once, and a silent-but-open stream costs at most this much.
+    const POST_DONE_GRACE: Duration = Duration::from_millis(250);
+    let mut post_done: Option<tokio::time::Instant> = None;
     loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        let now = tokio::time::Instant::now();
+        let remaining = deadline.saturating_duration_since(now);
         if remaining.is_zero() {
             break;
         }
-        match tokio::time::timeout(remaining, response.chunk()).await {
+        let budget = match post_done {
+            Some(at) => remaining.min((at + POST_DONE_GRACE).saturating_duration_since(now)),
+            None => remaining,
+        };
+        if budget.is_zero() {
+            break;
+        }
+        match tokio::time::timeout(budget, response.chunk()).await {
             Err(_) => break,
             Ok(Err(error)) => return Err(error),
             Ok(Ok(None)) => break,
             Ok(Ok(Some(chunk))) => {
                 pending.extend_from_slice(&chunk);
                 drain_sse_lines(&mut pending, &mut assembler);
-                if assembler.done() {
-                    break;
+                if assembler.done() && post_done.is_none() {
+                    post_done = Some(tokio::time::Instant::now());
                 }
             }
         }
@@ -3298,5 +3313,28 @@ mod tests {
         let document: serde_json::Value =
             serde_json::from_slice(&body).expect("a document, not an error body");
         assert_eq!(document["choices"][0]["message"]["content"], "par");
+    }
+
+    /// #1017 audit finding — the measured router puts usage BEFORE `[DONE]`, but a provider that
+    /// appends the usage chunk after it must not have that chunk dropped: the answer ran and
+    /// billed, and reading it as "served nothing" would retry and double-bill.
+    #[tokio::test]
+    async fn a_usage_chunk_after_done_is_not_dropped() {
+        let base = sse_upstream(vec![
+            "data: [DONE]\n\n",
+            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":0,\"total_tokens\":7}}\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(
+            document["usage"]["total_tokens"], 7,
+            "usage sent after [DONE] is kept"
+        );
     }
 }
