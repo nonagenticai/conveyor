@@ -4501,7 +4501,12 @@
    ],
    "failure_scenario": "A later slice trusts 'every hot index' and assumes archived cards cannot be reached through lease or search scans; the schema never enforced that, and no test asserts it.",
    "acceptance": "Restate the claim to name the two board-scan indexes that filter archived rows and list which other indexes include them deliberately (lease sweep, search); add `archived_at IS NULL` only where exclusion is actually intended.",
-   "owner_project": "S03"
+   "owner_project": "S03",
+   "resolved_by": {
+    "commit": "89954f74e",
+    "test": "grep -n 'card_board_list_position_idx\\|card_board_position_idx\\|card_assignee_lease_idx\\|card_tsv_idx\\|card_name_trgm_idx\\|card_wbs_node_idx' docs/plans/slices/S03-domain-schema.md",
+    "evidence": "The claim now names the two board-scan indexes that carry WHERE archived_at IS NULL and the four indexes that include stamped cards deliberately (lease sweep, tsv search, trigram search, WBS roll-up), matching migrations/0002_domain.sql:155-161, migrations/0007_requirements.sql:150 and migrations/0058_data_model_gaps.sql:26."
+   }
   },
   {
    "id": "v1-tr2-1",
