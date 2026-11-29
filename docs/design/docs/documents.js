@@ -5109,8 +5109,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/01-CONTRACT.html",
       "source": "docs/plans/01-CONTRACT.md",
       "section": "Plans",
-      "sha256": "f2320967dd4230f94897edb4be05cd2b40004cc0a6b8cf32ef709f352c29038d",
-      "bytes": 93844,
+      "sha256": "68f6bfe58cce5c6498ee8da0fc1a7f2e1b0da5bcdf2e70e669845c0c725c97ac",
+      "bytes": 94151,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/01-CONTRACT.md"
     },
     {
@@ -5118,8 +5118,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/02-DATA-ARCHITECTURE.html",
       "source": "docs/plans/02-DATA-ARCHITECTURE.md",
       "section": "Plans",
-      "sha256": "1b47251a006b19dad9c7a24496dd56875f5d5c54ea7571f8ca850578eb1d35af",
-      "bytes": 158600,
+      "sha256": "f94a2a4911cd2c18a1d6af3f0b786da887bf40127bb8346cc6ebefa8ecd1e49c",
+      "bytes": 159010,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/02-DATA-ARCHITECTURE.md"
     },
     {
@@ -5892,8 +5892,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/slices/S05-board.html",
       "source": "docs/plans/slices/S05-board.md",
       "section": "Plans",
-      "sha256": "b8adbc2670bca5a8da8ec4957297afd7f0af7b9215bc828e39466fc2b8328da8",
-      "bytes": 18455,
+      "sha256": "51fad495b16b1eb918eb06a7d3189d6f8ef3629da19502912aaaa769c963f565",
+      "bytes": 18787,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S05-board.md"
     },
     {
