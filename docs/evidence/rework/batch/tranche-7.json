@@ -1,15 +1,21 @@
 {
-  "blocked": 0,
-  "generated_at": "2026-11-28T15:10:19+00:00",
-  "green": 3,
+  "blocked": 2,
+  "generated_at": "2026-11-29T21:00:13+00:00",
+  "green": 1,
   "members": [
     {
-      "factory_exit": 0,
-      "gaps": [],
+      "factory_exit": 1,
+      "gaps": [
+        {
+          "detail": "rework: projects.close refused at act 119: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "gap": "instrument",
+          "id": null
+        }
+      ],
       "key": "S06c",
       "log": "docs/evidence/rework/batch/tranche-7/S06c.log",
-      "publish_exit": 1,
-      "state": "RECEIPT_GREEN"
+      "publish_exit": null,
+      "state": "BLOCKED"
     },
     {
       "factory_exit": 0,
@@ -20,15 +26,21 @@
       "state": "RECEIPT_GREEN"
     },
     {
-      "factory_exit": 0,
-      "gaps": [],
+      "factory_exit": 1,
+      "gaps": [
+        {
+          "detail": "rework: projects.close refused at act 119: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "gap": "instrument",
+          "id": null
+        }
+      ],
       "key": "S16",
       "log": "docs/evidence/rework/batch/tranche-7/S16.log",
-      "publish_exit": 1,
-      "state": "RECEIPT_GREEN"
+      "publish_exit": null,
+      "state": "BLOCKED"
     }
   ],
   "red": 0,
-  "snapshot_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+  "snapshot_sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
   "tranche": 7
 }
