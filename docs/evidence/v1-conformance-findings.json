@@ -4821,6 +4821,11 @@
    ],
    "failure_scenario": "A long SOP exceeds the action timeout; the conversion fails before the source asset is written, nothing durable can be retried, no executor isolates the call, and no authoring run is measured.",
    "acceptance": "Conversion runs as a job driven by a published procedure with a run row per intake and a retry; a test proves a converter failure leaves the source recorded and retryable.",
+   "resolved_by": {
+    "commit": "2abde2108",
+    "test": "crates/actions/tests/sop_ingestion.rs::an_intake_is_a_run_of_the_published_authoring_process",
+    "evidence": "cargo nextest run -p conveyor-actions --test sop_ingestion: 23 passed, 0 failed. The test asserts the intake's one run row on the PUBLISHED procedure.author process, its run_step, the enqueued process.step job and the drafts landed by driving the step; a_converter_failure_leaves_the_source_recorded_and_retryable asserts the step job's retry on the same head."
+   },
    "owner_project": "T17"
   },
   {
