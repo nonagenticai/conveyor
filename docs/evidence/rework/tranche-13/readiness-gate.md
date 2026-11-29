@@ -146,6 +146,13 @@ to production. Observed twice: the first attempt died on `CONVEYOR_SSH_KEY is re
 transport` and wrote nothing, and `T12-charter` reds with a JSON decode error because its command
 check shells the same recorder without the variable.
 
+**The rehearsal's limit, closed 2026-11-29.** That rehearsal ran on a copy that already carried the
+ten readiness acts, so it never proved the step that creates them. `execution-readiness.md` closes
+the gap on a production-shaped copy (zero tranche-13 rows): step 0 via
+`scripts/rework-readiness.py` exits 0 with four cadences and the ten rows, the batch preflights
+(`T12 DRY`), the factory applies the pack and closes T12, and the receipt (14/17) and exit
+(`ready:false`) reproduce the structural control. Execution's first act is that step 0.
+
 ## Delivery gates
 
 | Gate | Result |

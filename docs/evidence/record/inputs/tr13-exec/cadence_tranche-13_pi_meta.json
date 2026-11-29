@@ -1,0 +1,87 @@
+{
+ "id": "01a2231f-aeb1-75f6-bf64-526f17c462c0",
+ "meta": {
+  "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+  "tranche_number": 13,
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "pi_plan": {
+   "scope": [
+    "T12"
+   ],
+   "period": "tranche-13",
+   "capacity": {
+    "projects": [
+     "T12"
+    ],
+    "read_agents_max": 3,
+    "build_concurrency": 1,
+    "live_record_writer": 1
+   },
+   "evidence": [
+    "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+    "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+    "docs/evidence/rework/tranche-13/refinement-wsjf.json",
+    "docs/evidence/rework-register.json"
+   ],
+   "wip_limit": {
+    "open_batches": 2,
+    "open_cards_per_writer": 1
+   },
+   "objectives": [
+    {
+     "id": "O1",
+     "committed": true,
+     "statement": "T12's v4 pack passes the offline checker at the pinned snapshot with the refinement's WSJF integers, and the manifest gate text states the delivered acceptance.",
+     "business_value": 9
+    },
+    {
+     "id": "O2",
+     "committed": true,
+     "statement": "T12's closure review is published with its four open items named rather than resolved by assertion.",
+     "business_value": 9
+    },
+    {
+     "id": "O3",
+     "committed": true,
+     "statement": "The factory run, T12 receipt and tranche-13 exit execute after #755 authorises the tranche.",
+     "business_value": 8
+    },
+    {
+     "id": "O4",
+     "committed": false,
+     "statement": "The production snapshot and the replay copy are reconciled through #852.",
+     "business_value": 6
+    }
+   ],
+   "refinement": {
+    "cadence_id": "01a2231f-bc74-7634-ad9b-71c4550af54c"
+   },
+   "dependencies": [
+    {
+     "to": "T6",
+     "from": "T12",
+     "note": "T12 drives T6's development actions; T6 is closed"
+    },
+    {
+     "to": "T8",
+     "from": "T12",
+     "note": "T12 drives T8's lesson actions; T8 is closed"
+    },
+    {
+     "to": "S14",
+     "from": "T12",
+     "note": "the P6/P7 live halves wait on the deployment slice #8 (S14)"
+    },
+    {
+     "to": "#755",
+     "from": "T12",
+     "note": "the tranche-13 authorisation is the tranche-12 review's act"
+    }
+   ]
+  },
+  "documents": {
+   "pi-plan": "01a22320-52ca-7043-a528-2b33434dd03d",
+   "pi-objectives": "01a22320-5382-7505-a6ef-ccf61929c0be"
+  }
+ }
+}

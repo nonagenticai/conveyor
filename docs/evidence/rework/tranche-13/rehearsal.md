@@ -54,3 +54,11 @@ the close and 14 of the 17 checks are already proved on a copy.
 
 The private database is dropped after this record; the receipt and exit JSON beside this file are
 its outputs. No shared record, no seed, no manifest and no journal was touched by the rehearsal.
+
+## The rehearsal's limit — and the step-0 proof (2026-11-29)
+
+This copy already carried the ten readiness acts, so this rehearsal never proved the step that
+creates them. Production carries zero tranche-13 rows; `execution-readiness.md` proves the
+production-shaped path (step 0 exits 0, four cadences, `T12 DRY`, factory closes T12, receipt
+14/17 and exit `ready:false` as the structural control) on a disposable dump of the primary.
+Execution begins with that step.
