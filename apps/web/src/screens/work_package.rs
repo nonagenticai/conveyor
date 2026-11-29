@@ -75,17 +75,8 @@ fn criteria_from(dor: &Value) -> Vec<CriterionSeed> {
         .collect()
 }
 
-/// The `dor` object `cards.spec_put` expects, from the editor's six rows.
-fn dor_of(seeds: &[CriterionSeed]) -> Value {
-    let mut dor = serde_json::Map::new();
-    for seed in seeds {
-        dor.insert(
-            seed.key.to_owned(),
-            json!({ "met": seed.met, "evidence": seed.evidence }),
-        );
-    }
-    Value::Object(dor)
-}
+/// The editor's save payload: the three story clauses, the feature text and the INVEST object.
+type SpecInput = (String, String, String, String, Value);
 
 /// The write form. Created when the panel opens it, so its fields are seeded once and never
 /// rebuilt under the keyboard; its own signals survive a panel refetch.
@@ -96,7 +87,7 @@ fn SpecEditor(
     initial_benefit: String,
     initial_feature: String,
     initial_criteria: Vec<CriterionSeed>,
-    on_save: Callback<(String, String, String, String, Value)>,
+    on_save: Callback<SpecInput>,
     on_cancel: Callback<()>,
 ) -> impl IntoView {
     let persona = RwSignal::new(initial_persona);
@@ -276,60 +267,51 @@ pub fn WorkPackagePanel(
 
     let save = {
         let card_id = card_id.clone();
-        Callback::new(
-            move |(persona, action, benefit, feature, dor): (
-                String,
-                String,
-                String,
-                String,
-                Value,
-            )| {
-                let ctx = ctx;
-                let card_id = card_id.clone();
-                let version = loaded.get().flatten().map(|spec| spec.spec.version);
-                let input = json!({
-                    "card_id": card_id,
-                    "story_persona": persona,
-                    "story_action": action,
-                    "story_benefit": benefit,
-                    "feature": feature,
-                    "dor": dor,
-                });
-                leptos::task::spawn_local(async move {
-                    let result = ctx
-                        .invoke(
-                            "cards.spec_put",
-                            input,
-                            InvokeOptions {
-                                if_match: version,
-                                ..Default::default()
-                            },
-                        )
-                        .await;
-                    match result {
-                        Ok(invocation) => {
-                            match serde_json::from_value::<WorkPackageSpecOut>(invocation.output) {
-                                Ok(spec) => {
-                                    loaded.set(Some(Some(spec)));
-                                    notice.set(None);
-                                    editor_seed.set(None);
-                                    read.refetch();
-                                }
-                                Err(error) => notice.set(Some(format!(
-                                    "the saved spec did not read back: {error}"
-                                ))),
-                            }
-                        }
-                        Err(error) => {
-                            notice.set(Some(error.to_string()));
-                            if matches!(error, ApiError::Precondition(_)) {
+        Callback::new(move |(persona, action, benefit, feature, dor): SpecInput| {
+            let ctx = ctx;
+            let card_id = card_id.clone();
+            let version = loaded.get().flatten().map(|spec| spec.spec.version);
+            let input = json!({
+                "card_id": card_id,
+                "story_persona": persona,
+                "story_action": action,
+                "story_benefit": benefit,
+                "feature": feature,
+                "dor": dor,
+            });
+            leptos::task::spawn_local(async move {
+                let result = ctx
+                    .invoke(
+                        "cards.spec_put",
+                        input,
+                        InvokeOptions {
+                            if_match: version,
+                            ..Default::default()
+                        },
+                    )
+                    .await;
+                match result {
+                    Ok(invocation) => {
+                        match serde_json::from_value::<WorkPackageSpecOut>(invocation.output) {
+                            Ok(spec) => {
+                                loaded.set(Some(Some(spec)));
+                                notice.set(None);
+                                editor_seed.set(None);
                                 read.refetch();
                             }
+                            Err(error) => notice
+                                .set(Some(format!("the saved spec did not read back: {error}"))),
                         }
                     }
-                });
-            },
-        )
+                    Err(error) => {
+                        notice.set(Some(error.to_string()));
+                        if matches!(error, ApiError::Precondition(_)) {
+                            read.refetch();
+                        }
+                    }
+                }
+            });
+        })
     };
 
     view! {
