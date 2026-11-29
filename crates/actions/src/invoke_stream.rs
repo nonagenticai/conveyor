@@ -173,8 +173,8 @@ impl CompletionAssembler {
             if !choice.tool_calls.is_empty() {
                 let calls: Vec<Value> = choice
                     .tool_calls
-                    .into_iter()
-                    .map(|(_, call)| {
+                    .into_values()
+                    .map(|call| {
                         json!({
                             "id": call.id,
                             "type": call.kind.unwrap_or_else(|| "function".to_owned()),

@@ -271,7 +271,7 @@ fn parse_limits(value: &Value, errors: &mut Vec<AnatomyFieldError>) -> ReleaseLi
                 None => errors.push(field_error(
                     "limits.timeout_secs",
                     "out_of_range",
-                    &format!(
+                    format!(
                         "timeout_secs must be an integer in 1..={}",
                         crate::capability::MAX_TIMEOUT_SECS
                     ),

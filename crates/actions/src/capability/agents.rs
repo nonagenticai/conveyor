@@ -7,9 +7,7 @@
 //! are not resolved here: an unregistered action is a readiness blocker (step 12), not a write
 //! refusal, so a capability may name `agent.run` before S13 registers it.
 
-use conveyor_domain::capability::{
-    AgentConfig, CapabilityStatus, MAX_TIMEOUT_SECS, validate_agent_config,
-};
+use conveyor_domain::capability::{AgentConfig, CapabilityStatus, validate_agent_config};
 use conveyor_store as store;
 use conveyor_store::capability::{AgentPatch, NewAgent};
 use sqlx::PgConnection;
