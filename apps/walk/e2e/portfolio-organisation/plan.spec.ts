@@ -361,9 +361,17 @@ test("a card archived in this session is offered for unarchive", async ({ page }
   await boardRoutes(page);
   const archiveHeader: { value?: string } = {};
   // The archive bumps the version: the control that unarchives must send the NEW one.
-  await page.route("**/api/actions/cards.archive/invocations", (route: any) =>
-    requireIfMatch(route, archiveHeader, { id: CARD.id, version: CARD.version + 1 }),
-  );
+  // The real response is 204 with no body (cards.rs: `HandlerOutput::no_content`). Mocking a body
+  // here is what hid the defect: the client must derive the new version, not read it.
+  await page.route("**/api/actions/cards.archive/invocations", async (route: any) => {
+    const header = route.request().headers()["if-match"];
+    if (header === undefined) {
+      return route.fulfill({ status: 412, contentType: "application/problem+json",
+        body: JSON.stringify({ title: "Precondition Required", status: 412, detail: "If-Match is required" }) });
+    }
+    archiveHeader.value = header;
+    return route.fulfill({ status: 204, body: "" });
+  });
   let unarchived: any = null;
   const unarchiveHeader: { value?: string } = {};
   await page.route("**/api/actions/cards.unarchive/invocations", async (route: any) => {

@@ -362,12 +362,16 @@ async function board(ctx, id) {
                     // The server exposes no archived-card read (api/board.rs is live-only), so an
                     // archived card is remembered for this session exactly as apps/web does
                     // (screens/boards.rs:544,1123). It is what "Unarchive" can offer.
-                    onDone: (result) => {
-                      // The archive bumps the row's version, so the id alone cannot unarchive it.
+                    onDone: () => {
+                      // `cards.archive` answers 204 with no body, so the new version is not in the
+                      // response — and the server serves no archived-card read to fetch it. The
+                      // store's archive moves the card and sets `version = version + 1`, so the
+                      // version an unarchive must send is deterministic. A concurrent write moves it
+                      // again and the unarchive answers 412, which the sheet shows.
                       archived.push({
                         id: cardId,
                         name: text(card, "name"),
-                        version: result?.output?.version ?? result?.version,
+                        version: typeof version === "number" ? version + 1 : undefined,
                       });
                       load();
                     },
