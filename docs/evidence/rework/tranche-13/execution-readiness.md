@@ -92,6 +92,10 @@ changed, all in the rework domain** (`action_invocation`, `approval`, `approval_
 `wbs_node`). **No table was created or lost.** The fixture's two `programme_tranche` state updates
 do not change row counts (updates, not inserts).
 
+Raw outputs beside this file: `execution-readiness-receipt.json` (the red 14/17 receipt),
+`execution-readiness-exit.json` (exit `ready:false`, T12 red) and
+`execution-readiness-integrity.txt` (the 177-table row-count diff).
+
 ## What this proves — and what it does not
 
 It proves the mechanism from a production-shaped record that did **not** carry the readiness rows:
