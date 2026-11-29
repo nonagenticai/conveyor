@@ -261,6 +261,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         services,
         design: Default::default(),
         issues: Default::default(),
+        record: Default::default(),
         metrics: Metrics::install(),
     }
 }
