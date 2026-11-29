@@ -42,7 +42,9 @@ fn mitigation_input(incident: Uuid, replicas: u32) -> Value {
 
 /// The target the gate will compute for [`mitigation_input`].
 fn mitigation_target(incident: Uuid, replicas: u32) -> String {
-    format!("incident/{incident}/deployment/conveyor/scale/{replicas}")
+    // The destination's target carries its namespace: the binding supplies `conveyor`, and the
+    // invoke boundary computes `incident/<id>/<namespace>/deployment/<name>/scale/<n>`.
+    format!("incident/{incident}/conveyor/deployment/conveyor/scale/{replicas}")
 }
 
 /// Boot the copilot with an admin member, propose `ops.mitigate`, and return the proposal.
