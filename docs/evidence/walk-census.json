@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "9d2ce21fbbfd70ffa00e34b644ba5fc3e566138e",
+    "git_sha": "00cc4a659cfefeb16db02696499591e28cd7366f",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 637,
-    "attrs": 609,
+    "actions": 638,
+    "attrs": 610,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "4e007e1109d19d55bd276270a812b11533abd2b3450e49d34f0ca74c5a2206ef",
-    "actions_json_sha256": "58b91524c918480f51b4d2bfb0d3a6997234da39718d8fe2f4ca43a143344850",
+    "actions_sha256": "32792682dcb33ad655a44ff3a3184f1ac6418696ba40b43181f87e0f29f22e3f",
+    "actions_json_sha256": "6e231d63c9a6b29000ccb41aa57db5e87918a8bddbc81696d28f2cce03fb3da3",
     "scope_map_entries": 76
   },
   "routes": [
@@ -6797,6 +6797,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "procedures.ingest_batch",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 600000,
+      "scopes": [
+        "processes:write"
       ],
       "metadata_complete": true,
       "status": "absent"
