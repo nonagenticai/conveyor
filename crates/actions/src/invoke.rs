@@ -3223,8 +3223,9 @@ mod tests {
                                 // Let hyper flush this frame as its own HTTP chunk BEFORE the
                                 // error exists: a body stream that errors immediately can be
                                 // aborted before anything is written, which is not the shape a
-                                // real provider produces after `[DONE]`.
-                                tokio::time::sleep(Duration::from_millis(20)).await;
+                                // real provider produces after `[DONE]`. 100 ms is a 5x flush
+                                // margin that still lands well inside the 250 ms grace read.
+                                tokio::time::sleep(Duration::from_millis(100)).await;
                             }
                         }
                         if reset_after {
