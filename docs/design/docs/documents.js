@@ -3102,8 +3102,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tr02/acts.html",
       "source": "docs/evidence/rework/tr02/acts.md",
       "section": "Evidence",
-      "sha256": "9085a4f387f6c59b1713e81fada834ac342669d7ab82c97bd08300d6d70ae277",
-      "bytes": 3345,
+      "sha256": "6d3a525c8119f6361d343591aa2ea5661c4c1713bd4c225e74a4a50c67bdc43e",
+      "bytes": 4030,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/acts.md"
     },
     {

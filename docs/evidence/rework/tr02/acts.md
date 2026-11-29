@@ -47,3 +47,14 @@ The compose payloads are checked in under `p0-documents/`.
 
 139 scoped packages: `std-delivery-*` 48 · TOGAF 46 · PMP 16 · MSP 19 · `mandatory_artefacts` 7 ·
 SAFe 2 · `v1-s03-2` 1.
+
+## Measure correction (2026-11-29)
+
+The unit's scope is measured by the invocation its own acceptance commands run — `--snapshot …
+--findings … --deep-review …`. Under that invocation the twelve members carried **76** packages at
+the published `main` snapshot and **64** remain at `ea8945a0e`. The raw audit, without the findings
+and deep-review ledgers, reads 600 programme-wide / 146 scoped on the same snapshot; that is a
+different instrument and must not be quoted as this unit's measure.
+
+A fresh live snapshot at 13:15Z (`scripts/snapshot-live.sh`) reproduced the committed register
+exactly, package for package: **392 packages, 64 scoped**, zero additions or removals.
