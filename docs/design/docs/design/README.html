@@ -61,6 +61,42 @@
 <p>Without a snapshot, every service result is an offline fixture. With <code>data/snapshot.js</code>, the platform's public rows replace those fixtures on the pages that have a live source; <code>docs/design/scripts/check-data.cjs</code> verifies the manifest hashes, the secret-metadata-only rule and the email/token redaction. See <a href="STUDIO-SPEC.html">STUDIO-SPEC.md</a> for sources, boundaries and verification.</p>
 <p>The <strong>Organisation &amp; Jobs</strong> pages are the first destination whose mock data became the real seed: <code>seed/organisation.json</code> (transcribed from this pack's <code>v2.js</code> fixtures and SPEC_V2 §4.6) is an image input, compiled by <code>migrate --seed</code> into industries, the five ordered software departments and the catalogue positions, with one immutable release per described job. A publish never rewrites a seed: a seed change is a repository PR, a new image and a <code>migrate --seed</code> run.</p>
 <p>The pack is served at <strong><a href="https://conveyor.nonagentic.ai/design/">https://conveyor.nonagentic.ai/design/</a></strong> by the app image; <strong><a href="https://nonagentic.ai/design/">https://nonagentic.ai/design/</a></strong> 308-redirects there (the homepage repository's vendored copy was retired on 2026-11-18). Opening <code>studio.html</code> directly is still the offline entry point. The image's <code>/design</code> route also carries the generated documents (<code>docs/</code>) and the data directory (the placeholder snapshot and the public issue registry) beside the runtime files, so the console's Documents destination and data links resolve. <code>node docs/design/scripts/check-console.cjs</code> is the console gate: a signed-out pack makes zero API requests, a signed-in one sends the actions it renders, and the 401/412 paths are rendered.</p>
+<h2 id="lifecycle-words">Lifecycle words</h2>
+<p>A unit of work moves through four reader-facing states. The wire values on the record stay <code>OPEN</code>/<code>CLOSED</code>; the pack and the app render the lifecycle word, and no unit or project render says <code>Closed</code>.</p>
+<p><strong>Open → Claimed → In review → Completed</strong></p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What it means</th>
+<th>The exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open</td>
+<td>the unit is in the queue and unclaimed</td>
+<td>a pushed <code>issue/&lt;n&gt;-*</code> branch claims it → Claimed</td>
+</tr>
+<tr>
+<td>Claimed</td>
+<td>a session owns the branch</td>
+<td>the PR opens when the acceptance command is green → In review</td>
+</tr>
+<tr>
+<td>In review</td>
+<td>the PR is open and CI runs</td>
+<td>merged → Completed; closed without a merge → Not planned</td>
+</tr>
+<tr>
+<td>Completed</td>
+<td>delivered</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The two exits are <strong>Completed</strong> (the PR merged) and <strong>Not planned</strong> (the issue closed without a merge). A closed issue with no PR data reads Completed: absence of PR data is not evidence of abandonment. Incident rows keep <code>Closed</code>/<code>Resolved</code> (an incident is not a unit of work), and an ADM phase reads <code>Complete</code>.</p>
+<p><code>docs/design/scripts/check-vocabulary.cjs</code> refuses a unit or project render that maps a closed state to the literal <code>Closed</code>; it runs in the <code>design-pack</code> job.</p>
 <h2 id="documents">Documents</h2>
 <p><code>scripts/build-docs.py</code> renders every <code>docs/**/*.md</code> and the root <code>README.md</code> to <code>docs/&lt;repo path&gt;.html</code> (for example <code>docs/SPEC_V2.html</code>, <code>docs/plans/00-INDEX.html</code>) and writes the index to <code>docs/documents.json</code> + <code>docs/documents.js</code>. The pages are standalone — local fonts, local stylesheet, no fetch — so they work from <code>file://</code> and from the published site.</p>
 <ul>

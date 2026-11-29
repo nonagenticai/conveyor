@@ -389,6 +389,8 @@ jobs:
           node docs/design/scripts/check-outputs.cjs --self-test
           node docs/design/scripts/check-outputs.cjs
           node docs/design/scripts/check-docs.cjs
+          node docs/design/scripts/check-vocabulary.cjs --self-test
+          node docs/design/scripts/check-vocabulary.cjs
           python3 docs/design/scripts/build-docs.py --check
       - name: the pack's surfaces
         run: |
