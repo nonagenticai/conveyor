@@ -1,48 +1,48 @@
 {
   "blocked": 3,
-  "generated_at": "2026-11-29T17:58:49+00:00",
+  "generated_at": "2026-11-29T18:29:15+00:00",
   "green": 0,
   "members": [
     {
       "factory_exit": 1,
       "gaps": [
         {
-          "detail": "rework: projects.close refused at act 98: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "detail": "rework: projects.close refused at act 9: error: projects.close refused (409): project S06b cannot close until its mandatory artefacts exist (missing: acceptance-criteria, architecture-analysis, architecture-design, definition-of-done, definition-of-ready, inception-analysis, user-stories)",
           "gap": "instrument",
           "id": null
         }
       ],
       "key": "S06b",
       "log": "docs/evidence/rework/batch/tranche-6/S06b.log",
-      "publish_exit": null,
+      "publish_exit": 1,
       "state": "BLOCKED"
     },
     {
       "factory_exit": 1,
       "gaps": [
         {
-          "detail": "rework: projects.close refused at act 106: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "detail": "rework: projects.close refused at act 9: error: projects.close refused (409): project S10 cannot close until its mandatory artefacts exist (missing: acceptance-criteria, architecture-analysis, architecture-design, definition-of-done, definition-of-ready, inception-analysis, user-stories)",
           "gap": "instrument",
           "id": null
         }
       ],
       "key": "S10",
       "log": "docs/evidence/rework/batch/tranche-6/S10.log",
-      "publish_exit": null,
+      "publish_exit": 1,
       "state": "BLOCKED"
     },
     {
       "factory_exit": 1,
       "gaps": [
         {
-          "detail": "rework: projects.close refused at act 103: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "detail": "rework: projects.close refused at act 9: error: projects.close refused (409): project S11 cannot close until its mandatory artefacts exist (missing: acceptance-criteria, architecture-analysis, architecture-design, definition-of-done, definition-of-ready, inception-analysis, user-stories)",
           "gap": "instrument",
           "id": null
         }
       ],
       "key": "S11",
       "log": "docs/evidence/rework/batch/tranche-6/S11.log",
-      "publish_exit": null,
+      "publish_exit": 1,
       "state": "BLOCKED"
     },
     {

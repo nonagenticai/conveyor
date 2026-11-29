@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a210c8-7ea8-7dc9-8104-700ecfe2905b approved by board decision 01a22872-168d-7aef-8dd8-c459258e07cd about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2288f-c1ba-7dcc-8df1-86379414add5 approved by board decision 01a2288f-cab7-78d5-b292-8c6961e9746d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "id": "T19F-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22873-044b-71e1-8afd-d3801ab46a6d (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a22890-2445-7ca0-bac4-57b413e2eb7a (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T19F-review",
       "kind": "snapshot",
       "result": "pass",
@@ -167,14 +167,14 @@
     "gate (P0): the gate check 'T19F-rework' did not pass"
   ],
   "gate": "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review.",
-  "generated_at": "2026-11-29T17:58:49.916141+00:00",
+  "generated_at": "2026-11-29T18:29:15.366515+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19F.toml",
   "name": "Decision-forum governance (follow-on)",
   "project": "T19F",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T17:58:18.478668+00:00",
+    "generated_at": "2026-11-29T18:14:15.871516+00:00",
     "git_sha": "99a5de33bdb4046666aa17838d536715ed68b6c9",
     "path": "retained-snapshot/99a5de33bdb4046666aa17838d536715ed68b6c9"
   },
