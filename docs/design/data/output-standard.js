@@ -2509,6 +2509,11 @@ window.CONVEYOR_OUTPUT_STANDARD = {
             "match": {
               "project_id": "$subject_id"
             }
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
           }
         ],
         "Decision": [
