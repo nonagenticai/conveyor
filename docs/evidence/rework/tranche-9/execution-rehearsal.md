@@ -200,6 +200,14 @@ lesson).
   factory cleared the stale `closure_outputs` meta (main's #986) and both receipts stayed green.
 - The publisher's dry run reported **9 authored rows under `skipped`** and did not crash (main's
   authored-skip fix); every required category applied and the receipts are green.
+- The S20 close is a **two-pass dependency, by design**: the first factory pass reached
+  `projects.close` at act 114 and was refused `closure_mandatory_artefacts_missing` (missing
+  `project-registers`, `project-wbs`) — the close gate reads published documents the publisher
+  composes from the factory's own rows. `rework-batch.py::run_one` treats exactly this refusal as
+  a dependency, not a retry: it snapshots, publishes, and re-runs the factory; S20 closes on the
+  resumed pass (`09 projects.close ok`, `S20: 9 acts recorded`). Both lines are in the run's log;
+  the receipt is from the post-publish, post-resume state (18/18). A close-bound project therefore
+  always logs one expected refusal under `--publish`.
 - `load_snapshot_sha` cited `cc5215257` (the manifest's own sha; main's `unknown` fallback was not
   needed).
 - `S20-contract` passed against S20's closed row with the closure-outputs/closure-gate checks
@@ -214,7 +222,9 @@ changed, all in the rework domain** (`action_invocation`, `approval`, `approval_
 `event`, `gate_refusal`, `governed_asset`, `lesson`, `programme_cadence`,
 `programme_demo_credit`, `programme_tranche_review`, `project_baseline`, `project_register_item`,
 `revision`, `trace_link`, `wbs_node`). **No table was created or lost and no table lost a row.**
-The fixture's tr9 state change and the review are the only changes outside those row counts.
+The fixture's tr9 state change and the review are the only changes outside those row counts. The
+full table-by-table count is retained in `execution-rehearsal-integrity-2026-11-29-requal.txt`
+(177 tables; the 23 changed rows are listed there).
 
 ### What this proves — and what it does not
 
