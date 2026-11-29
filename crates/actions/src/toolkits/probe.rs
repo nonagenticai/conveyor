@@ -173,6 +173,19 @@ async fn probe_one(
         detail: None,
     };
 
+    // T7 (#958): an internal toolkit has no HTTP destination. Its tools are the engine's own
+    // cluster actions, so the engine is the destination and there is nothing to reach or to
+    // unbind — the probe reports `live` without a call. The old rows (published before the
+    // destination member existed) carry no member and stay on the HTTP path.
+    if target.meta.get("destination").and_then(Value::as_str) == Some("internal") {
+        row.probe = "live".to_owned();
+        row.detail = Some(
+            "internal toolkit: the engine dispatches it, so there is no destination to probe"
+                .to_owned(),
+        );
+        return Ok(row);
+    }
+
     match crate::invoke::service_url(&target.service) {
         None => {
             row.detail = Some(format!(

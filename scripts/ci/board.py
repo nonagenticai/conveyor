@@ -23,8 +23,8 @@ closed at 00:37:54Z.
 `reap-stale-claims.sh` cannot catch any of this, by design: *a claim is a REMOTE BRANCH*,
 so it reads branches and never labels. This reads the labels and the branches together.
 
-THE FOUR RULES, AND WHICH OF THEM ACT
--------------------------------------
+THE RULES, AND WHICH OF THEM ACT
+--------------------------------
 A (acts)    `status:ready` + a live branch or an open PR -> `status:claimed`, one comment.
             Safe because it moves in ONE direction only. A check that could also move an
             issue back to `ready` would be able to steal a claim, which is a worse failure
@@ -38,6 +38,11 @@ B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
 C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — the reaper's
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
+D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
+            one, counted once per issue, with every lane named and its idle-ladder state. There
+            is no cap — the owner withdrew the four-lane limit on 2026-11-29. A
+            `status:claimed` issue with neither is a reservation, not a lane. Reporting only:
+            draining a lane is its owning session's decision.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
@@ -55,7 +60,7 @@ A rule's evidence is always printed. A wrong fix is silent; a printed verdict is
 the job summary is the record a later session reads.
 
 USAGE
-    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C and P
+    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D and P
     board.py --repo nonagenticai/conveyor --dry-run  # print the plan, write nothing
     board.py --repo nonagenticai/conveyor --dor N    # check issue N's Definition of ready
     board.py --repo nonagenticai/conveyor --contract N [--apply]
@@ -139,6 +144,15 @@ BLOCKER_LINE_RE = re.compile(
 ISSUE_REF_RE = re.compile(r"#(\d+)")
 
 STALE_CLAIM_HOURS = 48
+# `03-DELIVERY.md` "Idle ladder": a lane with no push and no comment for 12 h is named for
+# `status:blocked` + a handoff, at 24 h it is a reaper candidate, at 48 h it is adoptable by
+# the next session. Rule C's 48 h case is the separate label-only claim, not a lane.
+LANE_IDLE_HOURS = 12
+LANE_REAPER_HOURS = 24
+LANE_ADOPT_HOURS = 48
+# `issue/<n>` or `issue/<n>-<slug>`: the shapes `branch_for`/`pr_for` already accept as naming
+# an issue. A lane's evidence is that branch or an open PR on it -- never the label alone.
+LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
 LIMIT = "500"
 
 
@@ -184,6 +198,111 @@ def pr_for(number: int, prs) -> dict | None:
         if pr["head"] == head_exact or pr["head"].startswith(head_prefix):
             return pr
     return None
+
+
+def lane_issue(ref: str) -> int | None:
+    """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
+    match = LANE_REF_RE.match(ref)
+    return int(match.group(1)) if match else None
+
+
+def active_lanes(branches, prs) -> list[int]:
+    """Rule D's evidence: unique issue numbers with a live branch or an open PR on one.
+
+    The union is deliberate: a lane usually produces both a branch and a PR, and the number
+    is counted once. Labels are absent by design -- a `status:claimed` issue with neither a
+    branch nor a PR is a reservation, not a lane. Pure over its inputs, so the self-test
+    needs no network.
+    """
+    numbers: set[int] = set()
+    for ref in [*branches, *(pr["head"] for pr in prs)]:
+        number = lane_issue(ref)
+        if number is not None:
+            numbers.add(number)
+    return sorted(numbers)
+
+
+def lane_idle_hours(number: int, issues, prs, now) -> float | None:
+    """Hours since this lane's freshest evidence moved, or None when it carries no signal.
+
+    Only what `plan` already loads is read -- no extra network call. The signals are the
+    issue's `updatedAt` (a comment or label edit bumps it) and the open PR's `updatedAt` when
+    the PR dict carries one (a push bumps it). The maximum, i.e. the most recent activity, is
+    the lane's age; the minimum would report a lane as idle while it is being pushed.
+    """
+    stamps = []
+    for issue in issues:
+        if issue["number"] == number:
+            stamps.append(issue["updated"])
+            break
+    pr = pr_for(number, prs)
+    if pr:
+        value = pr.get("updatedAt", pr.get("updated"))
+        if value is not None:
+            stamps.append(parse_ts(value) if isinstance(value, str) else value)
+    if not stamps:
+        return None
+    return (now - max(stamps)).total_seconds() / 3600
+
+
+def lane_ladder(hours: float | None) -> str | None:
+    """The `03-DELIVERY.md` idle-ladder state for an idle age, or None below 12 h.
+
+    Boundaries are inclusive: exactly 12 h is already named, exactly 48 h is already adoptable.
+    """
+    if hours is None:
+        return None
+    if hours >= LANE_ADOPT_HOURS:
+        return f"{LANE_ADOPT_HOURS} h: adoptable"
+    if hours >= LANE_REAPER_HOURS:
+        return f"{LANE_REAPER_HOURS} h: reaper candidate"
+    if hours >= LANE_IDLE_HOURS:
+        return f"{LANE_IDLE_HOURS} h: status:blocked + handoff"
+    return None
+
+
+def lane_idles(numbers, issues, prs, now) -> list[dict]:
+    """Rule D's idle list: every active lane at or past 12 h, with its ladder state.
+
+    Under-12 h lanes are working lanes, not idle ones, and a lane whose age cannot be derived
+    from the loaded inputs is left out rather than guessed -- an invented idle age would name
+    a lane for a block it does not owe. Pure over its inputs, so the self-test needs no network.
+    """
+    idles = []
+    for number in sorted(set(numbers)):
+        hours = lane_idle_hours(number, issues, prs, now)
+        state = lane_ladder(hours)
+        if state is None:
+            continue
+        idles.append({"number": number, "hours": int(hours), "state": state})
+    return idles
+
+
+def lane_report(numbers) -> dict:
+    """The queue report: the active-lane count and the lane issue numbers.
+
+    `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
+    is deterministic whatever order the evidence arrived in. There is no cap: the owner
+    withdrew the four-lane limit on 2026-11-29, and the board shows the queue instead.
+    """
+    lanes = sorted(set(numbers))
+    return {"numbers": lanes, "count": len(lanes)}
+
+
+def lane_lines(lanes: dict, idles=()) -> list[str]:
+    """The queue report: the count, every lane, and each lane's idle-ladder state.
+
+    `idles` is `lane_idles`' output: each lane at or past 12 h is named with its ladder state
+    so the board says what the lane owes (a block + handoff, reap, or adopt), not just a number.
+    """
+    lines = [f"## Queue — {lanes['count']} active lane(s)"]
+    for number in lanes["numbers"]:
+        lines.append(f"- lane #{number}")
+    for idle in idles:
+        lines.append(
+            f"- idle #{idle['number']} — {idle['hours']} h idle ({idle['state']})"
+        )
+    return lines
 
 
 def plan(issues, prs, branches, blocker_state, now):
@@ -397,7 +516,7 @@ def load_prs(repo: str):
     raw = json.loads(
         gh(
             "pr", "list", "--repo", repo, "--state", "open", "--limit", LIMIT,
-            "--json", "number,headRefName,closingIssuesReferences",
+            "--json", "number,headRefName,closingIssuesReferences,updatedAt",
         )
     )
     return [
@@ -405,6 +524,9 @@ def load_prs(repo: str):
             "number": item["number"],
             "head": item["headRefName"],
             "closes": [ref["number"] for ref in item.get("closingIssuesReferences") or []],
+            # Rule D's idle age reads this; the requested field is on the same call, not a
+            # second network call. Absent is tolerated so hand-built fixtures stay valid.
+            "updatedAt": parse_ts(item["updatedAt"]) if item.get("updatedAt") else None,
         }
         for item in raw
     ]
@@ -587,7 +709,7 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
 # --------------------------------------------------------------------------- output
 
 
-def emit(fixes, reports, dry_run: bool, repo: str) -> int:
+def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int:
     lines = [f"# Board contract — {repo}", ""]
     claims = [fix for fix in fixes if not fix.get("release")]
     releases = [fix for fix in fixes if fix.get("release")]
@@ -610,6 +732,8 @@ def emit(fixes, reports, dry_run: bool, repo: str) -> int:
             )
     else:
         lines.append("## Rule B — no stale block")
+    lines.append("")
+    lines.extend(lane_lines(lanes, idles))
     lines.append("")
     if reports:
         lines.append(f"## Reported, not changed ({len(reports)})")
@@ -875,6 +999,127 @@ def self_test() -> int:
                 f"FAIL: {name} (fixes {got_fixes} != {want_fixes}, "
                 f"reports {got_reports} != {want_reports})"
             )
+
+    # The queue report: the count and every active lane, with no cap. A lane is a live
+    # `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label alone.
+    lane_cases = [
+        ("five lanes -> count 5", [950, 951, 952, 953, 954],
+         {"numbers": [950, 951, 952, 953, 954], "count": 5}),
+        ("four lanes -> count 4", [950, 951, 952, 953],
+         {"numbers": [950, 951, 952, 953], "count": 4}),
+        ("two lanes -> count 2", [950, 951],
+         {"numbers": [950, 951], "count": 2}),
+    ]
+    for name, numbers, want in lane_cases:
+        total += 1
+        got = lane_report(numbers)
+        if got == want:
+            print(f"ok: rule D — {name}")
+        else:
+            failures += 1
+            print(f"FAIL: rule D — {name}: {got!r} != {want!r}")
+
+    # The count is evidence-only and de-duplicated: a branch and a PR on the same issue are
+    # one lane, a non-`issue/` head is no lane, and an issue in neither input is a
+    # reservation, not a lane.
+    lanes = active_lanes(
+        ["issue/950-lane-cap", "issue/951-second", "automation/refresh"],
+        [
+            {"number": 960, "head": "issue/951-second", "closes": []},
+            {"number": 961, "head": "automation/refresh", "closes": []},
+        ],
+    )
+    total += 1
+    if lanes == [950, 951]:
+        print("ok: rule D — unique issue numbers from branches and PR heads")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
+
+    # The printed report is the acceptance: the count and every lane are named, with no cap.
+    lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
+    total += 1
+    if "5 active lane(s)" in lane_text and all(f"lane #{n}" in lane_text for n in range(950, 955)):
+        print("ok: rule D — the queue output names the count and every lane")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — queue output {lane_text!r}")
+
+    # Rule D's idle ladder. 12 h names the lane for `status:blocked` + a handoff, 24 h is a
+    # reaper candidate, 48 h is adoptable; under 12 h is a working lane and is not listed. The
+    # freshest signal wins -- a PR pushed after the issue's last comment means the lane moved --
+    # and a lane with no timestamp at all is left out rather than guessed.
+    idle_issues = [
+        issue(950, [CLAIMED], age_hours=13),
+        issue(951, [CLAIMED], age_hours=30),
+        issue(952, [CLAIMED], age_hours=50),
+        issue(953, [CLAIMED], age_hours=5),
+        issue(954, [CLAIMED], age_hours=53),
+    ]
+    idle_prs = [
+        {
+            "number": 960,
+            "head": "issue/954-ladder",
+            "closes": [],
+            "updatedAt": now - dt.timedelta(hours=20),
+        }
+    ]
+    idles = lane_idles([950, 951, 952, 953, 954, 955], idle_issues, idle_prs, now)
+    states_by_lane = {idle["number"]: (idle["hours"], idle["state"]) for idle in idles}
+    total += 1
+    if (
+        states_by_lane.get(950) == (13, "12 h: status:blocked + handoff")
+        and states_by_lane.get(951) == (30, "24 h: reaper candidate")
+        and states_by_lane.get(952) == (50, "48 h: adoptable")
+        and 953 not in states_by_lane
+        and states_by_lane.get(954) == (20, "12 h: status:blocked + handoff")
+        and 955 not in states_by_lane
+    ):
+        print(
+            "ok: rule D — idle ladder 12/24/48 h, freshest signal wins, "
+            "under-12 h and no-signal lanes omitted"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: rule D — idle ladder {idles!r}")
+
+    # The ladder boundaries are inclusive: exactly 12 h is already named, exactly 48 h already
+    # adoptable. 11.9 h owes nothing.
+    total += 1
+    if (
+        lane_ladder(12) == "12 h: status:blocked + handoff"
+        and lane_ladder(24) == "24 h: reaper candidate"
+        and lane_ladder(48) == "48 h: adoptable"
+        and lane_ladder(11.9) is None
+        and lane_ladder(None) is None
+    ):
+        print("ok: rule D — idle ladder boundaries are inclusive at 12/24/48 h")
+    else:
+        failures += 1
+        print(
+            "FAIL: rule D — ladder boundaries "
+            f"{lane_ladder(12)!r} {lane_ladder(24)!r} {lane_ladder(48)!r} "
+            f"{lane_ladder(11.9)!r} {lane_ladder(None)!r}"
+        )
+
+    # The printed report carries the idle lines under the unchanged count heading.
+    idle_text = "\n".join(
+        lane_lines(
+            lane_report([950, 951]),
+            lane_idles([950, 951], idle_issues, idle_prs, now),
+        )
+    )
+    total += 1
+    if (
+        "2 active lane(s)" in idle_text
+        and "- idle #950 — 13 h idle (12 h: status:blocked + handoff)" in idle_text
+        and "- idle #951 — 30 h idle (24 h: reaper candidate)" in idle_text
+        and "#952" not in idle_text
+    ):
+        print("ok: rule D — report names idle lanes with their ladder state")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — idle report {idle_text!r}")
 
     # The issue content contract (#780 P2). The GitHub form renders every field as `### Label`,
     # so a conforming body must parse at h3 as well as h2, and a part's `### P1` subheading must
@@ -1204,12 +1449,18 @@ def main() -> int:
         print(f"board: {error}", file=sys.stderr)
         return 2
 
-    fixes, reports = plan(
-        issues, prs, branches, blocker_states(args.repo), dt.datetime.now(dt.timezone.utc)
-    )
+    now = dt.datetime.now(dt.timezone.utc)
+    fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
+    # The queue report reads the same branch and PR evidence twice: once per issue above, and
+    # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
+    # code.
+    # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
+    lane_numbers = active_lanes(branches, prs)
+    lanes = lane_report(lane_numbers)
+    idles = lane_idles(lane_numbers, issues, prs, now)
 
     if args.dry_run:
-        emit(fixes, reports, True, args.repo)
+        emit(fixes, reports, True, args.repo, lanes, idles)
         return 1 if fixes else 0
 
     applied, failed = apply(fixes, args.repo)
@@ -1218,7 +1469,7 @@ def main() -> int:
             {"rule": "A", "number": fix["number"], "title": fix["title"],
              "why": f"fix failed: {error}"}
         )
-    emit(applied, reports, False, args.repo)
+    emit(applied, reports, False, args.repo, lanes, idles)
     return 1 if failed else 0
 
 

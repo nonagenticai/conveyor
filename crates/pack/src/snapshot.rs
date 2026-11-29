@@ -883,7 +883,7 @@ pub(crate) fn redact(value: &mut Value) {
 }
 
 /// Redact one free-text value (the same safety net the snapshot applies to its JSON).
-pub(crate) fn redact_text(text: &str) -> String {
+pub fn redact_text(text: &str) -> String {
     let mut value = Value::String(text.to_owned());
     redact(&mut value);
     match value {

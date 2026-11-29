@@ -1,5 +1,5 @@
 {
-  "body_sha256": "9eb113bd9c5c5b8ab0436798b59521d8fb5c3d01b4bdd1a3e6005ed0c0f0684d",
+  "body_sha256": "fc85d59828eefc219aac76bd0078f2dce568b0bcee7d15225a015789a722ac71",
   "category": "change-control",
   "headings": [
     {
@@ -26,6 +26,13 @@
           "file": "change_impact",
           "kind": "computed",
           "pointer": ""
+        },
+        {
+          "category": "change-control",
+          "count": 1,
+          "file": "msp.json",
+          "kind": "rows",
+          "pointer": "/register_items"
         }
       ],
       "status": "evidenced"

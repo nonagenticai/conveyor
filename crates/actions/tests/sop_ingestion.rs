@@ -7,7 +7,11 @@
 mod support;
 
 use std::sync::Arc;
+use std::time::Duration;
 
+use conveyor_actions::procedure::ingest::{
+    AUTHORING_PROCESS_KEY, IngestJobError, IngestJobIn, IngestOut, run_ingest_job,
+};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
@@ -25,6 +29,7 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
+    support::publish_authoring_process(&running).await;
     (pg, seeded, running)
 }
 
@@ -36,6 +41,61 @@ fn field<'a>(body: &'a Value, name: &str) -> &'a str {
     output(body)[name]
         .as_str()
         .unwrap_or_else(|| panic!("{name} is absent from {body}"))
+}
+
+/// The authoring run `procedures.ingest_sop` started.
+fn run_id_of(body: &Value) -> uuid::Uuid {
+    uuid::Uuid::parse_str(field(body, "run_id")).expect("the authoring run id")
+}
+
+/// Run one intake's conversion the way its computed step does, without the step plumbing: load the
+/// job the run recorded and run `run_ingest_job` in its own tenant-scoped transaction.
+///
+/// Used by the conversion-content tests; the run-row acceptance itself is
+/// `an_intake_is_a_run_of_the_published_authoring_process`, which drives the real step.
+async fn run_conversion(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+    run_id: uuid::Uuid,
+) -> Result<IngestOut, IngestJobError> {
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE id = $1 AND tenant_id = $2")
+            .bind(run_id)
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the authoring run's inputs");
+    let input: IngestJobIn = serde_json::from_value(
+        inputs
+            .get("job")
+            .cloned()
+            .expect("the run records its job payload"),
+    )
+    .expect("the run's job is an IngestJobIn");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a tenant-scoped conversion");
+    match run_ingest_job(&mut tx, tenant, input).await {
+        Ok(out) => {
+            tx.commit().await.expect("commit the conversion");
+            Ok(out)
+        }
+        Err(error) => {
+            tx.rollback()
+                .await
+                .expect("roll back the failed conversion");
+            Err(error)
+        }
+    }
+}
+
+/// Drive the intake's one computed step the way the `process.step` job does.
+async fn run_the_step(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+    run_id: uuid::Uuid,
+) -> Result<(), conveyor_actions::process::step::StepFailure> {
+    conveyor_actions::process::step::execute_step(&pg.owner, tenant, "conveyor", run_id, 1, 1).await
 }
 
 /// The inference stub: answers `POST /api/chat/completions` with the draft this test sets.
@@ -68,6 +128,28 @@ async fn stub_inference() -> (String, Arc<Mutex<String>>) {
         let _ = axum::serve(listener, app).await;
     });
     (base, draft)
+}
+
+/// The converter with the router down: every call answers HTTP 500, the failure the job must
+/// classify as retryable.
+async fn stub_inference_failing() -> String {
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(|| async {
+            (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(json!({"error": "the converter is down"})),
+            )
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the failing inference stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
 }
 
 /// One step of a model draft.
@@ -245,7 +327,7 @@ async fn publish_judge(running: &support::Running, procedure_id: &str) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     // The real fixture path: a PDF carried as base64, exactly what a browser upload sends. The
@@ -274,12 +356,18 @@ async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let procedure_id = field(&body, "procedure_id").to_owned();
+    // The action records the source and queues the conversion; nothing is converted yet.
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
-    assert_eq!(output(&body)["steps"], 2, "{body}");
-    assert_eq!(output(&body)["converter_version"], "prose@1");
+    // The worker's half: the queued job converts the recorded source into the draft set.
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let process_id = ingest.process_id.to_string();
+    let procedure_id = ingest.procedure_id.to_string();
+    assert_eq!(ingest.steps, 2);
+    assert_eq!(ingest.converter_version, "prose@1");
 
     // The source is untrusted and unreviewed.
     let (kind, status_of_source, meta) = asset_row(&pg, &asset_id).await;
@@ -347,6 +435,320 @@ async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
         "{view}"
     );
     assert_eq!(view_steps[1]["action_text"], "put_away", "{view}");
+}
+
+/// The recoverable split: the source is recorded BEFORE the conversion, so a converter failure
+/// leaves the source row and a retryable job, and the retry lands the drafts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    // The Given: a converter that does not answer (HTTP 500).
+    support::set_env(
+        "CONVEYOR_EXTERNAL_INFERENCE_URL",
+        &stub_inference_failing().await,
+    );
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-retry", "receiving-sop-retry"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
+
+    // The source is recorded before the run starts, so the failure cannot lose it.
+    let asset_id = field(&body, "source_asset_id").to_owned();
+    let run_id = run_id_of(&body);
+    let (kind, source_status, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(kind, "sop_source");
+    assert_eq!(source_status, "draft");
+    assert_eq!(meta["converter_version"], "prose@1");
+    assert_eq!(meta["knowledge_pack_ref"], "");
+    assert_eq!(meta["media_type"], "text/plain");
+
+    // The conversion is one run of the published process, and its one computed step is the job.
+    let (process_key, run_status): (String, String) = sqlx::query_as(
+        "SELECT p.key, r.status FROM run r JOIN process p ON p.id = r.process_id
+          WHERE r.id = $1 AND r.tenant_id = $2",
+    )
+    .bind(run_id)
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the authoring run");
+    assert_eq!(process_key, AUTHORING_PROCESS_KEY);
+    assert_eq!(run_status, "running");
+    let (job_id, job_kind, dedupe): (uuid::Uuid, String, String) = sqlx::query_as(
+        "SELECT id, kind, dedupe_key FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step job");
+    assert_eq!(job_kind, "process.step");
+    assert_eq!(dedupe, format!("{run_id}:1:1"));
+
+    // The step fails retryably; its transaction rolls back, landing no drafts.
+    let failure = run_the_step(&pg, seeded.tenant, run_id)
+        .await
+        .expect_err("the converter is down");
+    assert!(failure.retryable, "{failure:?}");
+    let drafts: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
+        .bind("receiving-retry")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the process count");
+    assert_eq!(drafts, 0, "a failed conversion lands no draft");
+
+    // The worker's retry decision on the queued `process.step` job: pending again, the attempt
+    // counted, the error recorded.
+    let claimed = conveyor_store::jobs::claim(&pg.owner, seeded.tenant, 60)
+        .await
+        .expect("claim the queued step job")
+        .expect("the step job is due");
+    assert_eq!(claimed.id, job_id);
+    let finish = conveyor_store::jobs::fail(
+        &pg.owner,
+        seeded.tenant,
+        claimed.id,
+        claimed.lease_token.expect("the claim's lease token"),
+        "converter: the router answered 500",
+        Duration::ZERO,
+    )
+    .await
+    .expect("record the failed attempt");
+    assert!(finish.changed, "{finish:?}");
+    assert_eq!(finish.status.as_deref(), Some("pending"), "{finish:?}");
+    let retried = conveyor_store::jobs::get(&pg.owner, seeded.tenant, job_id)
+        .await
+        .expect("re-read the job")
+        .expect("the job survives its failure");
+    assert_eq!(retried.status, "pending");
+    assert_eq!(retried.attempts, 1);
+    assert!(
+        retried
+            .last_error
+            .as_deref()
+            .unwrap_or_default()
+            .contains("500"),
+        "{retried:?}"
+    );
+
+    // The retry converts: the same recorded source, a working converter, the draft pair.
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+    run_the_step(&pg, seeded.tenant, run_id)
+        .await
+        .expect("the retry converts");
+    let out: IngestOut = serde_json::from_value(
+        sqlx::query_scalar::<_, Value>(
+            "SELECT output FROM run_step
+              WHERE run_id = $1 AND position = 1 AND attempt = 1",
+        )
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the step's recorded output"),
+    )
+    .expect("the action's output");
+    assert_eq!(out.source_asset_id.to_string(), asset_id);
+    assert_eq!(out.steps, 2);
+    assert_eq!(out.converter_version, "prose@1");
+    let (process_status, process_source, _pack, _approval) =
+        process_row(&pg, &out.process_id.to_string()).await;
+    assert_eq!(process_status, "draft");
+    assert_eq!(
+        process_source,
+        Some(uuid::Uuid::parse_str(&asset_id).expect("asset id"))
+    );
+    let procedure_status: String = sqlx::query_scalar("SELECT status FROM procedure WHERE id = $1")
+        .bind(out.procedure_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the procedure row");
+    assert_eq!(procedure_status, "draft");
+}
+
+/// `v1-p57-1`'s acceptance: a conversion is a run of the PUBLISHED authoring process, not a
+/// bespoke worker arm. This test fails if the intake writes no run row, no `run_step`, or no
+/// `process.step` job, and it drives the real step rather than the conversion function.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_intake_is_a_run_of_the_published_authoring_process() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-run", "receiving-sop-run"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let run_id = run_id_of(&body);
+    let asset_id = field(&body, "source_asset_id").to_owned();
+
+    // One run row, on the published authoring process, carrying the intake's job.
+    let (process_key, process_status, run_status, inputs): (String, String, String, Value) =
+        sqlx::query_as(
+            "SELECT p.key, p.status, r.status, r.inputs
+               FROM run r JOIN process p ON p.id = r.process_id
+              WHERE r.id = $1 AND r.tenant_id = $2",
+        )
+        .bind(run_id)
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the authoring run");
+    assert_eq!(process_key, AUTHORING_PROCESS_KEY);
+    assert_eq!(process_status, "published", "the process is published");
+    assert_eq!(run_status, "running");
+    assert_eq!(
+        inputs["job"]["source_asset_id"]
+            .as_str()
+            .unwrap_or_default(),
+        asset_id
+    );
+    assert_eq!(
+        inputs["job"]["process_key"].as_str().unwrap_or_default(),
+        "receiving-run"
+    );
+
+    // Its one computed step is materialised and queued, and the `process.step` job is enqueued.
+    let (step_status, step_attempt, step_action): (String, i32, String) = sqlx::query_as(
+        "SELECT status, attempt, action FROM run_step
+          WHERE run_id = $1 AND position = 1",
+    )
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the run's one step");
+    assert_eq!((step_status.as_str(), step_attempt), ("queued", 1));
+    assert_eq!(step_action, "procedures.convert_source");
+    let (job_kind, dedupe): (String, String) = sqlx::query_as(
+        "SELECT kind, dedupe_key FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step job");
+    assert_eq!(job_kind, "process.step");
+    assert_eq!(dedupe, format!("{run_id}:1:1"));
+
+    // The intake card is the run's card, on the tenant's system intake desk.
+    let (card_type, card_name): (String, String) = sqlx::query_as(
+        "SELECT ct.code, c.name FROM run r JOIN card c ON c.id = r.card_id
+           JOIN card_type ct ON ct.id = c.card_type_id
+          WHERE r.id = $1",
+    )
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the intake card");
+    assert_eq!(card_type, "procedure_intake");
+    assert_eq!(card_name, "SOP intake: Synthetic receiving SOP");
+
+    // Driving the step converts through the run and lands the drafts, unpublished.
+    run_the_step(&pg, seeded.tenant, run_id)
+        .await
+        .expect("the step converts");
+    let out: IngestOut = serde_json::from_value(
+        sqlx::query_scalar::<_, Value>(
+            "SELECT output FROM run_step
+              WHERE run_id = $1 AND position = 1 AND attempt = 1",
+        )
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the step's recorded output"),
+    )
+    .expect("the action's output");
+    assert_eq!(out.steps, 2);
+    let (finished,): (String,) = sqlx::query_as("SELECT status FROM run WHERE id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the finished run");
+    assert_eq!(finished, "succeeded");
+    let (state, source, _, _) = process_row(&pg, &out.process_id.to_string()).await;
+    assert_eq!(state, "draft");
+    assert_eq!(
+        source,
+        Some(uuid::Uuid::parse_str(&asset_id).expect("asset id"))
+    );
+
+    running.shutdown().await;
+}
+
+/// A retry whose success ack was lost returns the drafts the committed attempt landed, instead
+/// of dead-lettering on `DraftExists`. The converter is DOWN for the retry, so a success also
+/// proves the derivation check short-circuits the model call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_ack_retry_returns_the_committed_drafts() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-idempotent", "receiving-sop-idempotent"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let run_id = run_id_of(&body);
+    let first = run_conversion(&pg, seeded.tenant, run_id)
+        .await
+        .expect("the first attempt commits");
+
+    // The attempt committed and its success ack was lost. The converter is now DOWN: a retry
+    // that called it would fail retryably, so success proves the derivation short-circuit.
+    support::set_env(
+        "CONVEYOR_EXTERNAL_INFERENCE_URL",
+        &stub_inference_failing().await,
+    );
+    let retried = run_conversion(&pg, seeded.tenant, run_id)
+        .await
+        .expect("the retry returns the committed drafts instead of dead-lettering");
+    assert_eq!(retried.procedure_id, first.procedure_id);
+    assert_eq!(retried.process_id, first.process_id);
+    assert_eq!(retried.steps, first.steps);
+    assert_eq!(retried.converter_version, "prose@1");
+
+    // Nothing was created twice: one SOP judge and one process for the key.
+    let procedures: i64 = sqlx::query_scalar("SELECT count(*) FROM procedure WHERE key = $1")
+        .bind("receiving-idempotent")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the SOP judges");
+    let processes: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
+        .bind("receiving-idempotent")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the processes");
+    assert_eq!(procedures, 1, "the retry created no second SOP judge");
+    assert_eq!(processes, 1, "the retry created no second process");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -462,7 +864,7 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_sop_yields_capability_and_job_drafts() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content.lock().await.clone_from(&receiving_draft());
@@ -498,10 +900,18 @@ async fn an_sop_yields_capability_and_job_drafts() {
     let (status, body) = running
         .invoke("procedures.ingest_sop", TOKEN, input, None, None, None)
         .await;
-    assert_eq!(status, 201, "{body}");
-    let capability_id = field(&body, "capability_id").to_owned();
-    let agent_id = field(&body, "agent_id").to_owned();
-    let job_id = field(&body, "job_id").to_owned();
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
+    // The conversion is a queued job; its result names the design drafts.
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let capability_id = ingest
+        .capability_id
+        .expect("the derived capability")
+        .to_string();
+    let agent_id = ingest.agent_id.expect("the derived agent").to_string();
+    let job_id = ingest.job_id.expect("the derived job").to_string();
 
     // All three are drafts; the agent may never hold a tool the SOP asked for.
     let capability_status: String =
@@ -532,7 +942,7 @@ async fn an_sop_yields_capability_and_job_drafts() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_drafting_job_cannot_publish_its_own_procedure() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content.lock().await.clone_from(&receiving_draft());
@@ -546,10 +956,14 @@ async fn the_drafting_job_cannot_publish_its_own_procedure() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let procedure_id = field(&body, "procedure_id").to_owned();
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let process_id = ingest.process_id.to_string();
+    let procedure_id = ingest.procedure_id.to_string();
     let (status, body) = review_source(&running, &asset_id).await;
     assert_eq!(status, 200, "{body}");
 
@@ -595,7 +1009,7 @@ async fn the_drafting_job_cannot_publish_its_own_procedure() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_human_approval_publishes_the_procedure() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content.lock().await.clone_from(&receiving_draft());
@@ -609,10 +1023,14 @@ async fn a_human_approval_publishes_the_procedure() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let procedure_id = field(&body, "procedure_id").to_owned();
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let process_id = ingest.process_id.to_string();
+    let procedure_id = ingest.procedure_id.to_string();
     assert_eq!(review_source(&running, &asset_id).await.0, 200);
     publish_judge(&running, &procedure_id).await;
 
@@ -1172,7 +1590,7 @@ async fn a_false_precondition_stops_the_run() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unreviewed_source_cannot_bind() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content.lock().await.clone_from(&receiving_draft());
@@ -1186,9 +1604,13 @@ async fn an_unreviewed_source_cannot_bind() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let process_id = ingest.process_id.to_string();
 
     // Publish is refused naming the unreviewed source — before any approval is considered.
     let (status, body) = running
@@ -1309,20 +1731,26 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
     let (status, body) = running
         .invoke("procedures.ingest_sop", TOKEN, input, None, None, None)
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let agent_id = field(&body, "agent_id").to_owned();
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
+    // The action neither converts nor grants; the queued conversion opens the request.
     assert_eq!(
         output(&body)["requested_tools"],
         Value::Null,
         "the tool request is never echoed as a grant"
     );
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the queued conversion");
+    let process_id = ingest.process_id.to_string();
+    let agent_id = ingest.agent_id.expect("the derived agent").to_string();
 
     // The request is a card: it names the operation, the process and the steps that wait.
     let (card_id, card_type, card_meta): (uuid::Uuid, String, Value) = sqlx::query_as(
         "SELECT c.id, t.code, c.meta
            FROM card c JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND c.board_id = $2 AND c.archived_at IS NULL",
+          WHERE c.tenant_id = $1 AND c.board_id = $2 AND c.archived_at IS NULL
+            AND t.code = 'tool_request'",
     )
     .bind(tenant.as_uuid())
     .bind(board_id)
@@ -1341,6 +1769,19 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
         "{card_meta}"
     );
     assert_eq!(card_meta["state"], "open", "{card_meta}");
+    // A human intake's card keeps its author: the job preserves the caller's actor kind
+    // (`cards.create` drops `created_by` only for a service context).
+    let created_by: Option<uuid::Uuid> =
+        sqlx::query_scalar("SELECT created_by FROM card WHERE id = $1")
+            .bind(card_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the card's author");
+    assert_eq!(
+        created_by,
+        Some(seeded.user_id),
+        "a human intake's tool-request card keeps its author"
+    );
 
     // The agent holds nothing — a request is not a grant.
     let allowed: Vec<String> =
@@ -1437,4 +1878,384 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
             .await
             .expect("the agent row");
     assert!(allowed_after.is_empty(), "the ceiling is unchanged");
+}
+
+// ── v1-p56-1 / v1-p56-2: the policy-resolved review gate and the batch intake (§5.6) ─────
+//
+// The review gate is exercised through `conveyor_actions::invoke` — the one entry every
+// transport uses — because a machine decider over HTTP is closed earlier, by the channel
+// allowlist (a fail-closed guard, not this finding). `Authority::Internal` with a non-human
+// `actor_kind` is how the engine's own job and agent executors reach an internal action.
+
+use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
+
+/// A direct invocation as an admin caller (`gate_policy.rs`'s builder).
+fn request(actor: uuid::Uuid, action: &str, input: Value, actor_kind: &str) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: actor_kind.to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: if actor_kind == "user" {
+            Authority::Role
+        } else {
+            Authority::Internal
+        },
+        request_id: Some(format!("rid-sop-review-{action}")),
+        trace_id: Some(format!("trace-sop-review-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn review_direct(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    actor: uuid::Uuid,
+    actor_kind: &str,
+    input: Value,
+) -> Result<InvokeOutcome, conveyor_actions::ActionError> {
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(actor, "procedures.review_source", input, actor_kind),
+    )
+    .await
+}
+
+/// The seeded second admin (`dev:reviewer`), a real `app_user` distinct from the supplier.
+async fn reviewer_id(pg: &support::Pg) -> uuid::Uuid {
+    sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the seeded reviewer")
+}
+
+/// The tenant's decision about who may decide the source-review gate (§5.4 / migration 0093).
+async fn declare_review_gate(pg: &support::Pg, seeded: &support::Seeded, approver_kind: &str) {
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              required_decisions, updated_by)
+         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, '{}'::jsonb, 1, $3)
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approver_kind = excluded.approver_kind, updated_by = excluded.updated_by",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approver_kind)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("declare the source-review gate");
+}
+
+/// A published decision document under a governance project: the owner's standing delegation.
+async fn published_delegation(pg: &support::Pg, seeded: &support::Seeded) -> uuid::Uuid {
+    let project: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'P0', 'Programme definition') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the governance project");
+    sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, kind, status, category, publishable,
+              published_at, published_by)
+         VALUES ($1, $2, 'Standing delegation', 'document', 'active', 'decision', true,
+                 now(), $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the published delegation")
+}
+
+/// Ingest one SOP through the real HTTP surface as the seeded admin.
+async fn ingest_over_http(
+    running: &support::Running,
+    process_key: &str,
+    source_key: &str,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input(process_key, source_key),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "queued", "{body}");
+    field(&body, "source_asset_id").to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_machine_cannot_review_a_source_without_a_policy() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "machine-review", "machine-review-sop").await;
+    let agent = reviewer_id(&pg).await;
+
+    let refused = review_direct(
+        &pg,
+        &seeded,
+        agent,
+        "agent",
+        json!({"asset_id": asset_id, "decision": "approve", "note": "a machine"}),
+    )
+    .await
+    .expect_err("a machine cannot review by default");
+    assert_eq!(refused.code, "source.review_gate_refused", "{refused:?}");
+    assert_eq!(refused.status, 403);
+    let (_, state, _) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "draft", "a refused review writes nothing");
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_policy_naming_the_agent_admits_it() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    declare_review_gate(&pg, &seeded, "agent").await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "policy-review", "policy-review-sop").await;
+    let agent = reviewer_id(&pg).await;
+
+    let ok = review_direct(
+        &pg,
+        &seeded,
+        agent,
+        "agent",
+        json!({"asset_id": asset_id, "decision": "approve", "note": "the tenant's policy names an agent"}),
+    )
+    .await
+    .expect("the tenant's policy admits an agent");
+    assert_eq!(ok.status, 200, "{}", ok.body);
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "approved");
+    assert_eq!(meta["review"]["kind"], "agent");
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_rule_review_is_admitted() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    declare_review_gate(&pg, &seeded, "rule").await;
+    let delegation = published_delegation(&pg, &seeded).await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "delegated-review", "delegated-review-sop").await;
+    let reviewer = reviewer_id(&pg).await;
+
+    // A delegation that names nothing is refused: the reference is validated, not trusted.
+    let bogus = review_direct(
+        &pg,
+        &seeded,
+        reviewer,
+        "user",
+        json!({
+            "asset_id": asset_id,
+            "decision": "approve",
+            "note": "a delegation that does not exist",
+            "delegation_ref": uuid::Uuid::now_v7().to_string(),
+        }),
+    )
+    .await
+    .expect_err("an unknown delegation is refused");
+    assert_eq!(bogus.code, "delegation_ref_invalid", "{bogus:?}");
+
+    let ok = review_direct(
+        &pg,
+        &seeded,
+        reviewer,
+        "user",
+        json!({
+            "asset_id": asset_id,
+            "decision": "approve",
+            "note": "the rule path approves under the delegation",
+            "delegation_ref": delegation.to_string(),
+        }),
+    )
+    .await
+    .expect("a published delegation admits the rule act");
+    assert_eq!(ok.status, 200, "{}", ok.body);
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "approved");
+    assert_eq!(meta["review"]["kind"], "rule");
+    assert_eq!(meta["review"]["delegation_ref"], delegation.to_string());
+
+    running.shutdown().await;
+}
+
+/// A draft with no derived capability, agent or job: two of them in one tenant share no unique
+/// key beyond the process key and the source key the test names, so a batch can run them.
+fn plain_draft() -> String {
+    json!({
+        "domain": "(define (domain receiving) (:requirements :strips :typing))",
+        "init": [],
+        "steps": [step("procedures.list", "verify_stock", &[], &["stock_verified"], &[])],
+        "capability": Value::Null,
+        "agent": Value::Null,
+        "job": Value::Null,
+        "requested_tools": [],
+    })
+    .to_string()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_two_source_batch_drafts_and_publishes_nothing() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&plain_draft());
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [
+                sop_input("batch-one", "batch-one-sop"),
+                sop_input("batch-two", "batch-two-sop"),
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let out = output(&body);
+    assert_eq!(out["drafted"], 2, "{body}");
+    assert_eq!(out["refused"], 0, "{body}");
+    assert_eq!(out["published"], 0, "{body}");
+    let items = out["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2);
+    for item in items {
+        assert_eq!(item["outcome"], "queued", "{body}");
+        assert_eq!(item["draft"]["state"], "queued", "{body}");
+        // Each item's conversion is its own authoring run; running it lands the draft the batch
+        // never publishes.
+        let run_id = item["draft"]["run_id"]
+            .as_str()
+            .expect("the authoring run id");
+        let ingest = run_conversion(
+            &pg,
+            seeded.tenant,
+            uuid::Uuid::parse_str(run_id).expect("run id"),
+        )
+        .await
+        .expect("the queued conversion");
+        let process_id = ingest.process_id.to_string();
+        let (state, _, _, _) = process_row(&pg, &process_id).await;
+        assert_eq!(state, "draft", "a batch never publishes: {process_id}");
+    }
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_batch_item_leaves_no_partial_rows() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&plain_draft());
+    // The first intake records a source whose key the batch's second item repeats; its queued
+    // conversion is run so the earlier work is a real draft the refused item cannot disturb.
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("batch-dup", "batch-dup-sop"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the first conversion");
+    assert_eq!(
+        process_row(&pg, &first.process_id.to_string()).await.0,
+        "draft"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [
+                sop_input("batch-ok", "batch-ok-sop"),
+                sop_input("batch-dup", "batch-dup-sop"),
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let out = output(&body);
+    assert_eq!(out["drafted"], 1, "{body}");
+    assert_eq!(out["refused"], 1, "{body}");
+    let items = out["items"].as_array().expect("items");
+    assert_eq!(items[0]["outcome"], "queued", "{body}");
+    assert_eq!(items[1]["outcome"], "refused", "{body}");
+    // Intake now refuses only its own writes: the second item's source key is already recorded,
+    // so its asset insert conflicts and its savepoint rolls the attempt back.
+    assert!(
+        items[1]["refusal"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("source.conflict"),
+        "{body}"
+    );
+    // The refused item leaves no second row behind: the one asset with its key is the first
+    // intake's.
+    let assets: i64 = sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE key = $1")
+        .bind("batch-dup-sop")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the asset count");
+    assert_eq!(assets, 1, "a refused item leaves no partial rows");
+    // The item before it stands once its authoring run converts.
+    let run_id = items[0]["draft"]["run_id"]
+        .as_str()
+        .expect("the authoring run id");
+    let queued_item = run_conversion(
+        &pg,
+        seeded.tenant,
+        uuid::Uuid::parse_str(run_id).expect("run id"),
+    )
+    .await
+    .expect("the batch item's conversion");
+    let (state, _, _, _) = process_row(&pg, &queued_item.process_id.to_string()).await;
+    assert_eq!(state, "draft");
+
+    running.shutdown().await;
 }

@@ -17,7 +17,14 @@ test("the world mounts and the room map is the keyboard path", async ({ page }) 
   await expect(dialog).toBeVisible();
   // G0's entrance is live; an unbuilt sibling names its owner instead of opening.
   await expect(dialog.getByRole("button", { name: "Today" })).toBeEnabled();
-  await expect(dialog.getByRole("button", { name: /not yet live/ }).first()).toBeDisabled();
+  // The honest gate, asserted as an invariant rather than as one known-absent sibling: any wall
+  // this role cannot open is disabled AND names the owner that will open it. S4 made every wall in
+  // this room live, so naming a particular absent one would rot the moment a sibling shipped.
+  for (const button of await dialog.getByRole("button").all()) {
+    if (await button.isDisabled()) {
+      await expect(button).toHaveAccessibleName(/not yet live \(.+\)/);
+    }
+  }
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });

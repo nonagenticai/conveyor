@@ -5,7 +5,7 @@
 //! and tenancy — so `GET /api/copilot/actions` and `/mcp`'s `tools/list` are two renderings of the
 //! same answer, and a change to an action changes both or neither (S10-D1).
 //!
-//! Three filters, each with a reason:
+//! Four filters, each with a reason:
 //!
 //! * **Scope** — a machine channel principal is authorized by the tenant's grant set (S06d),
 //!   not by its membership role; every other principal by its role's scopes. This mirrors
@@ -13,9 +13,15 @@
 //! * **Kind** — `workflow` actions are declared but have no handler yet (S13); offering one to a
 //!   model would be a tool that cannot run.
 //! * **Tenancy** — a tenant-bound caller cannot satisfy `Tenancy::Platform`.
+//! * **Cluster destination** — the nine Kubernetes verbs are the `ops` toolkit's operations
+//!   (T7, #958). They are dispatched by the broker under a run's toolkit binding, so no model
+//!   may name one directly; a run that holds the binding reaches them through `tools.call`,
+//!   whose input the broker binds to the tenant's namespace.
 //!
 //! The projection **omits** rather than refuses (fr's `SurfaceRefusal`): an action outside the
 //! surface is absent from the list, and calling it is `action-not-found`, never `403` (S04-D6).
+//! The cluster verbs are the one omission whose call is a typed `403 internal_action`: the name
+//! resolves, but no direct lane may dispatch it (#958).
 
 use conveyor_auth::{ChannelAuthority, PrincipalKind, Role};
 use serde::{Deserialize, Serialize};
@@ -70,6 +76,7 @@ pub fn exposes(
     channel: Option<&ChannelAuthority>,
 ) -> bool {
     matches!(spec.kind, ActionKind::Internal | ActionKind::External)
+        && !crate::ops::is_cluster_destination(spec.name.as_ref())
         && satisfiable(spec.tenancy)
         && match channel {
             Some(authority) => spec.permits_channel(authority),

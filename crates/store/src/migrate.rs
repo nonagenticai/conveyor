@@ -462,6 +462,31 @@ mod tests {
                 // it was published with (0110_tool_verify.sql, renumbered from 0081 because
                 // main's #859 took 81; SPEC_V2 §11.3).
                 (110, "tool verify".to_owned()),
+                // v1-p93-1 (#962): the instrument digest a run measured on the run itself
+                // (0111_eval_run_instrument_digest.sql; SPEC_V2 §9.3).
+                (111, "eval run instrument digest".to_owned()),
+                // #935 (SPEC_V2 §5.8, D69): the work-package spec — one per card, with the
+                // story, Gherkin feature and INVEST readiness (0112_work_package_spec.sql,
+                // renumbered from 0111 because main's #962 took 111 at the merge).
+                (112, "work package spec".to_owned()),
+                // conveyor#975 (D45): the kata loop's own tenant and the coached tenant a kata
+                // pins as a reference (0113_kata_tenant.sql, SPEC_V2 §6.3).
+                // Renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is
+                // unchanged.
+                (113, "kata tenant".to_owned()),
+                // #972 (CONTRACT §17, owner ruling 2026-11-29): the agent loop's wall-clock
+                // ceiling is 1200 s, and the table's CHECK is the database's copy of it
+                // (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113).
+                (114, "agent timeout bound".to_owned()),
+                // v1-tr6 (#959): the composed-output body cap raised to 1 MiB. Adopted at 115 with
+                // the EXACT bytes production's ledger applied (0115_document_body_size_1m.sql,
+                // checksum-matched) — that lane's image applied it before the lane merged, and an
+                // applied migration is never edited (migrations/README.md; #1037).
+                (115, "document body size 1m".to_owned()),
+                // v1-p119-1 (#976): the contract-test instrument class and its textual threshold
+                // (0116_kata_contract_instrument.sql, renumbered from 0115 at the #1037 collision;
+                // SPEC_V2 §11.9).
+                (116, "kata contract instrument".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -27,6 +27,28 @@ window.installV2 = function (api, enterprise) {
   } = api;
 
   const $ = (q, r = document) => r.querySelector(q);
+  // #992: a unit of work's reader-facing state. The wire values stay OPEN/CLOSED; `merged`
+  // arrives from the issue registry when the row carries it. Without PR data a closed unit
+  // reads Completed; only an explicit "not merged" makes it Not planned.
+  const unitState = (issue) => {
+    const closed = String(issue.state || "").toUpperCase() === "CLOSED";
+    if (closed) return issue.merged === false ? "Not planned" : "Completed";
+    if (issue.merged === true) return "Completed";
+    return issue.state === "OPEN" ? "Open" : issue.state;
+  };
+  const unitTone = (issue) => {
+    const label = unitState(issue);
+    return label === "Completed" || label === "Not planned" ? "" : "amber";
+  };
+  // #992: a project's reader-facing status. The wire value stays `closed`.
+  const projectStatus = (status) =>
+    ({
+      active: "Active",
+      draft: "Draft",
+      paused: "Paused",
+      closed: "Completed",
+      archived: "Archived",
+    })[status] || status;
   const route = (label, page, cls = "", symbol = "arrow") =>
     btn(label, "navigate", `data-page="${page}"`, cls, symbol);
   const button = (label, action, attrs = "", cls = "", symbol = "") =>
@@ -328,6 +350,27 @@ window.installV2 = function (api, enterprise) {
           labels: [],
         },
     );
+  }
+
+  // SPEC_V2 §5.8 (D69): the public-safe readiness summary a `unit` registry row carries —
+  // story flag, part/scenario counts, the six INVEST booleans and the DoD row/evidence counts.
+  // Values only, never body text; an issue the registry carries no summary for reads "—".
+  function readinessText(issue) {
+    const row = (issue || {}).readiness;
+    if (!row || typeof row !== "object") return "—";
+    const dor = row.dor || {};
+    const dod = row.dod || {};
+    const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+    const met = ["independent", "negotiable", "valuable", "estimable", "small", "testable"].filter(
+      (key) => dor[key] === true,
+    ).length;
+    const parts = count(row.parts);
+    const scenarios = count(row.scenarios);
+    return `story ${row.story === true ? "✓" : "✗"} · ${parts} part${
+      parts === 1 ? "" : "s"
+    } · ${scenarios} scenario${scenarios === 1 ? "" : "s"} (${count(
+      row.verified,
+    )} verified) · DoR ${met}/6 · DoD ${count(dod.evidenced)}/${count(dod.rows)} evidenced`;
   }
 
   async function consoleIntake(projectId, issueNumber) {
@@ -692,6 +735,25 @@ window.installV2 = function (api, enterprise) {
       standards: window.CONVEYOR_STANDARDS || null,
       generated_at: null,
     };
+  }
+
+  // The unit detail's readiness line (SPEC_V2 §5.8, D69; #937): the route id is an issue number,
+  // joined to the registry this page already loads — the snapshot's programme registry, or the
+  // console's own read of data/issues.json. Values only, never the body; no row (or no summary
+  // on the row) reads "—".
+  function unitReadinessPanel(data, issueNumber) {
+    const registry = list((((data || {}).programme || {}).issue_registry || {}).issues);
+    const rows = registry.length ? registry : list(cs.issues);
+    const issue = rows.find((row) => String(row.number) === String(issueNumber));
+    return panel(
+      "Readiness · SPEC_V2 §5.8",
+      `${kv([
+        ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"],
+        ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
+      ])}${note(
+        `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
+      )}`,
+    );
   }
 
   function deliveryTimeline() {
@@ -1906,7 +1968,7 @@ window.installV2 = function (api, enterprise) {
         [
           "Status",
           B(
-            current.status || "draft",
+            projectStatus(current.status || "draft"),
             current.status === "active"
               ? "green"
               : current.status === "closed" || current.status === "archived"
@@ -2599,14 +2661,14 @@ window.installV2 = function (api, enterprise) {
     const issueRows = issues.map(
       (issue) =>
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-          issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state,
-          issue.state === "CLOSED" ? "" : "amber",
-        )}</td></tr>`,
+          unitState(issue),
+          unitTone(issue),
+        )}</td><td><small class="mono">${E(readinessText(issue))}</small></td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · Linked issues`,
       issueRows.length
-        ? table(["Issue", "GitHub state"], issueRows)
+        ? table(["Issue", "GitHub state", "Readiness"], issueRows)
         : `<p class="muted">No GitHub issues are linked to this project. Intake a feedback issue below, or add issues to the project meta.</p>`,
       B(`${issues.filter((row) => row.state === "OPEN").length} open`, "green"),
     );
@@ -2759,8 +2821,8 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(
           issue.number,
         )} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-          issue.state === "CLOSED" ? "Closed" : "Open",
-          issue.state === "CLOSED" ? "" : "amber",
+          unitState(issue),
+          unitTone(issue),
         )}</td><td>${
           C.can("cards.create")
             ? button("Intake", "feedback-intake", `data-issue="${E(issue.number)}"`, "small", "plus")
@@ -3669,16 +3731,16 @@ window.installV2 = function (api, enterprise) {
             ? `<span class="console-live">card</span>`
             : "—";
       return `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-        issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state,
-        issue.state === "CLOSED" ? "" : "amber",
-      )}</td><td>${
+        unitState(issue),
+        unitTone(issue),
+      )}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${
         card ? `<strong>${E(card.name)}</strong><small class="mono">${E(lane ? lane.name : "")}</small>` : `<span class="muted">— not intaken</span>`
       }</td><td>${action}</td></tr>`;
     });
     const issuePanel = panel(
       `${project.key} · GitHub issues`,
       issueRows.length
-        ? table(["Issue", "GitHub state", "Card", "Operate"], issueRows)
+        ? table(["Issue", "GitHub state", "Readiness", "Card", "Operate"], issueRows)
         : `<p class="muted">No GitHub issues are registered for this project.</p>`,
       B(`${issues.filter((row) => row.state === "OPEN").length} open`, "green"),
     );
@@ -3762,7 +3824,7 @@ window.installV2 = function (api, enterprise) {
         ["Feedback", "State", "Link"],
         feedback.map(
           (issue) =>
-            `<tr><td>${E(issue.title)}</td><td>${B(issue.state === "OPEN" ? "Open" : "Closed", issue.state === "OPEN" ? "amber" : "green")}</td><td><a href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td></tr>`,
+            `<tr><td>${E(issue.title)}</td><td>${B(unitState(issue), unitTone(issue))}</td><td><a href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td></tr>`,
         ),
       ) : note("No external feedback issues yet.")}<p class="muted">Document index: <a class="e-project-link" href="docs/documents.json" target="_blank" rel="noopener">documents.json</a> · <a class="e-project-link" href="docs/SPEC_V2.html">SPEC_V2 as HTML</a></p><div class="toolbar"><a class="btn" href="${E(live.feedback_url || "https://github.com/nonagenticai/conveyor/discussions")}" target="_blank" rel="noopener">Feedback &amp; discussion ↗</a><a class="btn" href="${E(reportUrl())}" target="_blank" rel="noopener">Report this screen ↗</a></div>`,
     );
@@ -4491,8 +4553,6 @@ window.installV2 = function (api, enterprise) {
       v.programme = F.programmes[0].id;
     }
     if (projects.length) {
-      const label = (status) =>
-        ({ active: "Active", draft: "Draft", paused: "Paused", closed: "Closed", archived: "Archived" })[status] || status;
       const tone = (status) => (status === "active" ? "green" : status === "closed" || status === "archived" ? "" : "amber");
       // The board's cards are the project's plan units; a card is complete when its lane's
       // kind is `done`. A snapshot without boards leaves the counts at zero, not at a guess.
@@ -4529,7 +4589,7 @@ window.installV2 = function (api, enterprise) {
           programme: row.programme_id,
           type: row.project_type_code || "delivery",
           phase: 0,
-          status: label(row.status),
+          status: projectStatus(row.status),
           tone: tone(row.status),
           agents: [],
           completed: issues ? issues.completed : progress.completed,
@@ -6388,8 +6448,8 @@ window.installV2 = function (api, enterprise) {
           labels: [],
         },
     );
-    const open = issues.filter((row) => row.state === "OPEN").length;
-    const closed = issues.filter((row) => row.state === "CLOSED").length;
+    const open = issues.filter((row) => unitState(row) === "Open").length;
+    const completed = issues.filter((row) => unitState(row) === "Completed").length;
     const statusOf = (issue) => {
       const label = (issue.labels || [])
         .map((row) => row.name)
@@ -6440,14 +6500,14 @@ window.installV2 = function (api, enterprise) {
     };
     const issueRows = issues.map(
       (issue) =>
-        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state, issue.state === "CLOSED" ? "" : "amber")}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
+        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · GitHub issues`,
       issueRows.length
-        ? table(["Issue", "GitHub state", "Card", "Lane", "Run", "Evidence"], issueRows)
+        ? table(["Issue", "State", "Readiness", "Card", "Lane", "Run", "Evidence"], issueRows)
         : `<p class="muted">No GitHub issues are registered for this project.</p>`,
-      B(`${open} open · ${closed} closed`),
+      B(`${open} open · ${completed} completed`),
     );
     const unlinked = cards.filter((row) => row.issue == null);
     const unlinkedPanel = unlinked.length
@@ -8221,7 +8281,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
           ),
         );
       }
-      return D.unitDetail(data, routeSegments()[1] || "");
+      const wanted = routeSegments()[1] || "";
+      return `${D.unitDetail(data, wanted)}${unitReadinessPanel(data, wanted)}`;
     },
     programme: programmeDefinitionPage,
     adm: architectureCapabilityPage,

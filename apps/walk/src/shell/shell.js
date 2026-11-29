@@ -329,7 +329,7 @@ export class Shell {
    * must supply the approval id, and the server's refusal is shown verbatim.
    * @param {string} name
    * @param {{initial?: Record<string, unknown>, ifMatch?: number|string,
-   *          title?: string, onDone?: () => void|Promise<void>}} [options]
+   *          title?: string, onDone?: (result?: any) => void|Promise<void>}} [options]
    */
   async openAction(name, options = {}) {
     let describe;
@@ -356,7 +356,10 @@ export class Shell {
         });
         toast(`${name} succeeded`, "success");
         sheet.close();
-        await options.onDone?.();
+        // The result is handed to onDone: a control that must name the row's NEW version (an
+        // unarchive after an archive, where the version has moved) cannot re-read a row the server
+        // no longer serves.
+        await options.onDone?.(result);
         return result;
       },
     });

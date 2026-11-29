@@ -1,58 +1,136 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/rework-project.py --project S05 --content docs/evidence/rework/tranche-4/rework-content-S05.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd --keep-active
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/rework-project.py --project S05 --content docs/evidence/rework/tranche-4/rework-content-S05.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd --keep-active
 
-  reopen: not needed
-  charter: already approved
+  01 projects.reopen ok
+  02 projects.charter ok
+  03 approvals.decide ok
   closure outputs: not applicable (the project stays active)
-  SoAW: already live
-  artefact: Stakeholder Map — S05 Board (Phase A) already present
-  artefact: Driver/Goal/Objective Catalog — S05 Board (Phase A) already present
-  artefact: Requirements Catalog — S05 Board (Phase A) already present
-  artefact: Solution Concept Diagram — S05 Board (Phase A) already present
-  artefact: Business Capability Map — S05 Board (Phase B) already present
-  artefact: Data Entity/Data Component Catalog — S05 Board (Phase C) already present
-  artefact: Technology Standards Catalog — S05 Board (Phase D) already present
-  01 architecture.artifacts_link ok
-  02 architecture.artifacts_link ok
-  03 architecture.artifacts_link ok
-  04 architecture.artifacts_link ok
-  05 architecture.artifacts_link ok
-  06 architecture.artifacts_link ok
-  07 architecture.artifacts_link ok
-  08 architecture.artifacts_link ok
-  document architecture-artifact: already present and published
-  delivery contract: already live
-  register risk: The six gate properties have no recorded run, so the built claim is unproven already present
-  register risk: The plan frontmatter says planned while the project meta says built already present
-  register issue: The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception already present
-  register issue: The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified already present
-  register assumption: The 2026-11-24 rework snapshot is the authoritative record for S05 already present
-  register assumption: The live Planka database is test data and never gate evidence already present
-  register dependency: S05 is blocked by S03, S04 and S02 already present
-  register dependency: S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch already present
-  register benefit: The 280 board↔project lookup flows become one foreign-key read through the project_type matrix already present
-  register benefit: One comment store and one membership model replace the Planka and fr duplication already present
-  register benefit: The re-close is decidable from the acceptance instrument's P0 checks already present
+  04 architecture.contracts_request ok
+  05 architecture.board_decide ok
+  06 architecture.contracts_approve ok
+  07 documents.compose ok
+  08 documents.publish ok
+  09 architecture.artifacts_create ok
+  10 architecture.artifacts_approve ok
+  11 documents.compose ok
+  12 documents.publish ok
+  13 architecture.artifacts_create ok
+  14 architecture.artifacts_approve ok
+  15 documents.compose ok
+  16 documents.publish ok
+  17 architecture.artifacts_create ok
+  18 architecture.artifacts_approve ok
+  19 documents.compose ok
+  20 documents.publish ok
+  21 architecture.artifacts_create ok
+  22 architecture.artifacts_approve ok
+  23 documents.compose ok
+  24 documents.publish ok
+  25 architecture.artifacts_create ok
+  26 architecture.artifacts_approve ok
+  27 documents.compose ok
+  28 documents.publish ok
+  29 architecture.artifacts_create ok
+  30 architecture.artifacts_approve ok
+  31 documents.compose ok
+  32 documents.publish ok
+  33 architecture.artifacts_create ok
+  34 architecture.artifacts_approve ok
+  35 architecture.artifacts_link ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 architecture.artifacts_link ok
+  43 documents.compose ok
+  44 documents.publish ok
+  document architecture-artifact: published
+  45 documents.compose ok
+  46 documents.publish ok
+  document user-stories: published
+  47 documents.compose ok
+  48 documents.publish ok
+  document acceptance-criteria: published
+  49 documents.compose ok
+  50 documents.publish ok
+  document definition-of-ready: published
+  51 documents.compose ok
+  52 documents.publish ok
+  document definition-of-done: published
+  53 documents.compose ok
+  54 documents.publish ok
+  document inception-analysis: published
+  55 documents.compose ok
+  56 documents.publish ok
+  document architecture-analysis: published
+  57 documents.compose ok
+  58 documents.publish ok
+  document architecture-design: published
+  59 documents.compose ok
+  60 documents.publish ok
+  document statement-of-architecture-work: published
+  61 architecture.contracts_request ok
+  62 architecture.board_decide ok
+  63 architecture.contracts_approve ok
+  64 registers.create ok
+  65 registers.create ok
+  66 registers.create ok
+  67 registers.create ok
+  68 registers.create ok
+  69 registers.create ok
+  70 registers.create ok
+  71 registers.create ok
+  72 registers.create ok
+  73 registers.create ok
+  74 registers.create ok
   benefit transitions: none in the content
-  baseline: already taken
-  schedule baseline: already taken
-  cost baseline: already taken
+  75 projects.baseline ok
+  76 projects.baseline ok
+  77 approvals.decide ok
+  78 projects.baseline ok
+  79 approvals.decide ok
   closure-review output: not applicable (the project stays active)
-  project-brief output: current
-  evidence output: current
-  Phase-G review: already recorded
-  09 cadences.credit_demo ok
-  baseline approval: none pending
-  change control: 1 change row(s) present
-  10 registers.update ok
+  80 documents.compose ok
+  81 documents.publish ok
+  82 documents.publish ok
+  83 documents.update ok
+  84 documents.publish ok
+  evidence output: body corrected and republished
+  85 architecture.reviews_record ok
+  86 wbs.update ok
+  87 cadences.credit_demo ok
+  88 approvals.decide ok
+  89 changes.request ok
+  90 registers.update ok
+  91 approvals.decide ok
   record fixes: none in the content
-  card discharge: no open rework card owned by the project
+  92 approvals.request ok
+  93 approvals.decide ok
+  94 cards.comment ok
+  95 cards.move ok
+  96 cards.move ok
+  card cleared: closed_without_closure_review:S05
+  97 approvals.request ok
+  98 approvals.decide ok
+  99 cards.comment ok
+  100 cards.move ok
+  101 cards.move ok
+  card cleared: std-pmp-project-registers-s05:S05
+  102 approvals.request ok
+  103 approvals.decide ok
+  104 cards.comment ok
+  105 cards.move ok
+  106 cards.move ok
+  card cleared: std-togaf-architecture-artifact-s05:S05
+  card discharge: 3 card(s) cleared of 546 open package(s)
   closure: not applicable (the project stays active)
-S05: 10 acts recorded
+S05: 106 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/publish-artefact-bodies.py --apply --project S05 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-k_rynl5b/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-k_rynl5b/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/docs/evidence/rework/batch/tranche-4/S05-bodies --local-bin /tmp/conv526-t14-bin-20261126
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project S05 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-r78e128l/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S05-snap-r78e128l/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/S05-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -61,89 +139,78 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "change-control",
-      "document_id": "01a21a0c-15c2-7648-918c-12c72aaa3155",
-      "natural_key": "artefact:S05:change-control:908f1168b4874aea",
-      "body_sha256": "908f1168b4874aea868d0d15975777117a06679ec3855f4d8778f396bf00b24a"
+      "document_id": "01a223ea-25cd-7758-bf34-b025f17e2b68",
+      "natural_key": "artefact:S05:change-control:e71ff7e4d23cb77a",
+      "body_sha256": "e71ff7e4d23cb77a6416c8a8256b6d7b8c0b0a3165eb0acc038213c15534e26d"
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "compliance-review",
+      "document_id": "01a223ea-379c-755d-83a8-cc924968fc28",
+      "natural_key": "artefact:S05:compliance-review:a38fea1c773311bf",
+      "body_sha256": "a38fea1c773311bf5726c0368a1f376cf65b659bd6c1fc0518bd79388fcdc682"
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "delivery-contract",
+      "document_id": "01a223ea-49ee-701a-b354-ffffabaa6fc2",
+      "natural_key": "artefact:S05:delivery-contract:387539191232b747",
+      "body_sha256": "387539191232b747f06554c881a4d4e45270c398892999632c91196deb308456"
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "project-baseline",
+      "document_id": "01a223ea-5c91-75a4-9a57-d9f05c463b2a",
+      "natural_key": "artefact:S05:project-baseline:39d24cda9c02938d",
+      "body_sha256": "39d24cda9c02938d946d1cc0270f220b3b4284d6e8e71e0d7f26d1a8f3383e28"
     },
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "project-registers",
-      "document_id": "01a21a0c-178d-75e2-9baa-8ddbe40712b2",
-      "natural_key": "artefact:S05:project-registers:0a504c774daee2f2",
-      "body_sha256": "0a504c774daee2f2100b6d15d9d771cd855ff4a940554c094ed89f3c1a74d4df"
+      "document_id": "01a223ea-70ca-742d-afdc-1755279c6845",
+      "natural_key": "artefact:S05:project-registers:842e8df363f9247d",
+      "body_sha256": "842e8df363f9247dc0d60cb784077fb74af6aa573b3ec0553dc35ddca643fb6f"
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "project-wbs",
+      "document_id": "01a223ea-8368-72da-9980-caa81e031111",
+      "natural_key": "artefact:S05:project-wbs:247375e5a3f4f83f",
+      "body_sha256": "247375e5a3f4f83f677fa229d40abddb606ac769dd1c6e76ece9acff7b110665"
     }
   ],
   "skipped": [
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "architecture-artifact",
+      "category": "acceptance-criteria",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "compliance-review",
-      "mandatory": true,
-      "trigger": null,
-      "state": "present"
-    },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "delivery-contract",
-      "mandatory": true,
-      "trigger": null,
-      "state": "present"
-    },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "project-baseline",
-      "mandatory": true,
-      "trigger": null,
-      "state": "present"
-    },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "project-brief",
-      "mandatory": true,
-      "trigger": null,
-      "state": "stale"
-    },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "project-wbs",
-      "mandatory": true,
-      "trigger": null,
-      "state": "present"
-    },
-    {
-      "project_key": "S05",
-      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
-      "category": "statement-of-architecture-work",
-      "mandatory": true,
-      "trigger": null,
-      "state": "present"
-    }
-  ],
-  "refused": [
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "category": "architecture-analysis",
       "mandatory": false,
       "trigger": null,
-      "state": "due",
-      "refusal": {
-        "code": "EMPTY_POINTER",
-        "message": "required heading 'Current state' has a source that resolves to zero rows"
-      }
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "S05",
@@ -151,12 +218,64 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "architecture-design",
       "mandatory": false,
       "trigger": null,
-      "state": "due",
-      "refusal": {
-        "code": "EMPTY_POINTER",
-        "message": "required heading 'Context and boundary' has a source that resolves to zero rows"
-      }
+      "state": "authored",
+      "authored": true
     },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S05",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
     {
       "project_key": "S05",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
@@ -177,17 +296,18 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "trigger": null,
       "state": "due",
       "refusal": {
-        "code": "NO_EVIDENCE",
-        "message": "no required heading resolves to a non-zero fact; headings alone are not evidence"
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
       }
     }
   ],
   "counts": {
-    "due": 6,
-    "present": 5,
+    "due": 8,
+    "present": 0,
     "missing-edge": 0,
-    "stale": 2,
-    "ambiguous": 0
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 9
   }
 }
 

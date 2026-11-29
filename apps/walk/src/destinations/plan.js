@@ -51,6 +51,7 @@ function subscribe(ctx, root, topics, refetch) {
     }
   }, 1000);
   let lastId = "";
+  let note = null;
   void (async () => {
     let backoff = 1000;
     while (!controller.signal.aborted) {
@@ -62,6 +63,11 @@ function subscribe(ctx, root, topics, refetch) {
           },
           signal: controller.signal,
           onFrame: (frame) => {
+            // #1031: a reconnected stream clears the note the catch set.
+            if (note) {
+              note.remove();
+              note = null;
+            }
             if (frame.id) lastId = frame.id;
             if (
               frame.event === "resync" ||
@@ -75,6 +81,11 @@ function subscribe(ctx, root, topics, refetch) {
         backoff = 1000;
       } catch {
         if (controller.signal.aborted) break;
+        // #1031: a failed stream is visible; it used to retry in silence.
+        if (!note) {
+          note = el("p", { class: "field-hint", text: "Live updates are reconnecting…" });
+          root.append(note);
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, backoff));
       backoff = Math.min(backoff * 2, 15000);
@@ -194,7 +205,12 @@ async function plan(ctx) {
           class: "button ghost",
           type: "button",
           text: "Open",
-          onClick: () => void loadDetail(id),
+          onClick: () => {
+            // #1031: a failed detail load is shown, not an unhandled rejection.
+            void loadDetail(id).catch((error) =>
+              detail.replaceChildren(ctx.shell.problemPanel(error)),
+            );
+          },
         })),
       ),
     );
@@ -207,6 +223,10 @@ async function plan(ctx) {
 /** @param {any} ctx @param {string} id */
 async function board(ctx, id) {
   const body = el("div", { class: "destination" });
+  // Cards archived in this session. The server serves no archived-card read
+  // (crates/api/src/board.rs is live-only), so this is the only honest list an Unarchive control
+  // can name — the same session-state parity apps/web keeps (screens/boards.rs:544,1123).
+  const archived = [];
   const section = el(
     "section",
     { class: "destination" },
@@ -221,6 +241,8 @@ async function board(ctx, id) {
       ctx.api.request(`/api/boards/${id}/cards?limit=200`),
     ]);
     const lanes = rows(view?.lists).map((entry) => entry?.list ?? entry);
+    const labels = rows(view?.labels);
+    const fields = rows(view?.fields);
     const cards = rows(page);
     body.replaceChildren();
     section.querySelector("h1").textContent = text(view?.board, "name");
@@ -234,7 +256,14 @@ async function board(ctx, id) {
         onClick: () => ctx.shell.openAction(name, { title: label, initial: input, onDone: load }),
       });
     if (ctx.hasAction("cards.create")) {
-      actions.append(button("cards.create", "New card", { board_id: id, list_id: lanes[0]?.id }));
+      // #1031: a board with no lane must not prefill an invented list id.
+      const firstLane = lanes[0]?.id;
+      actions.append(
+        button("cards.create", "New card", {
+          board_id: id,
+          ...(typeof firstLane === "string" ? { list_id: firstLane } : {}),
+        }),
+      );
     }
     if (ctx.hasAction("lists.create")) {
       actions.append(button("lists.create", "New lane", { board_id: id, kind: "queue" }));
@@ -250,7 +279,41 @@ async function board(ctx, id) {
     const laneHost = el("div", { class: "destination" });
     for (const lane of lanes) {
       const laneId = text(lane, "id");
-      const block = el("section", {}, el("h2", { text: text(lane, "name") }));
+      const laneHead = el("div", { class: "lane-head" }, el("h2", { text: text(lane, "name") }));
+      if (ctx.hasAction("lists.update")) {
+        laneHead.append(
+          el("button", {
+            class: "button ghost",
+            type: "button",
+            text: "Rename lane",
+            onClick: () =>
+              ctx.shell.openAction("lists.update", {
+                title: "Rename lane",
+                initial: { id: laneId, name: text(lane, "name") },
+                // lists.update replaces an existing row: the server answers 412 without If-Match.
+                ifMatch: lane?.version,
+                onDone: load,
+              }),
+          }),
+        );
+      }
+      if (ctx.hasAction("lists.move")) {
+        laneHead.append(
+          el("button", {
+            class: "button ghost",
+            type: "button",
+            text: "Move lane",
+            onClick: () =>
+              ctx.shell.openAction("lists.move", {
+                title: "Move lane",
+                initial: { id: laneId },
+                ifMatch: lane?.version,
+                onDone: load,
+              }),
+          }),
+        );
+      }
+      const block = el("section", {}, laneHead);
       const laneCards = cards.filter((card) => text(card, "list_id") === laneId);
       if (laneCards.length === 0) {
         block.append(el("div", { class: "empty" }, el("p", { text: "No card in this lane." })));
@@ -267,16 +330,17 @@ async function board(ctx, id) {
         );
         const tbody = el("tbody");
         for (const card of laneCards) {
-          const cardId = text(card, "id");
+          // #1031: the server sends card_type_code; a missing id is not an id.
+          const cardId = typeof card?.id === "string" ? card.id : "";
           const version = card?.version;
           const cells = [
             el("td", { text: text(card, "name") }),
-            el("td", { text: text(card, "card_type") }),
+            el("td", { text: text(card, "card_type_code") }),
             el("td", { text: text(card, "status") }),
             el("td", { text: int(card, "version") }),
             el("td", {}),
           ];
-          if (ctx.hasAction("cards.update")) {
+          if (cardId && ctx.hasAction("cards.update")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
@@ -292,7 +356,7 @@ async function board(ctx, id) {
               }),
             );
           }
-          if (ctx.hasAction("cards.move")) {
+          if (cardId && ctx.hasAction("cards.move")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
@@ -308,7 +372,7 @@ async function board(ctx, id) {
               }),
             );
           }
-          if (ctx.hasAction("cards.archive")) {
+          if (cardId && ctx.hasAction("cards.archive")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
@@ -318,10 +382,91 @@ async function board(ctx, id) {
                   ctx.shell.openAction("cards.archive", {
                     title: "Archive card",
                     initial: { id: cardId },
-                    onDone: load,
+                    ifMatch: version,
+                    // The server exposes no archived-card read (api/board.rs is live-only), so an
+                    // archived card is remembered for this session exactly as apps/web does
+                    // (screens/boards.rs:544,1123). It is what "Unarchive" can offer.
+                    onDone: () => {
+                      // `cards.archive` answers 204 with no body, so the new version is not in the
+                      // response — and the server serves no archived-card read to fetch it. The
+                      // store's archive moves the card and sets `version = version + 1`, so the
+                      // version an unarchive must send is deterministic. A concurrent write moves it
+                      // again and the unarchive answers 412, which the sheet shows.
+                      archived.push({
+                        id: cardId,
+                        name: text(card, "name"),
+                        version: typeof version === "number" ? version + 1 : undefined,
+                      });
+                      load();
+                    },
                   }),
               }),
             );
+          }
+          if (labels.length > 0 && (ctx.hasAction("cards.add_label") || ctx.hasAction("cards.remove_label"))) {
+            const pick = /** @type {HTMLSelectElement} */ (
+              el("select", { "aria-label": `Label for ${text(card, "name")}` })
+            );
+            for (const label of labels) {
+              pick.append(el("option", { value: text(label, "id"), text: text(label, "name") }));
+            }
+            cells[4].append(pick);
+            for (const [name, verb] of [["cards.add_label", "Add label"], ["cards.remove_label", "Remove label"]]) {
+              if (!ctx.hasAction(name)) continue;
+              cells[4].append(
+                el("button", {
+                  class: "button ghost",
+                  type: "button",
+                  text: verb,
+                  onClick: () =>
+                    ctx.shell.openAction(name, {
+                      title: verb,
+                      initial: { card_id: cardId, label_id: pick.value },
+                      ifMatch: version,
+                      onDone: load,
+                    }),
+                }),
+              );
+            }
+          }
+          if (fields.length > 0 && (ctx.hasAction("custom_fields.set_value") || ctx.hasAction("custom_fields.clear_value"))) {
+            const pick = /** @type {HTMLSelectElement} */ (
+              el("select", { "aria-label": `Field for ${text(card, "name")}` })
+            );
+            for (const field of fields) {
+              pick.append(el("option", { value: text(field, "id"), text: text(field, "name") }));
+            }
+            cells[4].append(pick);
+            if (ctx.hasAction("custom_fields.set_value")) {
+              cells[4].append(
+                el("button", {
+                  class: "button ghost",
+                  type: "button",
+                  text: "Set value",
+                  onClick: () =>
+                    ctx.shell.openAction("custom_fields.set_value", {
+                      title: "Set field value",
+                      initial: { card_id: cardId, custom_field_id: pick.value },
+                      onDone: load,
+                    }),
+                }),
+              );
+            }
+            if (ctx.hasAction("custom_fields.clear_value")) {
+              cells[4].append(
+                el("button", {
+                  class: "button ghost",
+                  type: "button",
+                  text: "Clear value",
+                  onClick: () =>
+                    ctx.shell.openAction("custom_fields.clear_value", {
+                      title: "Clear field value",
+                      initial: { card_id: cardId, custom_field_id: pick.value },
+                      onDone: load,
+                    }),
+                }),
+              );
+            }
           }
           tbody.append(el("tr", {}, ...cells));
         }
@@ -330,10 +475,51 @@ async function board(ctx, id) {
       }
       laneHost.append(block);
     }
+    if (archived.length > 0) {
+      const list = el("section", { class: "destination" }, el("h2", { text: "Archived this session" }));
+      for (const card of archived) {
+        const row = el("div", { class: "archived-card" }, el("span", { text: card.name }));
+        if (ctx.hasAction("cards.unarchive")) {
+          row.append(
+            el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Unarchive",
+              onClick: () =>
+                ctx.shell.openAction("cards.unarchive", {
+                  title: "Unarchive card",
+                  initial: { id: card.id },
+                  ifMatch: card.version,
+                  onDone: () => {
+                    const at = archived.findIndex((entry) => entry.id === card.id);
+                    if (at >= 0) archived.splice(at, 1);
+                    load();
+                  },
+                }),
+            }),
+          );
+        }
+        list.append(row);
+      }
+      body.append(list);
+    }
     body.append(laneHost);
   }
 
   await load();
-  subscribe(ctx, section, `board:${id}`, () => void load());
+  subscribe(ctx, section, `board:${id}`, () => {
+    // #1031: a refetch triggered by a frame is caught and shown once.
+    void load().catch(() => {
+      if (!section.querySelector("[data-live-error]")) {
+        section.append(
+          el("p", {
+            class: "field-hint",
+            "data-live-error": "1",
+            text: "Live updates could not refresh this screen; reload for the latest state.",
+          }),
+        );
+      }
+    });
+  });
   return { element: section, title: "Board" };
 }
