@@ -1799,6 +1799,17 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
             "a streamed model answer carried chunks the fold could not read"
         );
     }
+    if let Some(reason) = assembler.failure() {
+        // THE FAILED SHAPE IS "NOTHING SERVED" (#1017), not the terminator: the router rewrites a
+        // provider EOF before any token into `data: [DONE]`, so a zero-content, zero-usage stream
+        // arrives WITH a terminator. Answering as the engine's own 502 makes the call retryable
+        // through the existing status mapping, as the pre-streaming client saw the same fault. A
+        // stream that served content or usage is never failed here — a retry would double-bill
+        // tokens the router already booked.
+        tracing::warn!(reason = %reason, "a streamed model answer ended as a failed call");
+        let body = serde_json::json!({ "detail": reason }).to_string();
+        return Ok((reqwest::StatusCode::BAD_GATEWAY, bytes::Bytes::from(body)));
+    }
     let document = assembler.finish();
     let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
     Ok((status, bytes::Bytes::from(body)))
@@ -3163,5 +3174,129 @@ mod tests {
             "the body must be abandoned"
         );
         assert!(!tail.finished.load(Ordering::SeqCst));
+    }
+
+    /// An upstream that answers one SSE stream and closes the connection.
+    async fn sse_upstream(frames: Vec<&'static str>) -> String {
+        let app = axum::Router::new().route(
+            "/sse",
+            axum::routing::get(move || {
+                let frames = frames.clone();
+                async move {
+                    let (tx, rx) =
+                        tokio::sync::mpsc::channel::<Result<bytes::Bytes, std::io::Error>>(8);
+                    tokio::spawn(async move {
+                        for frame in frames {
+                            if tx.send(Ok(bytes::Bytes::from(frame))).await.is_err() {
+                                return;
+                            }
+                        }
+                    });
+                    (
+                        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+                        axum::body::Body::from_stream(tokio_stream::wrappers::ReceiverStream::new(
+                            rx,
+                        )),
+                    )
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        format!("http://{addr}")
+    }
+
+    /// #1017 — the router's mid-stream failure shape (an abrupt close with no [DONE]) must be a
+    /// retryable 502, never an empty answer the producer records as a terminal no_attempt.
+    #[tokio::test]
+    async fn an_abrupt_stream_close_is_a_retryable_502() {
+        let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("no content"),
+            "the body must name the failure: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — an open-failure error frame is a 502 that names the upstream's message.
+    #[tokio::test]
+    async fn an_error_frame_is_a_502_naming_it() {
+        let base = sse_upstream(vec![
+            "data: {\"error\":{\"message\":\"upstream_error\",\"type\":\"upstream_error\",\"code\":503}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("upstream_error"),
+            "the body must carry the upstream's message: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — a `[DONE]` with NO content and NO usage is the measured failure's exact shape (the
+    /// router synthesises the terminator over a provider EOF) and must be a retryable 502.
+    #[tokio::test]
+    async fn a_done_with_nothing_served_is_a_502() {
+        let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("no content"),
+            "the body must name the failure: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — an empty answer WITH usage is SERVED (the provider ran and billed): still a 200.
+    #[tokio::test]
+    async fn an_empty_answer_with_usage_stays_a_200() {
+        let base = sse_upstream(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":0,\"total_tokens\":12}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["object"], "chat.completion");
+        assert_eq!(document["usage"]["prompt_tokens"], 12);
+    }
+
+    /// #1017 — content that closes WITHOUT a terminator is still served: a 200, never a retry
+    /// that would double-bill tokens the router already booked.
+    #[tokio::test]
+    async fn content_then_an_abrupt_close_stays_a_200() {
+        let base = sse_upstream(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"par\"},\"finish_reason\":null}]}\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["choices"][0]["message"]["content"], "par");
     }
 }
