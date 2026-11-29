@@ -23,7 +23,12 @@ line.
 
 **One issue = one deliverable = one branch = exactly one PR.**
 
-- The issue exists before any branch. No issue → no branch → no work.
+- The issue exists before any branch. No issue → no branch → no work. This binds the repository's
+  own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
+  pull request without a unit issue for a **behaviour-preserving** small fix — a typo, a broken
+  link, a comment, a docs clarification, or a test of existing behaviour; a change that alters
+  behaviour still needs a unit issue. The guide is
+  [`CONTRIBUTING.md` § Small fixes](../../CONTRIBUTING.md#small-fixes-go-straight-to-a-pull-request).
 - A branch lives only as long as one deliverable. It is not a multi-day train.
 - A slice is a session's chunk of one issue. Slices are commits on the issue branch; they never
   get their own PR.
