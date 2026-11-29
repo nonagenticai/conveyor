@@ -6,11 +6,123 @@
   },
   "issues": [
     {
+      "number": 996,
+      "title": "programme: the tranches 0\u20132 record rework \u2014 195 open packages to zero",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/996",
+      "updatedAt": "2026-11-29T08:53:48Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 4,
+        "scenarios": 11,
+        "verified": 11,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 11,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 993,
+      "title": "fix: a handed-off lane stops counting against the cap",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/993",
+      "updatedAt": "2026-11-29T08:54:14Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 3,
+        "scenarios": 6,
+        "verified": 6,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 6,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 992,
+      "title": "fix: a completed unit says Completed, never Closed",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/992",
+      "updatedAt": "2026-11-29T08:53:40Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 3,
+        "scenarios": 8,
+        "verified": 8,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 8,
+          "evidenced": 0
+        }
+      }
+    },
+    {
       "number": 981,
       "title": "walk: /operations and /platform fail live \u2014 no base URL is configured for service \"ops\"",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/981",
-      "updatedAt": "2026-11-29T07:43:41Z",
+      "updatedAt": "2026-11-29T08:54:44Z",
       "labels": [
         {
           "name": "unit",
@@ -90,7 +202,7 @@
       "title": "fix(kata): the kata tenant and its adoption gate \u2014 D45, D-T5-4 and D-T5-6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/975",
-      "updatedAt": "2026-11-29T07:47:26Z",
+      "updatedAt": "2026-11-29T08:51:44Z",
       "labels": [
         {
           "name": "unit",
@@ -127,18 +239,18 @@
     },
     {
       "number": 972,
-      "title": "benchmark: the produced arms die on the inference gateway's 524 (~100 s), capping the paired denominator",
+      "title": "inference: stream the model call past the public edge's 100 s window, and lift the agent bound to 1200 s",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/972",
-      "updatedAt": "2026-11-28T20:54:11Z",
+      "updatedAt": "2026-11-29T08:35:06Z",
       "labels": [
         {
           "name": "bug",
           "color": "d73a4a"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ]
     },
@@ -359,7 +471,7 @@
       "title": "programme: tranche 11 \u2014 S14, T6, T8 packs, readiness and the two closures",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/963",
-      "updatedAt": "2026-11-29T06:30:31Z",
+      "updatedAt": "2026-11-29T08:55:07Z",
       "labels": [
         {
           "name": "unit",
@@ -2434,7 +2546,7 @@
       "title": "programme: the tranche-4 exit \u2014 the v4 residue to zero and the review that authorises tranche 5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/854",
-      "updatedAt": "2026-11-29T07:07:14Z",
+      "updatedAt": "2026-11-29T08:05:10Z",
       "labels": [
         {
           "name": "unit",
@@ -11307,9 +11419,9 @@
     {
       "number": 223,
       "title": "docs: reconcile the issue-first rule in docs/plans/03-DELIVERY.md with the human small-fix path",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/223",
-      "updatedAt": "2026-11-29T07:16:44Z",
+      "updatedAt": "2026-11-29T08:28:49Z",
       "labels": [
         {
           "name": "documentation",

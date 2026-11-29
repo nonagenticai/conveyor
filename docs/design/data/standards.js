@@ -6,7 +6,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-design-publish.html",
-        "sha256": "51323581833fa564234605354952166997fe024740f6e2427e527bf2f8994f72"
+        "sha256": "fe74212c0cb0318d508155c9c20cc22ab42a71a6cc6b5b5b5bcd29bfa8d807eb"
       },
       "due_state": "due",
       "gate": {
@@ -183,7 +183,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-gemba-walk.html",
-        "sha256": "d14e9cb671487ba9e7e86ea0fa9db5dd179c40622488081d719ca61062f9fca6"
+        "sha256": "13c9588da06fbd98a37a7486dfc15044522c9f766947e92e59c86cde9e7d8a58"
       },
       "due_state": "due",
       "gate": {
@@ -345,7 +345,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-p0.html",
-        "sha256": "f616df4cccb74b5afb42a51fc59628d24af6cda47c89e13d42a4387c8b746e06"
+        "sha256": "00ef4b49db28c402b8423048180246eaf959fc6cf5693cc1b99632eb6f979f64"
       },
       "due_state": "due",
       "gate": {
@@ -522,7 +522,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-platform.html",
-        "sha256": "1f604a8d9e3bac7faac5bf11bba74828eabb36dac70f822c7763120fa26cf561"
+        "sha256": "93aa2aeb914f6ae21f898e23d8e985e642f5a274a8e7b0cbd3078aca5e6f7dfb"
       },
       "due_state": "due",
       "gate": {
@@ -699,7 +699,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s00.html",
-        "sha256": "ac425eecd0e860f83c59c700d2e75be53bf6a65d2d4823ad6eda6b2b29d0bd2c"
+        "sha256": "105ecab8eb4c41c994437bf1ba4039386dc6354b7de69f344227e26dd2b79f4e"
       },
       "due_state": "due",
       "gate": {
@@ -876,7 +876,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s01.html",
-        "sha256": "5a14ffc326f25d462c465706007aee6658d27433bb983686a0b25f8d76cb7dbf"
+        "sha256": "1f13739eab9410240bbbafcc0a26dbc32c294df6fd37932d175b630e2ed13623"
       },
       "due_state": "due",
       "gate": {
@@ -1053,7 +1053,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s02.html",
-        "sha256": "f91964043c01af8869eae8105495d5f8e7a3376308daa44330622822f55f2581"
+        "sha256": "c808a1c43bc2b0a9898adeafddd2ff029b49771a59094dcf221b6591eda98871"
       },
       "due_state": "due",
       "gate": {
@@ -1230,7 +1230,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s03.html",
-        "sha256": "b4ce251eaaa3ac62a9bcc084f9dfc8f861c0a2bab3103359ba91392bf38c5771"
+        "sha256": "e2b3b0f83049038767f45faaa86602f559ba95ad9f8a7c18baaac698663a2d25"
       },
       "due_state": "due",
       "gate": {
@@ -1407,7 +1407,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s04.html",
-        "sha256": "ca18dc560ffb4232065346786e723d497473dc4ce09da6e6571e9ef32308e279"
+        "sha256": "29658a23934436968a338a84db02a1a332a0fca2fe216fdaecb204db56de19f8"
       },
       "due_state": "due",
       "gate": {
@@ -1581,7 +1581,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s05.html",
-        "sha256": "3fc18856a3286abd8d697d1c05106bb47eff3628fdace017864c7b4eb12b1478"
+        "sha256": "124a708662a409d32bfe390d989d3529b6e347d4c22bc27dc9dc9e139e82a303"
       },
       "due_state": "due",
       "gate": {
@@ -1755,7 +1755,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06.html",
-        "sha256": "867537129b92578ee95598c12fe8a661c00379ba6e4d8ab57edeb68eecc6b206"
+        "sha256": "fc9e741171619cecadb2d025eded48f691a57e31208e934f598aee332a735cce"
       },
       "due_state": "due",
       "gate": {
@@ -1917,7 +1917,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06b.html",
-        "sha256": "af8cbb602c5bc2ae877c7aa47724063693e53510f099050cac2a209d0df1777d"
+        "sha256": "f2a41254da7adaa5e7082de34ec93bd6deaf391bb8fe29d1256fd9d7f19e7937"
       },
       "due_state": "due",
       "gate": {
@@ -2079,7 +2079,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06c.html",
-        "sha256": "8ec3caa2313ecf31f05718c7e26832c3e00e3a356670ec1a3b09501e0c2793ee"
+        "sha256": "48a65f37c5541dd40b5347e20c9e57213b2198a75f7a16c3fc7ee8744d290eb8"
       },
       "due_state": "due",
       "gate": {
@@ -2241,7 +2241,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06d.html",
-        "sha256": "1643f1984f84ec2ebc1daade631e194bc4406a422ebf0cee5b31571a4457c970"
+        "sha256": "075c7557588a7c8becfb988fb841a3d8710d45f640d23903b8e4f59d2c62b8f9"
       },
       "due_state": "due",
       "gate": {
@@ -2403,7 +2403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s07.html",
-        "sha256": "8847000729e2a45986f18f1eb83218d7509d08224a40dbdd509d9a5b241c398e"
+        "sha256": "f932d61884ceeb8c056224feab9b57380ce4f9e9bfcee2e943bbe03edae89745"
       },
       "due_state": "due",
       "gate": {
@@ -2577,7 +2577,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s08.html",
-        "sha256": "a46f402420eab2739723dc474a4a4d2ea887e52a232f601b80b8ccab9333a6bf"
+        "sha256": "d9d600d974f1159fb2e5a96d12c902f6fda0b33f6f51b4e998a39d16da76a928"
       },
       "due_state": "due",
       "gate": {
@@ -2739,7 +2739,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s09.html",
-        "sha256": "023bff7a1b8100474f1850831600d82388f22ddc4a67e6a5116878cc929a6457"
+        "sha256": "4a74b0e917f61284c6a78b5bd9b228715ccc3b6bd29f9da7678a9acd9d9586e1"
       },
       "due_state": "due",
       "gate": {
@@ -2913,7 +2913,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s10.html",
-        "sha256": "2eae788f6b5cb4acdea1384348c3ce38db0a55451ad922bd512c788b56dffaa3"
+        "sha256": "c92b5f0237789326da47cfdd4b7a1e377ec0686f3756f469fcc1161762084b76"
       },
       "due_state": "due",
       "gate": {
@@ -3075,7 +3075,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s11.html",
-        "sha256": "4a15ebf104cb570f2c5a197ff78e98983cef42efaad62cd90dea5d7f2d6c069b"
+        "sha256": "fc089f7720857f48ec5e0efd02a115c3be38683584c523e348dcfe9290b60f99"
       },
       "due_state": "due",
       "gate": {
@@ -3236,7 +3236,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s12.html",
-        "sha256": "21bfe18895d64c229f6ee4525bac854f6a2cf9ac01ff302e6f384e124d8b81de"
+        "sha256": "2f904de05eeba601dd07bc66b5a2a23ba3b9a5b0f397114a45666cf292cd5f0a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -3398,7 +3398,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s13.html",
-        "sha256": "f01807d874d6a391c68a4fb0d9db69cedff35c6f6f4128edc72cc5c96a270648"
+        "sha256": "247adb87b616e5435f02d602afaa3f3adf693ba156bdaf829c0d0088e6a3798b"
       },
       "due_state": "due",
       "gate": {
@@ -3559,7 +3559,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s14.html",
-        "sha256": "62ae941f362bffca991de5220ae28082e5980b80cc8a1f7878dc56a2794d1f7f"
+        "sha256": "183750c2d1adb21aa5b0d89746078d2e76c226564ccfc46f9d5153b88a816585"
       },
       "due_state": "scheduled",
       "gate": {
@@ -3721,7 +3721,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s15.html",
-        "sha256": "224f9422307eb573817ffb6fbfab65a9b3e78adb9def5bb7876e157a678a3b21"
+        "sha256": "eab2347249952816a552eaa5217e361e203fa75ba01735be761f56baaf79cb95"
       },
       "due_state": "due",
       "gate": {
@@ -3883,7 +3883,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s16.html",
-        "sha256": "132dd0865d09915278486ccc1772479480463f6259bba9822824cf6318a9b32d"
+        "sha256": "9369d94a033b67d3b748142b941b70be27f81b086b58d88f7b7f0a66a6d3ae49"
       },
       "due_state": "due",
       "gate": {
@@ -4045,7 +4045,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s17.html",
-        "sha256": "68ed8855f5053314b2c5f090105787db66149087b8d9699449aba9e86b61106d"
+        "sha256": "6dcf806398591eba2663c06f532148ab7f8dcfa6f094679e833f04724ba118d9"
       },
       "due_state": "due",
       "gate": {
@@ -4206,7 +4206,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s18.html",
-        "sha256": "47b80a73ee575d416f1e13d8d489c6301465a72b5075bb9e4a1b22667012f03b"
+        "sha256": "c85a2e56c2728cb47ad6dc3bc38e997733ce6f4ed46a17e6cca39b0f19f0e792"
       },
       "due_state": "scheduled",
       "gate": {
@@ -4368,7 +4368,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s19.html",
-        "sha256": "85498fd8dc8a951d75bf23b7618147d5e298341197745ed5e33f0b25bdb985d9"
+        "sha256": "0f006444db5cd1904ea7f02b821fa366d4142159128986686f8aae446df563a5"
       },
       "due_state": "due",
       "gate": {
@@ -4529,7 +4529,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s20.html",
-        "sha256": "2cbc2fcc929f882d2fb803af284a074564b7f36a066861d17af69f9cb5a9853c"
+        "sha256": "b860d84066d29ad7ddcdd9e5a6bd98484df34328397b607704fa63f8805e6dff"
       },
       "due_state": "scheduled",
       "gate": {
@@ -4690,7 +4690,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s21.html",
-        "sha256": "a2a65a4c2d0596b783f9df26144434b4b3ebead52964b9bf585f0ec0ab267d88"
+        "sha256": "114033736e5ce2d5b1dd2424aff3a91ac9d43646ee8eafa310650600ecfce0e7"
       },
       "due_state": "scheduled",
       "gate": {
@@ -4852,7 +4852,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-spec-v2.html",
-        "sha256": "d7651ffe370bb68e09451ac0a70a33e0060445eae33b7aad2bde84881295bbb5"
+        "sha256": "06217d758c72288142b64b9b7820258592b38219dc94d2b1a56ba16a88522fba"
       },
       "due_state": "due",
       "gate": {
@@ -5029,7 +5029,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t0.html",
-        "sha256": "08367bb795cc4f8a122ecb7c442d7f60cd609bc0efd72a6f78a6bd6a26bb9697"
+        "sha256": "d3bee20b84799ca6bde027c48b12df579d9a989ad94b56a97bccfe6c7dbe7e5e"
       },
       "due_state": "due",
       "gate": {
@@ -5206,7 +5206,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t1.html",
-        "sha256": "d72d890f9f2dcfd7ec4ead2a445fa225dd2d587373e8775969d3d8e8e2f20983"
+        "sha256": "f45e0fbf9651c8d6085a4aedf1c6c8a3aa3fdc4e03b40a51e9287cc09d50d7e7"
       },
       "due_state": "due",
       "gate": {
@@ -5383,7 +5383,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t10.html",
-        "sha256": "2c71dd3337ac36cfbc7013d0949e799bd06255865970783408a7884bdc158ca0"
+        "sha256": "0cff00c86516c2eb4b4baab709c34049ccb8b1aee39a3dff034980fa0579a01c"
       },
       "due_state": "due",
       "gate": {
@@ -5557,7 +5557,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t11.html",
-        "sha256": "694dafa0798fc0186edd6bfcd11e145e1251bb8107002541164a7f15e054ffc6"
+        "sha256": "2d7ad52b35ccf8a5d3ef43e1145fe24f4921a4a7c318c6e2da4a8a4958a6bdb2"
       },
       "due_state": "due",
       "gate": {
@@ -5733,7 +5733,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t12.html",
-        "sha256": "8ada1d1de4cb09c48505be17719ebdae1080e52a09884c91633d7f2dc693e86a"
+        "sha256": "2b3295879b6847e4f673bec56fe63790689dd56352be23b3ac8f26609464124e"
       },
       "due_state": "scheduled",
       "gate": {
@@ -5895,7 +5895,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t13.html",
-        "sha256": "6eb8b1c60b4d747097de8285806f9713ab37d8bbae080c65ab5d3c0d36d23a42"
+        "sha256": "fb66313c7045d2fc2950068ea18ef238b1ae06e63fb403ef3825f8e773a325ff"
       },
       "due_state": "due",
       "gate": {
@@ -6069,7 +6069,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t14.html",
-        "sha256": "0184f937de8328a4b06e9fa3779564038c4c6e3772e2d4642705ba4f38df4b14"
+        "sha256": "fec35f1ac1d7778768713efc28d6ade21e9e0f4aa97cfd768f1cf2cf1e97a585"
       },
       "due_state": "due",
       "gate": {
@@ -6242,7 +6242,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t15.html",
-        "sha256": "8856b7ad9c7512c92b289fbaca12ad5e3fc45fbb0a4ebf40768e95b7216a5cb2"
+        "sha256": "caa9f314d21eb2df184aacd1ccf20ea06bd8533350e7e428c90c315ff49091c2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -6404,7 +6404,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t16.html",
-        "sha256": "2675a4f6e3006d339219eb1ef4bd0e7c4e40dc9553c1f7f33fde329fbcb851e2"
+        "sha256": "7b2b26adb6fd1465451c06fc50cccaf4efdf3c1c2ffcd32525a97ada97efa701"
       },
       "due_state": "due",
       "gate": {
@@ -6578,7 +6578,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t17.html",
-        "sha256": "9173bfad7e327d72462f969abbb079cf234a4d180b1fc95877f1da04ec872dd8"
+        "sha256": "f6126a2f1c84cd11c8955d86a9139fc7552d11d196a9d5d980d8136e9f3fbf9f"
       },
       "due_state": "due",
       "gate": {
@@ -6740,7 +6740,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t18.html",
-        "sha256": "bc6e447b4e2dff42f9e7df347cf04c1f0876aea41dbc8e133017a6603e3ef16a"
+        "sha256": "bab421bb296533fa4eebdfb7430cc1649714483e32ee7fbdf5782df1c58c04fe"
       },
       "due_state": "due",
       "gate": {
@@ -6914,7 +6914,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t19.html",
-        "sha256": "e340c59b05957155d7662d25c912ce81d539e0a2aa5862c5909defd746728a50"
+        "sha256": "aef5fc92f7cc844dbe7481672822a9eaef9fd7408ac7132c502803b560963c0c"
       },
       "due_state": "due",
       "gate": {
@@ -7088,7 +7088,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t19f.html",
-        "sha256": "eeb5865f324495fa7c74510a05813d0bbed533aa517069c5116900f5345186cb"
+        "sha256": "bdf15f15f6bb4801075fce2a754609522eebd5badc34e527516c47bbf5d93ac3"
       },
       "due_state": "due",
       "gate": {
@@ -7250,7 +7250,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t2.html",
-        "sha256": "e8e75e2045194692644f0a7aad5dd88b7e88e375c464910f9775c583acdee10e"
+        "sha256": "612cb47cd8e3429c14c3dbfb8e393bb813145aa4884af24187514fa3f4e35aaf"
       },
       "due_state": "due",
       "gate": {
@@ -7427,7 +7427,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t3.html",
-        "sha256": "2281097c13a2cf32d5cf6f93da514a706df9e1c0cd3ad85b242e68610983e580"
+        "sha256": "9667c9cc0b830278a1e841e9488fcf1497551ee02e800e93b0aea128bee56151"
       },
       "due_state": "due",
       "gate": {
@@ -7601,7 +7601,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t4.html",
-        "sha256": "e9b5b0ceae5cd871b3ab18f360c9d93f473292c758366b84c75c76f1fb04e8ed"
+        "sha256": "e54849ff3e181379fd9db89503ebe3a36a0a16ac1446b7f06e4dcc8e36d9bdef"
       },
       "due_state": "due",
       "gate": {
@@ -7774,7 +7774,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t5.html",
-        "sha256": "4e3678e3777deaadc68418844fee551126ae7b23986df3b2ef06f91f013254c2"
+        "sha256": "69dcb87719a4ed620e74b6b3f3a51b88fc708751b1f8a99764cfa90ef29590b1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -7935,7 +7935,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t6.html",
-        "sha256": "1f05c8f731b81bfcf940cd70bb2c3065fb683cdb7aeaabe8217b45f88f9c46f8"
+        "sha256": "f3a7717f51e2fe4cca00aa89c011d3aedc4cb53d7742488e6b3c1d64f21629f2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -8097,7 +8097,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t7.html",
-        "sha256": "121c2577664161c9878db7f145b1ea453b39112593f4b7fe42ab8908b02ff9d1"
+        "sha256": "2a746d116fe42f1c728fc0df445e2ebcac036abb0c9e0cb37fd44dc014149cc3"
       },
       "due_state": "due",
       "gate": {
@@ -8258,7 +8258,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t8.html",
-        "sha256": "77fa167a9c4ace3c3ee8ab1d3571c1394fa990940c33ba3d26dff3d975e0b83d"
+        "sha256": "1941eccab8a93cdc0abee908914d4e230ddea744c5350fa7fe8d78c9a5d9ebd2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -8420,7 +8420,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t9.html",
-        "sha256": "4c31fd494fea351b312afb14a5f1aff8e7b8744002eb174b32c2627e2507d06a"
+        "sha256": "3022bf1e55e4c0ed4dbca6d6afb69c1ca586c909497e2549b79b3bbe98bf3fb1"
       },
       "due_state": "due",
       "gate": {
@@ -8593,7 +8593,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-design-publish.html",
-        "sha256": "fd8a84cf2b0ac3c8b8f3c79719a1a8c4ef7558bf8599d8a2b7af2a7a5252c967"
+        "sha256": "96e0d647f73341b341aef4bd880c1c8ccc22e3934ee6a78cce21e6d390d0c1ea"
       },
       "due_state": "due",
       "gate": {
@@ -8748,7 +8748,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-gemba-walk.html",
-        "sha256": "72509b1ebdee35efd4c8cb6ed81d9c9d7c04233cf403701822470138f7ee56c4"
+        "sha256": "20d0dfafacb3f161c9d202baab323f447b84b716e5d39bb28b8dc388cff26262"
       },
       "due_state": "due",
       "gate": {
@@ -8888,7 +8888,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-p0.html",
-        "sha256": "84fe923325dfd59ee0b85eba609cdcc1999cd053d5e78e90b8c5ea6f12317f54"
+        "sha256": "94217981df9bb0c4c49128c5c77f6156fc4ca38dec8ede707609f51235000fcc"
       },
       "due_state": "due",
       "gate": {
@@ -9042,7 +9042,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-platform.html",
-        "sha256": "0ceca71219c49cb4bcdbfe981bfb9d7bdd06ee58ef0efdcb71c5930f087c3a1c"
+        "sha256": "ee690e9f2887c7124a04c666bd285626b057f61250f0e84a2dbc6ba360b1e35a"
       },
       "due_state": "due",
       "gate": {
@@ -9196,7 +9196,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s00.html",
-        "sha256": "dfb6a50d13baaffc945453f633c24edd9878b4e1de345e43c63560ecee142406"
+        "sha256": "8825978006a42d1c758ab3a80c7b30758ee96e43d9693e5488bd4ffb3a3feef9"
       },
       "due_state": "due",
       "gate": {
@@ -9350,7 +9350,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s01.html",
-        "sha256": "83f8f27e7ce25e7d45d72e9ac34372022dcf3509cf8b0ae66749eff16bddded7"
+        "sha256": "221dc698456feb512854084fcbc1148f5b8aa1b1bff11b118443f722f17028db"
       },
       "due_state": "due",
       "gate": {
@@ -9504,7 +9504,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s02.html",
-        "sha256": "1772cfc1631f81597a07e8839a60fa684f928a2310bb09b105a5e80624162c98"
+        "sha256": "92c8a31f77bf7412e0a9b694a43cd7731341f9e2a78b1a76a55c3a20f2835c61"
       },
       "due_state": "due",
       "gate": {
@@ -9658,7 +9658,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s03.html",
-        "sha256": "02d2f5e04fdf7a56c922533ed5c81b53d6504ef681e427fe97b0b1862193dc10"
+        "sha256": "7d9c50386526e94bb61549914d9ba2ab34127880118b95bf7a19197ee632b909"
       },
       "due_state": "due",
       "gate": {
@@ -9813,7 +9813,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s04.html",
-        "sha256": "47c31afce30bdbedf0633b69d1c77da01832c5df9c554811ed2f99bc37ab6b0f"
+        "sha256": "342f449d98dbf9985416fcf06c98f902f25b4af8fd7af3e917cb4cffa5b2e64e"
       },
       "due_state": "due",
       "gate": {
@@ -9966,7 +9966,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s05.html",
-        "sha256": "8f798ecde2fb87ba080d6b0c40e1233aa0327dab103a7616b82f0799f684f190"
+        "sha256": "4e2298d7bf0c37d43cbae12d78a7d0f3dc5e6f08378cf7dbcfdb7fa073ba99db"
       },
       "due_state": "due",
       "gate": {
@@ -10119,7 +10119,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06.html",
-        "sha256": "3acfc3484180bb098e06e05c674a94e11658f4e96495ba38ccbb2b20b288a6c5"
+        "sha256": "98e7feac6e287e7a7c6d8bf64c3f40398bed692157cbb275573a2c82b0c680e7"
       },
       "due_state": "due",
       "gate": {
@@ -10260,7 +10260,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06b.html",
-        "sha256": "a32100755428f968bab630f9a8e39848a65fcc8456dee9d217c323cb36472420"
+        "sha256": "5d2d5e6d05be49539e59f8f51a7bae3f85cb14ed35e077a7f2108a62f3d2e2e8"
       },
       "due_state": "due",
       "gate": {
@@ -10401,7 +10401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06c.html",
-        "sha256": "887f9c4e45ee8aa701749f4f70ed841a555ccfd6b59a74447ced5aecdf8d4e9d"
+        "sha256": "a392a84a2853c2250a892edf4f81727de58bb65302646cd1d6b1354ed11f86e8"
       },
       "due_state": "due",
       "gate": {
@@ -10542,7 +10542,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06d.html",
-        "sha256": "98d573988cc0515d6c34bae08860cf9fecb4d12372d35c20c1b2dbe07212e846"
+        "sha256": "731cf2da712aeb72f5a50d08f7dea9534ac49aa31d663a4c7e3cbd33658cd87e"
       },
       "due_state": "due",
       "gate": {
@@ -10683,7 +10683,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s07.html",
-        "sha256": "e835bdbe41ca80d1cdccfbc5a96fc6f92b4cd83c454525c8aac34071a24811d1"
+        "sha256": "3c903bb44f5e49c4b8a3438dc749248b0b925d4fcb637d5eb669ff62cdef50d9"
       },
       "due_state": "due",
       "gate": {
@@ -10836,7 +10836,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s08.html",
-        "sha256": "55644544b166de75fb266583205e7ee740044bfef642a642fe4538a2993583a8"
+        "sha256": "c4ee342e9854fb2cefac0a30a36eaa812ee07e766a4ceff9c5561b842dc8f497"
       },
       "due_state": "due",
       "gate": {
@@ -10977,7 +10977,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s09.html",
-        "sha256": "8ccce25a37cc58e12f27c6d6c0134d9e1064317ecc3476d94f711ffa9b60971c"
+        "sha256": "a789f9e16ccf397f9c18e283cc9137b462d7bdb169997fdd1fb786ed8ad62aa1"
       },
       "due_state": "due",
       "gate": {
@@ -11130,7 +11130,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s10.html",
-        "sha256": "1fc46489038199e1d864cfd901410f7da996a8efaed6bd7421e633e8d4102730"
+        "sha256": "bfa21343f553981ef467a4461e9f68560d2a38e27e7dbd9d7d90f61efd1ef00f"
       },
       "due_state": "due",
       "gate": {
@@ -11271,7 +11271,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s11.html",
-        "sha256": "c09309a267c94565863457ab12aae80f1d29f3a3469bbbe2df51ad2b72116c05"
+        "sha256": "ee6ca20b87c03d8da793e2ddefb67cd370d6693ce9fb0f7f0cd842b121bea073"
       },
       "due_state": "due",
       "gate": {
@@ -11411,7 +11411,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s12.html",
-        "sha256": "2863caafd75599f5ddd6bb79e77c523f6eb59858ce89cdf734b635172539beb4"
+        "sha256": "c0d7905cd076ff74eef1800da81ba84ddb5fd86529a4a38a48b5abc5acd9527a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -11552,7 +11552,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s13.html",
-        "sha256": "50b0fffe61ac904f4eab812af8143e8890ea051cfce01f578b102210e3f7e5ff"
+        "sha256": "05a73e52bf085348b2d0febf6ec887eff49e8c8bf7ad881ac199163341b914ac"
       },
       "due_state": "due",
       "gate": {
@@ -11692,7 +11692,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s14.html",
-        "sha256": "428008387c3f834cda6ac8420edb0c1738aaabb9308da4ee9c74b6a4fef8520d"
+        "sha256": "8154b0c7c14d8abe8082b9738f4ee9c8ab3f63fa1b3e7da7a075c1ddf3f59ded"
       },
       "due_state": "scheduled",
       "gate": {
@@ -11833,7 +11833,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s15.html",
-        "sha256": "5328cd9d3e668bd828df044f80045f45ad522ca16b968ed6ff899e89c7612fd6"
+        "sha256": "b11e8ef273fd1a4d0ca7f146ecb5abc8cbc4cb9966e05e292c251a537b5a55fe"
       },
       "due_state": "due",
       "gate": {
@@ -11974,7 +11974,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s16.html",
-        "sha256": "fb1194c3595e61f10cf20f6a007305fad515fceb15dabde6e8426daa4419c6c7"
+        "sha256": "ee4c39df6040f227453a62926f6c48ff580da0daaa1a83e2a6403ab13630ad1c"
       },
       "due_state": "due",
       "gate": {
@@ -12115,7 +12115,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s17.html",
-        "sha256": "bb714e3e3441f80547c48abc764beb41542e64ba378c75a6034965138dbee78e"
+        "sha256": "b991f7ded9517464310ef1377d63a8aee0b2d0b38ac097ae5a3c19875e58babc"
       },
       "due_state": "due",
       "gate": {
@@ -12255,7 +12255,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s18.html",
-        "sha256": "af016c12bc16e0e35ae434a1242db3b0bce65bf7958aa97ca09bb527f99736cf"
+        "sha256": "60a73ff12b006281fcd7a213a2c79c682c13dc979d2b86de208a7579f63df1cf"
       },
       "due_state": "scheduled",
       "gate": {
@@ -12396,7 +12396,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s19.html",
-        "sha256": "d0a55a75d7fedeebd0eb623acccdbfb5c16333963c842f927b31639346de6c8d"
+        "sha256": "54df29cef9ef8fa28b650ec959b85f5c081da813bde0d625d1cb8283678cc99c"
       },
       "due_state": "due",
       "gate": {
@@ -12536,7 +12536,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s20.html",
-        "sha256": "b5a27388c53502ea1072cbb69a57e345c7f410d1980a29cf861cc2e4176fb468"
+        "sha256": "559bcc04f58bb08fbac35f4fb206b5400054c86d428e7bf7b8ac28284a57c350"
       },
       "due_state": "scheduled",
       "gate": {
@@ -12676,7 +12676,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s21.html",
-        "sha256": "f6e63b52538b3af551a27bb269f170ca5113020dcb39a4d5abf854b2999e14ef"
+        "sha256": "ec89d14b385a125c26b3c42d3c0859d50d1831b05742789a326a2c357f053756"
       },
       "due_state": "scheduled",
       "gate": {
@@ -12816,7 +12816,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-spec-v2.html",
-        "sha256": "0ad051e30392a8cb607a26745d0f832552f2fc51e640f8b327b00309ccc28897"
+        "sha256": "f87f44dd80e4cc5b988ba2e917595de0b29cc430d6ae001c03a717183d7a3847"
       },
       "due_state": "due",
       "gate": {
@@ -12970,7 +12970,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t0.html",
-        "sha256": "08bc452afcb64b8d8865b287a529e76716d6d74c3e7c0c1cebf8f8cd00ecc79c"
+        "sha256": "35efece79675b428f139719d72598f1ba710c6c21b2566c6a56e2cadf797cee8"
       },
       "due_state": "due",
       "gate": {
@@ -13124,7 +13124,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t1.html",
-        "sha256": "38cee2af7dde30a557bceb6e259a4f277062927da0f011a7f6b6893d79bce595"
+        "sha256": "a9176eea76d1187c280d0eaad26c6644ffe6fcfa6dabb033bb4eacc110ce74bb"
       },
       "due_state": "due",
       "gate": {
@@ -13279,7 +13279,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t10.html",
-        "sha256": "d78648643ac3d151e2fafe5b3773684dc1ecff41ad082b6609135c0132b74824"
+        "sha256": "0c66d56388f8f2938d5bb4feb8c376ea6f21dca24983c6613b8b8bbddbe3611e"
       },
       "due_state": "due",
       "gate": {
@@ -13431,7 +13431,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t11.html",
-        "sha256": "c675c4aa14f7f690db6daf43ed10ed8c2df3978c74110077aa79880dfe73a0bb"
+        "sha256": "a3d700259613e8709513929f23dfa0d06eeefd04d06fed256a6cc33a8a763712"
       },
       "due_state": "due",
       "gate": {
@@ -13585,7 +13585,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t12.html",
-        "sha256": "a907cc1c91ee101da38cff9bbe4f85f8e07f2db3dcbf3dc287514d1aaecb61b9"
+        "sha256": "f1e63563828558e2fcf4e27aea32222268f5cb6ec0836398dccacb8b94e00c05"
       },
       "due_state": "scheduled",
       "gate": {
@@ -13726,7 +13726,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t13.html",
-        "sha256": "d6bd25868e309b836a009d9b299c34cd9c7bdf999fa2bf46a430e44ddf544ea1"
+        "sha256": "f88545b2abb64d8c63ee71adc05c1dc166402127549c02641ade7f21bd4a7dd4"
       },
       "due_state": "due",
       "gate": {
@@ -13879,7 +13879,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t14.html",
-        "sha256": "3e20e38de2bd7cbe8eb67b967345d214d1239ea6659457ebdb39fba00946a60f"
+        "sha256": "5d805e7201ad54894870e0fdb2de39010105767f128ddcc66c5cedbae8c680cc"
       },
       "due_state": "due",
       "gate": {
@@ -14031,7 +14031,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t15.html",
-        "sha256": "cf162b20af5f32d6074ef6017f6b91c700e4298725fc66b16a3c919e7c4a1651"
+        "sha256": "3a6a208e2cd188950407f0991ce099f29dacbb87690a974f9902420f97aaeac8"
       },
       "due_state": "scheduled",
       "gate": {
@@ -14172,7 +14172,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t16.html",
-        "sha256": "52c5c844635792ac601c17352a0f5ecc336755c64a902ece086f747a5182bf83"
+        "sha256": "d4521d309cf263874bbc252ddfcf9998a7bd2f0d731448a0d92dbfb9f2c8b8af"
       },
       "due_state": "due",
       "gate": {
@@ -14325,7 +14325,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t17.html",
-        "sha256": "a404e4720294e9754505df4ccfd0b70611bdb436494d3c982dc8164ea6101b85"
+        "sha256": "7ef1a99f16634c44dbb3d23b4dba312d7389024e87e1353df654042ae7210785"
       },
       "due_state": "due",
       "gate": {
@@ -14466,7 +14466,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t18.html",
-        "sha256": "26f4b3a05310bc3104b318150135fd847bed2286630dcc9d894393257bae9564"
+        "sha256": "b9333aefc0bc8761e310207c16d2e19fc2515de42ff40d5b5d4470ef4c6e33c1"
       },
       "due_state": "due",
       "gate": {
@@ -14619,7 +14619,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t19.html",
-        "sha256": "cadb5efde6b4fc4ec7e3356f84cc90e593666b10bab208d7746fd47d9d6c1fa5"
+        "sha256": "becf1023cfac26115c59db390605f72ce54e02f326f0f436af90d20233c15234"
       },
       "due_state": "due",
       "gate": {
@@ -14772,7 +14772,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t19f.html",
-        "sha256": "563fafb2351f82cdc38079b41aa7f73930555867f76848b1f5182504606dbdaa"
+        "sha256": "c7742a0bed968bd68b67fd7bf146beb4d386202b45df72f54ae97e51a8eb208a"
       },
       "due_state": "due",
       "gate": {
@@ -14912,7 +14912,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t2.html",
-        "sha256": "b6bd0ef65cc7972285dee12f35b398044bbd0ceff3ca76a2470a8d84484bfe80"
+        "sha256": "40102b717071cb18cb707c6c34c62b7a0282328fbaa16d493d47f7a68f116378"
       },
       "due_state": "due",
       "gate": {
@@ -15067,7 +15067,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t3.html",
-        "sha256": "6c01fedab87f63c3166bdc987f06acb244afc3ac739a308ce0cf009f684e96c4"
+        "sha256": "a046d7254a60d46396a953fd72025781a1e79231e7e8a863e7a03fa01da44736"
       },
       "due_state": "due",
       "gate": {
@@ -15220,7 +15220,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t4.html",
-        "sha256": "d774f37fa17809c29847279b389f41f029672cc5f9d0d472013585317680226d"
+        "sha256": "5d1fea558a1742d865590a7f3d3293558da479c1803d6979f2c05de606fdcf3e"
       },
       "due_state": "due",
       "gate": {
@@ -15372,7 +15372,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t5.html",
-        "sha256": "7fdc97fbace00ab0f299a5530a180d2a8449f8c46c38d6be0aa1fe3d8184ab22"
+        "sha256": "8f90ff1196119816b5dd0f0fb7ee5f6a5af9f4d4238d2a6638c504d303e3f079"
       },
       "due_state": "scheduled",
       "gate": {
@@ -15512,7 +15512,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t6.html",
-        "sha256": "7e801a9ffdac5a6a5c1b315568de6092f38e484eacd49741f0cf758aa1e022e2"
+        "sha256": "d278a273fcb68f55d490bc832f1f92c504b63c0039c03e6e86737b273c03f830"
       },
       "due_state": "scheduled",
       "gate": {
@@ -15653,7 +15653,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t7.html",
-        "sha256": "810cb9df640f9c2c003852e838d3495d6631bf320eac72ab92ebe86981ca5ec5"
+        "sha256": "bd741fa6ed4a187d3a7cb4d283d60e4f639bc1fc2bf9073e26eba5897a58b7b2"
       },
       "due_state": "due",
       "gate": {
@@ -15793,7 +15793,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t8.html",
-        "sha256": "1c5e4985efde266f3156ab08c14dea9a3e9a333aee97df9f8f60bd43db8f885e"
+        "sha256": "19db4c067340edc7f02dd482971d845d0d7434edf171ad718ae715e851cd0539"
       },
       "due_state": "scheduled",
       "gate": {
@@ -15934,7 +15934,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t9.html",
-        "sha256": "b0ced0f1b8b8999c9ee7712d4b41dfb512b3987b11c24b2615fea7d40373c643"
+        "sha256": "4e893a3edb142590c49d782501f5de25dd02e1b85a799bfee72eb4e3f75340b9"
       },
       "due_state": "due",
       "gate": {
@@ -16086,7 +16086,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-design-publish.html",
-        "sha256": "252ae5e7d99913d78950d5c3dc9b19132f4e8d3918ab6e18eaece87cec4bb948"
+        "sha256": "1b5a4e06322c6742fe44ce0962ec59167fa09a14ff5be7f158827a205d4d567a"
       },
       "due_state": "due",
       "gate": {
@@ -16313,7 +16313,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-gemba-walk.html",
-        "sha256": "320c9e9782e21201107cb213444a506baeb79e986218880d1770767b1d5f5cb8"
+        "sha256": "f65f99ccb9c9f59652287c4b35582606611906a55e5517dda5e569f5333604b0"
       },
       "due_state": "due",
       "gate": {
@@ -16516,7 +16516,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-p0.html",
-        "sha256": "9a5bd5d4b5e7db91341dc576ac8edebd2a88af92471130719621ae1c2fef9577"
+        "sha256": "ff1330d20e9a3a884b77e909d7239211aef67b303dff7b67404892e65fd067a1"
       },
       "due_state": "due",
       "gate": {
@@ -16742,7 +16742,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-platform.html",
-        "sha256": "75f84c0ae9d4aca4af984bf8a99861588e9274aadf7fb89541ac22a101e47155"
+        "sha256": "343c8ad58c532b03f1c4267077020f913a6abb5322a59f037a6779634616f377"
       },
       "due_state": "due",
       "gate": {
@@ -16968,7 +16968,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s00.html",
-        "sha256": "38443f144bf5269bab9472694592c97dfc76fe9ff7e62ac214c38ae64bfe8405"
+        "sha256": "e3572da04b3502cd716ca206568e5da91378b40fbd3b1f029d1f1c4ed15dc93b"
       },
       "due_state": "due",
       "gate": {
@@ -17195,7 +17195,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s01.html",
-        "sha256": "efb8d84867a4deb2817dce8f76e8db779b562348ace816a1832f98ea2129c51c"
+        "sha256": "55e99efc416e95172135578ed62403ed55853f213880ab30206fd85193c53b7b"
       },
       "due_state": "due",
       "gate": {
@@ -17419,7 +17419,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s02.html",
-        "sha256": "8ad391d1b104d9d3d8f20995becaf938c5413a7c68d633944acf1461981d820b"
+        "sha256": "2a324982bbc36db22e5b0d86d0795debeca386055f3cb38b2e92a81ace8932cf"
       },
       "due_state": "due",
       "gate": {
@@ -17645,7 +17645,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s03.html",
-        "sha256": "c760c1844e4e08bafc9e1b0a254347f4777adf6fd7852738217f218adad33fe5"
+        "sha256": "d92524aeca49c1cc380c907eece38bb3bf03454bb2b4cf21e4de83c7d91c149e"
       },
       "due_state": "due",
       "gate": {
@@ -17872,7 +17872,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s04.html",
-        "sha256": "4758be48d29f8de122d7dde5cb440d584c2b1195af23eee91348d197f74ee282"
+        "sha256": "ca49f30cdf0c8f4f9aeab2adcc26d4b7efa4c07d0e01c54c51a2d257301622d2"
       },
       "due_state": "due",
       "gate": {
@@ -18097,7 +18097,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s05.html",
-        "sha256": "76639580457c6a59b00ce0826ff4e2273a013c24190b997f03406515fd3b588d"
+        "sha256": "cc9cd792a8bdbc4bfd5a81e2ca92c320d47d21e2319ae6c7ffab49471f0f1a01"
       },
       "due_state": "due",
       "gate": {
@@ -18322,7 +18322,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06.html",
-        "sha256": "c214f6a49f8aa4b1c042b7eda0d318768a7746e2b4f228154744ed7786dc482b"
+        "sha256": "4b82c771094b04b2ba6ec4bc16b92e26d378efa96f7ee37602a3c5f6f2d5a1ac"
       },
       "due_state": "due",
       "gate": {
@@ -18526,7 +18526,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06b.html",
-        "sha256": "0cea48678dd04f021e1c45fe2d2e00bef8acb7fd29c9dcfec3da06fc48c23e38"
+        "sha256": "118ca1ca06cf4efdf24b70e3affbde4526852edc6e32fea2198782e11c05730d"
       },
       "due_state": "due",
       "gate": {
@@ -18730,7 +18730,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06c.html",
-        "sha256": "20957acfb0e37508989de6ebbdffa77fb2f96a87c126ed2ddc7dd99f3f25eb66"
+        "sha256": "c983e5cbe0df55ec81e40b9a23963266607a9f3570d086dfdafb1983f892197b"
       },
       "due_state": "due",
       "gate": {
@@ -18934,7 +18934,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06d.html",
-        "sha256": "54ec0d6f1b88ea65a28468e91f7088285722546e61a1301b5ddfd380474312f1"
+        "sha256": "b1e7c6f6438db8aaf2591e92e40d32e4033c0844e73f52d26ed23681767fc924"
       },
       "due_state": "due",
       "gate": {
@@ -19138,7 +19138,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s07.html",
-        "sha256": "c44ba36db476d39e360f335b4f0fbff3374d61ecbf8db908558d18e40423b98b"
+        "sha256": "da9dc2bd25c4a89c46c9f9390cbce8982cef93c2c6361d25ef6eec3eb5abe123"
       },
       "due_state": "due",
       "gate": {
@@ -19363,7 +19363,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s08.html",
-        "sha256": "ec2e1913ac0e146c013a48d2d8b43adc877ec1973fb774bdb3e8488294bfc1f7"
+        "sha256": "67283f9ca9eb32538ff64dcf55001da99ce0a0a77ab88bb528c6e66f498640c7"
       },
       "due_state": "due",
       "gate": {
@@ -19567,7 +19567,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s09.html",
-        "sha256": "1c1c4f979c342c47b698b8777626c32778dfa639160ce9161fb0372998f55f15"
+        "sha256": "1849ad1024372b189b49a6e2005e285dd93cb91a77b9aef07a25bf89a1c9b8f3"
       },
       "due_state": "due",
       "gate": {
@@ -19792,7 +19792,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s10.html",
-        "sha256": "24916141c52a6d74898f66364506007c7b3b872284f0c44cb6d4a5dd5a3b1e3c"
+        "sha256": "ebe7e015bc92a38d2b34a860ea53cfa182f35459091936f505855761f201b8fc"
       },
       "due_state": "due",
       "gate": {
@@ -19996,7 +19996,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s11.html",
-        "sha256": "06fe907ffa58528f6d9184cb4ef9f8e69007ebf6779616928b9a732827bea277"
+        "sha256": "f7c5dd336ed9e4824750cc0f846c190d114ab054af44e7f9d0490e6bbccdae47"
       },
       "due_state": "due",
       "gate": {
@@ -20199,7 +20199,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s12.html",
-        "sha256": "7a6e5888f6c97e9070b8faa5443f35bbb0826e460b40b22e2751a01452f20862"
+        "sha256": "b5b8ed10af2ae24dd4e409aaeb4f1477025c885b45c4b55c0e75e93698a430d1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -20403,7 +20403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s13.html",
-        "sha256": "8ad956e2019033ba673ee18e49a161502d1873248eceb85b3fe8d2754006dfe0"
+        "sha256": "2ef06fc06e78eb2f8930c876892dd1878ac29916d6ecb0c80004985ea66ad9f1"
       },
       "due_state": "due",
       "gate": {
@@ -20606,7 +20606,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s14.html",
-        "sha256": "494b492b5a20f159dd0e434ef8f977bc2e77e52ba6e2008774e5ea9026c8b675"
+        "sha256": "1751b5e7e64c296f0fb56c70b8d8fea69b7690943e8a9a5d1793e165cbf1be67"
       },
       "due_state": "scheduled",
       "gate": {
@@ -20810,7 +20810,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s15.html",
-        "sha256": "8a5402f7bbce74084bba3537be7f91aa1fb3315efcb6c887bc0d6c2fe61d8bd7"
+        "sha256": "6fbeac1c69fa596ac4a8bdd6d325e5fd3fb235f4935c97963f3a62e49507016a"
       },
       "due_state": "due",
       "gate": {
@@ -21014,7 +21014,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s16.html",
-        "sha256": "1d08aedf6e5470a0dbdb74069813a2f75ccd486121740a2c1fb93d0b19c6af98"
+        "sha256": "1cc82bb74b03a166cccc0eb1ade68b13cda26adc8cecb3832499c206bee283cf"
       },
       "due_state": "due",
       "gate": {
@@ -21218,7 +21218,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s17.html",
-        "sha256": "9259055f4dec5778a62e87204fe0dd203765b5672ca4ded92d1f4bb8883868e6"
+        "sha256": "33f56d04d8ac3e8517cc5b528a1dce9d97314c3c7be6629cd640c9ca51526f1b"
       },
       "due_state": "due",
       "gate": {
@@ -21421,7 +21421,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s18.html",
-        "sha256": "7fbc445ae306f2a4bf18d729a1269266cd156d7acdbdca2b868a9bc0549dd395"
+        "sha256": "65cc988c99df7041ccf12ad3bcf8756b3b42651561631eedd2a1ff04cb7fa270"
       },
       "due_state": "scheduled",
       "gate": {
@@ -21625,7 +21625,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s19.html",
-        "sha256": "9292c9b4f2c7bfc8f1c6fa470cec59812f1471da46cd6762085e2bec42101e51"
+        "sha256": "1ec344e26a35f365b2224f1c70d0df1b31283da1acf8088db86cbb369c3de45a"
       },
       "due_state": "due",
       "gate": {
@@ -21828,7 +21828,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s20.html",
-        "sha256": "3bc2ecc8fe9091f48ce25438c144142bf8f056bef0909cebcd2aa5fa2b5aaa15"
+        "sha256": "54272a1f0ee4fb69eed14132ae565acb6248daeb05683e6ec3ac0b5b0728ff07"
       },
       "due_state": "scheduled",
       "gate": {
@@ -22031,7 +22031,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s21.html",
-        "sha256": "7e78f72cf5a67e53002556716dcf66b94fda7143d5eb8f1eca0ba6167febb483"
+        "sha256": "2ecebd262e875967babaf7339dbbcdb59960f12f0481bc3746d231c0259c4345"
       },
       "due_state": "scheduled",
       "gate": {
@@ -22234,7 +22234,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-spec-v2.html",
-        "sha256": "1c05c9e9878c3b80d8a7bf77e098b26a2d99d4321dc3729aa3398a1e5851b0d4"
+        "sha256": "72bcb57743ed78c0a5bd9f8433e924644c31955ebabeff13bffbf6b055584d82"
       },
       "due_state": "due",
       "gate": {
@@ -22460,7 +22460,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t0.html",
-        "sha256": "4a0e286d6bb6eca5b7dfec40883f2a2ade4232be82c0f9b0cdc67dc0f54e7553"
+        "sha256": "4af8a6e445908b3faa65db3884d14f3ea6ed61a95bec2766c645c23d5305017f"
       },
       "due_state": "due",
       "gate": {
@@ -22686,7 +22686,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t1.html",
-        "sha256": "8457d235661367ebcb4abe919a30eb621ce5dcbf287c0324efb20103fff7e023"
+        "sha256": "55e1fa4e9d9eb53af8430aa1b026793b134d5f7910b546c940d7f67915e5f768"
       },
       "due_state": "due",
       "gate": {
@@ -22913,7 +22913,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t10.html",
-        "sha256": "d77ee3c48ab66ea16212072d496f4523f015d05a9a1a02e7bb60224f3d3bcbdc"
+        "sha256": "2b432f3cdc999ffc328ae596d2cf3418cb9c82695fa6b4b162be0486c78564a0"
       },
       "due_state": "due",
       "gate": {
@@ -23138,7 +23138,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t11.html",
-        "sha256": "16ea0359bfeb26b0cf7d1bd1b78f04fef9a03a1b2f19a54b4bffb67de3a498f5"
+        "sha256": "4f0ceac0bbf6337d7fe10dee08303dc1d3fc3acd7912ffb970758c4a3e3117fd"
       },
       "due_state": "due",
       "gate": {
@@ -23362,7 +23362,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t12.html",
-        "sha256": "96d2306f1a2374fc9e1cb368681b9521da691824486966b7a736aa86770be296"
+        "sha256": "1cf3685b78237095706ffdfc232edb109df5792200fae2252a9c7eeffafab8d0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -23566,7 +23566,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t13.html",
-        "sha256": "ef345a5019d0a7105adb8af3cc4713a80a556c29ae3508a081eb82c882a9cafb"
+        "sha256": "0210c863e26cf92a82c1fa88ddc7fa8d645a59f1cd28a788952497ff449812b0"
       },
       "due_state": "due",
       "gate": {
@@ -23791,7 +23791,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t14.html",
-        "sha256": "fcb126d15623ef97d000d741cf938f1acc05f2a1f0efe54e053638b1e489057a"
+        "sha256": "bbbf52474fa5bd5d8ed8ba62df77e2ddec0f56ba01f57515ec475d920416ab71"
       },
       "due_state": "due",
       "gate": {
@@ -24015,7 +24015,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t15.html",
-        "sha256": "6f1a91ce6abdd44aec00b1f24b9f115b4ef59ec2bb493ac0de9629a232098e4e"
+        "sha256": "3e511da704b0935ddd89746cfce272d3afd223c7a4d07726defe0756fad700e7"
       },
       "due_state": "scheduled",
       "gate": {
@@ -24219,7 +24219,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t16.html",
-        "sha256": "018ff24c0815baf79e9446f64da6245d1ffcf37aca070dfa4f0bd0896b186e51"
+        "sha256": "5c7a3e91525612f23896cea5804824d0fb5aa16cac643522014748f978c3ba14"
       },
       "due_state": "due",
       "gate": {
@@ -24444,7 +24444,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t17.html",
-        "sha256": "f5b06d559698c2653dfffd35450089c93647bf8b466bc70e08bf8b09537816c0"
+        "sha256": "d2abfb4f25dcd58455a43d77350b3874169777957334d31a594b57f6a9e45ec1"
       },
       "due_state": "due",
       "gate": {
@@ -24648,7 +24648,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t18.html",
-        "sha256": "28210e54f66df17780d4547f0025c0d6d259a744b64e2f5bbea546cd64aa748a"
+        "sha256": "7f3ae73cb7300a72c1f125e908d136a8358e86531b7bb014d60effb5eaba07d9"
       },
       "due_state": "due",
       "gate": {
@@ -24873,7 +24873,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t19.html",
-        "sha256": "2eaf8a82d95d633be4cd84c514c7cdecbba6274cc3382fc17f75598099a08d23"
+        "sha256": "882f19523a8321f7797bc25e73df65a6eca3a7ac1dd15f22c822d193bd1dd8ab"
       },
       "due_state": "due",
       "gate": {
@@ -25098,7 +25098,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t19f.html",
-        "sha256": "cd80acf93c3ed99b5131ecce8b926a2df67dc8866ec2f3e39a92b1416ba60bc8"
+        "sha256": "91e3983b9fea5db3bcff69eb68a564d782c95b7f708ad17a50724e3fcb89f670"
       },
       "due_state": "due",
       "gate": {
@@ -25301,7 +25301,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t2.html",
-        "sha256": "8b409f47f0b3447176ba8fb68a9b740baee8aa3d347b27cc32a8f91ef33f7d40"
+        "sha256": "4b77fd210b2782ef21505e98a8363c5072ff148eeed1ff9f0cfee93fb0b5db4f"
       },
       "due_state": "due",
       "gate": {
@@ -25528,7 +25528,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t3.html",
-        "sha256": "df8c00bf8a6190c580e58b9621665210437028395ae5e3ba4f99da902b92778e"
+        "sha256": "943042094f94fc5281056b42f3881be216f8dd5938a187a1b120bab85cb08a77"
       },
       "due_state": "due",
       "gate": {
@@ -25753,7 +25753,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t4.html",
-        "sha256": "720f1f5d4d8104f07935bcf7d3f76e688e86ce4aabe2540514b62a6e38ff6c4c"
+        "sha256": "dfb9f8bc830dd88d202986a67f9d701aaa39dfe9f7cbeda4cddbeca8f098ee19"
       },
       "due_state": "due",
       "gate": {
@@ -25977,7 +25977,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t5.html",
-        "sha256": "cf3df0cceb61a99e347130a67e85752a2a9dec94f60c399dee397e5a914ecc68"
+        "sha256": "0000a25497b5769be0da9d34392a43edf40c45fd75653c4ab63b7af8d3d0250d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -26180,7 +26180,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t6.html",
-        "sha256": "fccfa5189345426a03b986778315495cdc7e888e79f102f8ef54e77c621a3c58"
+        "sha256": "3eed079d736e0b1c4a95d1b05418dcad8896e2afe0381284861fe9e6776af583"
       },
       "due_state": "scheduled",
       "gate": {
@@ -26384,7 +26384,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t7.html",
-        "sha256": "af4d83401d581332c8756e9cb71528aac8a3f05f3fa1e12a1b880fd46a251ccb"
+        "sha256": "985674b6e3797d3fbcef93e956cf2bd2b6ea55c0bb3f9cf4ee65f6f7b1d9e3b7"
       },
       "due_state": "due",
       "gate": {
@@ -26587,7 +26587,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t8.html",
-        "sha256": "e43403954d637548c076b265e130a95f65f6801835a382e9d4dc65a8663fbe84"
+        "sha256": "70bd749fcae6b542479c202748b894e50327879002db0c837de4f4273ef75e39"
       },
       "due_state": "scheduled",
       "gate": {
@@ -26791,7 +26791,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t9.html",
-        "sha256": "3f5ae83b51370f698d89d568c27b1973c3ccdc2cd87eb3550fef404d0fd4cd8b"
+        "sha256": "4eb30b7032c49d30c96515615eaae190c7b0912ddbe7cc93d529d28b9ddf102d"
       },
       "due_state": "due",
       "gate": {
@@ -27015,7 +27015,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-design-publish.html",
-        "sha256": "8ef1a045839f77b725c35511523e73f0e01e926e66938f4a58e7b8c07ec748d0"
+        "sha256": "cfeebc3dcb86b9aba8a883b70aa00283ec9f358a26cfa1d6e31f996a49503c5b"
       },
       "due_state": "due",
       "gate": {
@@ -27194,7 +27194,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-gemba-walk.html",
-        "sha256": "62586a2185368b4d0914bf2b037bab03fdbcc71b3ad9507d478dbb2447b8aa10"
+        "sha256": "26f3807494297304b8489872b1dcef2684967119e15776b60549a41551f9b149"
       },
       "due_state": "due",
       "gate": {
@@ -27355,7 +27355,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-p0.html",
-        "sha256": "6c28e8ed2ff3b85da4650f1a8683973522dd900962594f6913cf0539cb466b6a"
+        "sha256": "8deb18e601ff95092f934a7d667fb2343117b01a6b44e40056e343119d77d721"
       },
       "due_state": "due",
       "gate": {
@@ -27533,7 +27533,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-platform.html",
-        "sha256": "73b06d41e6535b1af4f6f2505d89620d1e2e763e7e7d89be67329db5eadae818"
+        "sha256": "acc964b27d656e5da5107a0711e776566efc40e352fa6318677f4dab8b4bd603"
       },
       "due_state": "due",
       "gate": {
@@ -27711,7 +27711,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s00.html",
-        "sha256": "c12786f5e3fe8166eaa7d0ba7d41c2d06f3b5f708e2407cee9db71a95f925107"
+        "sha256": "3e5fa2f2fbc62d27bfe52e2e86451db326b26006c3ed546bacfe36dbf9d38700"
       },
       "due_state": "due",
       "gate": {
@@ -27889,7 +27889,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s01.html",
-        "sha256": "22035d00b48682f5bdec15eb9affc8e8085113b4bf3737fec445e5496662ebce"
+        "sha256": "4d3e63e877812b3fa8fa43ce42e39cda0b2c9d46a64ed91051ea6b1b2d5236e3"
       },
       "due_state": "due",
       "gate": {
@@ -28067,7 +28067,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s02.html",
-        "sha256": "2606eee1b162bd47048935920725adda727323df8b556c94bba6a363bf54b2ab"
+        "sha256": "a2a3ec37b76641b8af6cb06da0ec4b8fd99aae848bb5407aca2ab1979a7a4468"
       },
       "due_state": "due",
       "gate": {
@@ -28245,7 +28245,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s03.html",
-        "sha256": "30f248a391b035660a0bfc0820aba51fab926b8228bdccc153246b14b8e905ff"
+        "sha256": "d3507d01dbd310872b096871ed2331cc61aaa207c3cd7b5803b9948dd588e01d"
       },
       "due_state": "due",
       "gate": {
@@ -28424,7 +28424,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s04.html",
-        "sha256": "afad4ff00b03d216b9122f3099686b655dd2d6f38ee20bdc4982cea6e30e1d82"
+        "sha256": "17c62eacdc4aef571538595c2833c054063b30c5206ad7fd54b37d5d8320897b"
       },
       "due_state": "due",
       "gate": {
@@ -28598,7 +28598,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s05.html",
-        "sha256": "96c0d44dc223329b041c3b9464e0756a4ae025cd4532742443ffe92d57011690"
+        "sha256": "3f47dac29dd5c08b973a4628594965b6cbd528339e34e236dcb50a5fe441c1ce"
       },
       "due_state": "due",
       "gate": {
@@ -28772,7 +28772,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06.html",
-        "sha256": "7ae02c469f3e2d6a74dabaa8aa1ef67ebe982d0987e9134a02824475f8953520"
+        "sha256": "e2243e6a3ac8c3b90b59b586864ca3eef829d2cd4df08e6db349ebf7b7bcf3da"
       },
       "due_state": "due",
       "gate": {
@@ -28934,7 +28934,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06b.html",
-        "sha256": "473b8d0806249d240d334e385c54d761ed4ab7a9f95c7e52f42ad1f473327a19"
+        "sha256": "2f6fca8986cf54515612a872998484373ec5ad10e2657144b2785f312df57e86"
       },
       "due_state": "due",
       "gate": {
@@ -29096,7 +29096,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06c.html",
-        "sha256": "0b028c17f4b5d2a94194eee7ac7d26acb0e5ff6312f2d586115f1a05e0a67e14"
+        "sha256": "58da67dded2005bfe423b29d0486a24a64b2b00a91eb7ffed65708cc68dd2238"
       },
       "due_state": "due",
       "gate": {
@@ -29258,7 +29258,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06d.html",
-        "sha256": "80451e29e72f7bc0d88154bc912f1254ba28717cb7cede7617b4e0796dd64a46"
+        "sha256": "0d4d06f2bbc7b58f9678ef268e2743a8289081846bc3a102aa0411427bc89728"
       },
       "due_state": "due",
       "gate": {
@@ -29420,7 +29420,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s07.html",
-        "sha256": "61f75cd62915d20c467427668a9000056538230cc0bb3c44d8b4d75fe25fa8c5"
+        "sha256": "3d5a0a576367d1aecf22923f45800f3fdeb6c907754e0757161f5957d1cfcd98"
       },
       "due_state": "due",
       "gate": {
@@ -29594,7 +29594,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s08.html",
-        "sha256": "4c43e0dd691bd632672a5bc3627f2890e911d6178b7ae79417203a83b12b7dad"
+        "sha256": "ff40669b360816c2c0ec0332aa222de9d35ce95505b36280ca51501975e28280"
       },
       "due_state": "due",
       "gate": {
@@ -29756,7 +29756,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s09.html",
-        "sha256": "2d0f4dab8659eabb633cdc401b48372d2bc5aeae1724cc17ab0523140881c9ec"
+        "sha256": "67e880cbcbdef2636dc1dd0e2f1bb3791514867b8022394157ca8eb1afc80af1"
       },
       "due_state": "due",
       "gate": {
@@ -29930,7 +29930,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s10.html",
-        "sha256": "69cbe1a8a76b7e527c2d0d63e6b2fc7b754f6804251ef2fa30d2b164e52d4d3b"
+        "sha256": "9ca76bfd868cb81fc28737a48f773dfe481ec839a7652763c0c4e9be0a26a732"
       },
       "due_state": "due",
       "gate": {
@@ -30092,7 +30092,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s11.html",
-        "sha256": "97985995788930ab924c2031e0385c0e60b5662ef19eea7f577f643017c37c6c"
+        "sha256": "433817caa55dad0004a0aad2e25b22d7c48279e7edf7774af560f349c145b5e5"
       },
       "due_state": "due",
       "gate": {
@@ -30253,7 +30253,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s12.html",
-        "sha256": "76b439b4f7408ddbf49f6a7d3df0fa242831a62fe1adb1bc5a12e3d7367ecd53"
+        "sha256": "dbab467018c49db70c99d8ce9e7b892ff24f8aa8ffed95ac99bab80082cd326b"
       },
       "due_state": "scheduled",
       "gate": {
@@ -30415,7 +30415,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s13.html",
-        "sha256": "a15f5f44556ecc139aba3636605d3a0915a6fd8f14fa9bfbaafd0bea3f9296af"
+        "sha256": "c5b9410696d57f5afdc483b4eed572c417a332fc66c711ae42c4431f6b130c1c"
       },
       "due_state": "due",
       "gate": {
@@ -30576,7 +30576,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s14.html",
-        "sha256": "a47395ab88fa703be7da714e585a297f72c578a6e6905000db1661eddfdd397a"
+        "sha256": "987e5711b0567faef0071f8f830f363e9587377d17102692f213b3c7e25e7c50"
       },
       "due_state": "scheduled",
       "gate": {
@@ -30738,7 +30738,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s15.html",
-        "sha256": "cbc3e2dffc5fe332e6fddcf9eef45f62f6e3e7b9bdfd8002e0fa8fe57825db97"
+        "sha256": "e0ab9e3d5505a6c40bb6c0801effcc7ce334dcb27c360dfdc6c3406cfb6691cb"
       },
       "due_state": "due",
       "gate": {
@@ -30900,7 +30900,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s16.html",
-        "sha256": "70c74567552516199b886c0b9ebedbd6a1df76f1fdecb7ff07c89d90426b5df1"
+        "sha256": "2f3ff192eeb598ab38e354ed71c1b86c254d617b9fb1c483a5f8d3f40a2d5a65"
       },
       "due_state": "due",
       "gate": {
@@ -31062,7 +31062,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s17.html",
-        "sha256": "2c7eecb4f72c3031c8faeec947c9e4f428e370f77f67af49b29ad1fbfe0b262b"
+        "sha256": "e8b7f8d929513733226c27427ab02ed25309f4b4c98dbb9db8d74a02cc1a4957"
       },
       "due_state": "due",
       "gate": {
@@ -31223,7 +31223,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s18.html",
-        "sha256": "615afac83b012cdd42f497dfef0e5e877b5c97ca8499184bae3ebec0f92d713e"
+        "sha256": "fc8b893949d7e4d7ee83b71fec52941dccaf85273d2ab3144c61e062305b212a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -31385,7 +31385,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s19.html",
-        "sha256": "4c78e15ab48492b6c5c4d62bb27dc75fb67e8a110da1a8197ba87aa116a38843"
+        "sha256": "a1cdc13adb50b598f50e435cc5a69adae66a7aa7093b5e02667e2915b55a7a9e"
       },
       "due_state": "due",
       "gate": {
@@ -31546,7 +31546,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s20.html",
-        "sha256": "66e74d57c96aba9d55f2a44f037e49b5dcb75e175f49fe10efafb24f4efab930"
+        "sha256": "70a45c77a770a3eda34c2f3211c5ce71ff2b5204f52f890fee334d754686af1f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -31707,7 +31707,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s21.html",
-        "sha256": "10a1b5cb1f667ee2fe7addd8b62bd648d7a7a28522f0bdd052c12ab65ba05b23"
+        "sha256": "5b2a443bea516a486536d7ef5212b77111f78778aa5ad1433ae24fa062dfc49b"
       },
       "due_state": "scheduled",
       "gate": {
@@ -31868,7 +31868,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-spec-v2.html",
-        "sha256": "451ff298d59feb0fa97ecbd312dc0f2767fdf043473a77f2983a7ab1c1e024b0"
+        "sha256": "9f545f913995af794ac5753513083fa03e5e9b7111d2b5e4a5ca9ff1f8527744"
       },
       "due_state": "due",
       "gate": {
@@ -32046,7 +32046,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t0.html",
-        "sha256": "ead196c514a59d02a68158b26e55dce9ad007e0f507e4ab416e5cd5dda95357a"
+        "sha256": "883c56ee4dad4d57b06f4fe1b0dfd49c6fb83b6e2533e2386d859c09531d7287"
       },
       "due_state": "due",
       "gate": {
@@ -32224,7 +32224,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t1.html",
-        "sha256": "bc5e72fa738b0e1d7f497a95fd7f3e851c06c9dfe1560e32f5cc1e280834b338"
+        "sha256": "b4eb29a3185516175b1b89d477fc3a495bfc2658b79f616fa0b90522b8a8839b"
       },
       "due_state": "due",
       "gate": {
@@ -32403,7 +32403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t10.html",
-        "sha256": "2fd4b55bd56df4beb06a5287456be0a2d9a7d8cad967d7b4eeee74fc41396eb7"
+        "sha256": "2423200a2d56c4aaa6a351e82588b618905caa8d27b6ee94b8734b7aef344904"
       },
       "due_state": "due",
       "gate": {
@@ -32576,7 +32576,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t11.html",
-        "sha256": "0e1098f41b7a68c2675531dd760ece220c327e5a077fb2179bc94ce2a48cabaf"
+        "sha256": "ea4c221b2f00104b8a5f8e6e6a7cb9d71689b055504d41116a5014eb3a6a7bd6"
       },
       "due_state": "due",
       "gate": {
@@ -32754,7 +32754,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t12.html",
-        "sha256": "dc86c7dabf78933472f0b019ec8060f7cd5847be8650a46ecc5800021e3c0bc9"
+        "sha256": "7cd6e7201ad7db2409c6edf0b3a992d6059e38b268ba2c95546626a41c6fa03c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -32916,7 +32916,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t13.html",
-        "sha256": "3ae8796ec5ef95f892e0ec8faf26c0371d643b1dfa37dee771d9217e03cfeb4f"
+        "sha256": "17ac3d3f794854742a067f84cdda3492d4814580263b5ab394dc2944b141e711"
       },
       "due_state": "due",
       "gate": {
@@ -33090,7 +33090,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t14.html",
-        "sha256": "3e6b24e4f59fcebcff461b9dd954d1c7a26ba98d08fc31e4dfcfe3f4a47c7171"
+        "sha256": "6d81cae24471726f213cf34316019d987f46ef4e6f852c81ea64436480b322c9"
       },
       "due_state": "due",
       "gate": {
@@ -33263,7 +33263,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t15.html",
-        "sha256": "ada1b6f44acac39cfb0694fcae46d2e61cdbdcb09ee026b8351b5ec7e9205004"
+        "sha256": "40c75290d5b0e8db2cb68872d82f360f77882387c033a93403c6eb3c3298075e"
       },
       "due_state": "scheduled",
       "gate": {
@@ -33425,7 +33425,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t16.html",
-        "sha256": "4ea6a2989579990f4f5d437b6563d604ae517f061b7e4d8dbf766aa431710a79"
+        "sha256": "b39251fee27dd27d3837087055458202f4facf11d79a0ba7cce425f925f931da"
       },
       "due_state": "due",
       "gate": {
@@ -33599,7 +33599,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t17.html",
-        "sha256": "e0a33eff204fb964c33a39526fc54a86738f24d3a3097868b6f350ee9254e4dc"
+        "sha256": "c72b507653eefa999251efa405c45408b6a6b64474f74027785cbad217d198e8"
       },
       "due_state": "due",
       "gate": {
@@ -33761,7 +33761,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t18.html",
-        "sha256": "f96cbcf41336efedc7da58ccf7994c6c19dd17706dc973dac7b1299ff3ed92e1"
+        "sha256": "e755c23efdd212f293432c1dcb5809612911b56023c2749de7205ecde5ff45d8"
       },
       "due_state": "due",
       "gate": {
@@ -33935,7 +33935,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t19.html",
-        "sha256": "bb5932dcd802cf636b60d7e3caf50f44f132139268392d8cd0b3cd9d56c7e469"
+        "sha256": "4fd357f7d9cd0688f59daa077cc4203482be31cd88c63a44f861f3175d4f9a5d"
       },
       "due_state": "due",
       "gate": {
@@ -34109,7 +34109,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t19f.html",
-        "sha256": "8a48f36fe90c084832da436bffc0f65a0a0897d401a34794fb48930a19d29411"
+        "sha256": "74bd4d67d4869f3a1aef9de17cdb1fc4d2b3c4e5be909774b14cdf0d973db613"
       },
       "due_state": "due",
       "gate": {
@@ -34270,7 +34270,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t2.html",
-        "sha256": "294ef3bb9ce4dafc3fdebf9b5b6cafa74530d83fc50f6e957d176961eac2309f"
+        "sha256": "02ab71e75bb32060e9b3728e03a75116cb17515e07148b895d79414930aab9fe"
       },
       "due_state": "due",
       "gate": {
@@ -34449,7 +34449,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t3.html",
-        "sha256": "669ffc5a635beb4f70261873b6711042f0d56fa495018127517d574ce5d0ee64"
+        "sha256": "b10ebe98cf4faa8440f719c6f6a72578e54649edc02329204beac45fc7312ceb"
       },
       "due_state": "due",
       "gate": {
@@ -34623,7 +34623,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t4.html",
-        "sha256": "c57bb768aaa9bc0b3e255dbd5267b11f25c7a921088322a7f2c0046d89b595ae"
+        "sha256": "759d76f0c4b4316a2566181f5f788e968693d105aa454ae4a20f209bdacd2f32"
       },
       "due_state": "due",
       "gate": {
@@ -34796,7 +34796,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t5.html",
-        "sha256": "e34a94a015bda2f1e99cdf3a76beb26e9cdc1c56bf3c0205b118b04a2f389fd9"
+        "sha256": "73554622f124cb48726555245ed6934a25681cde03515676febd05e1e46077a1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -34957,7 +34957,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t6.html",
-        "sha256": "01161c5e0077bf722f19ef9d5194097e4db772a22c440c125e908a8094a51a7c"
+        "sha256": "dde5a8225296b698d00f4221e6ffbebf53e9be571b4796c43e63c4d4849659d2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -35119,7 +35119,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t7.html",
-        "sha256": "dd939c783eff35665cb7b779cc79b01d2d4e36fab20a8d2b1f89305871d32639"
+        "sha256": "9375c31ed64856a6908bc82c4f4212983cd002309c99a4f807af1ee2398a2634"
       },
       "due_state": "due",
       "gate": {
@@ -35280,7 +35280,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t8.html",
-        "sha256": "43f6a37825dda86a4a3c1474f67d0fd56a0d1e9b3235eac2eab557adc50ffa24"
+        "sha256": "0659a62e3c9464bfc91c4df8b73fe2561474711490dfce8de18d7278fff89012"
       },
       "due_state": "scheduled",
       "gate": {
@@ -35442,7 +35442,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t9.html",
-        "sha256": "eb2e59e52550c9f0babb435892d7e1e97be85e985aa8a88ef553e81e1e51d150"
+        "sha256": "dead15e98b952445bd139bcaa5a63ec285273c94f88858b9995d51add58ba080"
       },
       "due_state": "due",
       "gate": {
@@ -35616,7 +35616,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b1.html",
-        "sha256": "34cb8e27e12a51687a695f2ecc263e28410fa315164bdefa773889c9953553bb"
+        "sha256": "73f26a838da7b23cd0a19513e72444b21fb06532d4bee7831fb652addf15f6de"
       },
       "due_state": "due",
       "gate": {
@@ -35736,7 +35736,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b2.html",
-        "sha256": "8b922e2706c07ec64c5c46f895cf2e85159468946808297e4cb4cf1efffb50d6"
+        "sha256": "4fd657c9387468254d9c0d0b0b34334cfe74988baa668ecbb5949441d1332996"
       },
       "due_state": "due",
       "gate": {
@@ -35856,7 +35856,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b3.html",
-        "sha256": "e6ab4931c11579240efab5aba65502f489818dfa4305727a6a9874ed461ac3d1"
+        "sha256": "ac0a35c4b7a0abf74b4457a1a494f23231a212eb8fdb0ecbd5da329af97df033"
       },
       "due_state": "due",
       "gate": {
@@ -35976,7 +35976,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b4.html",
-        "sha256": "052373b803f7277cc9ce3f9b35229c834bd991f05f14363136b358e0117dbea6"
+        "sha256": "f298855335f0898df9c696e25f18db6f22ada4cdc8cb8c69819f8bd52846690d"
       },
       "due_state": "due",
       "gate": {
@@ -36096,7 +36096,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b5.html",
-        "sha256": "390b5925a5692c50feb9b4f366a4bef82aad8607bc1d8a381fc3d4e6084f99d8"
+        "sha256": "31c136c567cf5f8efc9188470466c10cecb5551818041f2b1852f066b5f615ae"
       },
       "due_state": "due",
       "gate": {
@@ -36216,7 +36216,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b6.html",
-        "sha256": "a576b9892e0f40bd2a5f79c2b385d99ac6f6ca96fb1646f98ce6a9a365367877"
+        "sha256": "7cb030cf99d9ada021bc75e56c75fd0937333d3395448a026fbc85a9fb81d2ea"
       },
       "due_state": "due",
       "gate": {
@@ -36335,7 +36335,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b7.html",
-        "sha256": "8ea902cd51d40a30cbd16a859acdf78c0db4ef636662c5b567856d8a8f34cbfc"
+        "sha256": "cc6398f46d11d13b6e260f9779cf63ea293fe72886246ddb3b80d2e203623507"
       },
       "due_state": "due",
       "gate": {
@@ -36462,7 +36462,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-evaluation-b8.html",
-        "sha256": "42ccd4e547f4179baaf65078d241bfddfefe2a41ccbe57199afe27afa2741db0"
+        "sha256": "5a6889f7ff8d3a9da38466f9ec1d3bebb9728bce5cde8945d74a5032aba579b9"
       },
       "due_state": "due",
       "gate": {
@@ -36581,7 +36581,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b1.html",
-        "sha256": "763c4214b69e150e8690eb5e26fda870fb1633acab46c19983b36911db6649be"
+        "sha256": "97dbdff7499b0a005fc410fb7b99d1b4c2ac148be0c7052c558079ccabe5632f"
       },
       "due_state": "due",
       "gate": {
@@ -36753,7 +36753,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b2.html",
-        "sha256": "98707e686369d6271b737544e4d9e07a23d57f13d59b033fd05e508a50bc39f8"
+        "sha256": "511741b438699d8817a1ddb32fa7d1dba42bb41c08bc2be14a0d23c80b462b94"
       },
       "due_state": "due",
       "gate": {
@@ -36925,7 +36925,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b3.html",
-        "sha256": "1589f4d4945fe160439c1d7078a67ca73287f903ffdb6b008de6339efb334d3c"
+        "sha256": "16a3fa966bf52d42f0d970addd35b41d46e4aea26e19b02950d27257b5edae02"
       },
       "due_state": "due",
       "gate": {
@@ -37097,7 +37097,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b4.html",
-        "sha256": "9ea21fac1c4ab24b7e59b2e53112e5e5baf161a92a3820fd2368a59c1efaac33"
+        "sha256": "2133c62b8e19a256c7aa562a61e070dc2026880af027c423c1dede7718a08474"
       },
       "due_state": "due",
       "gate": {
@@ -37269,7 +37269,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b5.html",
-        "sha256": "88202c32d290b6f5841ea80747141295f8235e742584bd4d326d0ba11eefd7df"
+        "sha256": "bfcdbd9f6d7368b1c7ae587d7b592c61c059210a4a953a6436a7992c12c2f64e"
       },
       "due_state": "due",
       "gate": {
@@ -37441,7 +37441,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b6.html",
-        "sha256": "5c86e6a28c67d8e452e7e6717d823fd48f7b550707197daeb6d186e2a09e0996"
+        "sha256": "d0d19f3368d5612404faab234db6be03742fa3a837c2eccfe7812787a6cc165b"
       },
       "due_state": "due",
       "gate": {
@@ -37613,7 +37613,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b7.html",
-        "sha256": "f5266e3c753f607e3fde5650b1f38cc2785d71ae06a38ea0fd511c39f9baa368"
+        "sha256": "131ff980142384f6ba8f3f3b2484fde157616381a0404e0fccce61d1dfc11bfe"
       },
       "due_state": "due",
       "gate": {
@@ -37785,7 +37785,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-profile-b8.html",
-        "sha256": "8fe9bf5bdc28d15778baec0c8c56105331c09fca63edf3103f853ff3bd00f2f1"
+        "sha256": "b17668bf9009d344b71f0a1eb61369f546c6cdac081a12103fb4eaa8df1b02c1"
       },
       "due_state": "due",
       "gate": {
@@ -37958,7 +37958,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b1.html",
-        "sha256": "5b557b36b04811748a5a00511a0119c3d9cae5231e6609bdb99cfeb5f860a64e"
+        "sha256": "551b114957e34c7923177d837b94371961aeb1566379fc5fee37da8f77c76e51"
       },
       "due_state": "due",
       "gate": {
@@ -38124,7 +38124,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b2.html",
-        "sha256": "6ddb77eaf76ddbc5eee2a7d91561c6b22d0f2c034ccb558c1ac0e9e008434b1a"
+        "sha256": "10394a91d0baaa56fb6b2827b7de6ebafb337242f4ee30aac9e26f9e50c1215c"
       },
       "due_state": "due",
       "gate": {
@@ -38290,7 +38290,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b3.html",
-        "sha256": "906840e77ad72d60e16548e031c76e989d73d87c08702e3e01b9e4b5e237e2e9"
+        "sha256": "94afa7d31ba46f722dbd745e8bce994bd0c94b3039e29e59a8e6bdfca0aa1486"
       },
       "due_state": "due",
       "gate": {
@@ -38456,7 +38456,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b4.html",
-        "sha256": "0cf1d47d03bcac5b1440775c9bfdde295ae9a6511f1c8182d2795467fd17c309"
+        "sha256": "15393fcbcd2b18b14ff178739564eebfafe84ecdfae45a85e38d377bd96dd80c"
       },
       "due_state": "due",
       "gate": {
@@ -38622,7 +38622,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b5.html",
-        "sha256": "8271f4ec9d6f9b510f4cfc66fd6e2e9481d098b51e264afdfd899374b6b7b6c4"
+        "sha256": "e49661f1143e99fc3e188685f990806cdb966d6c0908310c4cb236d7a4d9f2c6"
       },
       "due_state": "due",
       "gate": {
@@ -38788,7 +38788,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b6.html",
-        "sha256": "8ad9de4fd47726f518bfb592bb440d93389a0a537db4e4fd793451e745e7cc91"
+        "sha256": "c9cca9a586678bd7ebd0d889ffe1e35d4764dfbe5f09fe6c680c43e7fdb340cf"
       },
       "due_state": "due",
       "gate": {
@@ -38953,7 +38953,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b7.html",
-        "sha256": "6cf115a6aeabcd0eabad6bbefd63f6044142f823b0eb2452f426e2a749936c02"
+        "sha256": "c5fc987d7f10357312b1f404023a7e440fd356bb2ad52a1b19ae76ca66e8582c"
       },
       "due_state": "due",
       "gate": {
@@ -39138,7 +39138,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefit-transition-b8.html",
-        "sha256": "f6b720d030634cf76ac3dea3c58eaee1268135231074dd8dd63fb671033eea25"
+        "sha256": "dd13887d12b01ff84ab85710bd8e651bbc5284a0ae27d2d9245a196192b3925e"
       },
       "due_state": "due",
       "gate": {
@@ -39303,7 +39303,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefits-map-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "35912ce858e3e87730c61551bc6ee4a753fc164f94846c15eb74dade4ed1cd5c"
+        "sha256": "549445e8fd81f7d9c1517934f54c2e12712554bb250c31ea189f1c70ffb5dca0"
       },
       "due_state": "due",
       "gate": {
@@ -39554,7 +39554,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefits-registry-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "4009d31ac9d650f8d675011fec32680e1f4e55285f340e0e864da68319bcbe57"
+        "sha256": "93fcec342d36ae88b1a6a13943bdf071bf4a323eef75e554f9bcabe3489c5fc9"
       },
       "due_state": "due",
       "gate": {
@@ -39777,7 +39777,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-benefits-strategy-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "86fc9ffbdca33a1b04d5b74d2992a3772cde4aa27b7d9717d69c3d8b3192f6ac"
+        "sha256": "d69bcd19e80d25bb3bb7da68003e6c9e956208455600c37416dd32f5cf560e62"
       },
       "due_state": "due",
       "gate": {
@@ -39908,7 +39908,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "c3db563a0d46e8a16f36fe0ff99ed1b20cdc39045d6a0f1ab6cc8ee0a9310ca0"
+        "sha256": "3a8e92240d57a71ed14966b274e6f69be7fa460dece8b6eaa3e498fef47ae786"
       },
       "due_state": "due",
       "gate": {
@@ -40452,7 +40452,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-brief-template-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "1125c532a0ca11cfa8be62a4e9355300c8eba49f0c60a5acfa36258d10f3662f"
+        "sha256": "435e6385838c4c1797f32ec0b5ca9aeae300e0fe596ddc4767116b41c57641dd"
       },
       "due_state": "due",
       "gate": {
@@ -40551,7 +40551,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "f9da3091979e2dfd8d3151ada0aab11ac1ff095fcf542bee6f94e6456a860c29"
+        "sha256": "67a680b245e530064791b23729cebf21968be875fd8c358fc53c16dc2af99c6c"
       },
       "due_state": "due",
       "gate": {
@@ -41006,7 +41006,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-governance-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "92c71080fd5774c7dba1377372fbc41dbb788633ff93f2f128e31648b5f26d29"
+        "sha256": "40383a5b75cfced597ffee9c18ee4962df9e78627ad930cadcb19f33a592c9d6"
       },
       "due_state": "due",
       "gate": {
@@ -41510,7 +41510,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-mandate-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "af27e4827faa618951aac65a46dff5e9d25b938bfca6cc4ac64607f0da7b1d31"
+        "sha256": "ce2e75040d1214370150e9cb2df3e8ed5806eda7b709b1873a70aa80fc7c862d"
       },
       "due_state": "due",
       "gate": {
@@ -41931,7 +41931,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "programme_baselines",
       "document": {
         "path": "docs/standards/std-msp-programme-baselines-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "e39d3941289e4752207d81e766c363a15226218f84b3ba3b68bcb1b52ad39128"
+        "sha256": "8d1e023022792dc2b547efc262fee61bba3c4e79b2a05abc6c3f009a5d6cfba6"
       },
       "due_state": "due",
       "gate": {
@@ -42035,7 +42035,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "5ec16dfb6774bdf8051961da84b55a2aca948814322c7040e422883c80eade2f"
+        "sha256": "552a10819032b637422ff5499d21db319bbf946d7e197924ad41a308d1cb8b7b"
       },
       "due_state": "due",
       "gate": {
@@ -42452,7 +42452,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-plan-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "cea8bce777120ec17b1cdf8a666e7440f1362665064753c6de6e9c7832021434"
+        "sha256": "4e4af71d646dc756b3bdd10f81ad4628b3f64883705234295308da4150776ede"
       },
       "due_state": "due",
       "gate": {
@@ -42810,7 +42810,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-report-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "de34c86c82eaccace7a279bcede6bef4bd6da971bedbbe5f415d6068bc7cc2a4"
+        "sha256": "62968087666005e9c3ea566e32989cf4ed0e064da31f31264629d091076a0701"
       },
       "due_state": "due",
       "gate": {
@@ -42994,7 +42994,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-risk-register-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "46ed75e6ea90176370c84048c1844a68e9898f23728ea1cd6e7c4b119f0b816c"
+        "sha256": "d9cc8e614b9f58faa70172772826a5eb22aebb33ed76b4e47af25a3a58c90a61"
       },
       "due_state": "due",
       "gate": {
@@ -43340,7 +43340,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-strategies-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "81a2e95d8e0e2d96916c3000e09b13b070961fad59253c027069c107b34a35df"
+        "sha256": "4124386b61074cc29051d8c2b608d844de0d35ea5401d111a2405a391c8da6c7"
       },
       "due_state": "due",
       "gate": {
@@ -43976,7 +43976,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-projects-dossier-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "dc88f3558b23857aeb339381598813fb30676c503931d1e9d687a349501d3d07"
+        "sha256": "c04ab03a23f6ab70b70aa7eb5a1695b0ff6a695b8d276a08621e4e5d6d8ac23b"
       },
       "due_state": "due",
       "gate": {
@@ -44273,7 +44273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-realization-plan-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "9ff9ab0fff4504cde9c72cb36bca4a9dee4c309a35ae184a938ea0ba83871e36"
+        "sha256": "020bc8864dd64fac8770dd3031212d47f1b1929c31139fefd01c0cf1f2e96879"
       },
       "due_state": "due",
       "gate": {
@@ -44403,7 +44403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-refined-vision-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "589db2c4432f62d52366ab568417858304b44d6a14ec5c8b05b1f862278b36f4"
+        "sha256": "6b4439f31ef09451f3ff4feef673e7d89b5c8bbfd10dbbff0d12261527376eab"
       },
       "due_state": "due",
       "gate": {
@@ -44563,7 +44563,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-stakeholder-profiles-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "bbec224e8778b530f5ba5596b5ef0224720c23e10a7042258f7c46ed0259fb31"
+        "sha256": "a516439063d61490dfacea894d517cf598a57370994128b3e5f0206a81b48aca"
       },
       "due_state": "due",
       "gate": {
@@ -44837,7 +44837,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-plan-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "a8d3cc9a20df5a9fcd1c3f525e0097f163c5f0bc0b838fc7aa3c9270404f35f0"
+        "sha256": "48436b089eaa86b361475a67d87184154877e154389c76a3ac99a7edf55bdc0e"
       },
       "due_state": "due",
       "gate": {
@@ -45183,7 +45183,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-review-tranche-0.html",
-        "sha256": "251fd252b21b100e065d528dd2bd29afb3b232c97ff81e23c10f84bc774857e7"
+        "sha256": "9cd701cd14b7a70e1cbd861cd551b7bec87c4e764db188a7f2dd854f50626381"
       },
       "due_state": "due",
       "gate": {
@@ -45399,7 +45399,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-review-tranche-1.html",
-        "sha256": "d1bc847b8bdbbd3a2c52d37077611f96b1d334b806eb5422bebb3aedcfcd4d46"
+        "sha256": "0f5b4dc78f01ea7362db1daa14829c4b3473cf4ce84b08233c89ee3ef62b8c15"
       },
       "due_state": "due",
       "gate": {
@@ -45615,7 +45615,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-review-tranche-2.html",
-        "sha256": "e863d6c16320281adb9759fc2e64e0c8ae1ab61a57205b085d9da2f54c253901"
+        "sha256": "adafdcab4ac46ea0882394c118a34ea51bcd9da6cfb3e5f4343379ad1c8e8a01"
       },
       "due_state": "due",
       "gate": {
@@ -45841,7 +45841,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-review-tranche-3.html",
-        "sha256": "ee5091d8493fd1a808e2e5bfa4e54e9693556406ed30a46cb258c97a8106ce45"
+        "sha256": "09546e9cffd104c9a8c4bbcd3f2aba00e4dc21fb7e5914bd55a0d9b3984e3eae"
       },
       "due_state": "due",
       "gate": {
@@ -46057,7 +46057,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-tranche-review-tranche-4.html",
-        "sha256": "e7f237cf26502373a20494c6e3b112e190f3375ad0774ac2cc64eca80740b600"
+        "sha256": "b9c1d527cc482f6d18eb30568c356f98d84c40ec2bc03b10cb12a0d7dee37da7"
       },
       "due_state": "due",
       "gate": {
@@ -46273,7 +46273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-vision-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "d6ef7635dbb4a6a61a4db1121af3c69b32a98a7d730b0d6b5acd432dab4158a0"
+        "sha256": "23db3c46a4306aef43972b4f5d67dbb59225308904c1822d78015677ace86f55"
       },
       "due_state": "due",
       "gate": {
@@ -46403,7 +46403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-design-publish.html",
-        "sha256": "fdd946b94e751975c0442be6746d36b8013f2645490612e4f20a6ebdd931a872"
+        "sha256": "b14ca8e77ff7cf4012f571adcb69feec33ad74455a6d1947aa0344a8dc617a3e"
       },
       "due_state": "due",
       "gate": {
@@ -46538,7 +46538,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-gemba-walk.html",
-        "sha256": "e70b65fe559f1a7c0f4511398e3316c9ca8e1edd82cbeea66db42a4abab531d1"
+        "sha256": "20cb55fdca1359491e589e8ceae669f9d54d1ec30af3af62c61d4a9b27f74729"
       },
       "due_state": "due",
       "gate": {
@@ -46653,7 +46653,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-p0.html",
-        "sha256": "f288117420d94802c57eb2a9d76c7a43a4e2a67f457f51d13ee90a74cd4250cf"
+        "sha256": "945206298901e80fdbf8638b1cafba8efff4db58e13639957690788d88916e6d"
       },
       "due_state": "due",
       "gate": {
@@ -46948,7 +46948,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-platform.html",
-        "sha256": "13f245414abe3ed5baaac10064dc0ac2f9043331655086f9eef2986148033dcf"
+        "sha256": "bda1ef3ee2159a64ff250d867183bc1305ff892dc1f53be406e279274c8c617a"
       },
       "due_state": "due",
       "gate": {
@@ -47083,7 +47083,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s00.html",
-        "sha256": "8fe9ecd0faf20053644bdc1b42a8d5657d8f9fcb705caafdca5e742401069a2b"
+        "sha256": "2588d0cc2f5ebbf1503790c754dd132d44e568ab2038bd55f13262b4f005e40f"
       },
       "due_state": "due",
       "gate": {
@@ -47198,7 +47198,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s01.html",
-        "sha256": "0739ae77d16b5114839e92b3d9cde195fbdc59fb0f91d9c3fe57027c103d7d3b"
+        "sha256": "c25fd6211387d249d782b46f17a9a82d8b11f29d2a7668df8e733057e69cb908"
       },
       "due_state": "due",
       "gate": {
@@ -47313,7 +47313,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s02.html",
-        "sha256": "b5a9c55607398249f349eb44ac2e1543fe4e300cd4754985e1f1b68b1c4ba20f"
+        "sha256": "243b869e0b7d4fb3fa6e64370c217e269e72379d328963c365c0ced0fee5155e"
       },
       "due_state": "due",
       "gate": {
@@ -47428,7 +47428,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s03.html",
-        "sha256": "21bf07f1a5e90630afabd717ca74550017d1cd6bad5da0d7e1147eaeafb9516d"
+        "sha256": "500499a9403202b85b8d697b42da25bbaa57695d9791727d0e87272020b4b54f"
       },
       "due_state": "due",
       "gate": {
@@ -47543,7 +47543,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s04.html",
-        "sha256": "1329bc1f55b021217b0c1b77863c2f38b2b7abe9eb0a0cedec07cb7dbfc4d785"
+        "sha256": "2aa4029d39f76731ef50d507777c1ac04d3ae41b8fe1d29548a3bcb0fbe7eef7"
       },
       "due_state": "due",
       "gate": {
@@ -47678,7 +47678,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s05.html",
-        "sha256": "0a9dc83a16f1a9fc60ca9ca0d40f88dbe7540a22316060a3790dfe1c3bddc215"
+        "sha256": "fabf4e960a257ffd20c3ec9b379ac871fae191484e8a4d26f6e64573313d1c5c"
       },
       "due_state": "due",
       "gate": {
@@ -47794,7 +47794,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s06.html",
-        "sha256": "064bdeccf1fe4eeeddbe51c954456ef4d37d552f43eaea9ecb72ae10de6d9c5e"
+        "sha256": "e9c352735a89f867316e72ea086b5fb19c15c8601b4e14634c77d0fae508c859"
       },
       "due_state": "due",
       "gate": {
@@ -47893,7 +47893,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s06b.html",
-        "sha256": "7abf2d9b06b50ac059aa88006312d5fdfa8a7ee0507e3faeb6cb411b9a4a407a"
+        "sha256": "bce83bf1dcf941b27fa61bf800daea14214c17bc61c95b2a664d65984a2881a7"
       },
       "due_state": "due",
       "gate": {
@@ -47992,7 +47992,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s06c.html",
-        "sha256": "6fb5a9c45b128f9b7f8584173689078fd121d2651bcaf18955255d61172f828c"
+        "sha256": "b8452f3163bf61987f510bab011dac92a270b3a2e2adcaeed2c50fe5904c9c28"
       },
       "due_state": "due",
       "gate": {
@@ -48091,7 +48091,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s06d.html",
-        "sha256": "65a41b4bd718a4a787ee409a2fe23e8bcabaeb1efd86bea827c25c586c4bcd31"
+        "sha256": "abce105059b259f3b261e63fa8bf1fb6a1db659dedd376fc6403f2123847508b"
       },
       "due_state": "due",
       "gate": {
@@ -48189,7 +48189,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s07.html",
-        "sha256": "7a4aadd29d6d54a136e35a34f96f940bdb013903cb7eb899993310e4ae00c775"
+        "sha256": "adce12578e968d13260e4075396dd8f56be41db259e6bf58cd86cc16b4a3d9f1"
       },
       "due_state": "due",
       "gate": {
@@ -48305,7 +48305,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s08.html",
-        "sha256": "e492d683b4614d4bebe3cddee8c670561f48ab37cea6fd9257d7130681da2d77"
+        "sha256": "cd7427ad1028ddd70875d1749fbb069745a7f37131734ac5b52ad0936f469b46"
       },
       "due_state": "due",
       "gate": {
@@ -48403,7 +48403,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s09.html",
-        "sha256": "ae30f52c72143d63feef4491a55c45892eee761995064c8867025a894bf01f68"
+        "sha256": "985c66af63aa8aae83d74ba52e2a194cb53328ca8217d0583665ea5f4e0be6fa"
       },
       "due_state": "due",
       "gate": {
@@ -48519,7 +48519,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s10.html",
-        "sha256": "1d52423fece2d2c252b16d7bae0af448a8035fa59df3a47a18b19d17f532722e"
+        "sha256": "645e668be764ed9fcf4240cd884b968a7011984cd53d7117b63f1696243a7cf4"
       },
       "due_state": "due",
       "gate": {
@@ -48618,7 +48618,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s11.html",
-        "sha256": "0c924d48f6c04544709b069ea8bef6892654011f29df608b0d055e5ab63ee220"
+        "sha256": "a6d04cfe14fa51230f546bcfbea082fd912ad3f23b0fe8ca213ae5aa87acf0f7"
       },
       "due_state": "due",
       "gate": {
@@ -48716,7 +48716,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s12.html",
-        "sha256": "fac5c077e674d446f5b7dccf6ef6b6965a81f42d20bd49aa7c936a9e231dddf5"
+        "sha256": "84893ed918048e9e52e2a1aea76bedf947e780653fed48eca0d5d5f30f807688"
       },
       "due_state": "scheduled",
       "gate": {
@@ -48815,7 +48815,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s13.html",
-        "sha256": "ea3257eaec4d3e40b78d586e44f7840b86fe68446482c9456fab61136c69bb1d"
+        "sha256": "ec05c00a24df2ee768be0401a7a882a5d2f98d6c20066092de7fc88c5a61a19f"
       },
       "due_state": "due",
       "gate": {
@@ -48913,7 +48913,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s14.html",
-        "sha256": "c0d243cadf31adfd47d00e9b20f29bb05978fbdb0a24bac46ebf60dcff0f6209"
+        "sha256": "b6511fef73ddde0c86da06e141ec5302740d0e663b4fe8ca637f05957d9e3094"
       },
       "due_state": "scheduled",
       "gate": {
@@ -49012,7 +49012,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s15.html",
-        "sha256": "af1d4eed24add6a9c5bf2b1441f6ab700baa32d2c69b5d37c604a140f522f0c2"
+        "sha256": "8900c829f1894ad704d2c28fb676a379feb16a529dbdf5ec5de5087ab879d14f"
       },
       "due_state": "due",
       "gate": {
@@ -49111,7 +49111,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s16.html",
-        "sha256": "56838d8c7800a9b30ff5a3f0f7e86e398033b0a3849f85045b3a910c0ca3de43"
+        "sha256": "d10d7a549a804861c76d2a28f352c831f72875b56c9a2c72bf26129f854d3e4d"
       },
       "due_state": "due",
       "gate": {
@@ -49210,7 +49210,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s17.html",
-        "sha256": "4245d1090a520035c2fbca054e4b012b0ecfdefb58a3787c62fbea410240f8e8"
+        "sha256": "12c7585a9112ec078c7a8e42582922cac5040bb59054bb701a67ad8f6b07f24a"
       },
       "due_state": "due",
       "gate": {
@@ -49308,7 +49308,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s18.html",
-        "sha256": "559d1b898d9dce62ea3d2d4f1baf66aaf5fc96fc5c437fae8ae64678f9128348"
+        "sha256": "b6d88ab45fa6668daa94251b664e8cef4372b83a3df52a53b264acd90d7fa2c4"
       },
       "due_state": "scheduled",
       "gate": {
@@ -49407,7 +49407,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s19.html",
-        "sha256": "4a286de4d10b960bdbfb896ee11a1a0f3d76ac00e2661b61f78572581f6f5e83"
+        "sha256": "96b2eb53bdfdbc96a354ccccad3d323a9147ab5d10d7342c8d12998b0d65db98"
       },
       "due_state": "due",
       "gate": {
@@ -49505,7 +49505,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s20.html",
-        "sha256": "a1eb6734b69dc8d5ea6e7ea8a70fe1492b8d3e0051a0c776bf3391019ee7bbde"
+        "sha256": "95f8fa79f2452c94370e16053f6c1a424207423e9baf052f60aeaafdf2beead6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -49603,7 +49603,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s21.html",
-        "sha256": "17ed21e98da19dd1eb2691a76818effc542a20b2afdd8156212896d46381b3fa"
+        "sha256": "f5a9500dd966b907295c29c694384cb8366fd3e33c4dd6678ef0e0a86ecedefa"
       },
       "due_state": "scheduled",
       "gate": {
@@ -49701,7 +49701,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-spec-v2.html",
-        "sha256": "324229228502de75c1f21151a50d34d0d4b1af8987afb038ea1e5ddf944c943e"
+        "sha256": "471e447b4bc51caa65ef1af361eeb4b1f52e5342c01ce79849939868f74b395b"
       },
       "due_state": "due",
       "gate": {
@@ -49816,7 +49816,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t0.html",
-        "sha256": "ac41cba71dbcb437a07f3a5a38ddb2a612f1c60f955c56da9f245621aaf9f819"
+        "sha256": "a44dbd5e1149cbac5624025c22697db1997eae63aa0d95f9c245c90ced6b69f8"
       },
       "due_state": "due",
       "gate": {
@@ -49951,7 +49951,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t1.html",
-        "sha256": "74801cd6bdb76eec798cbdcf8e8b3040caf7aadb952ee87d257ae2d37db2a2ee"
+        "sha256": "6034eea6a8d79f7bfb198732f389a741e1906b4aeefccededed0ca3539efb7bf"
       },
       "due_state": "due",
       "gate": {
@@ -50066,7 +50066,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t10.html",
-        "sha256": "ed2c5e1317f19b794d0f01185810c635696e0768bacf0d932563ebec371cd73a"
+        "sha256": "56a7d070c84cf13d87e57dafed26825cc6d175312b6b14db3a2dbba369729cb8"
       },
       "due_state": "due",
       "gate": {
@@ -50181,7 +50181,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t11.html",
-        "sha256": "1a2fcfd56cc367723363973f38a18a60b9d72b4e53c09e16787fdf4800fa9531"
+        "sha256": "55ca7772405477ab1cbed560b735f3f42cd48b2ac5757398fda3db55232b964a"
       },
       "due_state": "due",
       "gate": {
@@ -50296,7 +50296,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t12.html",
-        "sha256": "408359b0c9970483daadd91cc7c0169630b211265b19a6a120532854081d327d"
+        "sha256": "ce4225d2ff9545a6f68f8769e16a35fccbd2b2e69442153895f193bb0b345a65"
       },
       "due_state": "scheduled",
       "gate": {
@@ -50394,7 +50394,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t13.html",
-        "sha256": "9326e0c12976398071524b00ec6316a60b53ffa3cb465cb346dc4f740b5da5ea"
+        "sha256": "9fd173aa6f0555e1235361c9c12321cd9a7ef7556e2e3a0471c3b323fed9542a"
       },
       "due_state": "due",
       "gate": {
@@ -50529,7 +50529,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t14.html",
-        "sha256": "c8567a8269bb63fe5c62831839676b8c4a24dc80f1ecd2964f0590becebea70c"
+        "sha256": "aab81c4269591aa19eccef6df66d146c99616e5205ca03021e84dc52de07e29f"
       },
       "due_state": "due",
       "gate": {
@@ -50644,7 +50644,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t15.html",
-        "sha256": "cd9e7d2665aaeed2b1fa3ee80ad5e04f2d2686c565f51c987521a5e5d8f866a7"
+        "sha256": "a0ac15f216af5ed50fada959fccc41d0faca9a2dba36290d86164e905bbfb4b6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -50742,7 +50742,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t16.html",
-        "sha256": "8bc081152441a7ba60552589fdda8a2a3683eae6264f196dc26245127017757a"
+        "sha256": "ab5cb7b5fc367ab28ebfde249356f3def24327bf5a1eecdab6ac2ccbb5be1550"
       },
       "due_state": "due",
       "gate": {
@@ -50858,7 +50858,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t17.html",
-        "sha256": "37340770a7a70fb04aa4b8b239c63b221c51f35d6358f437ccf2bdc2897925ca"
+        "sha256": "74199a2d88bce45b83fb1aa38c4dd69538405b6b52dd57e313f723d074664270"
       },
       "due_state": "due",
       "gate": {
@@ -50956,7 +50956,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t18.html",
-        "sha256": "758a1dff6ec4352d41112ed800bf5e10f0de5ae1a40747de410c202fc07d1160"
+        "sha256": "4a6f0ddd56e9b62f04840e08abcb08d4a195ed9fc480f291378f2ef13e87440a"
       },
       "due_state": "due",
       "gate": {
@@ -51071,7 +51071,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t19.html",
-        "sha256": "ef0cc1d5b06d8a61730f58de29c3fd8dcf2cbb8f9eb48aa78fea70421327080c"
+        "sha256": "2f8234c35a1154456c03d90e313916a1b40817c12615a88e3cd368f67604ee12"
       },
       "due_state": "due",
       "gate": {
@@ -51187,7 +51187,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t19f.html",
-        "sha256": "7293538ebf0eafc5dc4737926acc1d577b8c6a689730bd9cf7ac289e6208c066"
+        "sha256": "da1e9e4f4d9ab4b3115af02a079ff128d404b2f4dc55c97ef27953f4509fdf91"
       },
       "due_state": "due",
       "gate": {
@@ -51285,7 +51285,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t2.html",
-        "sha256": "21d771c0f4b89ab40b944a995fecad3e1faa851e3554364cca27daf9dda1f601"
+        "sha256": "8b1a344661e0bd207ef86bfbc804a2e23348276853fb46f88c6a3c201444fa28"
       },
       "due_state": "due",
       "gate": {
@@ -51400,7 +51400,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t3.html",
-        "sha256": "c85d43a017b4a152206a08b4f8052b26839a025083733e952604f4795e838af0"
+        "sha256": "d239bce087e74624286bcd503d0acab4fb502065cb97b676e0bf384f45596ed5"
       },
       "due_state": "due",
       "gate": {
@@ -51515,7 +51515,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t4.html",
-        "sha256": "3bcc3ce15e403a69621e8b1f8ceb1ed015a791fa60302d828f430ffd6d25c975"
+        "sha256": "03e9fd44fe360debe272740825781aee6989db84cbe377906da2e8cf86ea83a4"
       },
       "due_state": "due",
       "gate": {
@@ -51630,7 +51630,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t5.html",
-        "sha256": "bace57e4a15fa8b0c617005221002e9ac18cc5939180e3888cc289a26687b458"
+        "sha256": "e028888f95c5ef3ffc16a2479510ab15ab45231139df91bc3f0affd350925e26"
       },
       "due_state": "scheduled",
       "gate": {
@@ -51728,7 +51728,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t6.html",
-        "sha256": "149efda79c50825d619e39d1d19d1d36152081075150ec434f0e1b584510390a"
+        "sha256": "a4eb0f41c30400828ea69adc9db547dea238ad090135b4940dadab1b0df02347"
       },
       "due_state": "scheduled",
       "gate": {
@@ -51826,7 +51826,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t7.html",
-        "sha256": "8a7e6dda08e9bc2ce41a01e5f19c2eb5d93a82f1721eb8db6a105c57c46163cc"
+        "sha256": "ba7ef60304e86853ef5f7e9bc8a704b78fbc3f90545a025cead34163049893c0"
       },
       "due_state": "due",
       "gate": {
@@ -51941,7 +51941,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t8.html",
-        "sha256": "22e722c07f9937d72e4020b6d6d76d76d2365a1e80d397655d749680bb05f7bd"
+        "sha256": "85a93d11e41d5eebef3c9d082e069eda5c6b8aca32a548ab9bc4f74739126fd0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -52039,7 +52039,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-t9.html",
-        "sha256": "752d52e251fd3b5e118cc0640f315a74ca9b7a8425b14541f71b71926d918660"
+        "sha256": "22e7c814f4a8150b4330fed0bfac5fb7a62ecb59c5a163143052ea863d24a027"
       },
       "due_state": "due",
       "gate": {
@@ -52154,7 +52154,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-design-publish.html",
-        "sha256": "0378a52f4374d463899fff58cfde9c41bbc0936650a28da317dcfc73793f27b7"
+        "sha256": "522f8c2bbe8d3c73c1a59cca45858c6665ad6ca28a96439c0b523ddaca0bf98b"
       },
       "due_state": "due",
       "gate": {
@@ -52285,7 +52285,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-gemba-walk.html",
-        "sha256": "f286c8518555290a6d84bf35d9ae16ef2784b9ebc8f46045b00edc84d96aa190"
+        "sha256": "90231a2aeedc78348dde0907639fea265b14b5f578479c2fd33022a46b28758c"
       },
       "due_state": "due",
       "gate": {
@@ -52405,7 +52405,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-p0.html",
-        "sha256": "cf1d471f02bdc492b8d6d5adb052a7d52397e012b9b4c6c03f9e6d1f91e03983"
+        "sha256": "84d3ac7d3f46a6f19f320a54b5506e84bfbd2eff9315fdeb49d27d29ec3ade84"
       },
       "due_state": "due",
       "gate": {
@@ -52524,7 +52524,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-platform.html",
-        "sha256": "c8455e877c170c7c5f5758621541b3bbb9c466aff8ffdf3b0ab6b78a72abd545"
+        "sha256": "4619bc1fffedf4fbbbf14952eab77dfafee2dfc6e617d8eb4f7caa9a55d7d0d2"
       },
       "due_state": "due",
       "gate": {
@@ -52654,7 +52654,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s00.html",
-        "sha256": "6efa76bec07b75b05113a69321c307d33a77e62fe2ea1a305390d3ea0a640baa"
+        "sha256": "83dc718d42b8e7236d986c70349c0ba46d3d72817290896d43ee14db5e73c406"
       },
       "due_state": "due",
       "gate": {
@@ -52784,7 +52784,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s01.html",
-        "sha256": "a07671553bfb54997dba4129244229d8fd73cc489d32f4218a9c84a58ac0baf6"
+        "sha256": "569b58c4b11a5e1989ea88afefdf62f9246236a3ceb2cbf1984916052c70b089"
       },
       "due_state": "due",
       "gate": {
@@ -52914,7 +52914,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s02.html",
-        "sha256": "f52459a231f3e102ae1729bdf5c30dd6f710900b06bf3bd59dafc5b751dde794"
+        "sha256": "6e34b31d5b648607a4f8e295c03bb9ebcbb20ed7a789fd03e9eece75611a1295"
       },
       "due_state": "due",
       "gate": {
@@ -53044,7 +53044,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s03.html",
-        "sha256": "b301ae3e9adf0ede30e197559224d7a591a2c8c0c409cc9e822981b88078d02c"
+        "sha256": "713c00e217fe3d8acf788fb8f9b7418b427a71764a2264e0bd44b3abe716bd61"
       },
       "due_state": "due",
       "gate": {
@@ -53174,7 +53174,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s04.html",
-        "sha256": "6223cb30903dbbc5d3d2ae56be9959ce46a714f7cb70a56df3fcd0ab2119f83f"
+        "sha256": "5d3d90895a4d2f5f48ca3861e904be5141846b2ea8df644dbe21aa43f1ff36e7"
       },
       "due_state": "due",
       "gate": {
@@ -53321,7 +53321,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s06b.html",
-        "sha256": "b9a714bf8166c752d9676b174ebaa88f0a12a1e5ede6f048dea62f953dabebec"
+        "sha256": "708b932827b1be52a5e39e2b32511f2daaa6f40ec6bcba67dbddc9453efb56d4"
       },
       "due_state": "due",
       "gate": {
@@ -53441,7 +53441,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s06c.html",
-        "sha256": "692e319a55e450033e88e02b08f87a2e416bcafe7f9aedb1f50f6e40dc36ef1a"
+        "sha256": "78f5bafe12b711ab21f6b7d8da7835dd459a59650d583bc3e4e1c203c84abba7"
       },
       "due_state": "due",
       "gate": {
@@ -53561,7 +53561,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s06d.html",
-        "sha256": "c8fa12b2daf9b9c77083e2afca16792e2c928b24e914309cffc3ad296a58ef4c"
+        "sha256": "9a84d2e197e45efac4344d9ca74d9d422e5e2b581200d9d65c59b003fea706bd"
       },
       "due_state": "due",
       "gate": {
@@ -53680,7 +53680,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s07.html",
-        "sha256": "23d8cbb6975aa183068da286c69415f1e4db94659eba4936974b6c8192e287e5"
+        "sha256": "a4752b61ebcfc03dd8692e2cdf4c8403f307d5227d2b5338e33d828fe679d5b0"
       },
       "due_state": "due",
       "gate": {
@@ -53811,7 +53811,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s08.html",
-        "sha256": "f2d1f99b0c7ba299296679884f5ca1128134370ebf98cc133a6766393c72b366"
+        "sha256": "1e8f7f44bc06e5eb52c88dcc71fb185cdc2690ba1f3adf77696ed280c63e96b4"
       },
       "due_state": "due",
       "gate": {
@@ -53930,7 +53930,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s09.html",
-        "sha256": "63427916b233b53333e1aed3ed64cae7890e7e2408dfe90e486ce19d0fcba883"
+        "sha256": "2614fdc231e6ab29b9ceed5d730ace74e9d2eac5be1b3e8be5e2192e43f12ca2"
       },
       "due_state": "due",
       "gate": {
@@ -54061,7 +54061,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s10.html",
-        "sha256": "8383a23627fb236aec2287bcbf7dcc8a8749029cfbcf342c45e9d671261f1b5c"
+        "sha256": "729e1e8eed83a2420499da0b1428b54534d7ca4225fc761ea7dfc673ced6e1e5"
       },
       "due_state": "due",
       "gate": {
@@ -54181,7 +54181,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s11.html",
-        "sha256": "158ead5e720d0e30dcd434d026c1abfb53440c72de08503a70e71a4d0c29a89d"
+        "sha256": "989193af9a8a3fb15b25ba0e128125a7979818f72797f0cd86ff298e4362793e"
       },
       "due_state": "due",
       "gate": {
@@ -54300,7 +54300,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s12.html",
-        "sha256": "39d5e1ae5c7f1517d5fc1a9a8fb2a576806dcdd0bf75900e9525331a96f50656"
+        "sha256": "af5b963241c58039ad8228ccf9ece7524a4960e3787977442851851f847c0ddf"
       },
       "due_state": "scheduled",
       "gate": {
@@ -54420,7 +54420,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s13.html",
-        "sha256": "25951921ffde65ee8ef106152f198fa2c0a8a374d93361d76285c905dfb246fe"
+        "sha256": "a64ca56ba8021c71d0b561e29c87e5f0b734ec095f90a7f198b7d176d0c1e76e"
       },
       "due_state": "due",
       "gate": {
@@ -54539,7 +54539,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s14.html",
-        "sha256": "5f0baf0b579ec2a430244380a48517af7b166821fa1c0903c1944d148cfb58de"
+        "sha256": "d468b45cb076dadf4b50b5a53f53aecd3ee773832a6c521db9fbbb62f0ac701f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -54659,7 +54659,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s16.html",
-        "sha256": "9608454c449229f63e5be870a6750e59402a5d68e7670e4454aa67ee8a10d288"
+        "sha256": "86e5e2262b9168c6547053dbea04e8dbd5f3d21ecb1096b48355affe7b1e9661"
       },
       "due_state": "due",
       "gate": {
@@ -54779,7 +54779,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s17.html",
-        "sha256": "75109c334f798bf4698cbb8a1037fc71f4afd5d9b71c7d1bbf07ab44adce92a1"
+        "sha256": "bb119e182103920b82c0650847cc55dbf2e1f91db39678433add9647b1a6ce58"
       },
       "due_state": "due",
       "gate": {
@@ -54898,7 +54898,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s20.html",
-        "sha256": "9c43cd626ed663615c4c453e15d9836861da38d20ff79807671dcf30764c91a3"
+        "sha256": "3889e75dd1b5a04b92edb2f5dd55d394fec187817b88e7ab2f5b27c9bdf2386a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -55017,7 +55017,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s21.html",
-        "sha256": "4628e1ed4030b3160f4a4c06bb9e5f80118bd7fa352797ce7db5424b5bcba930"
+        "sha256": "40d76a643689720ee4972f966ce59dd8f400ac3ec5922bb9816531247cbf3031"
       },
       "due_state": "scheduled",
       "gate": {
@@ -55136,7 +55136,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-spec-v2.html",
-        "sha256": "8f5d10c6b40132a46d7a624c064bd50516689fadff82d4f32649d57e50ec6f1e"
+        "sha256": "f7c60f31897cc48c34672885c613871cb6c70bb11626b041ed113789f99df19e"
       },
       "due_state": "due",
       "gate": {
@@ -55266,7 +55266,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t0.html",
-        "sha256": "fafaefc4b95acc9a3d3dacdb170e3addd20d3b0c43dbe54ac542bda6e4aa6d93"
+        "sha256": "2704396c3191ac101ceb9fdfd9588997812fdb60dbc8490b82b61306a6891044"
       },
       "due_state": "due",
       "gate": {
@@ -55396,7 +55396,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t1.html",
-        "sha256": "a0b0e32015c4f51658af8b64e79a790edc263323f37ab7a68427c22beeb7f652"
+        "sha256": "eec096bc567ddf19f1fd896b0ce9e82eb2f3cb538b48550bb05a0c211eb122a4"
       },
       "due_state": "due",
       "gate": {
@@ -55526,7 +55526,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t10.html",
-        "sha256": "b79d4c4a8b5dd8d64e6d75e993c9b4f7042e241992b6df92ec9834bc73ee75d7"
+        "sha256": "e979d9a85c51bfd9e086fb812157934c96ef29859d9dd8a83eb8b2b84145644a"
       },
       "due_state": "due",
       "gate": {
@@ -55672,7 +55672,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t11.html",
-        "sha256": "720597fc634a903f2b95a8f69fe86e07a95c6988ea6664ec090bb4a52d41bce6"
+        "sha256": "71b4571fe587d9e2a2d5d7c13f05b1c1bc2328398062de261b0be8c818dbd5b0"
       },
       "due_state": "due",
       "gate": {
@@ -55802,7 +55802,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t12.html",
-        "sha256": "78c545085c33c84c924a00f248bd0a5cb5991c7fb641af00c9923330be85759e"
+        "sha256": "53fc4dc136c76ff86f892783b26147ac5ee2c3b5bc11dc643624172e66fbfca8"
       },
       "due_state": "scheduled",
       "gate": {
@@ -55921,7 +55921,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t13.html",
-        "sha256": "7d586f8dcbbc22d72d21dc3216c71de8f442b4e87977829caf01487cca552ec4"
+        "sha256": "6e83b92d5061e73283988cc64358f49c452b20d8ac3a28d3523da7d8423ca7e5"
       },
       "due_state": "due",
       "gate": {
@@ -56083,7 +56083,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t14.html",
-        "sha256": "087dbb7aad0f0515b22912b55d4247628d70024c82fa73f6c027cb73076bb3f2"
+        "sha256": "b900b9ae230df7d63f9c6e1e568e6da32673cf45ca434dd01e243ecc6b9069ff"
       },
       "due_state": "due",
       "gate": {
@@ -56229,7 +56229,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t15.html",
-        "sha256": "9b950ed0fe7431cd1d1bf3121b423346cb78958c5a5c6a2e3cb69f744743f05a"
+        "sha256": "a3643dd03d112720650549d1e7c68eaff4cd739053befc44479a7e228b75760a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -56359,7 +56359,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t16.html",
-        "sha256": "d3206637f88a04ca7477f49be362fe0c9df043f42ec7128376f43e43f31c483a"
+        "sha256": "787daca4666841c9fbf2f484a43a2dda0b54abaf8b438c80a3dc95e524da561d"
       },
       "due_state": "due",
       "gate": {
@@ -56505,7 +56505,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t17.html",
-        "sha256": "459c06c2b2d79a952b8d862b78bb4029c6d603f4ae25f0b3251ce068adc6c363"
+        "sha256": "f88a63ac6e43020ea4375f62b8b07755a87543271a3051c5fb4556ea1216a2ca"
       },
       "due_state": "due",
       "gate": {
@@ -56635,7 +56635,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t19.html",
-        "sha256": "4e837b63dd52260ae0ccdc5d2a2e2fab10c7b7c92f76785e2f2a9782e17739ab"
+        "sha256": "7539913b9a243b944c4c33d05e6e122d8ebfe8c0bb9381eac9615749cb93856a"
       },
       "due_state": "due",
       "gate": {
@@ -56781,7 +56781,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t19f.html",
-        "sha256": "05b4fa245594515863164a316dde869c95f09bb079bd7a409a613f7da261671b"
+        "sha256": "d31436cacd5badd1d53a4f6d1b6821c7303d07d58c43894b7740aecfade178bb"
       },
       "due_state": "due",
       "gate": {
@@ -56911,7 +56911,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t2.html",
-        "sha256": "dec7578cf0fd67194e73e9ed000f67374fe181e669c78113735ea06b00db8f67"
+        "sha256": "5ce06441282c851b076668dd86b31d2288080dae473a5d2c6192b80549a1f4e1"
       },
       "due_state": "due",
       "gate": {
@@ -57041,7 +57041,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t3.html",
-        "sha256": "1b5d0db3999221b3ab0c72f85f30ebe099c354b7bb8a69b6da142636d1314ba6"
+        "sha256": "a24f62145805b018b4bfc71228641081fd7a494c9017924dc533c4dba5841d5f"
       },
       "due_state": "due",
       "gate": {
@@ -57187,7 +57187,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t4.html",
-        "sha256": "c4f8fd7ddea87be51af98351620e32311acb6bfc7761881989b176293e558cc8"
+        "sha256": "abcd044e5b4485122db7a3faee7a54789345dab4cc55d460b75592a1fc0562c4"
       },
       "due_state": "due",
       "gate": {
@@ -57333,7 +57333,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t5.html",
-        "sha256": "11bd07d3f32d17cddd6c0cd0eb65326a7083ef7d6aa85cd9d9dde107470fe8db"
+        "sha256": "952ece1ed11a26ff71ec5c09e345d3aa88594a744289c2f8e5a56b7fc4594aa3"
       },
       "due_state": "scheduled",
       "gate": {
@@ -57463,7 +57463,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t6.html",
-        "sha256": "5c6323f4a84d43b785c5d85b35c6caad65fc976cb8c0dc3c7957ca0d9d1f29fc"
+        "sha256": "6c20699e3ac52ea893f59d8b3deebbc2e036e53be6c58e528ff5b295e74fe08d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -57593,7 +57593,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t7.html",
-        "sha256": "d6113ea7ed5fdc447509fcb37c4ebbfe985fd3f2dfd3b499e0d099514aeb1e9f"
+        "sha256": "2f15169b5fbbef3d20b2bee868f1b63003aa4539eaaa7e40c0b3149566ea3bfb"
       },
       "due_state": "due",
       "gate": {
@@ -57723,7 +57723,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t8.html",
-        "sha256": "68fc5683089199edf5a9e83a6df08a97c7e17c7dc740736b6bbf934b1f2cccb7"
+        "sha256": "07e627cd5deccc6a69f313f6888968ed73dfb87763f93f9d4ff821f530974369"
       },
       "due_state": "scheduled",
       "gate": {
@@ -57853,7 +57853,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-t9.html",
-        "sha256": "c83c9897a51830be5d3fbcb9656ad750182e6cbc38fda0db4d6aac96cad086c9"
+        "sha256": "4def7ef7c0ce3df9d0ecf92166df344e8228bd706c36ad3821d43768c0d73ea8"
       },
       "due_state": "due",
       "gate": {
@@ -57999,7 +57999,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-design-publish.html",
-        "sha256": "73e30d13d6de3ea2fc7524b04d91d90f3c44a6dabdbf0324b3d260b585bc9bcf"
+        "sha256": "624816afc88f9656689002a775c4c80b01dc3ebb3f54566139df922b075ceeae"
       },
       "due_state": "due",
       "gate": {
@@ -58118,7 +58118,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-gemba-walk.html",
-        "sha256": "f5cc986d3ccb6a8d1de9f616a380082e3e108135f9787f0cb40e489c76837c26"
+        "sha256": "4ba404ae89470ca664e5ab230062f75f412a206e93cdc297dae2c9e2053e30e4"
       },
       "due_state": "due",
       "gate": {
@@ -58248,7 +58248,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-p0.html",
-        "sha256": "7ff00bb5b6874c1ca5aabf9f6f557a41512788e9dfce3ec5bad5f51ea24084c6"
+        "sha256": "789e919888be2db8c0e4c881d18ec0e3e2e2b3b3372b0043710f994b67f3dcd9"
       },
       "due_state": "due",
       "gate": {
@@ -58367,7 +58367,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-platform.html",
-        "sha256": "6b85bdb3553ffbd148053c5f9fda0b01e67f873052ba983e208569b1508f5ea5"
+        "sha256": "75902639608e28443f9925dc8461d44df31779164bbdba1408b9b149deee8554"
       },
       "due_state": "due",
       "gate": {
@@ -58486,7 +58486,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s00.html",
-        "sha256": "7e35ae87dab6e7809e318cc8267c61c8906b030f2a5141fd1422adbe432f55a3"
+        "sha256": "e2c076de23d662644736558aa94f1716d614d522177ce940d71701c00a5e0ae2"
       },
       "due_state": "due",
       "gate": {
@@ -58605,7 +58605,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s01.html",
-        "sha256": "1a5d98c9b36867e14bfabdc3681f336bb1bd50b7fed91c059a944fec52649c9f"
+        "sha256": "d83814a873882c5095a7d120a5552f3e4f73b6c2d20331fcd9d9eb2e54d64034"
       },
       "due_state": "due",
       "gate": {
@@ -58724,7 +58724,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s02.html",
-        "sha256": "51815cfa055ee1203755426e9941f02d5af17e795418c86c531ec656eded13f3"
+        "sha256": "27d962041290b8de9b92fd7ef31b2ccc51359dd4ad868fab84fef076114c1cba"
       },
       "due_state": "due",
       "gate": {
@@ -58843,7 +58843,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s03.html",
-        "sha256": "9d73fdba34e7df772ebec8c63cd9230382ec072bcf8e967381f6c6e086b1fc52"
+        "sha256": "e2db1e68b6b326b8b4b48bbf525b7e2672a5a427af874efb222554f25e3aaafb"
       },
       "due_state": "due",
       "gate": {
@@ -58962,7 +58962,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s04.html",
-        "sha256": "f085ff9eb1e5d8a4793c3f6169d1120664f87f80d032743a6af6df2cfc9643bf"
+        "sha256": "25fd48edf8dcc5e281cc89da20071f05f4dcba660c648b8b20ee5f6a24992d06"
       },
       "due_state": "due",
       "gate": {
@@ -59092,7 +59092,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s05.html",
-        "sha256": "078f8123d5d8aa0dd4ed9753f54016a79efffaa12a06b784854326ef346e6370"
+        "sha256": "b02ef49eb51bb118a69ab7e87cac3d6839339f11a8d3768cd522b6e42ee44b6a"
       },
       "due_state": "due",
       "gate": {
@@ -59222,7 +59222,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s06.html",
-        "sha256": "a1421344c5988456e985e6f8ab6f27f44442185d93c81dc83c4f198b3baeba54"
+        "sha256": "8af1449a5611a4dd82772a295e0c0288670b1b75747bbb76dfb1c290a0fd9a8e"
       },
       "due_state": "due",
       "gate": {
@@ -59341,7 +59341,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s06b.html",
-        "sha256": "1478afa1e13f812198dbf20dcd830420185f5d6c11b3d18ad6778beaed1d0b3f"
+        "sha256": "0505f1a49f252dd47353bb0bfe0184d85d2fee864417cba584b0cf01f846c11b"
       },
       "due_state": "due",
       "gate": {
@@ -59460,7 +59460,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s06c.html",
-        "sha256": "209841d05099f8561c9b472b4cfae478d669ee90c91fa73d7f212e847bd038db"
+        "sha256": "cdf518e03f9be2ca02a91055e246d777551ddbac4f3e54efd208d34b5199af06"
       },
       "due_state": "due",
       "gate": {
@@ -59579,7 +59579,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s06d.html",
-        "sha256": "8162d7b8458a180f4c0991dd78fe312568d51d69c1511bf26092a9919b5fc8e0"
+        "sha256": "2fb3fb925e2dd11feef91241edd3919aae70504b82cf04bee9bfa8b2ce318dc8"
       },
       "due_state": "due",
       "gate": {
@@ -59698,7 +59698,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s07.html",
-        "sha256": "6fdc7a8c7f1489347fd589bd12890883dd9ffedcc9052446698863b1be17b603"
+        "sha256": "5d5aaf6f14099421feb77c509d0947e21f15688d235f044940a1c6bc825e7853"
       },
       "due_state": "due",
       "gate": {
@@ -59828,7 +59828,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s08.html",
-        "sha256": "00e1c90142904262f56830af6dd904fd1661fe09333318d8399f647396a78bf5"
+        "sha256": "e5951e8cd5bd28fcb15ce98d2e7924a373c71c4e67eb585dc2e2fb4d1e915dca"
       },
       "due_state": "due",
       "gate": {
@@ -59947,7 +59947,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s09.html",
-        "sha256": "b531e7c43bcd8439e21d17043c08a282d3373866ee6fec505dc306a7043d75b1"
+        "sha256": "a9ba869ef75a2612b41d6c1335e8252d4c243fd9d62a3af485b7ff702bbe9e4e"
       },
       "due_state": "due",
       "gate": {
@@ -60077,7 +60077,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s10.html",
-        "sha256": "2d868cd4820d7a091ca075e882e1ed178d502154dd4327cdf94ed9051d1cede8"
+        "sha256": "6f44a087b770f3a22096b3c7b300539d5a0c88c364a5ce3c9f20aef26348cf23"
       },
       "due_state": "due",
       "gate": {
@@ -60196,7 +60196,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s11.html",
-        "sha256": "3524b18bfb53ca340a087390a25c40f492917c72b6f2d02fb06e976d40d5b412"
+        "sha256": "5fefc41e77edf74b0e23cf15f2ee69e2aafa55814d349aa70a01494327dd82f0"
       },
       "due_state": "due",
       "gate": {
@@ -60315,7 +60315,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s12.html",
-        "sha256": "2af349ef4986fd14b6412fc6430b8fa54153802f71300d9bee601fd0a1ca0e28"
+        "sha256": "da7d6b73bdf09c7f50daae5fcbfcc401834f4d5c6aed0b30ca4bb3a55990ae71"
       },
       "due_state": "scheduled",
       "gate": {
@@ -60434,7 +60434,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s13.html",
-        "sha256": "97925fc2e1d958ee8685175064c184d0e4fd83d0cfc4f99c21ae677edd0d7440"
+        "sha256": "7d8985a9d8a2e1f586065a94f54a8264468012a7ec99c30726ca8f8ea0470872"
       },
       "due_state": "due",
       "gate": {
@@ -60553,7 +60553,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s14.html",
-        "sha256": "da3ad446a35a157331acc17b8edabacd8e0007f36339fe34acd058e21f806ca3"
+        "sha256": "03627596db86f87f80fb57a410234074cbec72e407e50721b6a211071da85f98"
       },
       "due_state": "scheduled",
       "gate": {
@@ -60672,7 +60672,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s15.html",
-        "sha256": "a517ae1caffab3db5d7c0d7f05ad0a7d4496cc18d0735e8cc32e609792ad5872"
+        "sha256": "1620b98ae6481a586049d7419294df731b6e20410647753805b18009138cafa1"
       },
       "due_state": "due",
       "gate": {
@@ -60791,7 +60791,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s16.html",
-        "sha256": "9376b64a8b3350f9dd6863a6563dd726c921f7e7ddaf76fd79fcaa6e7e45e367"
+        "sha256": "798753bf9d3b6bc2a6213d8dacb135d6dbede0559aa60e671fe1b9809bd1d8e8"
       },
       "due_state": "due",
       "gate": {
@@ -60910,7 +60910,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s17.html",
-        "sha256": "3e69d4de7876d30677ab52c133414c53abc7dd90fb61b621686c8dd3643a5d21"
+        "sha256": "bd5e99a5e0b87e6863d5e2e4035982f1fa502986983b6cd9c12c430f7c8e2768"
       },
       "due_state": "due",
       "gate": {
@@ -61029,7 +61029,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s18.html",
-        "sha256": "f0a5eff77c98eef4c9fcce1ce9335b92352c941f8d4b85da5e3aa90d02050a4b"
+        "sha256": "dc7b555b109d64311fe740d8c8b6900a004f2f4f4f9ebc20f9c42cb918878e40"
       },
       "due_state": "scheduled",
       "gate": {
@@ -61148,7 +61148,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s19.html",
-        "sha256": "a4851254722f81596b7b282ec9b1fe92246ef4947309f34805934456b86db088"
+        "sha256": "11a5933faeafa06b4f8e1f73f3955be6b66b00eaef023e022ef8903d557a98e1"
       },
       "due_state": "due",
       "gate": {
@@ -61267,7 +61267,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s20.html",
-        "sha256": "242ecdaaa3371ec0c20c4fcddbb0e698be693f5c8daad0bf9af4c03545cbbfda"
+        "sha256": "5ff89aaa127d75157fc1811d0e65dec6262c33bb0ec9ab0a9108571d11e298f2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -61386,7 +61386,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s21.html",
-        "sha256": "583c9b1f7d27a8a3ccdb5a6e777b05817dd24c7c5d4993e857caee55174d797c"
+        "sha256": "c95b9f9f6fe7ef7bee34c96d8d4683ddbbba7d8617086fafaa9b6a9d25c07cd6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -61505,7 +61505,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-spec-v2.html",
-        "sha256": "e3aaaa355f9052e7ba67e3553a2b3b79cca0f204bae153dea46a6e35a389aced"
+        "sha256": "6e600b1c4cc7155c8d3f72646be257a74688f2b37a8bc641b7110800ec483d87"
       },
       "due_state": "due",
       "gate": {
@@ -61624,7 +61624,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t0.html",
-        "sha256": "c046e75359ddf3052b5745852858bd694a9220e9cddc88beac42d6217f1af5ba"
+        "sha256": "6888b298417a719012fc1fb966b4e4ef65ab120053840323fc2f7cccc0d18f98"
       },
       "due_state": "due",
       "gate": {
@@ -61743,7 +61743,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t1.html",
-        "sha256": "aeb9aa6e55b5ed01b2bbdf7d5222237db5499886239c2a998ce41bf2dc29c7e0"
+        "sha256": "8fe9a2ef2ae05fd3710128b26b59b55deb815862c8ae24378ed9b867686fbc60"
       },
       "due_state": "due",
       "gate": {
@@ -61873,7 +61873,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t10.html",
-        "sha256": "41ae567d4fa6a7402f3da4ff81a6694b56715218c2151e57cdc3d197261c6269"
+        "sha256": "8923e627520ca6657c1bb69cb53b948d713e96eae9944467f3ec190e33bcdcee"
       },
       "due_state": "due",
       "gate": {
@@ -62003,7 +62003,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t11.html",
-        "sha256": "9de592de6bb216df8f4043bbbb493aacaf78fdc4f1df3b3168f21c0f0fd2a2df"
+        "sha256": "b3f0285fcd1b9457603144db77b0c514f016bf2c28db1ab99cadcc9a755fe080"
       },
       "due_state": "due",
       "gate": {
@@ -62122,7 +62122,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t12.html",
-        "sha256": "dda98fb168b6819d25638762e7742d7e9d40e30a0e6e4c6e068a402217cb28dd"
+        "sha256": "3142961e01b300e26a4c1473398a288d6194be7df0bbcc663bfe62385c0100d5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -62252,7 +62252,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t13.html",
-        "sha256": "e50ffa5db6f9073a2ebafc4dbb6a5e71b85dfdcbe1bd1be1df1ce7911fd0dc51"
+        "sha256": "9c5dbb16a53a593844f2c1e359527cf9377b12dc1502149565d6e0c7bd0741e9"
       },
       "due_state": "due",
       "gate": {
@@ -62382,7 +62382,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t14.html",
-        "sha256": "55b213d06db56adacbf74f37c5c8ade5a72e93d52028b9d170414f31305b8b33"
+        "sha256": "2d65cf8936119966eecc2850b75b696bcf1ac4a6ff5a0ffc5ceeac031ca0c260"
       },
       "due_state": "due",
       "gate": {
@@ -62512,7 +62512,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t15.html",
-        "sha256": "779971ae6ba0ffdf3390b378866177bf16ea37a043b275ce6d86ebfa344fe47a"
+        "sha256": "d6b4fd6fe56ce07850730cd97fb924e6e4059195b98d2aa36cbb7b8c187ff573"
       },
       "due_state": "scheduled",
       "gate": {
@@ -62642,7 +62642,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t16.html",
-        "sha256": "bb20a7ae6c105becb028ac1869f1ae84903e2a75868c2dd622e2cad90ebefe08"
+        "sha256": "a27d7feca93cf000283ca49bc6316ad9253877068002aeea398179291590d050"
       },
       "due_state": "due",
       "gate": {
@@ -62772,7 +62772,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t17.html",
-        "sha256": "c4e2502458e42bd784fb94b8a67510ce80bf9b22a101545240a44add305258b1"
+        "sha256": "d8f569403320fbd36a16c3372a12134d01e7684cde07aef1a39244166a08cc80"
       },
       "due_state": "due",
       "gate": {
@@ -62902,7 +62902,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t18.html",
-        "sha256": "b29e0ad1fc3282dfb3704ebdd9db3eaff8036414ac700b7e4830ac1ede5cfb87"
+        "sha256": "7174eeaa424ed99be4aa1c9db2a4b87ba67d5a12d5458159fd19d37a84506a02"
       },
       "due_state": "due",
       "gate": {
@@ -63032,7 +63032,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t19.html",
-        "sha256": "8f47c605128419b1689684dc1b3bf3886e7a62ea6ee34efdf10f445860a9638e"
+        "sha256": "204572325899074948553fa00ca982d1bed78269f2aff27f003909ffa14521d9"
       },
       "due_state": "due",
       "gate": {
@@ -63162,7 +63162,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t19f.html",
-        "sha256": "2dd29a21450420434f0c911fd90a0092e9c4de13934180b4823ed105f91ef35b"
+        "sha256": "1ffb9fbbd9b7b763eeb0c76b0ccd8b4b84995aa0ef5a6d4fa37f91095d96d6c9"
       },
       "due_state": "due",
       "gate": {
@@ -63281,7 +63281,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t2.html",
-        "sha256": "e254d1f6063cb5c554432e5691cd20e66470c878251d2d426cf4fdc2e52f1182"
+        "sha256": "8c79988d8cc25a2c647cfb11d286f70ed1fd3eb4897a484a9ff278d954819d6d"
       },
       "due_state": "due",
       "gate": {
@@ -63400,7 +63400,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t3.html",
-        "sha256": "0fb495442b7f4e3c375bd8db2af9d9f149f7ab37e98faa24b84391ec191aac80"
+        "sha256": "3742a60a2330c3662d0c5a0f6ffae8742a8a3957dcc6da55db0f10dbcdd194e1"
       },
       "due_state": "due",
       "gate": {
@@ -63530,7 +63530,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t4.html",
-        "sha256": "cdd33aaded008458393507d27fb1fe61e9de368b9e512e1a0f614a2af977f5e6"
+        "sha256": "60dd2695ab04598e5d2802dd89af43d2b587ada57cdbaed84a9ce1e40a7d3331"
       },
       "due_state": "due",
       "gate": {
@@ -63660,7 +63660,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t5.html",
-        "sha256": "1f19c66ebcb0b64e88e707073e174bb99d7c3ac184afbc5a5331ddb10f9bab48"
+        "sha256": "0a7c0fd1bb1763673b3e8bbf7d599bf2a981c482eb7e068e126ed07c96e38a9c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -63790,7 +63790,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t6.html",
-        "sha256": "22dacbc5932417a8ff16031a55a34452a58af8cd8ee43f74ae6fe6df75101fa6"
+        "sha256": "2f10a6aaa5d7d74a001d697f1c75a6bd735fd5582f33e973930149a96ad43cde"
       },
       "due_state": "scheduled",
       "gate": {
@@ -63920,7 +63920,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t7.html",
-        "sha256": "19824af80b535734d2068da43d03e3e64e7e89a483224bdc7da3eff1a161bb53"
+        "sha256": "1d3bc532f38b71826e46995ddd03e5eab5fb832e1a9df13e463facf3cd1ebbea"
       },
       "due_state": "due",
       "gate": {
@@ -64039,7 +64039,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t8.html",
-        "sha256": "f6da6a538a6ebab365f8fb8f4e7c1fb038b6048127a417d2176d13c37ebc3a23"
+        "sha256": "f29c8f27a507f30f7b6cb1197e8442fc089b383c92702ec85c7ccf314126a7cb"
       },
       "due_state": "scheduled",
       "gate": {
@@ -64158,7 +64158,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-t9.html",
-        "sha256": "cf181d03d0237a5ff823616d86ce8efc9853cb895bcab91bcb6f380f81bf18fa"
+        "sha256": "65222f7de9e0ead949c5600efc34f7337affea539bc955ebdd9eb781f9c2d175"
       },
       "due_state": "due",
       "gate": {
@@ -64288,7 +64288,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-design-publish.html",
-        "sha256": "89dc77002bc25a7bcfde1434992ab57afc9b945698fb6ed682439b833906a29e"
+        "sha256": "51b8239213f6b9a702af4df2a13c7947519f54ebbaec49e6ae1958807e56d5b2"
       },
       "due_state": "due",
       "gate": {
@@ -64466,7 +64466,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-gemba-walk.html",
-        "sha256": "ff89336268b0e74a1e77847fceb1af9948ce887b37a72839f8d786899eafa24e"
+        "sha256": "a712090239f387680853352770bc51a705f48ce63dbdddd8ab40f71ccf7b6a58"
       },
       "due_state": "due",
       "gate": {
@@ -64638,7 +64638,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-p0.html",
-        "sha256": "63d948000933b51cb7710fac866e2cded14030d12941ec99ece6da95cd3ee93f"
+        "sha256": "83092ce42210a7381830ddd4476cdd7e60da148abc7d9db83e88af0a5b24aa21"
       },
       "due_state": "due",
       "gate": {
@@ -64816,7 +64816,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-platform.html",
-        "sha256": "ce927bc176ff35117285361eef1ec9b53ac3d9342af4da98e8e17dbd74da0f21"
+        "sha256": "35d7349c7bf5e14fa80dd850957733faf8b2f6f653907ce6cc3f1ae9e18d3ba5"
       },
       "due_state": "due",
       "gate": {
@@ -64994,7 +64994,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s00.html",
-        "sha256": "e580aa8a4b86d400196d65cf0722e1153415b8097dc03408c6730a0628cf6d84"
+        "sha256": "5a40045ec2419add9b3b5b7b2c6cb15f7c0016dca0f5289daf74de231d2e2ff6"
       },
       "due_state": "due",
       "gate": {
@@ -65172,7 +65172,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s01.html",
-        "sha256": "4d0fd40a061586ed9573a7f00ed5b3883d6762359e47777c0e147bde039cbad6"
+        "sha256": "f7b5135c9e0766446aa18dc615f5252c93b3d4d05929331def5d8a546f05082e"
       },
       "due_state": "due",
       "gate": {
@@ -65350,7 +65350,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s02.html",
-        "sha256": "414277832fe53e3f946c15c38320295e9aa319483db9841c8f833a5f98e3a917"
+        "sha256": "5950124c44b0cd5a83b200620a72e5b59c7d9c3dc1d7cc1e5f5d36c6b2c9f597"
       },
       "due_state": "due",
       "gate": {
@@ -65528,7 +65528,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s03.html",
-        "sha256": "13da3626ac052fff7c232948b6a55911bc09ab8d437451b7442f1e7aa514ba21"
+        "sha256": "a02dfb30e8334061e0c76e7acf918bf74490b7f2273ceaa3bc7f277efa36c60e"
       },
       "due_state": "due",
       "gate": {
@@ -65706,7 +65706,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s04.html",
-        "sha256": "47a017ffc2f62af542a627f768d1179f1e3c4f4ae66a1701d261bbcb85dc5aac"
+        "sha256": "9f5b9fce2770348e7533dc4794bda279624c0ed7f5f8661c71bbcd2fab0c6aa4"
       },
       "due_state": "due",
       "gate": {
@@ -65946,7 +65946,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s05.html",
-        "sha256": "481f0070e73e5bfdcfae4b9c304dd99b98a13108c9d00d4958a50ddf28b452fd"
+        "sha256": "e4ea67025373b4a04b71644321c1ce66da28e307d4e28f0ad17a13d59c45b389"
       },
       "due_state": "due",
       "gate": {
@@ -66187,7 +66187,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s06.html",
-        "sha256": "cb22cc66de9dc6203ed6fbf25f21846065d850f54a642dc4db4c14035485bacf"
+        "sha256": "5116d4e795762510a3256c687c363ac67c00bafd4e7713baabf3dbf713993df4"
       },
       "due_state": "due",
       "gate": {
@@ -66339,7 +66339,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s06b.html",
-        "sha256": "b4d7a30a61513b4606fece609146b4195e79ce2ea2c0c0fed61c0e9ff1f39ba8"
+        "sha256": "3225533229191804e75d35c9e39645ab5aa57227de8ac30f12617a568a43c698"
       },
       "due_state": "due",
       "gate": {
@@ -66491,7 +66491,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s06c.html",
-        "sha256": "63cce820b69576f9e1feed36963952ae5938ae7c33714bb918c4025891a3e75d"
+        "sha256": "a26f9e2964d35270159696f2a0bd1fd2f478ce367382af6b419b6a07ae745828"
       },
       "due_state": "due",
       "gate": {
@@ -66643,7 +66643,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s06d.html",
-        "sha256": "95610a499c640dd641e39b0d9a61672787ebe7a80dc554bf60696af3fea2acd9"
+        "sha256": "e06f4d83b7549d7dcb36884d86fa05d817b80485c2e2ebd1497c10b9fe84621d"
       },
       "due_state": "due",
       "gate": {
@@ -66794,7 +66794,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s07.html",
-        "sha256": "51b5cc5c61f1e0e5dd117172feb2ce651129b2ae1630d30fa127a437c0c09442"
+        "sha256": "2fd82b88953db126053339c2fe1227490c1f5dbfccbde6ccb4d3a7a275e2cafc"
       },
       "due_state": "due",
       "gate": {
@@ -67035,7 +67035,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s08.html",
-        "sha256": "2041131a7557175305a936625257980681a75a8754fdb8e8c011ab4cb48e6a16"
+        "sha256": "0d630b4ea166f03454e01109ef25adf3d3fbe59fc37f2f6e163f456b790fa345"
       },
       "due_state": "due",
       "gate": {
@@ -67186,7 +67186,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s09.html",
-        "sha256": "7321f48e88c996ab2d75c649b0d67f23aded175eb64222c56c8b0c9f13b9a105"
+        "sha256": "25b1de9af3bcc74a75133dde0c56034171abecd7a52cf78b674a2cc3eac4fcfe"
       },
       "due_state": "due",
       "gate": {
@@ -67427,7 +67427,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s10.html",
-        "sha256": "2ea0d243ebdafbe76bf54e628a1222bd176aa18d217b8cb4e987bdd6a5c6c416"
+        "sha256": "e6131aefeccc500dff1e35751e83fb3efd0affff51ed2b64e4954896e1a9839f"
       },
       "due_state": "due",
       "gate": {
@@ -67579,7 +67579,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s11.html",
-        "sha256": "8fd78d8716d33e0e8182e68920b56e65284dd4be0eba85b7636951b0870c7517"
+        "sha256": "b92a0a57dcd3b429f0807074317b4c1791b19e7c1da8c52d5eefb7bd8cb5ec79"
       },
       "due_state": "due",
       "gate": {
@@ -67730,7 +67730,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s12.html",
-        "sha256": "f5c4c01fe567f3a01fd355e8e9e63c2a8ec8ac772488ea1ad2c2c0dc5f39ca6f"
+        "sha256": "81bfac9492b5476e7d5376f5e352e22aeae3953201301e72ada51fd61fe7e3d2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -67882,7 +67882,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s13.html",
-        "sha256": "8fec3c891e075d5a0bbdffcba9d171649f4e3d1b7560fb9b924b5941387ba368"
+        "sha256": "971d655900ab1850d95b3a7a980e26a514398768b5f9b0a0278e3c4ad559311a"
       },
       "due_state": "due",
       "gate": {
@@ -68033,7 +68033,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s14.html",
-        "sha256": "c6ff279b2a2b52915c804c0bc25307dfbc2faeb66e2d4b4107bcf6eba69cce35"
+        "sha256": "2300da4e16808d65d0f88bd8667c276858e5867aca57d5813f114a31d24239fb"
       },
       "due_state": "scheduled",
       "gate": {
@@ -68185,7 +68185,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s15.html",
-        "sha256": "0963908a10b37753cc133a7ce3bcc56c4ea4b51ada5a15885bcba4983128edb9"
+        "sha256": "3d5f6c5c385a41ea14e87757e7797f439d7e1ef9e2899258a0622893e4758300"
       },
       "due_state": "due",
       "gate": {
@@ -68337,7 +68337,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s16.html",
-        "sha256": "67a2c75516304e9a0bb05f947f80ca833932b352dcf376e0fb485392151140e8"
+        "sha256": "921b0bec17aca8c3fa02c75127073400e3549bdb454d5438a2ee052ebb05b79d"
       },
       "due_state": "due",
       "gate": {
@@ -68489,7 +68489,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s17.html",
-        "sha256": "eced7f3371bab3584b5c42ec0c188c2668531d015251d455f83ab308c1e5bd38"
+        "sha256": "c0bb1108255dc38b1b9cf6ce99389e5929f0a862cc3605bd490cacbf950744d7"
       },
       "due_state": "due",
       "gate": {
@@ -68640,7 +68640,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s18.html",
-        "sha256": "6dd3c157c6a05ae48cc933eb28465d7996449596a9df6fe5f58718b5901d5374"
+        "sha256": "4b94b0a4e022491657571d0cce6defee14135c609c4642420812002e5ef800e2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -68792,7 +68792,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s19.html",
-        "sha256": "e1da7b0811786d81c0c93ff0737b5211882df14079280bc609e238dcd6bc71e0"
+        "sha256": "b58dd3f5af1137bda38a45f0565d2618fdbe58fc6ea2d09d9ea4719e95ea7c25"
       },
       "due_state": "due",
       "gate": {
@@ -68943,7 +68943,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s20.html",
-        "sha256": "965a9522ab4460138b03724067a972e2308c7f42bc3d3bcc854fd5102aa621b7"
+        "sha256": "7fad47ecc7061512d8dca1d0a18ffb0360072729a37e75a84bee0f6a9b66b7cd"
       },
       "due_state": "scheduled",
       "gate": {
@@ -69094,7 +69094,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s21.html",
-        "sha256": "756bc9d52c3ad26e10aed997f7bcfe05e0522dbe7d860ed6f1b17aaa9c8a5053"
+        "sha256": "2e790ce6fea6eb8a802081a87385a01dc920fe5d1672db402920e20a72e32a46"
       },
       "due_state": "scheduled",
       "gate": {
@@ -69245,7 +69245,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-spec-v2.html",
-        "sha256": "6c6935a4b2776d4e7b2350be220c13de5cbf362862cb89aea5326c0f314fad2f"
+        "sha256": "7d4d5ed840f2f228f4b45efa881faffff18140c9d4441ed6fcaeba65f2d92651"
       },
       "due_state": "due",
       "gate": {
@@ -69423,7 +69423,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t0.html",
-        "sha256": "52e408f4a5bf3a5badfdae1dbfedfe6aba61209ab2ab3c84147f489e95994ce5"
+        "sha256": "3ed4179e76bbf0f75d2f206a630069c07a331144f88f596b4259a0d6d84c4454"
       },
       "due_state": "due",
       "gate": {
@@ -69601,7 +69601,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t1.html",
-        "sha256": "ebbab3fb541761109fbb82158fca971156804e397c777d20c500c76260f6bf80"
+        "sha256": "438f1362f94466121968cd31177506abaa710ad6369586184a331623ab67ef73"
       },
       "due_state": "due",
       "gate": {
@@ -69779,7 +69779,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t10.html",
-        "sha256": "e7f279c21962dcdb34c71644ae2b6c4599e3e1231b339f717850fe6d64ceb5b2"
+        "sha256": "5c756738113dfb3fb6beba6e1c2f82d724e0e3089a84b5fca4bff137b1b150ef"
       },
       "due_state": "due",
       "gate": {
@@ -70019,7 +70019,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t11.html",
-        "sha256": "add0029d6e1658e651b003b600ea36439c0ffcd53f2b64e9c9b6ed33057f1c99"
+        "sha256": "f63c9edc102d275f5938a4bc6e01b3cf00db3cf96e04f37834eed78343f17149"
       },
       "due_state": "due",
       "gate": {
@@ -70197,7 +70197,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t12.html",
-        "sha256": "ac2bd529e7a121863639a6aaba9c795d3f74e381d51ac6daf281f8d44af8e8fa"
+        "sha256": "f15425848fc11aaa3a65735f34e40781db4704a41ec58c7870c032a84abcf25c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -70348,7 +70348,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t13.html",
-        "sha256": "178bc9ccfa44b66b8c29d69391038ee3e29deb04fa705fe341ecbf0f00b12ae6"
+        "sha256": "6c3779e9d66c49137274a93ad55272750f82f5d91f56bb366bd40c3281131f2e"
       },
       "due_state": "due",
       "gate": {
@@ -70618,7 +70618,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t14.html",
-        "sha256": "d295d829cd7d467a38eceabfc16f16b3b5d2478a896c0929ea9fc6e7346db0a3"
+        "sha256": "df24a9e900a738e280473abe62e391f8d31ca21fc7dcf890c4bba1160dae2a56"
       },
       "due_state": "due",
       "gate": {
@@ -70858,7 +70858,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t15.html",
-        "sha256": "f183f1174476689e9f4c779f9662c6552a10e35f3aa72fa725d5c441066a57fe"
+        "sha256": "e5048a30fbb121121d1f93174c1d4299a60df08a2e14d3f0e53be39f84d5e871"
       },
       "due_state": "scheduled",
       "gate": {
@@ -71009,7 +71009,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t16.html",
-        "sha256": "ec8f6c9947e36cc6a48e179ee3a908ac86b780a7e9ce41c75198fa596d7b7b2d"
+        "sha256": "ca7190ab5f4e78ca82cf8f5f5c770fd029ad250bd3ff9c61b969b93af0f00172"
       },
       "due_state": "due",
       "gate": {
@@ -71250,7 +71250,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t17.html",
-        "sha256": "2d3af7dce8b0f3172cb0bf1d08f5385dfa1604e76938efaa221f2f0315cf82da"
+        "sha256": "ea81d80f68f66ae82a227ee383403400eb06d878245a408c7fcb37509a237bbf"
       },
       "due_state": "due",
       "gate": {
@@ -71401,7 +71401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t18.html",
-        "sha256": "237f31599bfdc42d751952818ff26838d7641e4235fc1c1693abc27e60f67fa5"
+        "sha256": "b78474eba25e6181bcf9e6c5b2ba26afaf209a602c643556acb5d7ee3ca9e60f"
       },
       "due_state": "due",
       "gate": {
@@ -71641,7 +71641,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t19.html",
-        "sha256": "ec481605d84cf4bf361722469c0860da5f57d38698bcc795b97df918e63ab604"
+        "sha256": "857b1f39e1e1ea0cdea5de8b05d3a943232396521c4009f90a13f75664fbaef9"
       },
       "due_state": "due",
       "gate": {
@@ -71882,7 +71882,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t19f.html",
-        "sha256": "63e39094a9806cc40d88c650db8f40588df6947dbbf337b99004cb66d3c2d15f"
+        "sha256": "4b96ab29f749434e5fbb7730c1ab5d2efe3f1839bd87d1a444c69d3ab1fae10b"
       },
       "due_state": "due",
       "gate": {
@@ -72033,7 +72033,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t2.html",
-        "sha256": "7a75fe03e6c341dd0d42aee422128bcc4758446bd827ff3078f619d0d7f9da79"
+        "sha256": "c05e693fd8610420be62efd30e93f201e106e0812e5dc083f933fe383a4a6a3b"
       },
       "due_state": "due",
       "gate": {
@@ -72211,7 +72211,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t3.html",
-        "sha256": "b39e7c08d2495e92b4150ef10e6d9f3a30dadaee9a7fb9fe63a858ecc3cc7b94"
+        "sha256": "a138dd5e04d53fe71a64c9d609638b3cd6eb4405991e9f791ad3b62ea46b785a"
       },
       "due_state": "due",
       "gate": {
@@ -72451,7 +72451,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t4.html",
-        "sha256": "c980c7df0d5606388c9f07bb58ae10f1e2954721eef3ba23034e0f013153340b"
+        "sha256": "f3b61cd853c70ee18195d5a1555bc6217f31686652efc77a66b53b357d646ed4"
       },
       "due_state": "due",
       "gate": {
@@ -72691,7 +72691,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t5.html",
-        "sha256": "551729d6746cbd2c0b26aa7539bc0e80f0811de7c443d416fdfa6c658d52864e"
+        "sha256": "ee595ab8c98ebaf60119bb08044a072eed0b9653337430933b34869543f61405"
       },
       "due_state": "scheduled",
       "gate": {
@@ -72842,7 +72842,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t6.html",
-        "sha256": "e8e92b6b97260ac44c03302ad8afbeb7f3212f0fa6b2819dec8d8e22263072ba"
+        "sha256": "387b8e6e2484506dad68dbb07530abd11eadcd8fc88f84f32f4e4d2237c0db01"
       },
       "due_state": "scheduled",
       "gate": {
@@ -72993,7 +72993,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t7.html",
-        "sha256": "125ac3eb8b04303c91291edec7edf82d10f333fc813c1eb292815316463746f6"
+        "sha256": "567675a8d1d90fffaa17151bd8ef7c36d28290bca81dafd30df30ef30575d28e"
       },
       "due_state": "due",
       "gate": {
@@ -73171,7 +73171,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t8.html",
-        "sha256": "c0ad1f41f9c7111496c2811032b14978d2164b2ac618450be7f810d5c2e32e17"
+        "sha256": "04cc96c230e53e6edbb534d5b916a16f6c4caa8d0b1d6d0937f182bebb137587"
       },
       "due_state": "scheduled",
       "gate": {
@@ -73322,7 +73322,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-t9.html",
-        "sha256": "2b8a019c8e3a284b2b8e7af048f458a3f143bb9c3192f6def2d535f0c2268749"
+        "sha256": "ef19c5e5d0cac417a121e688a622cc4c3e1dc5c07a5d4089c7a769c0e0074d92"
       },
       "due_state": "due",
       "gate": {
@@ -73562,7 +73562,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-design-publish.html",
-        "sha256": "f5d8aa0bdadbb450f85fb8afc6d47cc8be556763e772bf909e948b4f70ec6d14"
+        "sha256": "d93f38f782233feb852a8cf96b02fd137df8d25e0dd83a3315273e50804afa81"
       },
       "due_state": "due",
       "gate": {
@@ -73788,7 +73788,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-gemba-walk.html",
-        "sha256": "983399fb4d8ef134b304fd9fcae9b09382fdecec017e7c5ff85255aafbcf0028"
+        "sha256": "074fd5e31a88ed7b951d51d34fd42058e66a3fa1b5b02135812b907d3fbc3125"
       },
       "due_state": "due",
       "gate": {
@@ -74015,7 +74015,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-p0.html",
-        "sha256": "11c221e10043f43fd9ece1dd820d01d29afa20ac2a3333dda827b5dbba7debbb"
+        "sha256": "7fc0b93967d76ae06102f97d663be67f7e09396f0d4f43a56151605a4640a49e"
       },
       "due_state": "due",
       "gate": {
@@ -74218,7 +74218,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-platform.html",
-        "sha256": "29c6062ac2ca90f0c86d80c382873758a452be9a92dfe074f6a714d3c89a31a7"
+        "sha256": "601ac517e3cd097d579e59ceb358745b27d085ca60ccfc15dc8398951fac8ec3"
       },
       "due_state": "due",
       "gate": {
@@ -74444,7 +74444,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s00.html",
-        "sha256": "37ee3124f9be21939ba526b83730c7a32c262d4ea1d52ff493a2cdc8caee53ba"
+        "sha256": "c8f3de60bc2add4e1e74c504fbc0b029ffa7d52ab18fb4aa88657ad453024243"
       },
       "due_state": "due",
       "gate": {
@@ -74670,7 +74670,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s01.html",
-        "sha256": "a3bd73d2febc38b15a7b45de84caa97fe9264ff4f241a3fbdbe89c18d1d0343f"
+        "sha256": "ef425da3890f9d8fa33a6a76dc73200f1c13cbb76f55bff190b0ea25e8042e1f"
       },
       "due_state": "due",
       "gate": {
@@ -74896,7 +74896,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s02.html",
-        "sha256": "177fbd7b18ad09386ba8b6394867eb337f67e76fdef13a751cf92137bc9a0069"
+        "sha256": "e39e45176b6db9832605dd948d85b0bce69cfa110676f9d87e109f9a991ded86"
       },
       "due_state": "due",
       "gate": {
@@ -75122,7 +75122,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s03.html",
-        "sha256": "18b9cd656dd8747d9159d4ccd68d0c7e5cd2fb6750e1f4196bb47605e2fd77a9"
+        "sha256": "4a864324ffa4cb7baba089a1ef81b85f16889a6c0624b9c7fc3b35244a596f86"
       },
       "due_state": "due",
       "gate": {
@@ -75348,7 +75348,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s04.html",
-        "sha256": "c492357a13a369e0b89e6f50c2b1ea81b836145f1e5a0357dbc15cd4789fdcd2"
+        "sha256": "f5e96d2f95c57f1cb8a07cf294d821e6e00cbb8808c57b812b7a79d1eaa424ba"
       },
       "due_state": "due",
       "gate": {
@@ -75574,7 +75574,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s05.html",
-        "sha256": "99e501e5e93b1c8a8c9050c70954c39f85bc4f3793230fe3a2156fdd49e9938e"
+        "sha256": "fe52ecff3362899fbd5391e41d57c0ab88792d0b5e018050640119e64d5d8d16"
       },
       "due_state": "due",
       "gate": {
@@ -75801,7 +75801,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s06.html",
-        "sha256": "bdacf8adb8d0cba16c317240bab87d87b9b71c5c0b2f1d06c6c2850f9bffcbb9"
+        "sha256": "9ef57df6607adda0e8ed61c91f639fb95b0b398e6eebc20a8c28ec08e4d541d9"
       },
       "due_state": "due",
       "gate": {
@@ -76005,7 +76005,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s06b.html",
-        "sha256": "58344d7255c66a920951c68578418d4a87244db65edf2aacc8137726242a195b"
+        "sha256": "9d2cc1b324bf1db354051fdbcbb40348d126551e986fb246315a9ea56931cb5d"
       },
       "due_state": "due",
       "gate": {
@@ -76209,7 +76209,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s06c.html",
-        "sha256": "037b1b44c020af805853fe1bdc7cdc57e619ece199cbacadc6446a24966706d8"
+        "sha256": "6e3ba1c5767cbb660265305b53aa4cf4f45df303127c80ef859ceb23914eb504"
       },
       "due_state": "due",
       "gate": {
@@ -76413,7 +76413,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s06d.html",
-        "sha256": "a623ea0a76196b7ae854a307141baa1e2cc48168d376a20e404c6d2add9af178"
+        "sha256": "483b27e10dc66087c6ed3ef5826031305162fc3230540a52d7f72f2f1e6357d3"
       },
       "due_state": "due",
       "gate": {
@@ -76616,7 +76616,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s07.html",
-        "sha256": "e009999eed456c22dfc2c3fc3cc00e35017bd19e8084c99011002e309176a446"
+        "sha256": "4a8179fcacb142b667cfc75d448a433c87febfd4a6a1ce507aecec3412bd64fd"
       },
       "due_state": "due",
       "gate": {
@@ -76843,7 +76843,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s08.html",
-        "sha256": "d746e7176956508d910e6acab67c282c4040d4f3666f537bbfee6b8c037178fd"
+        "sha256": "297f8da683b2ff01d6421eab9a278f0ba2ba05d370b818692392102e030feb2e"
       },
       "due_state": "due",
       "gate": {
@@ -77046,7 +77046,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s09.html",
-        "sha256": "80eb3c0daf5a1caa4f7ed4abd38c57f9a411bf8e9d9cd9a553bc059d8147094d"
+        "sha256": "14128e386d590e436098d4a9d96f5e938e1348a3b004aaac18e2c571279138ea"
       },
       "due_state": "due",
       "gate": {
@@ -77273,7 +77273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s10.html",
-        "sha256": "1208308b7e701fb0ad03a7851957733e231131574c68accbcf58ab6dcaeb5942"
+        "sha256": "1a5da0dfecc9dea53f3a50b822cbc84a8d747e0318aae91046a5f3c0cbec4617"
       },
       "due_state": "due",
       "gate": {
@@ -77477,7 +77477,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s11.html",
-        "sha256": "8fa98d7ae04be60df7dbdba809e5067bbf1c6803061b15e54fccdfad5502a06e"
+        "sha256": "7049da19161539dfdc1372b899455176ffb57000b2448ff8b0b4cedcb8e25937"
       },
       "due_state": "due",
       "gate": {
@@ -77680,7 +77680,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s12.html",
-        "sha256": "a1b6b6c17943e14522a58548286168399b2ab3967a9cd3ac391c792a6d3c8a2c"
+        "sha256": "95aae7fcde665ed0004399a8caa582cfc8a2b57ab3b784bb09c969ebf40b5e8a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -77884,7 +77884,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s13.html",
-        "sha256": "3e64ba1fbff3497e6312bb8d5bb74d3da90cef5bc1b2fd9fc96425cead3ad7c2"
+        "sha256": "0ba6a3d1243bffa48fa8534f43f818231ca5ed126d46da815cd5af541119571e"
       },
       "due_state": "due",
       "gate": {
@@ -78087,7 +78087,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s14.html",
-        "sha256": "a885af4d8e030160929fd17aa3c9ae20b365c6e9dcfc769c96546c0c014b9c64"
+        "sha256": "2364841a1eb222677bddcd46e2f99409b5e5e0dad3b125823bd3423d5a15b50c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -78291,7 +78291,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s15.html",
-        "sha256": "379e1b108009eccdb283ef550ab7aa1b10cbc9287ad6f19b43362843d5b6a3d6"
+        "sha256": "04d2c53f3841e43d326cb6d743acc275502f0d7c1023bb894305b134e9499b34"
       },
       "due_state": "due",
       "gate": {
@@ -78495,7 +78495,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s16.html",
-        "sha256": "63878fe14292574ca0937f60bbadf4457209bfe046e274a48ae5bbfff1eaba9a"
+        "sha256": "24cd0d2a3150ea62867206f7264a4c6bad486837df9eaaa4ce950f010d9476c6"
       },
       "due_state": "due",
       "gate": {
@@ -78699,7 +78699,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s17.html",
-        "sha256": "161030e9539af59827314683a5e4d1415f165ef4fc63ae621282e1e6269b4ea1"
+        "sha256": "81d36727633c9c22cbb05b46521dd9110148e781b6d6662050d9e9fd5aa3c0b4"
       },
       "due_state": "due",
       "gate": {
@@ -78902,7 +78902,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s18.html",
-        "sha256": "4fe503025d969402e31488266f1643172e56c51615bbe8cfea233f98bb40dd01"
+        "sha256": "f237cc351b0347a3c480b1715ca0a79b89471661e2c768628f5f2a6aa8c21018"
       },
       "due_state": "scheduled",
       "gate": {
@@ -79106,7 +79106,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s19.html",
-        "sha256": "d89339b2d734e447743b0971ecd3b37adf2950b756f0aa68edaa73fbb0fbe237"
+        "sha256": "e1216a91ad9c9bac1200105b9271e54d3bfcaebae8d4d4934fd32083294b3817"
       },
       "due_state": "due",
       "gate": {
@@ -79309,7 +79309,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s20.html",
-        "sha256": "5a1cdc1f26f44c231686ee5319fdf3af1982c448bc7c74f9301b3c46ec518b5d"
+        "sha256": "3d17f5fd43d9446948ed4fb0ff9c050a04c173a723a563cd90e19a17647f8483"
       },
       "due_state": "scheduled",
       "gate": {
@@ -79512,7 +79512,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s21.html",
-        "sha256": "8aff605b7d25fa04ebbaf0fe228ec7589465f2ca881067e8d1c0ede125c25336"
+        "sha256": "71c7230dd4928bf88c2918ac57b3f61dfc347a2c363c8d6296220099cc97a17b"
       },
       "due_state": "scheduled",
       "gate": {
@@ -79716,7 +79716,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-spec-v2.html",
-        "sha256": "08c3a4bb4da90bd755d8d4588d0f347636ce230da5d848f3d4aa35ff1c270f8a"
+        "sha256": "9122981340edaa0a6cf446e6ae2e63fa8d60bbd67b5464a21e72227210a532ea"
       },
       "due_state": "due",
       "gate": {
@@ -79919,7 +79919,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t0.html",
-        "sha256": "155aff412865d5796f906627bb6295cda776aa06d34f8dee18d8055dd41fdb45"
+        "sha256": "40620351ad253b4ca1aad35e73d222156d64ddf0b931434c26633db0fd2e3057"
       },
       "due_state": "due",
       "gate": {
@@ -80145,7 +80145,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t1.html",
-        "sha256": "dc88b4753a3ad7af0ac032858a17a3582f232eee8bcad34d2d304bfdf714a51d"
+        "sha256": "1279670fb59c3dc06962738a55d2495a5a9732b12252c9a2ae7cf59066542378"
       },
       "due_state": "due",
       "gate": {
@@ -80371,7 +80371,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t10.html",
-        "sha256": "4672761ee45c10c88289d232cd5bea22a572a51da133ab303f48494bb5a317f4"
+        "sha256": "45fc866e6637a9379dfe07b7934a57613eb358d9167dfce6e13058c13c38c78e"
       },
       "due_state": "due",
       "gate": {
@@ -80597,7 +80597,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t11.html",
-        "sha256": "6f737ab25e3fddf5180ed606e7a34952216eaa57e2c618a4cfd3cb31faaec008"
+        "sha256": "43bdeee2ce0e6ee9d14f8cbe03e0cdfa08f7d5d1de288b658b7d1b70791bf069"
       },
       "due_state": "due",
       "gate": {
@@ -80823,7 +80823,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t12.html",
-        "sha256": "065587be13334388b2ea318d0273fb442816f60852bfd39d303e048d69ad1f7c"
+        "sha256": "bc50933dff386a06d062403e21a8cfc73b9d59c875565a152cc839f1c19912dc"
       },
       "due_state": "scheduled",
       "gate": {
@@ -81049,7 +81049,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t13.html",
-        "sha256": "980d3eac24fa709f8f31285190134b8b874ab7e2ce865f8101a3d891f413b841"
+        "sha256": "17234a9d87f276a753fa58d2ea1b870baad9f21525a121e079ae1a7889ebd0f8"
       },
       "due_state": "due",
       "gate": {
@@ -81275,7 +81275,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t14.html",
-        "sha256": "5b64da385bdf2123f886d362b4671d9b3816ee3b6fb7197b3337c335aac7783d"
+        "sha256": "7a684203223d87ddad3075d637b4195346cddf7b7cc3e7791ebc819d25795713"
       },
       "due_state": "due",
       "gate": {
@@ -81501,7 +81501,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t15.html",
-        "sha256": "7cea1915d8d515783a1bb72b379afb4002d6d06b70e5828131f6cf66bc53130b"
+        "sha256": "70e9f6b14c45c9af480c641181824de7c236af5748049729088462b0aa35f3cd"
       },
       "due_state": "scheduled",
       "gate": {
@@ -81727,7 +81727,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t16.html",
-        "sha256": "be9263e986c314ea84271e6c7099c7dd81b93c8069f5690c5c93067cfad57364"
+        "sha256": "8eaa6b4a2004052471a1810557f42bcb8eb1c4628bfd889ad0eb2928c145d085"
       },
       "due_state": "due",
       "gate": {
@@ -81953,7 +81953,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t17.html",
-        "sha256": "95cd3f3ee552fe7be440a19a2971d0ca5aa75656223b342595884fe9692b5a47"
+        "sha256": "30f847689b61940feacfc046015dfe5e4025e856d155a77b384a47d39746d752"
       },
       "due_state": "due",
       "gate": {
@@ -82179,7 +82179,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t18.html",
-        "sha256": "96146cf4b954ace55fa9891ee9dea4630cae2057f0f1c64531a0557c56258e8a"
+        "sha256": "81b63f0526f281f5da5394e249eec2c8e632401ad4a30ad6675abfdbad5a8bb5"
       },
       "due_state": "due",
       "gate": {
@@ -82405,7 +82405,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t19.html",
-        "sha256": "49cb471f6dbdfb85688ff9ec2ee93a1e2ebe82b776c5067595909b7b1dd4b5fa"
+        "sha256": "ee52c4dfb74f2c3f874977117104b44a91fd8c9e049e3a8c55ef35c7cbac31ed"
       },
       "due_state": "due",
       "gate": {
@@ -82631,7 +82631,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t19f.html",
-        "sha256": "c893b36089085638637a310ebb9718a460580a8d47684529d9445e2a7fd3f11b"
+        "sha256": "660ba23cc00f043426896027d3e0683e01a97b4dfa71dc5112e48ad304a79516"
       },
       "due_state": "due",
       "gate": {
@@ -82857,7 +82857,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t2.html",
-        "sha256": "98c9c68693edbc405544b50648b75e6c9cb51fbcc6bc27aeaf44e6e92cf4152f"
+        "sha256": "2276c11b2d9791c7afad3dc4b5d4792e43f2c2b1a9ae9913919769cef783f827"
       },
       "due_state": "due",
       "gate": {
@@ -83083,7 +83083,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t3.html",
-        "sha256": "c84934afd4d860193577e3f08316080b7dd849cde2459f0e789560b719a66d6c"
+        "sha256": "14c2de5fe17209fe0f6834f75708fa2a9c88b96db93358b2982794f56982d68d"
       },
       "due_state": "due",
       "gate": {
@@ -83309,7 +83309,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t4.html",
-        "sha256": "018d21fdd8ead45136dd4227114a76c2ec22250ef8b6e06f2465302fba3ee94d"
+        "sha256": "5374ce20fca9d367cdab1509d11a506e8ad511fcbda251621a895d8839c28280"
       },
       "due_state": "due",
       "gate": {
@@ -83535,7 +83535,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t5.html",
-        "sha256": "2cbf8d3b9226a46c201d76e372aeb496c92139f5e64814dd50e3b38e7b33b1ca"
+        "sha256": "11572b5eb8320bdf39d5fcad4690bf6df6a6554a5a8245fc8bed099cdc5f4495"
       },
       "due_state": "scheduled",
       "gate": {
@@ -83761,7 +83761,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t6.html",
-        "sha256": "ceb144f58c80e47ba12252d8c1504921ca0c63a06766a4a3b6e687a04e57c4cd"
+        "sha256": "f1ffe45fc37c7c5e0b780da1c54bb21f724a877e7e092cc9b61a11b9ee7dd3d0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -83987,7 +83987,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t7.html",
-        "sha256": "c9690e2d75afb2deccc0c0dda92c4c72b581b2e0b5b0f4d6e2e3261820a768a4"
+        "sha256": "9988f5fa5297a4b100ba103ec6726ab4e75c29d8889cc95b0004b34f828c7433"
       },
       "due_state": "due",
       "gate": {
@@ -84213,7 +84213,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t8.html",
-        "sha256": "cd225d425bb2258e3dc4bb3dfb1d0deef503d2a8af77afd40f4b4db7f8f046c5"
+        "sha256": "000020c374ec2647cebfaafa435b977c2ce9151185abfe9e6fc3694f80abb7f7"
       },
       "due_state": "scheduled",
       "gate": {
@@ -84439,7 +84439,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-t9.html",
-        "sha256": "5569b7dadf70bf5e483fae57cd7908453c9aca18c9af9b3bdf9032566ec55ff1"
+        "sha256": "78890b83041d351296c1bc7743cdbd4233f51e0b6b6e67e4367ce2f7302f1754"
       },
       "due_state": "due",
       "gate": {
@@ -84666,7 +84666,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-design-publish.html",
-        "sha256": "5741ff969fb6d460c3f2fba18b2882d1ce4f648337d8083bf7e8b0f27317b4c4"
+        "sha256": "3a4402cf49cc9a91899de48b512e83ed5a88b8b40a3c5dd5bc154330e1498ff5"
       },
       "due_state": "due",
       "gate": {
@@ -84825,7 +84825,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-gemba-walk.html",
-        "sha256": "7982af64d06e35ccc4c4c25b7f6666a5634329c7b88a0530919f6297d3986253"
+        "sha256": "cd96d9e9a9ea561d1df728151a37257820c01dce21634aa98d7c67c137ae5b17"
       },
       "due_state": "due",
       "gate": {
@@ -84983,7 +84983,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-p0.html",
-        "sha256": "9a833096e1f1bf6612629cb519cc3a583d94366d50639287080b8ded9783cd39"
+        "sha256": "d84d8c8823395c3e6996c1c4a86e8179406da4a617b690203c3c64861dcb38c4"
       },
       "due_state": "due",
       "gate": {
@@ -85186,7 +85186,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-platform.html",
-        "sha256": "7c64bc5581e011433da06c49c25e04a863100563d8f02cc2679681bf5cdfedfa"
+        "sha256": "50d2d256777db01f7e83d991d37a2f130a6cdc0e11b335bb40d975d1a40af38e"
       },
       "due_state": "due",
       "gate": {
@@ -85378,7 +85378,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s00.html",
-        "sha256": "9eadaa595d1ff449aed43f0699ac54d6b384ca5f5afd061f9caef4644f0cbe1c"
+        "sha256": "15bcb8a151202a89b503519540bbd6b15f64f1deb7b0d5f93e1b967d725f45db"
       },
       "due_state": "due",
       "gate": {
@@ -85532,7 +85532,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s01.html",
-        "sha256": "69fba7f51388f0d516fd17a0320aa031c3242f979f8a7d4f793c1d672aa0b772"
+        "sha256": "1af721dbc56fb897d601eb9965c36675d3f290f88f8928517d401a5e22b7230a"
       },
       "due_state": "due",
       "gate": {
@@ -85686,7 +85686,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s02.html",
-        "sha256": "973ddd4e42b27d49a705b05763e0c895c1b147b2749495d7d70a9c0923ae2fba"
+        "sha256": "af11266e2659db8f1f6f8a05581e32c1146362991a89da014e018f7f66a41da7"
       },
       "due_state": "due",
       "gate": {
@@ -85840,7 +85840,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s03.html",
-        "sha256": "7f54f9e02466a53d039320fe5b8abd747eaa8d08c63152aada62410c61afe230"
+        "sha256": "001d5eb0d4a69138aafd49225756ad6357613956e5b708095b0f8a552ecba5c8"
       },
       "due_state": "due",
       "gate": {
@@ -85997,7 +85997,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s04.html",
-        "sha256": "02c6009edccf1334af7bffd056ff1fb9011a7c3c325679d1004b4f312515dcc9"
+        "sha256": "b6180fa14aaa7e19a9ab87ce2472be7eea7dc39580810db5a242a92cacde3253"
       },
       "due_state": "due",
       "gate": {
@@ -86199,7 +86199,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s05.html",
-        "sha256": "db7038c4c5ba15f04443d8a4c8e4b62a16ee66a2dcc4ab3faf7fe53ea0ef2556"
+        "sha256": "aab6c4f306cdc5ee7c6b8d6deb92373f9b43a6135229fdc9dfd5ec6299faf8d7"
       },
       "due_state": "due",
       "gate": {
@@ -86407,7 +86407,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s06.html",
-        "sha256": "e980002e64b2d34d563da235dadb75fd1dddd48e91a995cee78846253ed351e1"
+        "sha256": "6bd7c7fbc2f7d1e570661ce77c41c7a91900f325f01df90a929de0230ace9fb5"
       },
       "due_state": "due",
       "gate": {
@@ -86557,7 +86557,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s06b.html",
-        "sha256": "6b2703643beca35ddfe63d78dabe4a1ccf352c6adff73be9a7404e163b56539f"
+        "sha256": "8d887ea15296eeb88baad31aecbf73fa7083a8efce3d0eec8b0f7a5b3426b75b"
       },
       "due_state": "due",
       "gate": {
@@ -86711,7 +86711,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s06c.html",
-        "sha256": "582c30f5facef30527265a75594fea4c0d4f034877b6da84166e9452404823bd"
+        "sha256": "74a3fc8ec37f7618f7c864a998b63048c9f906088eac37e513e33547f26c6a50"
       },
       "due_state": "due",
       "gate": {
@@ -86865,7 +86865,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s06d.html",
-        "sha256": "4e5fc54b78618866a15ef5f35a32371b93b4a45589f032ff47a3d7e28bb699bb"
+        "sha256": "22870a732fcee6651761893c24dff38ba28275ca0071480024a950f67d95a368"
       },
       "due_state": "due",
       "gate": {
@@ -87018,7 +87018,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s07.html",
-        "sha256": "6b910849f8cc7ec9efb89518f32524a7bf304d71d91a4d14f4d493b54526c51d"
+        "sha256": "0e417e122ec6b23d5b524e46b5b813f69e72cc51726527506c2224c897b8bcba"
       },
       "due_state": "due",
       "gate": {
@@ -87236,7 +87236,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s08.html",
-        "sha256": "9d999ff17cb19fc85a7788d58ca3e5608af158e26bd15c0dcbbd8c8d4be5cd0d"
+        "sha256": "3158e8e26faaffaab79ee07d55ef97bb3f7f4c17f74fef34e8bea073a9750d76"
       },
       "due_state": "due",
       "gate": {
@@ -87389,7 +87389,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s09.html",
-        "sha256": "e157e7115915fe3751914ba9bb692db54adc91a0f262f3a85cd49b6861f14b95"
+        "sha256": "d4f195355459ef9f4c8003a60f93acef10576418f266445f50acc8081e9d475e"
       },
       "due_state": "due",
       "gate": {
@@ -87612,7 +87612,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s10.html",
-        "sha256": "2ff03ad847ee178fa4985296882f5d90e8c6499b298414342fe1f79c823570ca"
+        "sha256": "832a8e97f09a1d6e80fd9fff141e3d894774dedc61d0cc68c496f52bfa73fece"
       },
       "due_state": "due",
       "gate": {
@@ -87766,7 +87766,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s11.html",
-        "sha256": "6c2aca86320c83fe0ca8e167bd7f1b43b9a125fd9ee6501994fe456f85d46833"
+        "sha256": "03a49fba2ecab1dd753eea022c7d04cb4f8d4cc46d11a7429453da2c413c753c"
       },
       "due_state": "due",
       "gate": {
@@ -87919,7 +87919,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s12.html",
-        "sha256": "345ab80ac7107f111d93be7cbd24a0d56cceb63b2623924b51c369c73ad74e31"
+        "sha256": "28cd9949775db4638dba0e3b94b1f5e889716c10a8b6bc5a916f4ce2f34e4213"
       },
       "due_state": "scheduled",
       "gate": {
@@ -88069,7 +88069,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s13.html",
-        "sha256": "cc3fd9963da28158d0f466d8e6476567fb23b11d8239718ad7d5a617a2297668"
+        "sha256": "86085131215b2998af8207788b2686c42c57dfb85dbbb61e035b8df04a72c80c"
       },
       "due_state": "due",
       "gate": {
@@ -88218,7 +88218,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s14.html",
-        "sha256": "8fa0a3d3f5b7dc03a9b55da9ab043b449431aab8405ea91964be3680ac7db792"
+        "sha256": "6be363f5a8a7cae5b0796fbd0df336a7fd12c456f0ca222f972d7f0e94cade58"
       },
       "due_state": "scheduled",
       "gate": {
@@ -88372,7 +88372,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s15.html",
-        "sha256": "c30c57b9d9377677c0e9668d33e319c93656babbbce6cf28a595d57eab1d9d9a"
+        "sha256": "ab06860e1df3aad186e0da933cf5c11334f876692f329140f4c5ac826cb54c93"
       },
       "due_state": "due",
       "gate": {
@@ -88522,7 +88522,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s16.html",
-        "sha256": "911496f78eecf81fd14c59f22a7267e394e648c24237cc3d58121ef70368fc60"
+        "sha256": "e29c87d5ee294c665492ed523b5fa508af769050802a8f4737e8c0f35474972d"
       },
       "due_state": "due",
       "gate": {
@@ -88676,7 +88676,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s17.html",
-        "sha256": "c9efea3d63705cba7f76f415e6d52e8a916d1b12da880177377872c435f50321"
+        "sha256": "7979f8263b853c00acfc177a60a4f679aaffd9a9debc6e8d7b9e711488ffa4b4"
       },
       "due_state": "due",
       "gate": {
@@ -88825,7 +88825,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s18.html",
-        "sha256": "09dea471a859ce2d6a4b70a01b34da37aa5326ba21c296c299f83e39751e8326"
+        "sha256": "33460371cfcd9da347b114da8cf6638dfce8c672af40d03085c7fedab9b449cd"
       },
       "due_state": "scheduled",
       "gate": {
@@ -88975,7 +88975,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s19.html",
-        "sha256": "3b4e68f2ee72312db60ed8b72911b41c86c11e677cfb7a121582976a1c2497b7"
+        "sha256": "13914a51e4a4487e1c3520ac6e3d458adb26cbed9fbb0b83cb4705f77883d101"
       },
       "due_state": "due",
       "gate": {
@@ -89124,7 +89124,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s20.html",
-        "sha256": "66c01268e6880f0cc0dbe4bcfa9ce6e2bc1e60a4fe7f385f1d2d9df64d3e8504"
+        "sha256": "cbe935b4938541add913d39d32d63875c800434ea5cf25ff631ad194223f1761"
       },
       "due_state": "scheduled",
       "gate": {
@@ -89273,7 +89273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s21.html",
-        "sha256": "3c538fb763f5003d76cc2c8a0025083edcc118a2bd28e85f49c1f922d65f3d65"
+        "sha256": "a0570188ac2d6f6ce982ef994884453db960784619c41d47f39ec148adef2e1f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -89423,7 +89423,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-spec-v2.html",
-        "sha256": "0495206d5ded37d819e285836903e3e6a31646c83fd69ca0c7257c67c1b968f8"
+        "sha256": "f51d0204ee98b29f97ce4245e83c8bce811ac42c288310a085cf4da8e7f78cc8"
       },
       "due_state": "due",
       "gate": {
@@ -89577,7 +89577,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t0.html",
-        "sha256": "0cd84dc003a9801871f59157f5f80b19127dcfa5607f5a522350f4c4c946f2ee"
+        "sha256": "2d6a4a11a1a4df46736b1338a612dd9bff8b9e870907d2d9e23968fa1dc8f29e"
       },
       "due_state": "due",
       "gate": {
@@ -89736,7 +89736,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t1.html",
-        "sha256": "eb491c6a7b62e50d2fd1b69aca12f38745cb003a0018b5f2d7977cb65868c4b9"
+        "sha256": "7105dc61456765134b0d5d7a9f51fcd4d22799612a4e18608e20106da1c616b3"
       },
       "due_state": "due",
       "gate": {
@@ -89893,7 +89893,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t10.html",
-        "sha256": "e7c35a157f185d0a94513bb0f7dd85cb9c68b97a2b2aac2cc65d4dded8ca5cd2"
+        "sha256": "21c7ae2d49ffe36d6d7b2fb26bb40c5bbc5b4bced9bf04b3e2483485031fac0f"
       },
       "due_state": "due",
       "gate": {
@@ -90106,7 +90106,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t11.html",
-        "sha256": "459a1599871dae9d6ee7744b1308e6f293f2e6a789a59acd2e33c5973091aa9a"
+        "sha256": "d9ff820181e47a55643afa40caa79176c04f5e3d9d70cd2315e0b7ceb4e358ce"
       },
       "due_state": "due",
       "gate": {
@@ -90259,7 +90259,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t12.html",
-        "sha256": "98bef4a523c9d84329a56c9484260b938e12e1e5c170b2763bb724f7b00854fc"
+        "sha256": "55d0409bd82b34afa2c823a5e6f078006537697a29cef93c622a13ee047b7dce"
       },
       "due_state": "scheduled",
       "gate": {
@@ -90408,7 +90408,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t13.html",
-        "sha256": "b43a43dcad18a812f1cc64dcb605a974d56e1e0ac3e2bc2e97ad8b0643415ef0"
+        "sha256": "fc17b8b5688ecba0f8b7a3d19d90218864a8902248c4ccb9d04956c3af351f2c"
       },
       "due_state": "due",
       "gate": {
@@ -90650,7 +90650,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t14.html",
-        "sha256": "7f8ed1aa6eaaec5863f7a15cb6784d9b8830704f73bc160219a50ccfff5602d0"
+        "sha256": "02686a0ab857741ce40493192ea07b7be78603bf408a81c206ef5092ff23fa7e"
       },
       "due_state": "due",
       "gate": {
@@ -90862,7 +90862,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t15.html",
-        "sha256": "72dc157291d0994c543020a65314d117fbf7197649780365311db0d1c3e915ed"
+        "sha256": "eac26ff1aaef9b5e3ea32fb55d83dcdf90d7b511edc62879ecf6d978fdca70b5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -91011,7 +91011,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t16.html",
-        "sha256": "2bdfb3f0598dcf5200429366042f523fcbc1fa56c1c56862b3e33210909c61bd"
+        "sha256": "d489d91d6e8215f35f952163e8da3074b53820cc7005a11ef933438a37196d1f"
       },
       "due_state": "due",
       "gate": {
@@ -91214,7 +91214,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t17.html",
-        "sha256": "5dde08de6c2227ccfa60d5dacdc3e89931bd8374ad5e47418c8ec1bc0986551c"
+        "sha256": "f33b0564298f95bce96cef02983d682d6c93953b5f89f1177ff70ea31b32b8ed"
       },
       "due_state": "due",
       "gate": {
@@ -91363,7 +91363,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t18.html",
-        "sha256": "fa409b6c8c0e4b5b294567dd46e9fcd482f022d74076b43a85743b65de4f4417"
+        "sha256": "10ad64b4d2fdf275f75278b9f8f51be30c8a98c230b42dc4ee33afe9fe05f29d"
       },
       "due_state": "due",
       "gate": {
@@ -91560,7 +91560,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t19.html",
-        "sha256": "7b02895eb9e165cf42c787b039e3f64b4404af644361d63c63b0232c4f16dcb0"
+        "sha256": "87a2605042ab7a6b0651e85858cee1556141e1464eaefce4c28bf8f4b5bcbfc7"
       },
       "due_state": "due",
       "gate": {
@@ -91768,7 +91768,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t19f.html",
-        "sha256": "2ac1ec6737751dadd3d3b5427f9e6f672c6faa985600ee52fddfc911aa5cb92e"
+        "sha256": "5bdc95336db454a65feefdc641c44709639f778e7654fdcda09625ca83c396db"
       },
       "due_state": "due",
       "gate": {
@@ -91918,7 +91918,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t2.html",
-        "sha256": "f11cdd8137bf95fe19d7645007acf7bbf15c63fbb5d6824750a8454dfaa221b4"
+        "sha256": "fa8b6f58966e95b9c508c4707e00ce3588bb699f64c1fd1666c54c995abddb50"
       },
       "due_state": "due",
       "gate": {
@@ -92075,7 +92075,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t3.html",
-        "sha256": "71073bf467e520b3dc285b4d39042b9ff014ee97f53769ff06a986145742cf94"
+        "sha256": "e640e62e8615d90c1949bdb3e8854b2d2291aab451021f669a292f85daef4a89"
       },
       "due_state": "due",
       "gate": {
@@ -92322,7 +92322,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t4.html",
-        "sha256": "837149586e16aab2c8dd2ed05a8f4d2d8562e9f834a4439d02d9c6901fc40928"
+        "sha256": "2312748de6335208fe331876d6efc4a7d23244f488c0e25ca3e7a17676bf48ec"
       },
       "due_state": "due",
       "gate": {
@@ -92514,7 +92514,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t5.html",
-        "sha256": "aeeeae7232a31893934b2a2b576f1a68c6e17be104a7a301241d81ad0c5012af"
+        "sha256": "1c3a434145c51f5358363818ea5bc78088e3ff184f3eab09c91c8aaf5699a2ca"
       },
       "due_state": "scheduled",
       "gate": {
@@ -92663,7 +92663,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t6.html",
-        "sha256": "70c40917d2053bedacee6d4b165e3a041e4b7c4a41ca7942c0d766c164b5536c"
+        "sha256": "f2fb11191dfd5f7218c011b810cac75dd5dae4f3f5e47d8d08c1aa763ebef265"
       },
       "due_state": "scheduled",
       "gate": {
@@ -92813,7 +92813,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t7.html",
-        "sha256": "926f46e91da2f72398028c6618b03a860da0a83e596324af51964bf3faa4eea0"
+        "sha256": "20f19b019b4982a52707190ed6f5de0bc1bcaf3cdf649efd377ebaf254a05694"
       },
       "due_state": "due",
       "gate": {
@@ -92966,7 +92966,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t8.html",
-        "sha256": "6dfd4a3d4db4fe96e1d6e8b3fb7f19ef895d6ea4a552804208cc81c35a2acf6f"
+        "sha256": "d7da4adcf5e0b1b57cd25f95bdb8ac9a4a534f9ea951296c977dfe2076aa1574"
       },
       "due_state": "scheduled",
       "gate": {
@@ -93115,7 +93115,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-t9.html",
-        "sha256": "a2db36d75177f27c7e723acb8d9bb6c6e2992c3baa554de2e6218c1341649bb2"
+        "sha256": "2e6dfacfaebecc0abe804063f803ae98bdbd71a820f2f08e9e6c7d8b5e738c11"
       },
       "due_state": "due",
       "gate": {
@@ -93327,7 +93327,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-design-publish.html",
-        "sha256": "afc4fa3c57bde6787762357c6422f68899609031b52e842caa460c4a7ef6d219"
+        "sha256": "45cb62984e1716c916224d548c334734b2e5a4adf06e1c8f7f123542b3c637a1"
       },
       "due_state": "due",
       "gate": {
@@ -93430,7 +93430,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-gemba-walk.html",
-        "sha256": "58d52cb49549ca40cfd841a902e15a664920f963f5349be7cdb3be262e15066a"
+        "sha256": "6b900e1e45ee5ad3988de677943fa399697672f452c4b0ce8d37aac4dc28627f"
       },
       "due_state": "due",
       "gate": {
@@ -93698,7 +93698,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-p0.html",
-        "sha256": "248791f7073b3e8013ffa6bf112f5d8636db14bcffb1e2efa27fd11a1eb5402f"
+        "sha256": "9ff528a1a7962970752752d5a25b75634fc04accc845fcea3419fa90ff0b96f5"
       },
       "due_state": "due",
       "gate": {
@@ -93801,7 +93801,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-platform.html",
-        "sha256": "1576b70df1a9a607370448192e706d316e0700e689192752a6b3d95e33b6d3df"
+        "sha256": "3abacc3c2f1bd7233dc5702fc311e209c821821e38039a978ec5ec1face2ad29"
       },
       "due_state": "due",
       "gate": {
@@ -93964,7 +93964,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s00.html",
-        "sha256": "53a86e95fd68b9445ba8e8d148e5d598f5006c879623a8679db2d4eeb12f023a"
+        "sha256": "a2fb11e5e7c62b85a3e82c57acdd55d71f5125f133a28bf9f34591efec4b4690"
       },
       "due_state": "due",
       "gate": {
@@ -94067,7 +94067,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s01.html",
-        "sha256": "9d658678599b8f734101190d091b494fded39bddb098ae9a15976ef5f7fa93d5"
+        "sha256": "ec521e665157d6c37bfe69542d8efc081e7d533a9590adc70b925e0f68be6a58"
       },
       "due_state": "due",
       "gate": {
@@ -94170,7 +94170,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s02.html",
-        "sha256": "1f34762bccdc0e97974ab6e97108a0f68c416dbff80d4c6cc32b8cadf5a90d90"
+        "sha256": "c6a85460137d7a01b911a31a4a0bb08ae37a1c214614ecf562a7cde54e989d75"
       },
       "due_state": "due",
       "gate": {
@@ -94273,7 +94273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s03.html",
-        "sha256": "6c83fca96be1cbc0657314a4ef32ce53404c37900736960675b3cfe500633f2b"
+        "sha256": "ac8600635502ef4135790533a3974f0cd7426473f99feb9319162d28b68c4563"
       },
       "due_state": "due",
       "gate": {
@@ -94376,7 +94376,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s04.html",
-        "sha256": "7dd18a89f835fca3f8077556e78ec261aa454ff40d51e23cd32b33603842c894"
+        "sha256": "12b5c51cc9701b8a51a3096f892ba8286aa79860c47e843164f69898168cd476"
       },
       "due_state": "due",
       "gate": {
@@ -94629,7 +94629,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s05.html",
-        "sha256": "250a99e6a932666c56f734bfd00db3db7dc5e1825fac088431bdde8578e1665f"
+        "sha256": "83f4f37f387f3a202fac5a265fd3da848b9a55b60be2648a903282f2c365c4f0"
       },
       "due_state": "due",
       "gate": {
@@ -94733,7 +94733,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s06.html",
-        "sha256": "0c0af16321a8cc8178e5c260b797f80016c000eaff19061b9f5bd8a48ca6c194"
+        "sha256": "d2468a3d42b00733d37b16b394466b6ef1d1c4724b821c4d1f907540292da944"
       },
       "due_state": "due",
       "gate": {
@@ -94826,7 +94826,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s06b.html",
-        "sha256": "008bff8126f49904d9d8732db9c327ef294301e3bfe07e558bfe30ea87ffaa9f"
+        "sha256": "31a298472f8ac410210fb7076509ed0133ef165959f7fc68841c488fb40e94ad"
       },
       "due_state": "due",
       "gate": {
@@ -94919,7 +94919,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s06c.html",
-        "sha256": "493f43d124b16da861329b29289317be826890cab7a3c5ecab0bf1261f0dfa3c"
+        "sha256": "b9a5f2950fb66e590447fc00c72d6b6347b67b42957d9efbb7783492aa1c39d7"
       },
       "due_state": "due",
       "gate": {
@@ -95012,7 +95012,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s06d.html",
-        "sha256": "552bedf4b46bd7ce48a9016263eec958bf147fefdd74391204f10b304d72332f"
+        "sha256": "16730ea46951964af1b272f2ad858995dfa702a783ee4f551ab84dcd6a64ae06"
       },
       "due_state": "due",
       "gate": {
@@ -95104,7 +95104,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s07.html",
-        "sha256": "b54ec5f9a8372e3d1fa88e1fc5322e6810a281b114c671743624ecefb987a790"
+        "sha256": "941f59ed74b47e7aab67db0c392d171fdf7883f16ec3f912518db02df82bedd9"
       },
       "due_state": "due",
       "gate": {
@@ -95208,7 +95208,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s08.html",
-        "sha256": "c09516eec731367407491ad93c30b62e6096765800fb9da748523a6541e50157"
+        "sha256": "94944bef371f7e9d32572adbff65da190665683448fd5ab5d5acb79017def350"
       },
       "due_state": "due",
       "gate": {
@@ -95300,7 +95300,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s09.html",
-        "sha256": "63b0fcd445b8b62711ae9811843738c73b695fc3b54416cec888dd204c91803c"
+        "sha256": "d97a1f18e20ab131f45803c0f85bca5d6c32b1a1873830bf9680c124c93927a8"
       },
       "due_state": "due",
       "gate": {
@@ -95404,7 +95404,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s10.html",
-        "sha256": "d566c92be66ef19a15f97ea68ac5e89d12d2fbe4a3af70edfab386b74c1e6cbc"
+        "sha256": "22e0acbb79fb85ebb1a8c0780e5d85183b0e81600e00d420dcd58a12bd33efee"
       },
       "due_state": "due",
       "gate": {
@@ -95497,7 +95497,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s11.html",
-        "sha256": "876f06151f3b6947e2ae83c1e4395338e5b29c5c03954beaa34e9327dcc7ac71"
+        "sha256": "13bc3368427525e2705b7f964a15e98d828d6119cfbe8828c56aaee93db6cc23"
       },
       "due_state": "due",
       "gate": {
@@ -95589,7 +95589,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s12.html",
-        "sha256": "c3021cdbb4b7ca07dbe306bef9179b260edc0af0d271ede3dd57341806d77435"
+        "sha256": "f9cb3eca6e4ad74347e6bf9c0bb6f4806ff08def74cc4ca67069437dea866b0d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -95682,7 +95682,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s13.html",
-        "sha256": "5f6e738c35d273e4012877fce7b4c7644cd8b4f55370911cbe86323ab7a11df6"
+        "sha256": "b4ec129a3244e3d2b3f53bcff8eebe59812f664b948430cddc973bef9334a599"
       },
       "due_state": "due",
       "gate": {
@@ -95774,7 +95774,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s14.html",
-        "sha256": "ef08798ab7c2d9d6c8a06cce9865ab18d64ad5273193d2a21d946cacbde97f70"
+        "sha256": "7771d68d28e2076605d9899b1045d71f949dbf3ac4aa974d290986d4f661004a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -95867,7 +95867,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s15.html",
-        "sha256": "0395b9272a9a341d7c79120063998420ac0f6834c86ea6728f01c9756aa2c396"
+        "sha256": "8801abfff65edc4752a845a3eb4c399c8650c21a314234a51f2c386e4a3803e5"
       },
       "due_state": "due",
       "gate": {
@@ -95960,7 +95960,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s16.html",
-        "sha256": "18a44dd1809feb3d6e0d5d8c819aab31920f42c5f95d4a94434b1134585594cd"
+        "sha256": "81760bf7fe8b03dd4a454699b86cdb8e4dd6a7821660f56535f1ba05fa8f71f9"
       },
       "due_state": "due",
       "gate": {
@@ -96053,7 +96053,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s17.html",
-        "sha256": "66015987ecff7a480d1f5f11490fbb232d27088131246feee642543c8433e46e"
+        "sha256": "02223da6d91eca72dc48eece4812e27af8398df3fd3d2bbe84acfc6bcd4daf7a"
       },
       "due_state": "due",
       "gate": {
@@ -96145,7 +96145,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s18.html",
-        "sha256": "4fd67b97450c76415956c4b645a448d23cc167450d015f8bdf0cd73b5c9c9b98"
+        "sha256": "3dbd52faf1800a436824efce93a837b003a9de8d5db10cbf0e26b662ec413d76"
       },
       "due_state": "scheduled",
       "gate": {
@@ -96238,7 +96238,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s19.html",
-        "sha256": "1a609b33ec5c1fd32e9e553cd974e0f4f50be56c969d540c944949ab0b72e6be"
+        "sha256": "bf78963e62081471eb78673ec613de4790fdbd08c191183985b15d9db6e06db5"
       },
       "due_state": "due",
       "gate": {
@@ -96330,7 +96330,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s20.html",
-        "sha256": "c6f574008eebe832493153505e53d12d09dcd9acda72de856354801f363e6109"
+        "sha256": "9883d13e07823c2bdff5216bf3e9c5692cabd23cb3866af2f358262d8ddb4582"
       },
       "due_state": "scheduled",
       "gate": {
@@ -96422,7 +96422,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s21.html",
-        "sha256": "d56dbd208805bcc4f68f9d394b405be28523384d858ab6bfaea7e99cc8c7c906"
+        "sha256": "4187009780ca3fdda2c58690a0834086a2471f082402e3f3159aa01e8115a265"
       },
       "due_state": "scheduled",
       "gate": {
@@ -96514,7 +96514,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-spec-v2.html",
-        "sha256": "60c78a1b1d745f62199955126d3614e4ab4ccdf7ada9ac7080193c1987c0c0c4"
+        "sha256": "d876177da62982669899d1848182158ec7f64f8a5704cfda06e8a34a581b5a38"
       },
       "due_state": "due",
       "gate": {
@@ -96617,7 +96617,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t0.html",
-        "sha256": "569de5d3247c53e5d7dc724cbc3a561b4be83b8545ed8fca64d1a464d721d027"
+        "sha256": "5cafbc02b933b2b2444220d869b202503d27cd887c77094c8af968cdf1c075ee"
       },
       "due_state": "due",
       "gate": {
@@ -96720,7 +96720,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t1.html",
-        "sha256": "b9d91d815e405766ca50952e3b9609d3cbc94c07999c79c30e5968dca1289075"
+        "sha256": "bfbfbd6e078fdde8e452c600b67afffae612d2c72b3847b7645fe88c9b730a97"
       },
       "due_state": "due",
       "gate": {
@@ -96823,7 +96823,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t10.html",
-        "sha256": "fa9506260e545e0114509da469b718b8da6139e3fe91166b7948fa8ffdc425f4"
+        "sha256": "5981ce1243b34ea37ab02dc472bf6120e8c69fb0fbb5a7087362489b6e72505e"
       },
       "due_state": "due",
       "gate": {
@@ -96926,7 +96926,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t11.html",
-        "sha256": "06e239d2048793acfdff4f6d0ca9041f76adfec5e3a8a6ad5c92a5408f970d65"
+        "sha256": "27cde44cf7beeda50036be4282b055f83793e3f9bb4d021a2352fa5eef715ab5"
       },
       "due_state": "due",
       "gate": {
@@ -97029,7 +97029,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t12.html",
-        "sha256": "039f04281b0fc20c009301dbbdb80fa717e6cf4fa263c54182d9729785b5f84a"
+        "sha256": "d31647b5eaa567303b6230801eaf1639a5a7d72d1c441ba1033beeb98002da56"
       },
       "due_state": "scheduled",
       "gate": {
@@ -97121,7 +97121,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t13.html",
-        "sha256": "58cf07ceabdb23ec7829a2d0a8c12c649d13478ab2e81a80632840f3b19f6154"
+        "sha256": "4332e1bcee5d9d4b2175391d18c2b50cf5b48ad92f3582f499ddc3f8d469cef1"
       },
       "due_state": "due",
       "gate": {
@@ -97239,7 +97239,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t14.html",
-        "sha256": "242ba3237879a346cf144c6f557232bd3f22d2acad944abb6b8ade84cf2086ef"
+        "sha256": "a8d764a174ecd14f40feb23e889e895b29d4e40d340bff7fcc323456087073a2"
       },
       "due_state": "due",
       "gate": {
@@ -97342,7 +97342,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t15.html",
-        "sha256": "0f939de6b2851952466458d6c4e09efab9cb2c1e0429482a34ecbcaabff8a995"
+        "sha256": "7a34ad39b60519364f3cf36a04a59ab3cdb7df89bd998eead743acb61e0d1f64"
       },
       "due_state": "scheduled",
       "gate": {
@@ -97434,7 +97434,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t16.html",
-        "sha256": "10932a37628847c6c2f37a2231996928bcbcf8eebff6dc5eb436df4a1202b6af"
+        "sha256": "decddd25930c82705cc196d70aa448ca5083fb630c04c6fe6b157825512a10a9"
       },
       "due_state": "due",
       "gate": {
@@ -97613,7 +97613,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t17.html",
-        "sha256": "7429b006a008041e4f62d7aeea378d711f204e5f344cf0500017d043b28f07f9"
+        "sha256": "9a118b0caae70c0569962168407cef6ba4def31bcb036aa61bbcbf5168fbe899"
       },
       "due_state": "due",
       "gate": {
@@ -97705,7 +97705,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t18.html",
-        "sha256": "400317515f4f3517c48b39a8b020172a32e084e8e954ff76fd18cc33a1d9201b"
+        "sha256": "c63db1123c70c06654e999a4ce230319d3f4d3a9bd30b516d20390fad452aaa2"
       },
       "due_state": "due",
       "gate": {
@@ -97808,7 +97808,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t19.html",
-        "sha256": "b23c66381fa890cf700f47ccd29a36e43375378639eea9b2c66ef9e12c431897"
+        "sha256": "5bcdad6f75334add90c3e7abcbcc94ef5a814dbe76809e71dad5ffe8a3acf32e"
       },
       "due_state": "due",
       "gate": {
@@ -97912,7 +97912,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t19f.html",
-        "sha256": "936d711ac9da543d91635d1a384a3fc56c079a18b9c7ab750970caebf066c91c"
+        "sha256": "b672ae87aa5f7d6546c5b21f56ce42773f3df5ac90932b396fa26e944e9c8442"
       },
       "due_state": "due",
       "gate": {
@@ -98004,7 +98004,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t2.html",
-        "sha256": "47fc8bc54932f8bc1f065c2e553997e8f29423289a242736b7d9c58c22853c39"
+        "sha256": "f6fda10ddea249e564d7569005d97614a02d4f5bd0fa56b5040873f248da2545"
       },
       "due_state": "due",
       "gate": {
@@ -98107,7 +98107,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t3.html",
-        "sha256": "7974ce1183a4c6a560ad7920ad3c5d2028c59beb860575b5f89138116b824c90"
+        "sha256": "7fdd00a1da09b84a992878e3f417416045824453216bb7029f29f870ef37581d"
       },
       "due_state": "due",
       "gate": {
@@ -98270,7 +98270,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t4.html",
-        "sha256": "de874232022146b7c00ac3f08704d499658daf3342c93664fbac2ebb446df63d"
+        "sha256": "920225714b3dea3e03312f08b983308399b30b79e31d0e52198a4d172c26717c"
       },
       "due_state": "due",
       "gate": {
@@ -98373,7 +98373,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t5.html",
-        "sha256": "746d93820d2276b62b236f608a2ea227892736fa74d2d8263e81f8e226de91f9"
+        "sha256": "587875b61a873c78721187d0d3539f349412021859a746da3cf7368304b1f79a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -98465,7 +98465,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t6.html",
-        "sha256": "6e91aaabfea8d9d265458b8cfe7974567f01dcd6238493d3b85dfb30630aad3d"
+        "sha256": "451f5573f26b86b5ab0492902a2ec2f81b8ffc757cf2efe120184d5d7b21990d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -98557,7 +98557,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t7.html",
-        "sha256": "d69458609af7c7702315602f7f9bef9c3728b206a8a6efa5ff26f72c8effadec"
+        "sha256": "8bdf32baedc37c1fefe30237f07255907db226e0366cf3f9793c27d39a793203"
       },
       "due_state": "due",
       "gate": {
@@ -98735,7 +98735,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t8.html",
-        "sha256": "13fca700870224406ca13db68143dd890124c7316ae07e8c97a12a95caf163df"
+        "sha256": "7feac8ffe6bf0995331f0ea3749532914e0f87acf177736083c0d5af3f21b54f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -98827,7 +98827,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-t9.html",
-        "sha256": "b1cdabf3c2549ec2125e083e042764bd18e8e4da30e12b98dbebeb66aa144b13"
+        "sha256": "54723555d08edad770842ff9e4d69c9b0e31567dc88ebf47d4e250a6afdcf49f"
       },
       "due_state": "due",
       "gate": {
@@ -98931,7 +98931,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "c786a335796265af397e41b1fbd107563ed2992cf52f06b390fe0f3a831786a9"
+        "sha256": "59991006601aaa5e0b534c3872f2e2bc9ccc8f9e1d53e5fe8a8e3dc1ca3ea185"
       },
       "due_state": "due",
       "gate": {
@@ -99204,7 +99204,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-pi-objectives-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "fcdc6becffaad68b65b9a05100ccff123272215be1e48c0f8d73a7217d644e57"
+        "sha256": "c3247551e4f5a4d4042a84fe0dbce5504f690c70d17b698e37dae39b3228ee43"
       },
       "due_state": "due",
       "gate": {
@@ -99558,7 +99558,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-pi-plan-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "4b9f44ff917254d3853d916395fc06b3ae0ab7793222f476903b88d3d56eeb52"
+        "sha256": "db97a44a9907cd3de8f0fb0af8138955dba246a4f387ea59c7384f169e7df7c5"
       },
       "due_state": "due",
       "gate": {
@@ -100099,7 +100099,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-safe-art-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "fa2921de602c4a4e5e28d8640d45132286313f3c555bd29760f7081ae057e597"
+        "sha256": "ae9bba18d63e27f9859e2ad24b63afe64bed70cab0a4be3c1239a7aa38b7ac5e"
       },
       "due_state": "due",
       "gate": {
@@ -100381,7 +100381,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-safe-cadence-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "27125fcf4f2456714dbbf07d475859fabd78c6683d373835ec87f12c4555126e"
+        "sha256": "d3736318104766f5d6b6d1f26a28606e7aef6070545066245a844d68f2f300da"
       },
       "due_state": "due",
       "gate": {
@@ -100709,7 +100709,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-safe-portfolio-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "bef32db0f9c4bf206e242c0bc6f2453b34375e1c728eb0775bdf89205fbbd8ea"
+        "sha256": "2de89a0c35584ab695aa066d0cbd5fbd8d747aed3cd396a0f422d767677d43c5"
       },
       "due_state": "due",
       "gate": {
@@ -100896,7 +100896,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-safe-system-demo-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "0dc0224d6518bdcabffa21179a09a6e8df39548893eeec39810d74166a027e85"
+        "sha256": "3af698c4a260177313034eab3824299cf3fcf0550a2c3797e3b2a8571acdb0f9"
       },
       "due_state": "due",
       "gate": {
@@ -101196,7 +101196,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-spec-spec-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "6b5423e7845fcc2f349e236ae9d5a893082c9e3ed5cf2d72920ff4409816897a"
+        "sha256": "95aeba79a84e74356b71841fe89c36df6587ec19aeca74f413623a07d3c94443"
       },
       "due_state": "due",
       "gate": {
@@ -101326,7 +101326,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-adm-profile-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "c228b914468d43ffc62c88c8faa9d3999423b950084f156b301d227fc505bb4f"
+        "sha256": "312d51c1fa4d7006e41fd3b7000318ba6192a9a5ee3f4af16d0eeb49cf1901ad"
       },
       "due_state": "due",
       "gate": {
@@ -101668,7 +101668,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-adr-register-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "0e5b26ef84c4e0920dc25abdb87d356b5133bf89f66ce60c651afba510522245"
+        "sha256": "d1c83946ac3fdceca7f81cc3743b1602a110cad7dcb514cf9db8d3c453d9d0e6"
       },
       "due_state": "due",
       "gate": {
@@ -101771,7 +101771,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-capability-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "30fc8493cc91f74c57e85daec43b75d2d89660d55360be6e831a0d86cba426f9"
+        "sha256": "6a545a3571d1bdfe971619f41108dd890a3259ffb26db1f2d0ba9f0c0d7f7327"
       },
       "due_state": "due",
       "gate": {
@@ -102550,7 +102550,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "0cf1606e8c076ade27fb87d892c1dbe95c99f6cdc023579481763d44a9b8e326"
+        "sha256": "93c53ec67b035357204b35ccf7fa0914958ce8928cb9f430723900d26bc26bee"
       },
       "due_state": "due",
       "gate": {
@@ -102785,7 +102785,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-principles-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "7d0b3e2a0b02aeea4806a94fd8356d761d4f9d88fe2889f1e5fd09554f30c5a0"
+        "sha256": "1491b762eec3da598dfc32fee7e011590c690b6ff5616b3eb7ffe0de1c2beb3b"
       },
       "due_state": "due",
       "gate": {
@@ -102952,7 +102952,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-artifact-standard-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "9b3a1de27dc5a2950449a892be2091dac789e4ecfc790d54b456f44cd21e2369"
+        "sha256": "1dbf4112d858c23192edae4d85541184a53a2282cb3713f49dcda7dfc08de169"
       },
       "due_state": "due",
       "gate": {
@@ -103450,7 +103450,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-maturity-assessment-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "58e44ab2af7ce348682d93ca92afc31076ce1719da191eeb834693eb552b749e"
+        "sha256": "a3a94f92c391dbda40349f1e43a32e3b2d0424da659f55109015f96f89cdf4fa"
       },
       "due_state": "due",
       "gate": {
@@ -103796,7 +103796,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-preliminary-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "f2ae7de3a5a48ef1fb0a15f2d3cbcf7bcd03f09cd2d1cf61fc8480ce42253a3c"
+        "sha256": "c1fab3248b864e8abbc2244425e89a9509ca1b0d6bea812159331b9f132a3073"
       },
       "due_state": "due",
       "gate": {
@@ -104033,7 +104033,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-requirements-catalog-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "61f71b4ca038e783564ea6ae265d8590d73fef315b2d8a0c17d307a0d751dd22"
+        "sha256": "988c4a6477bad3eb1607aa04209408dcf0fe12bdd56c79131be9093c65696669"
       },
       "due_state": "due",
       "gate": {
@@ -104367,7 +104367,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-reuse-map-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "c348d495a1ffb76cc79e3b5c8b41c4c90d7246eb588dc415f1435b28ee88a8db"
+        "sha256": "757aee7fcd7a550195e232433faf2248ae0e97a05f8f32c1e903f27324ccd920"
       },
       "due_state": "due",
       "gate": {
@@ -104465,7 +104465,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-skills-assessment-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "8f76997cdb9ecdb40f5c85cf2f0e9ca0e414d70087ec8ee90f5c0a7469bb7fce"
+        "sha256": "6816660aa91dd6a3841568a5921a078861667ae1b9befced76274c2d9d180d74"
       },
       "due_state": "due",
       "gate": {
@@ -104811,7 +104811,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-design-publish.html",
-        "sha256": "c30901e73f8be124c2fe5ab66f5c6679c5d9e9cd6e22555af02170358deab2d5"
+        "sha256": "e70f40239dbe9a28f3c91f1ee58d56eaeb3bc96585ba14279724ba92bf7de1dc"
       },
       "due_state": "due",
       "gate": {
@@ -104930,7 +104930,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-gemba-walk.html",
-        "sha256": "aa718041a615574dc0ed2d4e607737d8a3b512d0e89921c0eb98b89e1d077f4d"
+        "sha256": "bccf7db6636d516f54c77698e3355c9cdaa37ba3eb5bdf53f07b47dd6d51c88c"
       },
       "due_state": "due",
       "gate": {
@@ -105049,7 +105049,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-p0.html",
-        "sha256": "e5f7c650250e2e31b64eee2ef74e8bd1abe82061036953936d779fc0b503a341"
+        "sha256": "30fdfb5376293d0dc5207aaf616d9e4f9dc49f2eddb6e264ac113b765f75d669"
       },
       "due_state": "due",
       "gate": {
@@ -105168,7 +105168,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-platform.html",
-        "sha256": "ae188174e1a21d446b9a665c03f93276788b7582ade5cd03b0192d6f4a78587b"
+        "sha256": "a9205ef47db6915c5a55d2c0322e8f201f6dc2ce01a610cecde74a35d0571fe6"
       },
       "due_state": "due",
       "gate": {
@@ -105287,7 +105287,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s00.html",
-        "sha256": "0a22493b4c4dffe44bd13182dab3f758278d5c5b9751a5ae647e8699b420d87b"
+        "sha256": "f280ca2108ca9796b44b65a06ab75d284eb4e92ee9279039463c00919041fde2"
       },
       "due_state": "due",
       "gate": {
@@ -105406,7 +105406,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s01.html",
-        "sha256": "92d6ba27cdd053ef75ea6e23f9fbeb77a9cefac92f927712c9645c0a30df62b8"
+        "sha256": "3dd71c8bea707d0f7e79dca4b8e515022d276f0cab458c1739e9e7ad142f1ae5"
       },
       "due_state": "due",
       "gate": {
@@ -105525,7 +105525,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s02.html",
-        "sha256": "e6aaa203d93511a9b9ae2c0a6c38be8995b48f2657992be8b50c48286a3ffd46"
+        "sha256": "a00296194e44ee816d577f569805cdb39cb440480550b11911dd38a9b7fd2f69"
       },
       "due_state": "due",
       "gate": {
@@ -105644,7 +105644,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s03.html",
-        "sha256": "ef7efcb2eeceb3252bbaf983c6b2ae9911cb03cb07b80377b8984d04319d1291"
+        "sha256": "32ae01da850291dd10a114f6643ddeda6cab6268cd89fc48eba239deac1de67e"
       },
       "due_state": "due",
       "gate": {
@@ -105763,7 +105763,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s04.html",
-        "sha256": "625f3458d9a7163531eb8b627265a07d10edee2c51d62814b8cf7b04e8523ca9"
+        "sha256": "a22d880af402bb7c8c75b2be354996a84e77eb863e2c0a4e65689203adcf4821"
       },
       "due_state": "due",
       "gate": {
@@ -105893,7 +105893,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s05.html",
-        "sha256": "b1d54c8cc5c443169383a0fd61524335f35d4acc4fed7a5cf6f5ea2c42fa8613"
+        "sha256": "b6e129c71b32400312b50caad6c60ddd548b74a8e985b91533c979b91b3f9a91"
       },
       "due_state": "due",
       "gate": {
@@ -106023,7 +106023,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s06.html",
-        "sha256": "a9789f56091d83bc6bfdb6fbc479bdaa87670390271475593fd2b847d6cfe2dc"
+        "sha256": "9ec6bdb231551686a2b4b298fe7f0bc74a125a6cb611b268142aaf2e571cb3fb"
       },
       "due_state": "due",
       "gate": {
@@ -106142,7 +106142,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s06b.html",
-        "sha256": "82f348fd48315e9564c35890fdc6ce463d8245e6910e002c2af0fb1ed1da1ec7"
+        "sha256": "e328d3b49fd40906afc2dc2d8512885f6d3887b47cc77e75f0e536e04c0214a5"
       },
       "due_state": "due",
       "gate": {
@@ -106261,7 +106261,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s06c.html",
-        "sha256": "a9ae13014911ad5d2f26dd771a4c3f04ba8e44fb26215ef091ed13b96e13b0bb"
+        "sha256": "69e810ecd748926016ce3b50892ce53d5da6e9166f5304b4e60d4b189da390e7"
       },
       "due_state": "due",
       "gate": {
@@ -106380,7 +106380,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s06d.html",
-        "sha256": "548865a257e3bc0656faff65adfc2dd4f30c7df7961413a3ac1fca85daccfb88"
+        "sha256": "beb39c7eeeceee1669728917a5b4151f6f16b82212dd05429ad9f1bcf13bf80e"
       },
       "due_state": "due",
       "gate": {
@@ -106499,7 +106499,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s07.html",
-        "sha256": "145b1fee6837ead9ebdf5ef9f0b12fd17c1890e27f7fc7c58a798b01f23b827c"
+        "sha256": "9fff677a3c101201a0146593026f9607c4b08af72fe41a2bfc63dbc4f5f7ceee"
       },
       "due_state": "due",
       "gate": {
@@ -106629,7 +106629,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s08.html",
-        "sha256": "489e10d3db0110f2a6590d6a82eb2d9d8f2739b5aea380167cd33edbe4cb8eb5"
+        "sha256": "e3f622cfd98361ab40751fdaff5423c08aa361713a4bc86cc31628f1f778028a"
       },
       "due_state": "due",
       "gate": {
@@ -106748,7 +106748,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s09.html",
-        "sha256": "157fe7d5d5cdcc16834d9d77d53d7a150552b30714db227667b9e50578971074"
+        "sha256": "25b29b615580689aa843d86b5fa08f3f5b08e91d186e4655da4b53d5cf22b0ac"
       },
       "due_state": "due",
       "gate": {
@@ -106878,7 +106878,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s10.html",
-        "sha256": "35c0e83fa3c060037b8fdc1e677bf7f14d1a63921d507cd73ef76595eb1b6280"
+        "sha256": "970b92147cb83cd20086cd9aa40f92010025c6b796d5130ad649fc688821d09c"
       },
       "due_state": "due",
       "gate": {
@@ -106997,7 +106997,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s11.html",
-        "sha256": "ccc067117d1e92189ab01f62e734009aa8691f71d1318fc0ff0074ddecfbb397"
+        "sha256": "1c95a8a6f8c0ac556e9aace2c970d2c87f0dcba5af98bd960f9eb487edbffb31"
       },
       "due_state": "due",
       "gate": {
@@ -107116,7 +107116,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s12.html",
-        "sha256": "092eeacf390e70ca377646a555196cd4ad73c11f2b75c49b55f8bc08a6bbee99"
+        "sha256": "c1a2075ae7806297e74d665c550e4772142cc31b2c0e3c25fa83c665b9877632"
       },
       "due_state": "scheduled",
       "gate": {
@@ -107235,7 +107235,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s13.html",
-        "sha256": "8257a94d6fa4a3558ea6f93f7c85937619a7d44dca2210a4f0ca70e1409b4c8b"
+        "sha256": "bd30759b170e397c8fc8db52a2aeb953643e382ab2a06d58fb353510bf2181d7"
       },
       "due_state": "due",
       "gate": {
@@ -107354,7 +107354,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s14.html",
-        "sha256": "7ff557e673f1c13c3e5f9e480fd1d524218bded8eb16e3bc09c983187b255f91"
+        "sha256": "f0ccaa6c5716cff01d207ff72d6ce7c79696137b5e1bbe682d02a85c02daaf98"
       },
       "due_state": "scheduled",
       "gate": {
@@ -107473,7 +107473,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s15.html",
-        "sha256": "bf79c303b2007ebddc76dfcf2fb28999cb90e089f7e5efc7f55e41238614c14b"
+        "sha256": "fd97fcad04b9b4d6674f06eb2e0698e5e2b079f2205bba466389bee55ffe9029"
       },
       "due_state": "due",
       "gate": {
@@ -107592,7 +107592,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s16.html",
-        "sha256": "25bc2e1a815b06509860f660276b738d4247128dff53d72433f876ba9ea6a1b7"
+        "sha256": "7411a50dc5ffa67e5eeacfb5012eb100e8a7bc12be23a9b393f1077a01509978"
       },
       "due_state": "due",
       "gate": {
@@ -107711,7 +107711,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s17.html",
-        "sha256": "6a16bf3090ac73c1db0a84e79b8143b62d445fcc92b9ac10f47757e0eb6283e8"
+        "sha256": "bbcdead89c437f327d04e75ba0de8a27f1de4835a460096e926ac407cf7dda00"
       },
       "due_state": "due",
       "gate": {
@@ -107830,7 +107830,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s18.html",
-        "sha256": "d7d11f90dc9ff77e4b4300c4df9da002c55030a0e1c2775af85754e2d88bc97d"
+        "sha256": "abf43894a39b6d2f6e866603437ec9e956bc0167010418f6007be09cc12c3e22"
       },
       "due_state": "scheduled",
       "gate": {
@@ -107949,7 +107949,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s19.html",
-        "sha256": "cec20c277a7f7394ac01e62990a6b71060f07f0d66536d6f9b25ed8c5dd7871e"
+        "sha256": "2a2877705a0239c0df8541abd66682c2f074c90c9b2c4a82fc4530e067466d82"
       },
       "due_state": "due",
       "gate": {
@@ -108068,7 +108068,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s20.html",
-        "sha256": "2dd98f92df0d1444fccbc6bb55590c6f4e91b6d0b1f7a22bb7ec9ab5223c8fc5"
+        "sha256": "98f3d7125c53b765998cd4010884d2fc515694672547010af42ec7933689665e"
       },
       "due_state": "scheduled",
       "gate": {
@@ -108187,7 +108187,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-s21.html",
-        "sha256": "e5f484d8ee009d582068e6919c148bddbd1740c3b0d37b6dfeccce3eb8ad8ae0"
+        "sha256": "462fe8db2f04286cf6ca10f3f6ba687ef99c0c4373b95d0a6317d41534315256"
       },
       "due_state": "scheduled",
       "gate": {
@@ -108306,7 +108306,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-spec-v2.html",
-        "sha256": "fa7623609038be7a7ba7e3270ab9f9fa1966a15169ef1f80aeb8f714f0531109"
+        "sha256": "7b359e23244ac1fe4e1472108689a4ada5f5a64e82b28c6f6b0ac88309387d34"
       },
       "due_state": "due",
       "gate": {
@@ -108425,7 +108425,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t0.html",
-        "sha256": "f41fce05ce11c0cfd25468023d58e48840da69f0dc806ba8f48634a5d16cbbe2"
+        "sha256": "4f0ee0e5f9d31f4922088380d8ff4dd878619c8630bc1430c9deaea22451a3d7"
       },
       "due_state": "due",
       "gate": {
@@ -108544,7 +108544,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t1.html",
-        "sha256": "f2f996238fc02ef09d360ef312665e091a00db95b3469347f2181c4ecee17be0"
+        "sha256": "b5c08c6273124c7cc3d7eb0582782939cf20c31e14ddea5833245ca65c0b9176"
       },
       "due_state": "due",
       "gate": {
@@ -108663,7 +108663,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t10.html",
-        "sha256": "b1efd889a8e62fb7b1b287c06ef987501aa7d278d0e166e74b5b87370defa3c5"
+        "sha256": "0b56f2919b1dd1384bcc702be76838898cd73246bfd26ff84b4c46ab43665c64"
       },
       "due_state": "due",
       "gate": {
@@ -108793,7 +108793,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t11.html",
-        "sha256": "5f9013b8a3a98f1f0cd21cee2f4dc36dc0977d3576271b604c5bd373de1c4629"
+        "sha256": "13ab36f01b5fd43e6c4831e5e5dcce758c3ed9fd5c768b31459481f8927c57f3"
       },
       "due_state": "due",
       "gate": {
@@ -108912,7 +108912,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t12.html",
-        "sha256": "22aa8dc7e5dc61bab946eae0babaeacfdc6c82b64d7562e741707abd8271da5f"
+        "sha256": "493541f6e45f6d080962187dff3fa33c4048f7ac606085fba561e4e2376bdbc5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -109031,7 +109031,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t13.html",
-        "sha256": "daaa81c1d7f1b8e615a7713152d82c766fabd7d1d498fb1bb0e933f982ed8dac"
+        "sha256": "67d2a8cbf4aa291a4e7e5b1a0092449650737d27233aa155d1fee7666cc23011"
       },
       "due_state": "due",
       "gate": {
@@ -109161,7 +109161,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t14.html",
-        "sha256": "a56d68165d18abaf7ccdae561c93b9f5116fbecbaf426c430d44254d579c131e"
+        "sha256": "b396805b02fab32d0bf7a51be5e0d86f0ac9194e7a7205e28fbfcc5f6072bdd2"
       },
       "due_state": "due",
       "gate": {
@@ -109291,7 +109291,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t15.html",
-        "sha256": "ca69c34c698e28aef9a8c59ff9cdf5e4ec063bd02466fd5142321a55a103cab8"
+        "sha256": "06e2a32c94e13841cbf95b7b1c9741b47cab4b42b716e38512a987f012309e10"
       },
       "due_state": "scheduled",
       "gate": {
@@ -109410,7 +109410,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t16.html",
-        "sha256": "a0902c99b323969ce611198907ac1e9ada6d7c9d281b74e8e471b4ac0a374721"
+        "sha256": "a69018a0f6f88619621d0fab175c8835e2d952a56575bc7c9ea5392c1b898ce4"
       },
       "due_state": "due",
       "gate": {
@@ -109540,7 +109540,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t17.html",
-        "sha256": "d20f3bde2f1259cd94bf4c2c15014477a89dd0c6c890b22d95cc8b8f9c9c4e04"
+        "sha256": "a578c51ff5de938823c329926ef12cae4016c09593442a8cc43102419cbeb067"
       },
       "due_state": "due",
       "gate": {
@@ -109659,7 +109659,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t18.html",
-        "sha256": "12259e358f0e6bab213ca06601a119f760774201967f97046ac182d82ed1d8ca"
+        "sha256": "f5a3049c44f0feac58ce679460ab2fa7c4eaf8c91463bd0f201cd2166013b610"
       },
       "due_state": "due",
       "gate": {
@@ -109789,7 +109789,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t19.html",
-        "sha256": "5b518937494ea217754b0e9f86db367a97d00e58dd1510f8bc42f59a74238b35"
+        "sha256": "2141e054a8244e099775efed7226b74eecb75483c965f9cadf75bf78adc9a089"
       },
       "due_state": "due",
       "gate": {
@@ -109919,7 +109919,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t19f.html",
-        "sha256": "11a55dc43a52491e6fb1d95fd9b57f9e0b47a3e1feedfc71723af3b243fa62d9"
+        "sha256": "c3eecdc02364b77e3f5d1db12ce298dc327bc2e96803612590978f920253cc76"
       },
       "due_state": "due",
       "gate": {
@@ -110038,7 +110038,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t2.html",
-        "sha256": "61b8607b7eb2ed2e7ce5ebe2b2dd17e47196770234cd33b048e351df4309c85f"
+        "sha256": "71da59ca405a687e7b852eb74c9e1c972966dc34a000915d59e23cc716f89dea"
       },
       "due_state": "due",
       "gate": {
@@ -110157,7 +110157,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t3.html",
-        "sha256": "f6fa3a8dd17b35a2efd6fa084241fa43d63af55f6a29568be0591e3656b627ca"
+        "sha256": "3c7bae36e3377e4ae3c92fab56e4b73653199668edce08693c951bcba7ef89b3"
       },
       "due_state": "due",
       "gate": {
@@ -110287,7 +110287,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t4.html",
-        "sha256": "6e319da2c9017d71a6b7aa380589aebcbf502cb4530efdf5b68a37eec0595633"
+        "sha256": "e408ac8345a262660df3dad8d1f013447ae4acf4e550e4dfe52a687c9896848d"
       },
       "due_state": "due",
       "gate": {
@@ -110417,7 +110417,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t5.html",
-        "sha256": "0013d7437fcf89f09ffddb34895ae1a7be8cc14d5e4a6702e7b9a898e617f337"
+        "sha256": "e8a304141eaaf83774a3a52db6aad2ca21a69aceb41f0d0551dab42ff45a92af"
       },
       "due_state": "scheduled",
       "gate": {
@@ -110536,7 +110536,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t6.html",
-        "sha256": "14b6c25eb7db94fa92eef9a1be526b28612ff6fb984546765a933eef14501662"
+        "sha256": "35946059bee3443a6d4f5ac44d47fe0943fde2e622cce5ac46bdd7f3379c6e78"
       },
       "due_state": "scheduled",
       "gate": {
@@ -110655,7 +110655,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t7.html",
-        "sha256": "03597081cb84c185bc4959a18cc8116f30a279bf9da84fced4ed7c4dd4fc119a"
+        "sha256": "fb310767bfab3c9357ec108f537254809f3354a2919f07b83906db543c224849"
       },
       "due_state": "due",
       "gate": {
@@ -110774,7 +110774,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t8.html",
-        "sha256": "f342057a0cc056014fc46c26e3caff4f4ee76d69a53f2914c7260214109971f2"
+        "sha256": "9e7f26880fa201eda3beb57a60d89c0c28b9fc3feafedfd704ce26b371b36fce"
       },
       "due_state": "scheduled",
       "gate": {
@@ -110893,7 +110893,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-analysis-t9.html",
-        "sha256": "069a8f33a0668ad6ab8c2d40eb43399e40f3911a58e2aa9aea9a9fecbb3890e3"
+        "sha256": "d247e51e9132383454cc91b83b8eb08ecc47b4d2346304a3a6fd7aee295e3077"
       },
       "due_state": "due",
       "gate": {
@@ -111024,7 +111024,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-design-publish.html",
-        "sha256": "33cda4a93bfe950e5b293ed5990df1c9036a625058dac6129f7364ea9945011e"
+        "sha256": "3d54794048ddec84ea7b31b95f792a04aa386697b69a8bb086653eb96b913f11"
       },
       "due_state": "due",
       "gate": {
@@ -111360,7 +111360,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-gemba-walk.html",
-        "sha256": "c8180c9bd12c64bcdef4d751db8d9a95c2328848f3ab7aa8b9ff83db35c5ad0c"
+        "sha256": "2c20100e7215137cbebdfd505332e6c74e15189419222123cb853d0272bd05ba"
       },
       "due_state": "due",
       "gate": {
@@ -111668,7 +111668,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-p0.html",
-        "sha256": "b867128bb8a4d53c6ab73247e2754aeee685643e0da7868f7c6d8cc63f354924"
+        "sha256": "ebff9e051aabaf976c4f0978561d8b76de446af900b615c07268a16827655901"
       },
       "due_state": "due",
       "gate": {
@@ -112005,7 +112005,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-platform.html",
-        "sha256": "9bb7d0ee3013a55853cb0a672fa876fef597c64010b315e8f4efc782c7d1f75c"
+        "sha256": "bea1dca924714712c712f01317b206db3f8bd9af303a40a64f33d1f0e48ea961"
       },
       "due_state": "due",
       "gate": {
@@ -112193,7 +112193,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s00.html",
-        "sha256": "2b402762a123bf133b67d31bfd03fbaf248971781bcbb52780831b6d31b3c9ca"
+        "sha256": "832e7820703e724749b136130dfd2b3b462979f43b1e4551da0985a37a090a27"
       },
       "due_state": "due",
       "gate": {
@@ -112530,7 +112530,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s01.html",
-        "sha256": "985e6ef55cc53afb6a8e141c7c6ec0ef941b765ef28d4ecdc13f2bb6182c87c5"
+        "sha256": "57da1d8179590ec54cd947af5e6c91a5ea8128dc62392cb8d3abe716991e93d3"
       },
       "due_state": "due",
       "gate": {
@@ -112867,7 +112867,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s02.html",
-        "sha256": "5f010ae41ed75a7fc39e3e8ceb58c44653fb8172bb50fd047190f8fc4ef83657"
+        "sha256": "f5929efe7ecd03e2231c9e4fa5bdebb2606f19033071ba6875b65c045ba873e7"
       },
       "due_state": "due",
       "gate": {
@@ -113204,7 +113204,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s03.html",
-        "sha256": "ccdfdda85cd2a2b1bc12dbe01908d3a9266357a3dc5d78cdb8ea4f5ffae6a770"
+        "sha256": "581d83105910d10042035824dff8754742c51c82f48e96b5fd4d9ea51d742767"
       },
       "due_state": "due",
       "gate": {
@@ -113540,7 +113540,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s04.html",
-        "sha256": "d40eb00f31cc343ab81a7e5de9104c5ba784d3891f48b463bfb8ab9ad989b47d"
+        "sha256": "154e9a5bbfc93f268686d5cf47737d7a2bcf4257ce0427eb33e86ef0726cb88a"
       },
       "due_state": "due",
       "gate": {
@@ -113937,7 +113937,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s05.html",
-        "sha256": "894ce3c5d8ccc23dd2ab6d3762e8523963309f2620ac7414605d37cb1e86d7f2"
+        "sha256": "14434f737e66145c5b7ce00dde8e21d0e0e4a448fbb43da33a29cea76ba6e90c"
       },
       "due_state": "due",
       "gate": {
@@ -114265,7 +114265,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s06.html",
-        "sha256": "f204ef9f2bc60ee43fac2df1e74b5f52ed5ee0860135f00d3d7b0b2a662bdcf8"
+        "sha256": "960fa302223dc0a04990f9c8d6b5d13f41110db8499ed48c6fb363e12bea2bb4"
       },
       "due_state": "due",
       "gate": {
@@ -114453,7 +114453,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s06b.html",
-        "sha256": "60c5d7e26c025ac48b9c3a51c17360df1742a09ae8eba1d10ef5a03c17847e17"
+        "sha256": "e99c225373fdd466cb9c5bea9057cd148aa6248c735d7af11965c795b77bcd1e"
       },
       "due_state": "due",
       "gate": {
@@ -114641,7 +114641,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s06c.html",
-        "sha256": "76935e2e3a896d91b46d24a8e9300a99e79a16e5b8cc74d9eea9e37a159a203a"
+        "sha256": "daa84ba3f52c212ca0dfbdeb22819bd05fbc34d46b2a8a5096bf74e5be126211"
       },
       "due_state": "due",
       "gate": {
@@ -114829,7 +114829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s06d.html",
-        "sha256": "cf1c2ccff54ce8fcc6b4613bfdeb760ea1c638f21a3daf34f9cb2207881c676b"
+        "sha256": "eb7492c4b0e4ce7cf444e3556605a50ce1ccba2e5f37cff2c43866a2701c3ce0"
       },
       "due_state": "due",
       "gate": {
@@ -115016,7 +115016,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s07.html",
-        "sha256": "b3b278f43b3cb74c939ec9f90008f889c6d98344a32f73134ca3206ccc35567e"
+        "sha256": "6801d4735080a194b4bcecedc0180cf5bc9050a197abbd3527865b8f3f4b88a3"
       },
       "due_state": "due",
       "gate": {
@@ -115344,7 +115344,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s08.html",
-        "sha256": "2a9b15d0569ff14b61b72fd115e00760245344c5b70d7a01f6b6a3846821b8c9"
+        "sha256": "15b740bd1069443e0a0eaa0024eba3be907c6b364e4ac9647bcebedcc28e5076"
       },
       "due_state": "due",
       "gate": {
@@ -115531,7 +115531,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s09.html",
-        "sha256": "754a3019494e7cbfbbf80705e32e7786222040f2702288752f8d01e7c9aa004b"
+        "sha256": "8b4e1087e833c0223fdf0aeec02a7035f2f6de89828d04883265dcde51d939a9"
       },
       "due_state": "due",
       "gate": {
@@ -115859,7 +115859,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s10.html",
-        "sha256": "724a763968f50e655428b043498f7051c2142c215c856694f9a28164c2255e23"
+        "sha256": "8098d24f479ae818141e35f83652038799743128735904f57fed099767a0d8e1"
       },
       "due_state": "due",
       "gate": {
@@ -116047,7 +116047,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s11.html",
-        "sha256": "b9a7fb257312be2c36325b810b183f3bee4c65ffb7ea2c18281fe3f9887cfc1c"
+        "sha256": "2eb2ac2831010aa5314c933d1c40a075d05afca8692abaed910cd8d5f63d7448"
       },
       "due_state": "due",
       "gate": {
@@ -116234,7 +116234,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s12.html",
-        "sha256": "ef7c43cc5b2bffb93aa7da7a4e8344d9a6bacde495e6cb5661b3cacc19e6fef2"
+        "sha256": "4f05d9be7028aa15b6c95d7d4dedd6e53e542c425d4ac41e8e0ee2a973d0345c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -116422,7 +116422,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s13.html",
-        "sha256": "9d1ccd916d9307c47eed23583d5e58b70b19687959971a0b1893d30a5127a52b"
+        "sha256": "2c519e08474a5343ff20ed159704ad71d53f335595ae7e38b2a6462ac3f8fcc7"
       },
       "due_state": "due",
       "gate": {
@@ -116609,7 +116609,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s14.html",
-        "sha256": "bed1730c1bac1081ae24ecba5549f35db6bada4e3dcb6f3b86163b18c6dd31f8"
+        "sha256": "03ff4cd51931f41b48c1728e2dc7a9851e213d2428c35d33d40e44db80938a2c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -116797,7 +116797,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s15.html",
-        "sha256": "b7b05fb88b1783dabccfbf91189ab9c0383d83f7b505b3cb2d61b3d3ae2f3452"
+        "sha256": "e2c43c4ed2245b2f6492381a501ddd67f488fdb546785920c153ace758fff226"
       },
       "due_state": "due",
       "gate": {
@@ -116985,7 +116985,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s16.html",
-        "sha256": "532705d9ddfaba50255539a3c969cd930264a2da5ab7715f81b3f9ab2772db8a"
+        "sha256": "6378c00ebcbcd40c474365664a9f8f997d7924002be9e37f78d5c872b9e2a79e"
       },
       "due_state": "due",
       "gate": {
@@ -117173,7 +117173,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s17.html",
-        "sha256": "6d7a02f9c48f11bedb34ed3968584f14c12ac5982c2e23f25358acffcb2cbc85"
+        "sha256": "aec4bca30f9a07ada41253fae0be5c1ff0e4dd26a73da5b40244d31084dff62f"
       },
       "due_state": "due",
       "gate": {
@@ -117360,7 +117360,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s18.html",
-        "sha256": "7675890945df0b70c2531394e8f1589da92bda9e13fa987e0e796aacb1518ab1"
+        "sha256": "d47c1c0db8c4c14c1c9dc1901a9e1cc684a5bef5d9655677ab80da319baa43b9"
       },
       "due_state": "scheduled",
       "gate": {
@@ -117548,7 +117548,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s19.html",
-        "sha256": "6ad4925a7ce8bf826622c0a56f9deacd3fb98435711bf2491129fbc63dbe4a74"
+        "sha256": "d9d7f4e0908bf3ead9e8b396ff833d9c1b233faca0b28d6947da2f48e3989c47"
       },
       "due_state": "due",
       "gate": {
@@ -117735,7 +117735,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s20.html",
-        "sha256": "89f1cb195c76fd1f08c13dd4b11386534743420c292f27c188b7b6eda6073377"
+        "sha256": "1dba59eec2bd4fdc6ea615dc61217fa63b419dd12db0205160a9711762fe8795"
       },
       "due_state": "scheduled",
       "gate": {
@@ -117922,7 +117922,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s21.html",
-        "sha256": "1b9ed8e30b1d5b51bb9c0122f4c34b965866557ead78dc576b477e243b33f700"
+        "sha256": "6dcca64fdfff4ded72fc5ffe8ceb3b3cf77221118ce710958d8ea96cbe75cf19"
       },
       "due_state": "scheduled",
       "gate": {
@@ -118110,7 +118110,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-spec-v2.html",
-        "sha256": "d8b58fa532eee291c8b2c97ce3b29967447b387382ebdfd5cd57c22c58c80ab7"
+        "sha256": "dd8dfd9fc6f14f024345463ab821e7ac8fccd453090abdf67b9a10975b5a3f1a"
       },
       "due_state": "due",
       "gate": {
@@ -118447,7 +118447,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t0.html",
-        "sha256": "ccdea57991714e5c1c482ed816a3f2e8ad074bb227f432dd6764157ad64238be"
+        "sha256": "21dc5d6c673b8b55793394fb4f29de5cfe2d5430f7c5197b745067c075e354f4"
       },
       "due_state": "due",
       "gate": {
@@ -118784,7 +118784,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t1.html",
-        "sha256": "19c0f3d729a04643581e5b71ca03d7c99b28d5e3f853d5baa175ae3dfa2f020b"
+        "sha256": "1a23d7c873ddeafa1777076988dcaf0b580099c7e07abe904ab0f638b5fbef9b"
       },
       "due_state": "due",
       "gate": {
@@ -119120,7 +119120,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t10.html",
-        "sha256": "3ef82fa87cf81be4066db775c851456b230273c3a2c1be39b9ed7dfbd8d16a2c"
+        "sha256": "df3db709a81503950100c65042473e8826d6c5bf6995cf89e0cf02b497f87e6d"
       },
       "due_state": "due",
       "gate": {
@@ -119493,7 +119493,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t11.html",
-        "sha256": "1594ae75b1da3d8626a50f4f3783f9d1ab96685e23ab4f4ee4251d846b314c0e"
+        "sha256": "0173195940d538f8960d97d6b1aad26ae09bb7917c095d369a8b15740e217b96"
       },
       "due_state": "due",
       "gate": {
@@ -119829,7 +119829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t12.html",
-        "sha256": "1c8ed6e4f8e5db9ee7b4a55fa1b738b129bbf8def83859502021ad71874ebfbe"
+        "sha256": "a7c0ec5582f6c64aaeac063a7d16745b0761977548db983ebe522e1c8b3a92f1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -120016,7 +120016,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t13.html",
-        "sha256": "c8f1b7ff36d09d5de112054e8230872365f3544cc139f459a77e1f30ce2d9f85"
+        "sha256": "83b9a616377e3799174a4c9d9379381499a1ab624ccc58bd0d0fb1c7e0ca2484"
       },
       "due_state": "due",
       "gate": {
@@ -120398,7 +120398,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t14.html",
-        "sha256": "6c9f9a726d5902cf7fa76db362f42e279f459af0aa9f4d6e7c051d0b785a6ade"
+        "sha256": "269be5a188cf95c70518578987e3999f384cdefd7af08c407338debb0d48c40a"
       },
       "due_state": "due",
       "gate": {
@@ -120730,7 +120730,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t15.html",
-        "sha256": "ec77241820d095250abaaf3f63a54cbae4718bdc890a54b0de3bcd015a03097f"
+        "sha256": "b08e1188c62047d61e3b39c2a9bd6c4445f1b4b2ea7c2c9e5dabb738e07105ce"
       },
       "due_state": "scheduled",
       "gate": {
@@ -120917,7 +120917,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t16.html",
-        "sha256": "d66a6b7210f25fdc02f0fd8fd03a11c7b1e9dc32e55f180a6e4cec5121dac914"
+        "sha256": "2cfd73932d89c73eee0ec7f5ee7308986052553315ba2d1bc8a3b45548697b2e"
       },
       "due_state": "due",
       "gate": {
@@ -121310,7 +121310,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t17.html",
-        "sha256": "b59aa7a58d103716e73f925e79a8ea587799bf1326ab5b3e5542f283bcce357f"
+        "sha256": "a6ca9f81f4b716666eb4e442c207098c3ac4c028887ecfbbf2123c8e3488e79c"
       },
       "due_state": "due",
       "gate": {
@@ -121497,7 +121497,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t18.html",
-        "sha256": "6909f50f6f12545bfd6b64a1267a16af7b631b17408b6903bc5043a00448ad1c"
+        "sha256": "82d4e7468809bfb23b7828fc903d11058de434231c32c2be08d4dfab5a8bb49f"
       },
       "due_state": "due",
       "gate": {
@@ -121829,7 +121829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t19.html",
-        "sha256": "68e8bf48e780fae9c9984d6b3a94a0120b581a10cf409bf8aa40c031a06338d7"
+        "sha256": "17bad6a178960b464acd9ac202b5e3fbd93bb2e8b81ebd0181848d9347213612"
       },
       "due_state": "due",
       "gate": {
@@ -122226,7 +122226,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t19f.html",
-        "sha256": "a1bd0e77199be8d74c5c036dcc691be4056f45e84cf96b8e718e7e9ca84d6438"
+        "sha256": "6b1f2a81fda678da6222b300619abac5bd03a0da7ae16b19dddc4f24ddc00c55"
       },
       "due_state": "due",
       "gate": {
@@ -122520,7 +122520,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t2.html",
-        "sha256": "d38d5d1391112b727a768a13d9e6498d64ba14e818a63467a3dfdc15ed0f3b59"
+        "sha256": "51ab0aa56163f472603588717ff75fbbe1f537d6a7f69aa68b9ca4035ebbb7c0"
       },
       "due_state": "due",
       "gate": {
@@ -122856,7 +122856,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t3.html",
-        "sha256": "8b048ea576b3a3c1f98c4cd9f1c13da82242ea4ee6aa3e1628860ee978c554a0"
+        "sha256": "4b230978c0aba0a8fb0286a0493ed314471fe50e62ee2a89c3fb70814f36c018"
       },
       "due_state": "due",
       "gate": {
@@ -123238,7 +123238,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t4.html",
-        "sha256": "d1fdafc942e397faaaab47f2025b1e0e476257e9180f464aa5b20415ac4d0b24"
+        "sha256": "618e3a13b2c58cf6850baf1682d95e2f0fbfb43fdd1ec7e141c6d00eee5b13c5"
       },
       "due_state": "due",
       "gate": {
@@ -123620,7 +123620,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t5.html",
-        "sha256": "3f9b585757e6515bbea2ead34e39d101e3088501c15adca68772f576d5b90377"
+        "sha256": "f57078ad8343158bea2d2c815fd029c6588d185532272205b5865dc01031139c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -123807,7 +123807,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t6.html",
-        "sha256": "176b4586beef10e45caae809d6f215e8ae42a51e762e5883cf4c0ab29d1cc1f6"
+        "sha256": "259f259fbb18670931fe9a93181b8b08b3cff465916cd3dcd954801b2ce6c53d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -123995,7 +123995,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t7.html",
-        "sha256": "06e35a635a5ec004099bc9654c8a170f96f97dd3d1336588da26eb3ec75dff31"
+        "sha256": "f1c376b11d10a0be1ef949f2f773c02b3d7caab05871c080bc3d9afd575868e7"
       },
       "due_state": "due",
       "gate": {
@@ -124182,7 +124182,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t8.html",
-        "sha256": "b32d7ab06b418152ec0e55d006ed945268c2cf3fadfc8c711b36481dd327bf0a"
+        "sha256": "8eadf173143a9dd399483cefd46cebd7afece7c8d35e5fb759f999c8556bcbfa"
       },
       "due_state": "scheduled",
       "gate": {
@@ -124369,7 +124369,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t9.html",
-        "sha256": "6867ee7e1569faffd1e6c3109cfd8a84aaf928c6b829027e55365ec84306e58b"
+        "sha256": "0e8fd2dec0dbf8732a41af218d74206c247b6015c8b109cddaaa1b30df05068d"
       },
       "due_state": "due",
       "gate": {
@@ -124746,7 +124746,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20209-a7ee-7429-9d43-6b85b61d755e.html",
-        "sha256": "6d3eabeec20e46df07c8255d2a598c464fdda867013806fa69387c381b463ed8"
+        "sha256": "6c85cb97e76846e070a2eb8866e1d9b6ed2f365a957f4c5b6e0144d33e0a3c78"
       },
       "due_state": "due",
       "gate": {
@@ -124883,7 +124883,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020a-d420-7324-8275-20598acd2584.html",
-        "sha256": "9d8204b708df826b05eb853b624096369f4e89b2763061e5b61379b740986768"
+        "sha256": "a58c37d12caaa8b3b8626feac2dba50498fe55fe64240f898cf948ae3c6b6894"
       },
       "due_state": "due",
       "gate": {
@@ -125030,7 +125030,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020b-3d2f-732f-8513-b5c142fc0460.html",
-        "sha256": "7f2332afff0590afbf7c9f1cc16d566ed712afe68a9d3c65f9b2a14ef4b7cf9a"
+        "sha256": "037cd10b6377fd2710388c4666091f3be03b19d725c8ab7792984c9f9f73bafd"
       },
       "due_state": "due",
       "gate": {
@@ -125177,7 +125177,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020b-c9a5-78a2-a4e7-9ccd5c3bc255.html",
-        "sha256": "f3f92fb49c6a35a5e54b36f94369c59935935c034582ec79647c6019efca0421"
+        "sha256": "e60e194759b5ad3622badaf5cd75cb7d8263ab315c6b914fd2e5c27a09452eeb"
       },
       "due_state": "due",
       "gate": {
@@ -125329,7 +125329,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020c-5529-792e-adaa-993d63595ce9.html",
-        "sha256": "5c02c65bdf924543cdd904d93f92f707c6722f8dc8e82a475d77d257403baa98"
+        "sha256": "7fe2009b3858ff37de55a37be29df444636447a9d61720cc1a9970d1164fc5ad"
       },
       "due_state": "due",
       "gate": {
@@ -125481,7 +125481,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020c-f6bc-7f62-917e-9d43f1873309.html",
-        "sha256": "6cbd2a6cbd863421cc632b05c97e819ca0e0d067f0b2fa85b26c3577880c8932"
+        "sha256": "bfc5c3563ea8829f23465676c28cbc83fbf3b62db6d95dcdadc94adf7b101dc6"
       },
       "due_state": "due",
       "gate": {
@@ -125623,7 +125623,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020d-80ab-7430-ae79-752c90c55494.html",
-        "sha256": "6621455ab6d246db50568fd7ea7f7280a17a976e6e91f9fac978b2d5f7527f7c"
+        "sha256": "7546b3441fcdb95d0ccc7c87b93779e988fb6710b5fd3dca4a8452e1acab0fc8"
       },
       "due_state": "due",
       "gate": {
@@ -125775,7 +125775,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020d-f1ec-72be-9ac1-b24c1135cbe3.html",
-        "sha256": "ed12cc50a8d2c88fbc7e9ad931a3e19b1786bca790ecc0ac1b7ba2dc2e831d5c"
+        "sha256": "fe6e5ae0de75985a3aaac5b832fe18f667328cc5743c782869b422089c13339b"
       },
       "due_state": "due",
       "gate": {
@@ -125927,7 +125927,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020e-6ab1-7d3f-89c2-593ca772a0ef.html",
-        "sha256": "bfb74557016fef79fb889f790233a3b6a409363173cdeee910e22c46edf1f62a"
+        "sha256": "246b3cee0ee85f479c39cc26a32c313ed226f26dd12bb7cdf7838011f8b12570"
       },
       "due_state": "due",
       "gate": {
@@ -126089,7 +126089,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020e-dddf-704f-bbc9-ba7465247d9d.html",
-        "sha256": "7c6b6bbcc0661f0101dfbe6dd72a9bd4d1656068499f4c3cfebeb3098cab02f5"
+        "sha256": "f976c76c38040ed7b290330f9da89522b2f08a3036f1f54d73e41bc94ee39fec"
       },
       "due_state": "due",
       "gate": {
@@ -126221,7 +126221,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020f-51a4-75b4-9a0b-b20ba1166b7b.html",
-        "sha256": "ff65dabf1555951c93f3b68507b4f173efcd4e8265df5a85a86615a2b2768130"
+        "sha256": "5f11b8d4bcf1cd931a3d4858ad69a5ef36e0c3ed54455c41d97cb0e2ae80fbae"
       },
       "due_state": "due",
       "gate": {
@@ -126353,7 +126353,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020f-cfa8-70e6-82ea-be53eec94889.html",
-        "sha256": "03129154326cb8c1c127743c3387c74483780f1af7c16ffe4e25bb1c545c1912"
+        "sha256": "999b076d31bec04d6ea947955eab2b1835b0e988b4e898c961ee7ab14fd7d8c4"
       },
       "due_state": "due",
       "gate": {
@@ -126515,7 +126515,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20210-4bc6-7e73-b138-002d3c888c43.html",
-        "sha256": "3f6cbeee0ee01105ea962156de2e8ab2dbe5418bbfda64abb3e5717e22957bee"
+        "sha256": "bda4d006cb42b526d5a8c543ba6c8378e228a1c15265b35b6d88e322d34f67ef"
       },
       "due_state": "due",
       "gate": {
@@ -126702,7 +126702,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20210-ba6d-7f89-9b0a-93932ef5da7b.html",
-        "sha256": "22734577175390999ab3b64ae49bea2e7eb7aa7bcfccfa3cdf296af5579e32c3"
+        "sha256": "58465b59045465e10f24a3499a8c0e03024f12d2f8926a19e60382852157e86f"
       },
       "due_state": "due",
       "gate": {
@@ -126884,7 +126884,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20211-3837-7213-8708-fa520f67e134.html",
-        "sha256": "00a286ed9c5eb82ca6cf4e4bd71ffc22bf7936d298a602ecde3d18af278d1eaf"
+        "sha256": "c48d9dbedba47dcc2fd3088831a99fc81987984413cf129607df2a73cdd7297c"
       },
       "due_state": "due",
       "gate": {
@@ -127071,7 +127071,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20211-c0b6-7ec0-8104-90a52f26d58d.html",
-        "sha256": "34217145fbcfd8d6a2896371cd04c95653f1363616535c802a1193118b590fb0"
+        "sha256": "78833587d1e54e9f03b7d74408d85164ad3972708d04f6e0e8e77446eec5c472"
       },
       "due_state": "due",
       "gate": {
@@ -127238,7 +127238,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20212-5f83-7821-b0c7-74af782987a8.html",
-        "sha256": "80e93fef914f50b0d42e294f0917da613c9bf025e16591829e7da733a2fb3f80"
+        "sha256": "fb176447a6779036c4c073e0221cd10dc695467d778b7e033b150ba62b784601"
       },
       "due_state": "due",
       "gate": {
@@ -127425,7 +127425,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20214-f276-7517-8c31-5f77725576d6.html",
-        "sha256": "bc346f1237834b6cf50a2d9c61d04fdfd92be512f74c8f4105eb735fde8b3fb9"
+        "sha256": "8631a0263af10088cc4180ce77664a8fc9ed9c02cdf7a71a98d439d7c4c0ea52"
       },
       "due_state": "due",
       "gate": {
@@ -127607,7 +127607,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20215-724e-7608-9bdb-0e66ff2ab412.html",
-        "sha256": "886193c212a826798265f917c839acef8b9a36eec5f0f7b872f5bfcbfabe69a0"
+        "sha256": "e21726c5b18ce0a5350f887580790625945d7bd6e09ed4a72206152ecc30eed5"
       },
       "due_state": "due",
       "gate": {
@@ -127794,7 +127794,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20216-2595-7c2e-b068-90fbda5f38b9.html",
-        "sha256": "5afa84747f4a0b869ea629b7e022361e2b07832be630ac839a5092e2310a4fa5"
+        "sha256": "a91fa5978c42dd746cf6592e7e375215a725d70dfb3b81e393dad2ca4f5b3d5a"
       },
       "due_state": "due",
       "gate": {
@@ -127951,7 +127951,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20216-f236-79cc-8f14-e47a498a4998.html",
-        "sha256": "bd183211e0200b452f5af4a2b9b8bfa15da03bf0b75d56f534c60acfc4ef8b7c"
+        "sha256": "5a84dc0f0b16cf8c3d88680c4f873c5ca1e05de808d71ba498b78b7faad2bda6"
       },
       "due_state": "due",
       "gate": {
@@ -128098,7 +128098,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20217-a602-72ab-88d0-e8901c5285ce.html",
-        "sha256": "d1586a7c307b26c86b0c6ac0ec308dc3613ffd192048e24bfa6089861901a5e0"
+        "sha256": "118d2dd2915fcec76745d0d0711812a46a9c9337d364c04031e11c4b3da267f0"
       },
       "due_state": "due",
       "gate": {
@@ -128240,7 +128240,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20218-bf6f-7a43-be88-f32af148b851.html",
-        "sha256": "562b548ccc41cd6749aba2773234a69a4c8a1969bdc19a2efa1eb1ef61f1a8a5"
+        "sha256": "ed3669e9c462676b4b26f6e1e3eb06ef6f6826b08e68b862c4d1da8a60fa47d1"
       },
       "due_state": "due",
       "gate": {
@@ -128392,7 +128392,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20219-979d-7dec-8003-607131640ee5.html",
-        "sha256": "2dff1292b57eb8bb05b33e1939786319267546b25ee4a30281cb2a061c2420e3"
+        "sha256": "f93d9b3ef104cf64a78826a5c936757df62126ce517c838ad239dee813ef0d8a"
       },
       "due_state": "due",
       "gate": {
@@ -128564,7 +128564,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2021a-4cf9-7759-9990-5f5ce4407b14.html",
-        "sha256": "1b3ff8861fb8c8b7cd5656079e459f0b449128d705d0f30ae4782f46b848eb6f"
+        "sha256": "555f771aca35b5454edaf2ae7c1b98fce883428bfbc9873d3a44df96b4168da3"
       },
       "due_state": "due",
       "gate": {
@@ -128746,7 +128746,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2021b-0621-701c-bc44-cc7f3b80e429.html",
-        "sha256": "44cc429c7d3c89215612d8a2730bab612d8bdfa6a2d925412241913763bf058d"
+        "sha256": "831f1c671ba16acaea5048c6b44d01c041bc3f5425cdd472658bb96bef8a2cd0"
       },
       "due_state": "due",
       "gate": {
@@ -128928,7 +128928,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2021b-96cd-7557-a691-69e74d718053.html",
-        "sha256": "592b930c75ccf775735ec752c16ba1762e7505f7a447cdb776abfcff0f9226c3"
+        "sha256": "2eec03b9ce5db14ff4dce2f0fecf509dd5c2b92557202dd482562b6057962ac8"
       },
       "due_state": "due",
       "gate": {
@@ -129110,7 +129110,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2021c-094d-7de4-b2d7-5527fb9b2519.html",
-        "sha256": "21cf0b09739ea8189e9eb45779cf4a7c3c405209293d1c58e4ef4c3a1d1a43fe"
+        "sha256": "cca19dfe16d1a09823bf2f5ddf0d121aa0dd896d2151ef5ea9582fb39ddd5c41"
       },
       "due_state": "due",
       "gate": {
@@ -129293,7 +129293,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2021c-e7c2-7673-a38d-2a5914feb82a.html",
-        "sha256": "839cd1dc3522f653c9b4f81c2f81bc37f6e202970a44f584b7bafdc7aea1b984"
+        "sha256": "754d48b6fddd790b1ca0d60786dd02e407676b9e338a2e839d54dc894d137f42"
       },
       "due_state": "due",
       "gate": {
@@ -129413,7 +129413,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20231-c661-79d8-9871-23b10eb3a2bb.html",
-        "sha256": "b11524d32b42930b04743c649593b95052de934e3a5ea4e4e1780f5f0c99897e"
+        "sha256": "c842e1c70f6f892e3286af013084920eb77ab0acd88a75f43ad3373ddbae1922"
       },
       "due_state": "due",
       "gate": {
@@ -129565,7 +129565,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20232-689f-7651-83af-584effed30dc.html",
-        "sha256": "917a1efbaaccfcf7c959b11deab244d19d7ca9eccc92325d094bb8940ed0a82a"
+        "sha256": "6473dadbdf2e79ccc35a1cbe30a75947d4581c117bf932e49d731417c2dfe8cc"
       },
       "due_state": "due",
       "gate": {
@@ -129742,7 +129742,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20232-e6ba-77ca-99f0-e0ef41d686f1.html",
-        "sha256": "9f283716aa7279675ee745fd35d1396e5dbb319d3f1afd9450363eff9718bf60"
+        "sha256": "d651b483667bd1568ecc5401a90032875e0df6d27c7f9bde1e5434a2adcb81e2"
       },
       "due_state": "due",
       "gate": {
@@ -129884,7 +129884,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20233-4789-7934-a8f9-2429d70250dd.html",
-        "sha256": "2ce157fab19f11e94003de5a7fbaa500dea9896810e3bf84dd7d7f6ccf5f8b61"
+        "sha256": "004d356b105cba1bed1daeca6e7b5e44e5a2376d152adebddf5b46323069a3b2"
       },
       "due_state": "due",
       "gate": {
@@ -130026,7 +130026,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20233-abbe-7e25-9206-6f3c8bcba167.html",
-        "sha256": "c9d3f138a6b42fd244608190f6256a13c9794db350656f75e0fa97e23a1b5e97"
+        "sha256": "a76c5241c74452334ed01b2ca4cbe4bc1b8caf1401763a6c3bd2c3f28c7a5720"
       },
       "due_state": "due",
       "gate": {
@@ -130173,7 +130173,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20234-1244-74cd-b0e2-1ef1d8e04021.html",
-        "sha256": "50072e317237cfdc94ed9cb9f8bdb9226ee407c88b4b7fd4a1fc223014fc5cda"
+        "sha256": "92570b34180d7f611975573b887245817482c17d0f861f118c9e9baa8ac1d1b0"
       },
       "due_state": "due",
       "gate": {
@@ -130320,7 +130320,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20234-7f65-79ae-976a-a24fdb85bbf1.html",
-        "sha256": "b0d741776d28ec46274325f96c66965a411f4a348d83c41b59bd60aa82686d9a"
+        "sha256": "d3048041897667cb00423c5a6ff644b8b7abcb023be3fbe79c3ebdfac171bfbb"
       },
       "due_state": "due",
       "gate": {
@@ -130477,7 +130477,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20234-e932-7304-b0da-0628466300fe.html",
-        "sha256": "50c58470503bf4a8626f68f569ac7087e079ba505da101a2cbd3229e1bb0e413"
+        "sha256": "7a0fa5f1235ad7782098a5acc99405fbe5cd869d33fc11da12f714887ed8fd7b"
       },
       "due_state": "due",
       "gate": {
@@ -130634,7 +130634,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20235-511f-7c70-b32b-782dd506a5d5.html",
-        "sha256": "766f0834ec70574e838fd452b02e1b14cb58d4d86022d3a5017fbfc0ba71bff0"
+        "sha256": "f0e2eb23e5ef9bfd129070bb420fefd0dffef740a3de7ef129fdc4dfdde5b06e"
       },
       "due_state": "due",
       "gate": {
@@ -130796,7 +130796,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20235-b523-700a-93e5-cfe7331dd2fe.html",
-        "sha256": "bb4cca090b30250ec3de0f9b9218a915b30c24d87b25d67e5546426d4c637453"
+        "sha256": "33730baa20c456df65688f46e4b374a73ab282c601d00e6001e5938c8c763b80"
       },
       "due_state": "due",
       "gate": {
@@ -130948,7 +130948,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20236-14b6-75be-9ccc-5a4210e127bf.html",
-        "sha256": "bd885bc9af41be9e490778d7de9fcaf92087850535d851fff010ca7b198cb7bd"
+        "sha256": "2dc927aecc1bd9d6f68e79673e46ea791d9125094ed973bc1095adcf114f2b13"
       },
       "due_state": "due",
       "gate": {
@@ -131110,7 +131110,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20236-809a-71c0-9751-c179f716e891.html",
-        "sha256": "2bba3a717c9bdb3fd93293884807b04b74c5db330ca67fe7465a493de1ce6288"
+        "sha256": "8666b170dfc6feba62a1df74080cf7d16d3bbc1ebacd94ec253c0708c78cfc6c"
       },
       "due_state": "due",
       "gate": {
@@ -131262,7 +131262,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20237-0f7b-7f2b-b41d-dad7e8d24426.html",
-        "sha256": "fa5465ff823f109b736f621b5297fe928e68c9a0df6ca00ee7d3969c118015f7"
+        "sha256": "191441bf66d9f44a7742ff02810100c09c6754514b5135061441f5e8f5c74185"
       },
       "due_state": "due",
       "gate": {
@@ -131424,7 +131424,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20237-eac9-786c-ad3d-e68c8902565e.html",
-        "sha256": "ccbfdcf758482327a1ef1e37024e3be3c792ea90191c96ccaa6ed4f8f21f5095"
+        "sha256": "0fb338eb60a0f6741a008db46d2f4726e04a15ab1c0d68dd55c8bb8e04c94c7f"
       },
       "due_state": "due",
       "gate": {
@@ -131556,7 +131556,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20239-2eca-786e-be02-56df8179c4f0.html",
-        "sha256": "56116a6359c773b5b5705e4ad915b9790db4b2b8656737ea99d51ef43522c8b8"
+        "sha256": "7a7fa4e7f71feb70c41cf08d447d842cdc9367132b1b6b4e908b387eb7b00ca4"
       },
       "due_state": "due",
       "gate": {
@@ -131688,7 +131688,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023a-5a2e-799d-8189-37edc4991b8c.html",
-        "sha256": "f20aa56dda24f348e55c6fc79ad2d602094865eda92468c27e23e8fb37b4d60a"
+        "sha256": "05296448257be9c61749f76d1014d25e37b305ecf33d031483dd38c71739a31e"
       },
       "due_state": "due",
       "gate": {
@@ -131835,7 +131835,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023b-20c8-7fd2-be29-311752bc241a.html",
-        "sha256": "f233e1f0460dafbc9aa1ccc842a29b67aab519c7733f9ad8cff6a12d7dd7549a"
+        "sha256": "7238fbc28f5c9e815df6c7f3b3489894fbf37cf67cc5648294b2920507ff0394"
       },
       "due_state": "due",
       "gate": {
@@ -131992,7 +131992,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023b-d046-7965-aaf6-65047dabedb6.html",
-        "sha256": "172df2df22bc72ed5c4283b317ae4cbe1e4e549d50dcd2ecbeb76497ee2f8b5b"
+        "sha256": "a6665259bd91a83968eab01a6c273829ab9bdc126dd04bbd190ed649e08edf11"
       },
       "due_state": "due",
       "gate": {
@@ -132159,7 +132159,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023c-5d1f-72c1-b683-2c1966fe02fa.html",
-        "sha256": "68a337c91e6b1d6faf57a09f1860922d147b109cad21987308720ddccc6c51e6"
+        "sha256": "0b3a45225c8a45b3bbba312967d5cba755bb3231acaa497726a42bf265ea4365"
       },
       "due_state": "due",
       "gate": {
@@ -132341,7 +132341,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023d-3076-76e9-9d03-4e96cd16fbea.html",
-        "sha256": "a1e9bcf8d6f1cb90af142c3e14716b042580444fef6c450ea26c8313bec7abae"
+        "sha256": "7f6e31bdee5998b33cd322d7fc3c2b52e997476586d65ba051539cc0d5f4cb32"
       },
       "due_state": "due",
       "gate": {
@@ -132498,7 +132498,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023d-f152-7714-a99c-08f8bc43c2ae.html",
-        "sha256": "a54b150cca5034c76905057b167a11435ef9e453852c0003abe93baf837ec69f"
+        "sha256": "3d82d9bf33af4c39a552a5cda8a0e1b10925191d936f399891216fc7bf4bce3b"
       },
       "due_state": "due",
       "gate": {
@@ -132680,7 +132680,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023e-a2b1-75a0-be60-db63bb552acd.html",
-        "sha256": "b6a9c807deb20f1057d878f4ea091b3bff0268ee735293f3e98dd9f906bbe90f"
+        "sha256": "3f60bf057b93101ed1b239ed7be26a93d326932d5bdf49383ae4746fcc7934da"
       },
       "due_state": "due",
       "gate": {
@@ -132857,7 +132857,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023f-4ef4-7353-85c1-16641085a766.html",
-        "sha256": "b9d17bf5e4324963512e0911866e7f782022822811db4a9fd98bcef092795ff4"
+        "sha256": "669182ef514a2b360f11b4e53a29d58c732bec758eef360daa2c1d7b835ed95d"
       },
       "due_state": "due",
       "gate": {
@@ -133034,7 +133034,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2023f-eb1d-7fe6-b629-3f40a2957641.html",
-        "sha256": "6d9b19fe4427935fca69517fb8932303df8b90624cd20180ccf5953b47f1c10a"
+        "sha256": "e24ec801ee1f9f8b6c28302e836371eb9187d36fbaf661f00f21085f8a1328c1"
       },
       "due_state": "due",
       "gate": {
@@ -133186,7 +133186,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20240-6ae9-7070-997c-4bc295a6f135.html",
-        "sha256": "3c3a00fad449bbd144b313c42ec964f8bb6cbe409b347e16e58cb002af4fccec"
+        "sha256": "9efe542ccd89ce11df4af0815e7698ad87706ec57978c999ed56ac261d8b0897"
       },
       "due_state": "due",
       "gate": {
@@ -133323,7 +133323,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20240-e9ba-7140-ac27-a6d55c809d6c.html",
-        "sha256": "b0558ab2671b969652af6eb637d618c711d4f7c9840896b8cba94bfff0b3115b"
+        "sha256": "6da331baa46faf7d6e346a8bc267152054bb01947415253ecc413838ff414ee9"
       },
       "due_state": "due",
       "gate": {
@@ -133465,7 +133465,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20241-72aa-72b7-b3c0-19efce5099ca.html",
-        "sha256": "02de5ff95899174bc6cc8a4a0456f51a4fd17395731d12c67bd66aec6c84c7c9"
+        "sha256": "c889deff8d1d808fa4a2b719cafd91dc87968fd25d68019a3c23806f3463a6c8"
       },
       "due_state": "due",
       "gate": {
@@ -133627,7 +133627,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20242-0f6d-7080-a778-5a9799b6a47b.html",
-        "sha256": "9ec3420dc74e389d960cf530d54378b2c72a0d5bb19e7464eb2c2d2d75fb8941"
+        "sha256": "5eafea4e2f8839ec8b3003af9a463d94f03f78d8b43df186dacff99187e8ad5c"
       },
       "due_state": "due",
       "gate": {
@@ -133809,7 +133809,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20242-cf14-7421-9c41-e27616f9689f.html",
-        "sha256": "4fc2aabe1389701f09e7c8ec9ddd201ebf64092d3eb34fd6bcf7a325b0eae728"
+        "sha256": "664d8ede744f7725b526d65649a5afec6aa9619d2f5090a24222a39184ad4364"
       },
       "due_state": "due",
       "gate": {
@@ -133986,7 +133986,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20243-4b8e-743d-bd3a-9e62015f32fe.html",
-        "sha256": "21d0d3852c30b0ceb1ddd38f72433a28e6610ebedd825814b2e78dcedb1b3baa"
+        "sha256": "54a05b28f665cf3a2e9b28f5598728b541b7fc256a43c0ff0b305fe293e451d2"
       },
       "due_state": "due",
       "gate": {
@@ -134168,7 +134168,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20243-b153-728c-b4b8-5cb0f270a3dd.html",
-        "sha256": "37d1b881e3d5518d91ed210f89395cf5900f91951aa32c653acd9c251b849675"
+        "sha256": "4a8d8ea57401c72270134b9f101baf4a8f3da8af6b8f006052d41d4ee2bd62e0"
       },
       "due_state": "due",
       "gate": {
@@ -134350,7 +134350,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20244-1cc1-7f9d-b9ad-5951ca166296.html",
-        "sha256": "8760ea12f48981da456e8bb7f41d3641424d6fbcb251a8ac91652ef4b9a00e18"
+        "sha256": "97fd18bb9998dce9f028204cdcb3eafd94cfb0d930bab11bd56ea7347c759764"
       },
       "due_state": "due",
       "gate": {
@@ -134532,7 +134532,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20244-86e2-7ab3-9ab7-c7cf4a5fc695.html",
-        "sha256": "e8283c084b4a261b3d383c2ee4c26c31024f753add8c23aec80398a55dbcc947"
+        "sha256": "d1118c516c280e4e050bb19879e596b95bda7209de9176be5240f4db54938ade"
       },
       "due_state": "due",
       "gate": {
@@ -134714,7 +134714,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20245-023f-7333-a2a8-64302085aa6e.html",
-        "sha256": "29f2c1d62125659b81c488e0eadabb1e211d1e1733d3262f5dbc886db5c215a3"
+        "sha256": "a97cface06dd3d4e6f52b7f5ce05088bdbaff75e3b7f0eb10727bf557ccd126b"
       },
       "due_state": "due",
       "gate": {
@@ -134886,7 +134886,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20245-718d-7c42-bd3b-708c1e991e78.html",
-        "sha256": "fa4de53f5621723e9687c2f76c4c419be9c979fafb322b72e378573874997eb4"
+        "sha256": "85e36c482e119c47ec5ce2987ba27c8d6aa81bf06002fe9152e420f93170a74f"
       },
       "due_state": "due",
       "gate": {
@@ -135028,7 +135028,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20245-d187-749a-a603-0048fa01fe7a.html",
-        "sha256": "7e54425e80c363d387218804c4e8dcfedf50335f3e92ff309c7d01b8a9999fbb"
+        "sha256": "6d8577967f1d27ab6f82f757387dde96f29d25706c132a4520f6f8bb84e99082"
       },
       "due_state": "due",
       "gate": {
@@ -135165,7 +135165,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20246-368c-7ae7-a9bf-38b45f6139ae.html",
-        "sha256": "4cff7a8305bfa9e04f878ac4275b77f38fec97268c420512a8a54f6b56ad0afa"
+        "sha256": "ede53f21ef41c2f53218cc3c9dcdd4798209b2008de8840b1b943aa0cc40a100"
       },
       "due_state": "due",
       "gate": {
@@ -135322,7 +135322,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20246-9794-76be-849b-1902e3020e31.html",
-        "sha256": "f3cb93fcb045724c381f87332657f7799f8cbad0a4a6806728890a98dca9469d"
+        "sha256": "91361ddc415a41eedbee8a27c4935cb4f2dea581ba8d93a9de91c7e5494c905a"
       },
       "due_state": "due",
       "gate": {
@@ -135499,7 +135499,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20247-100c-7dae-ae0b-449bd57b13da.html",
-        "sha256": "f77709952dda8d13f713f90503a7b8b51a540c6c6f201895ba16780d376a3b94"
+        "sha256": "8d4afe2c81f7d00ed5e3baade7f6f5481b7710f0e28884f62a9a392f86c91332"
       },
       "due_state": "due",
       "gate": {
@@ -135666,7 +135666,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20247-822f-74be-b5a6-0e0e160eb317.html",
-        "sha256": "32cae739e934a1f94d6894f7a439bfeb0c0435f0556f3e6113a6a678dcc4cc24"
+        "sha256": "140cfef7f460ca036aa0d03b4b315cabef90d6ae124bd3d1100d137c0de27581"
       },
       "due_state": "due",
       "gate": {
@@ -135823,7 +135823,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20247-f096-7bc9-8225-b70100d25397.html",
-        "sha256": "a2402ec3591c14d8fd10e6ead3027266a74bac24d931866acd18711845663fad"
+        "sha256": "eab42213d0703f84846561881036f393da9f75da7cdbe95053e175db8804ad4c"
       },
       "due_state": "due",
       "gate": {
@@ -136000,7 +136000,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20248-50e6-7fa8-855c-3bc3f72a4618.html",
-        "sha256": "30a841a893a026ff21873c109619b2677f06d71e87efe04f09f5e1e86cbc13d0"
+        "sha256": "9107ed0c25044d0cbdd344b582fad7e783abb6702e9bdc4f2a3193a886e2797c"
       },
       "due_state": "due",
       "gate": {
@@ -136167,7 +136167,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20248-ae6c-7a7c-9b78-d1e2524e11ba.html",
-        "sha256": "3c62399cd247714197b12e63db333da8855c22b8fba485a6eb85549338438797"
+        "sha256": "eef985775cd14969ac361319a4c745a03b5aa8967c64775f34eb0dadf6fd1d04"
       },
       "due_state": "due",
       "gate": {
@@ -136339,7 +136339,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20249-03fc-7d27-9b3c-f9640e23ad1b.html",
-        "sha256": "7a09453d7378b8ff720cdce0b63ce7a9c1c32eac3fcabbc4ba5a8f7918c0e32e"
+        "sha256": "bb13713c443d1a302983ac5a9e06a6f9618a9d7c42fbdb18f6d3934ec6f346ad"
       },
       "due_state": "due",
       "gate": {
@@ -136486,7 +136486,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20249-57fd-77ae-9d85-eed3db98e4a8.html",
-        "sha256": "6735bd7c8d2909b30b3a4fe3148002fc6dbafc029de779a0bc1282747f802270"
+        "sha256": "f6f391e3e4c79b05284d665e936e65d50b4f616187ddc12012e73b33a9064cf8"
       },
       "due_state": "due",
       "gate": {
@@ -136663,7 +136663,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20249-b3aa-7f84-a999-31facdfc10d1.html",
-        "sha256": "f0a9639a61fdaa300bd7cac9e72ac5d4da9bd7cf7681ec9eb2bd11ab6fab8d51"
+        "sha256": "5d92d09e826d1c9ffe0071197bab60ebd78246c3a596673af2c1f02595f47339"
       },
       "due_state": "due",
       "gate": {
@@ -136820,7 +136820,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024a-07ac-7c69-93e6-35c7a073f8b9.html",
-        "sha256": "cdd5af5b3b3e53955ff658941ef6b8719ec208ed1ac77d71f77f7a59e19bf0eb"
+        "sha256": "957d66190b498437f41f64470f010baff86d33cd89559740cd5594723bff89c4"
       },
       "due_state": "due",
       "gate": {
@@ -136957,7 +136957,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024a-5cdb-741d-bf4d-20d149656351.html",
-        "sha256": "66e13290587f912db6b4cbf66a7d9d947a95ee71174cc36814dc0274c36895b4"
+        "sha256": "40277c93daae0ff0f950649a18923ba80351fb114bda92dd3b66be4ec500e822"
       },
       "due_state": "due",
       "gate": {
@@ -137094,7 +137094,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024a-b65e-7ac0-85ae-9d5faa632ab0.html",
-        "sha256": "e9e57358f3f18e91225faa21b19ef071ba97a621c7b5db1f748e1c3f3a0bb3d7"
+        "sha256": "396a820c6189da2388d70df78cde3e9a298d6efece9b5245416f4961b1faba5c"
       },
       "due_state": "due",
       "gate": {
@@ -137261,7 +137261,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024b-0bc1-7f17-8b1a-d55fc47fcecd.html",
-        "sha256": "faa8e1188c19abbfba638d2b919265db84f26755984fcd105ca96037b5aa576c"
+        "sha256": "744258f20935bd9dad910bde69e01bb2e6c526c3b621f82c4f7d3ceabefba1ad"
       },
       "due_state": "due",
       "gate": {
@@ -137418,7 +137418,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024b-64c6-722f-9001-bd4ef1df6e49.html",
-        "sha256": "3d8d110e9600b185731cca68b75f6434e95879651b1ab73d14b4b79fead3f067"
+        "sha256": "89f4f8efb2f65d9784346701cf6b3158865489821223f9740e500e620feb693e"
       },
       "due_state": "due",
       "gate": {
@@ -137586,7 +137586,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bb-cfc9-72ec-85f5-619bf730fff9.html",
-        "sha256": "f14d6da0065515975a5439d788f690b43a5b07805f7e339040e2770948b063e5"
+        "sha256": "0085ac62729270216b03ecf5ea3fc4bef021de41fb068b5817826ed29b6bf180"
       },
       "due_state": "due",
       "gate": {
@@ -137731,7 +137731,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bb-f6ea-7d99-b23f-4dc3dace459c.html",
-        "sha256": "6c91bbdbc0074984eaa44e30908757f5bdf16416c4d0a240241449783ec30e07"
+        "sha256": "83607b3a38101c4df1545087dbf3eb6c2e776c5ab14e7c1d6acafbcda6bbcaac"
       },
       "due_state": "due",
       "gate": {
@@ -137891,7 +137891,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bc-1f7b-7703-bb2d-a0d8695d12bd.html",
-        "sha256": "d33175daef4aeb241af3f334c3bc31af0925dfb8157fbcffedcf344989f6663a"
+        "sha256": "c4f875059851de5088043262e830eb6ed1c74de6be41a7cecb62ef2c2c7170b5"
       },
       "due_state": "due",
       "gate": {
@@ -138051,7 +138051,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bc-465a-7d83-b9c6-7c7b089d8b02.html",
-        "sha256": "1c286b7e4ade85690c758a0f35ea63c8e04162362f36f55f46310094c7234b70"
+        "sha256": "51d7e1f665c44c866a151d2058d3a2887bc453ae12dbd7ccb6be439202a50f3b"
       },
       "due_state": "due",
       "gate": {
@@ -138196,7 +138196,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bc-6b09-7785-ab85-5e72fc64997a.html",
-        "sha256": "d6a5bbff5d4a0438251fa72d441feb3ff9b262296e1f3bcb07f719e36147e9b7"
+        "sha256": "3d8c5ffdfd59bdc75fdf3f8adc14bf75aec19e1b713873a4bca271c554cb9cb4"
       },
       "due_state": "due",
       "gate": {
@@ -138336,7 +138336,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bc-92bd-71d7-964f-8d9761e78baa.html",
-        "sha256": "525ecc514a125e93b539c3d2f60de24033674b05e8f34a4fd6f9d78dee607507"
+        "sha256": "8ec78b1f65c358a90e3f3b3872b338c2441ae77abb8020376080dbb724443c46"
       },
       "due_state": "due",
       "gate": {
@@ -138486,7 +138486,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a210bc-b7e1-7a83-b322-81d74e0a903a.html",
-        "sha256": "2c2b3e667acc1be0a14c3476f26e633db8699e0693c4a41a7c547502a6ab0b19"
+        "sha256": "9861fbeba1096917dfb67238087284de8ec72460b29a8ff15bb59eaa75303e75"
       },
       "due_state": "due",
       "gate": {
@@ -138626,7 +138626,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-21b7-7221-a3b2-0d2523d791a0.html",
-        "sha256": "dc0d60dbfbc5c05b005632bd745017d2d8d2813707defb5a4323b9ac313a5296"
+        "sha256": "fec99eae8bca8fde0d7e6eba92e73e124191d60bd8eb26e2da4f3b798814404f"
       },
       "due_state": "due",
       "gate": {
@@ -138777,7 +138777,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-31c7-75e2-94d7-ba6f911d65a7.html",
-        "sha256": "35b1ab9964f09396704625a03b6b3ba582df55f464cc323e6cf65249c6bbe46d"
+        "sha256": "49e0ca62a2167afda325b1cc4c1192c71bfa06aed6128b340aa38b1ad8497cf6"
       },
       "due_state": "due",
       "gate": {
@@ -138928,7 +138928,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-417c-7f50-969b-1b28cf8c3745.html",
-        "sha256": "25fc58a17f86291a95b892d4639298cca0b45eae89dfad5e495e0c16f8b00d1d"
+        "sha256": "5f052442652b8b29eb187fa8301887b0d89609078310424d116a15b90c6da7c9"
       },
       "due_state": "due",
       "gate": {
@@ -139074,7 +139074,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-52e2-7a3c-b96d-16737ec0957e.html",
-        "sha256": "4754efd754fd795dd825918821fdc3a7dabb4106464efdc303a219d887c1d537"
+        "sha256": "84a234dd749d998d2d6c57971cfec537c11b60a3599d7364af76b927585bc9f5"
       },
       "due_state": "due",
       "gate": {
@@ -139235,7 +139235,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-62d5-7d0f-b6c0-34554fbfba10.html",
-        "sha256": "32c49580d0d488b785b3a8155d77bd278e680abd3a7078adc11579be3c593b1f"
+        "sha256": "aead319de73107b15e6d94d7b56623dfddd6889e9ef8b332c7674b2fc12f0c6e"
       },
       "due_state": "due",
       "gate": {
@@ -139396,7 +139396,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-72f2-73b0-ae5f-a3fb44f0280f.html",
-        "sha256": "65174ba3d90090f75aad701cff3f3eae82e9b6d64543a13e5f1c94db59002d13"
+        "sha256": "bbc14cd84a2a220a80cfd7b2751fa60f16d28e9c092d88aadf18788e84ca1088"
       },
       "due_state": "due",
       "gate": {
@@ -139557,7 +139557,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21af6-e936-745f-bc14-daba1c2a9634.html",
-        "sha256": "7ffbdbdee1f0aef451bd9aa1e5ded17283ba94ac7c34beceb8ca3892c2baf48b"
+        "sha256": "1942e3b55ea6d57fd6edaa407f6367ffbd62c4a461772ff14418006488b88c05"
       },
       "due_state": "due",
       "gate": {
@@ -139713,7 +139713,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21bfa-9804-7a50-bbea-d6f669c7a9a0.html",
-        "sha256": "6fcdf8722f55ea1bb77b9518fd2f36e578af839958be1948659393cb230ca2b5"
+        "sha256": "c1fb9f3486a94f96677aa1fcd8aec12050f9928b864e9f73416335f2b7635b46"
       },
       "due_state": "due",
       "gate": {
@@ -139829,7 +139829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21bfa-9e5a-7f80-b0b9-20244317b4c9.html",
-        "sha256": "88958c8a10352817fd4539e22cf74c3b6114197ade68d6463f935ab6eb7eb0f9"
+        "sha256": "dec2e92de48f575e399d3d31b6e05823907d82a62138568b353fbd1d5e71114a"
       },
       "due_state": "due",
       "gate": {
@@ -139945,7 +139945,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a21bfa-a48d-7e4a-a537-acb72da5e609.html",
-        "sha256": "9a608083af17462b1bb766c864cdfad97031a6b1a55de1196c688d2a90fe9d21"
+        "sha256": "392f75f0307f06c5ecfc4bd97451d05c13ae6e3990d81f1366f2efc4f8bbb3ef"
       },
       "due_state": "due",
       "gate": {
@@ -140060,7 +140060,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221e-ddfc-72b5-853a-d4b06bf4d9dc.html",
-        "sha256": "92baad360346de312f4eaa914c5949b21b7ea92fadd80c38c206a62864824b18"
+        "sha256": "7984efebf055f136590fc24256e41901ce342cf6a1ef3adfebd8572cb8d951be"
       },
       "due_state": "due",
       "gate": {
@@ -140222,7 +140222,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-04f4-7034-a297-adbeefc1e018.html",
-        "sha256": "8e5657c20d7f3892a65c0c483bd7978c18cd5a4e2d795b55cb00747fb82faf70"
+        "sha256": "8626af70b72185438fc2bbb0c3e91c8c5383b9e6a84cd17b976c0f1aa32428e4"
       },
       "due_state": "due",
       "gate": {
@@ -140384,7 +140384,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-2d01-724e-afe5-25bc7959532d.html",
-        "sha256": "77504eb290e0d81b9b536794da2ae5d29bd1076b11de694a378a496637e2ae77"
+        "sha256": "dd5c8c26fd6edf4b8442041338a861d3ce1ae09c4ae2ac6839de15462083aaa9"
       },
       "due_state": "due",
       "gate": {
@@ -140546,7 +140546,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-556d-7440-935d-43a6246e2950.html",
-        "sha256": "854b6c28d63954c7980bd6b312641de69956e434cd81028432d712262ad5216f"
+        "sha256": "ce773e96c1e2d11b817156864f3c90ebb42f3a2824766c6603a50b18288db639"
       },
       "due_state": "due",
       "gate": {
@@ -140708,7 +140708,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-7c7a-7e22-ae12-eb7d505e4a78.html",
-        "sha256": "eb6cd8612161a4d3e9975a4989386d9ecb7d7dfe6a3ee41601a4b3a2092d95e7"
+        "sha256": "5b383913e50d0d32b4a72f897af119318e024675655a19d4ed14adb5f811a4b6"
       },
       "due_state": "due",
       "gate": {
@@ -140870,7 +140870,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-a2f7-76dc-89d8-cf05525d6f0f.html",
-        "sha256": "1d68df07457763c426a6f3f045ac8a06c8c4793fd8384cb525e3ec5eb2b2c87b"
+        "sha256": "75bbad61465a7324c165f548acf9d4cb90d6e8a6b86fa2f4185a618aee8e0cab"
       },
       "due_state": "due",
       "gate": {
@@ -141032,7 +141032,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2221f-c8ae-72a7-81bf-2cb5ca5be80f.html",
-        "sha256": "514dd720a5089d5323810d34e70ba574c0221264a40bb2d4ae87facad36d1913"
+        "sha256": "9183e87f0f18b4098166e663562305b20d8c14b9b14884ddffe2de155187615b"
       },
       "due_state": "due",
       "gate": {
@@ -141194,7 +141194,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22223-fb76-7b63-bfd1-c59310982920.html",
-        "sha256": "3822de88b9776b40f1e214c0a8ade10aefd934257b3bed76026d682abd98af4c"
+        "sha256": "3beaa2f3e66a3fc61d893238caf0604c265c6cacd058a03affe26acdadccc46f"
       },
       "due_state": "due",
       "gate": {
@@ -141356,7 +141356,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-22fb-7f4b-9e67-b1b1589ba11f.html",
-        "sha256": "bf6d3f5829264b1d32fa939f675188ae55bc791ae08b6de4a6cb7a09955b0dca"
+        "sha256": "e747b3f7401b941f0f9924da090213e943a4cd3370545eda9b816b89f257a5ff"
       },
       "due_state": "due",
       "gate": {
@@ -141513,7 +141513,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-48c9-7486-a9f0-1c81688fe8d1.html",
-        "sha256": "3e1cdfb81dcc84432a02c8784bf2beb9572729176d48d343adaac2cb81694ad0"
+        "sha256": "78fb9a39518f58082508cdf69e1b5937bd2dd2607b3722591988629f4d1ae2ac"
       },
       "due_state": "due",
       "gate": {
@@ -141695,7 +141695,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-708a-7441-8500-02fd62093f69.html",
-        "sha256": "0e089d33b1eb551ab5785267668a219bf8179ae7ac2a17eaee28c8da1e9641f3"
+        "sha256": "69893001b429efde6619abbdeeea51f9360dca02c7e74202f63ec3a509414105"
       },
       "due_state": "due",
       "gate": {
@@ -141882,7 +141882,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-9929-75c1-aad6-3fc48456d1d7.html",
-        "sha256": "e27d67c3e8f0d449865f30bfc16de31955f8446e6af7e9912ef0316949bffbaf"
+        "sha256": "fa67e3157a13d557f5b50e954d266d1f57fa050822d1be36e0b4ee974a0f1f7b"
       },
       "due_state": "due",
       "gate": {
@@ -142049,7 +142049,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-c169-7fae-b4e1-375813bc8c74.html",
-        "sha256": "dd5c9085a45001f8580fd476557cc53f4e2edf069516c24a4a737ab2182bb9f3"
+        "sha256": "4172cd47c2f1f5f8e56346af9c84acb6e380d30cc498eb7cef8cd8addf86e495"
       },
       "due_state": "due",
       "gate": {
@@ -142221,7 +142221,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22224-edde-790a-9c1f-7953d60b33fc.html",
-        "sha256": "9ef3748f229afd2a6c5ba29f49e3a4065532b47b2129c2982b6447400b48e358"
+        "sha256": "0dc8790e77f91510b278d667adb4e7a70a069e4b1945e2d1cdb964eabd3d3ba7"
       },
       "due_state": "due",
       "gate": {
@@ -142378,7 +142378,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-3776-74af-b167-73e1807b8b3b.html",
-        "sha256": "51d783c7db3e54158bcd8b1b06057a289d515c52a0204083ac1ae97bee81331e"
+        "sha256": "a196e5b4fa06d1fc9179147a346ea19eb29cb63dbf860552cee77fde468f2ae1"
       },
       "due_state": "due",
       "gate": {
@@ -142530,7 +142530,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-6145-753c-935c-0ef04c07ec6c.html",
-        "sha256": "74ae1c21315156e2ee068b5a0dc9a7b6694c49d4d0a607edb92e62be54db221e"
+        "sha256": "1d6ccbb2fb09532fb3e08b31624436909257f4238a3f97ec74cf5a6d47158433"
       },
       "due_state": "due",
       "gate": {
@@ -142682,7 +142682,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-85ce-7f45-ba00-1ab0575a2e4c.html",
-        "sha256": "59bca63c8afefb9149f119e74f80a1984e3e91aba34c799d7f1b991bc126c595"
+        "sha256": "0391eeced08f781a9d33f964d8237303b24d3a095591d6b59c2edc585b344a32"
       },
       "due_state": "due",
       "gate": {
@@ -142864,7 +142864,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-abe8-778e-9a70-ce5144430d6c.html",
-        "sha256": "75acad48837f507b9573da4e4d8d447a0a96ee18d6504c51f925c5413c2a2da4"
+        "sha256": "bf6af267cfda8c1dc8ff2079d181802c223af8c75bbcff756fca0dcffc83691e"
       },
       "due_state": "due",
       "gate": {
@@ -143051,7 +143051,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-cf64-7c6d-95cf-0ff637e4d94e.html",
-        "sha256": "4c931c7c15be9ec1b518361f3d308c497297c23e6f8529c321f7ff69c8b5d49b"
+        "sha256": "5fda0fa74d0754042e4fc88f5d316b962ee53bb18246295174f29f2d7e2c9644"
       },
       "due_state": "due",
       "gate": {
@@ -143213,7 +143213,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222b-f58b-7cf5-b61f-48aec5e19f94.html",
-        "sha256": "a0d3dd9a38371ef42264b7b0a1d6eee2843360ca0185e7e0731e3c6b334144be"
+        "sha256": "09f731ca2c09bcf7cd135d812c3b4bd533bda5cb21680ca919eda00d6d2d48af"
       },
       "due_state": "due",
       "gate": {
@@ -143390,7 +143390,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2222c-1a00-7882-b873-925a2f0720f2.html",
-        "sha256": "3c344458fd468630fef7bfb279c83a8cca3dac38a5624b1195ac1f6585198908"
+        "sha256": "9ed9b5189c4bf6b991fd75341b1337f60786d43e0169096dc21969570689f9e1"
       },
       "due_state": "due",
       "gate": {
@@ -143547,7 +143547,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239b-b9f7-7c6f-8ecd-c801e3320801.html",
-        "sha256": "766c40a22bc2f517ca8b852b47854b067671650ceb9db1dad0bf01efb3084079"
+        "sha256": "bd154164f608460921bee008fe0dc1b89d2596931d67f67d1767aa93450838a6"
       },
       "due_state": "due",
       "gate": {
@@ -143719,7 +143719,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239b-f90b-72d7-8766-e4c71bb0144d.html",
-        "sha256": "17054d067c8a98f10b0518fa7b53a54847ab1535d590e73d153e6021e7dced5e"
+        "sha256": "7742330781c293aeaad31323f9a488122f45afa154db21075aa69244bb1a1bca"
       },
       "due_state": "due",
       "gate": {
@@ -143886,7 +143886,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239c-3999-76c5-8318-30ac6152223f.html",
-        "sha256": "7ae6f721bfc937a956bda42bb0f2a59583e501de08f143764ac5c932e25c6dbf"
+        "sha256": "d01b1f2840c7a488a14f46250deeaf1c51c834bf95eb1c6b1507028a1f53076f"
       },
       "due_state": "due",
       "gate": {
@@ -144063,7 +144063,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239c-77e4-7960-a35c-7f9b3bd4c04d.html",
-        "sha256": "15351bf6bc54f99fd30ef05c7becac18f6ecf087a2534756a7abd61bb95a1e5c"
+        "sha256": "404fa35b7422ad98ce86fa0c93bc4f8f980038a9aa1ab57eea2a5135803ca1b3"
       },
       "due_state": "due",
       "gate": {
@@ -144250,7 +144250,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239c-b7c3-7c47-bfcc-865d6c12bcf7.html",
-        "sha256": "7e1bde82d667d15d3f74dd18d75541fcfe4a36193618cda266ad57649ba62547"
+        "sha256": "ab8269d8b57f3316d578f160fb5fc2eb2a8907b718faee24bcb05b9d1fd23f00"
       },
       "due_state": "due",
       "gate": {
@@ -144417,7 +144417,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239c-f747-796e-83ad-5201f7c1ffd3.html",
-        "sha256": "9ea865fa169d8815f53394f56dd23d14c338e9a0c0c1b61718fb70479cc5c0ee"
+        "sha256": "dc33e7e016345837205726f3187e8419b034aa5830c4e31157372be6ce41572d"
       },
       "due_state": "due",
       "gate": {
@@ -144604,7 +144604,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2239d-3853-7687-97f3-f6e2796e0c2b.html",
-        "sha256": "56d703e4fcee8c64535cf92f3e63c55b209eea42a3f36fc6ed9280cd4fa8daab"
+        "sha256": "48a169d17db794af6f53ac521852ea3ccfd7ff1e0734c577065da37a79672325"
       },
       "due_state": "due",
       "gate": {
@@ -144776,7 +144776,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e6-dbcc-71b4-a68d-ca38f262e998.html",
-        "sha256": "535c010c0075fb76ccfb53e85d7c981676c3b46211a42ffe97eb15415a8d59a3"
+        "sha256": "bcda4d05b358063c12a628931d6b119720cea90336b246115e811ffb0b1fada9"
       },
       "due_state": "due",
       "gate": {
@@ -144938,7 +144938,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e6-f19f-79c7-984e-348e76da88a1.html",
-        "sha256": "f4effc009c667307352e6d2b3a796b270839f9fad838342393dd8831e140b845"
+        "sha256": "5856100e1f4b056f3ad03cffdbf23746e4b9f85521e76ca37779513f8764891e"
       },
       "due_state": "due",
       "gate": {
@@ -145095,7 +145095,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e7-0a75-70f3-845f-09e4ba1e3efb.html",
-        "sha256": "16a614dd030eeaad50256ad6f9571b5936d6d27db2ce5c01e818d92ebf0131c3"
+        "sha256": "ecbb9446e11a6d724031b3abfc5f95460b7d652ca74b3db63611f028a6dde5ec"
       },
       "due_state": "due",
       "gate": {
@@ -145267,7 +145267,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e7-22e4-7d69-8806-b1a5da9d2a82.html",
-        "sha256": "e3f3f2e2436c6eb172fa33e05b7c410607798eb7db92f4a80124d097e700a16a"
+        "sha256": "1c82b8234a4e1bdc2e06dd921561d52c8bb3b557ccf9e3cc96ee60873ed47d14"
       },
       "due_state": "due",
       "gate": {
@@ -145454,7 +145454,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e7-3b09-7896-bd29-d01c6c1ef803.html",
-        "sha256": "210ba0710b2874410834a7b4cceb517a36696639238e018e3d30c051b1fdc41b"
+        "sha256": "13058ab7c03bae0bd065463636bd6a037af43749e1ef8848be3e64855cbf3c21"
       },
       "due_state": "due",
       "gate": {
@@ -145626,7 +145626,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e7-5299-762d-aaf5-d2cca7c91ff8.html",
-        "sha256": "575181e11561d96c8b67b9223a02b96a8cc13a770caafbf16f9ce56d58b94a8e"
+        "sha256": "ab874545ab6ba036761c87bb7cb9e0e82502110d5789275fcf08f28dc9f4f578"
       },
       "due_state": "due",
       "gate": {
@@ -145813,7 +145813,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223e7-6b4b-79cb-8c7f-cb4294bb967c.html",
-        "sha256": "35409d3db7e9b201db4c79dc88b18bc0712dff4f20999290bbe851a703ce5db0"
+        "sha256": "a0ba3421b84111721e3efb58b86198c43cab7f8aa51dbd04be9665ff07868dcb"
       },
       "due_state": "due",
       "gate": {
@@ -145990,7 +145990,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-1711-7235-aace-ad41caf6277d.html",
-        "sha256": "be8f11f9b86f41850fc8481cd785515ac9ba40e69308fc1d7fda3892e7eb6e34"
+        "sha256": "2422e1568c642622e3b8d0a4b5fc3e81266bbce5f0b28864f164469311c651e7"
       },
       "due_state": "due",
       "gate": {
@@ -146152,7 +146152,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-2dda-7fac-b202-fd67b3c25675.html",
-        "sha256": "1b3e386d74f8cc348e7991803e4f2e4e5338168551814c78cf77a353d0a4cdcc"
+        "sha256": "f72196f1c4415ce09b39c7782f314d69d1386cc67ade9de7a827bc69790f453a"
       },
       "due_state": "due",
       "gate": {
@@ -146299,7 +146299,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-4560-7644-818a-8587e291a246.html",
-        "sha256": "06ac98029edc82a2d602fa93ca8a56d53961d7fd9dcfb3c99b2d0d0d8a5ee5b8"
+        "sha256": "dcb287bc2cd9a5f03827dc4304506fe35c8921c618f9419aa9d0a8cf65bd5cdf"
       },
       "due_state": "due",
       "gate": {
@@ -146481,7 +146481,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-5dfb-7fab-9bf2-3f6fc853e361.html",
-        "sha256": "bb1cd2f478cd4018081c7b9f06b613d4bdd2de5983a50d875f0a08b087385f4e"
+        "sha256": "693f16faaf952d95360f3f54489bd970ab6a40e248c5f80d76e76acbec4192bf"
       },
       "due_state": "due",
       "gate": {
@@ -146663,7 +146663,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-774d-7e70-8a2e-21fabaf29b77.html",
-        "sha256": "e7afc88a22185dfe117701d9f13905608212da18bd1f9be8d5544c5f3e7d623e"
+        "sha256": "5b4e4d3c205f6babd759f05a5bcc73678dbb114542c80049e599c6e7721cd2bc"
       },
       "due_state": "due",
       "gate": {
@@ -146835,7 +146835,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-8e33-7176-894b-8e4cc82dd5e8.html",
-        "sha256": "4d0516674d8fa3fef3f7c52bb50af1627306cbc1afed382a538ce10f4c62a518"
+        "sha256": "a0ae33c0df290b9090da0b25cf80b3fd3b10623b390e9b69d88e87f1f3361e7b"
       },
       "due_state": "due",
       "gate": {
@@ -147007,7 +147007,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223eb-a3e7-7d4b-b4d9-d882e908a4cb.html",
-        "sha256": "1b24d2f0b2aeb0d78ae25a51ccefe6359c547fe83f217b9f59bdf9acff6227bc"
+        "sha256": "46f7d615e3dbab328ac3a1daec1ccfef58f7a62e4a6037b280e5c963c803fd06"
       },
       "due_state": "due",
       "gate": {
@@ -147189,7 +147189,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-052f-7897-a22a-bf34433a8c91.html",
-        "sha256": "03cd79d06db3180e2098c8d03a6179a57726f9cf283735308d49c6f4b3184c63"
+        "sha256": "e84b6016583a7e03bb98cc11c8daf1aac81a4bc89a652afe4e0aef72af809012"
       },
       "due_state": "due",
       "gate": {
@@ -147351,7 +147351,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-1d4c-7af4-b79e-8baf15008219.html",
-        "sha256": "55905d0bb8b0441d6f1991e29217b985a26d4faa7ddf8f85a1c4e7eda9bf8233"
+        "sha256": "804592ab3ab07f84687224356b9417489014e1f09821db0503f1b92901230b0b"
       },
       "due_state": "due",
       "gate": {
@@ -147513,7 +147513,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-344e-77df-8983-5a19cbbc1b01.html",
-        "sha256": "58bbee7e32d70de185b0885376d3a408fec47f5bcd89eea83776fca2b320692c"
+        "sha256": "27a16ec9259a830c9793d103b904a5d5703840740466bbe42c41dc92f7a03832"
       },
       "due_state": "due",
       "gate": {
@@ -147685,7 +147685,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-4b12-7a45-b703-6f7c02af461f.html",
-        "sha256": "916317e109d73caf046650314a1149a2b6215a12fc2b8b8d13b349ac8d7e71c3"
+        "sha256": "19041261467b6bbbff0832abdbd80c70eda86115baf9df8b0804fb467c60eb14"
       },
       "due_state": "due",
       "gate": {
@@ -147872,7 +147872,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-6301-7098-b6c4-3c76d41588ef.html",
-        "sha256": "ba046928f426392ab730facf5d308cab509d7f954f430a74b2034e5f3f6d22e0"
+        "sha256": "5b3ecb7d358a8a1fd666d04c15e3310b4a9940e3838093e858f2d51032193671"
       },
       "due_state": "due",
       "gate": {
@@ -148049,7 +148049,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-7a3a-7343-af10-cb4360dd6933.html",
-        "sha256": "45b0213a1fcd4bde6358b9b520189cf6916ee9081feb234187450387429b400b"
+        "sha256": "98cf2428fedbd63c70b779f972b3bbd34b60975b42ec1630a76f85cbb901b8d5"
       },
       "due_state": "due",
       "gate": {
@@ -148236,7 +148236,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f1-91d4-704e-8de0-92a6964edb3e.html",
-        "sha256": "4e0410652d09e9e3885cb7e75821ac7484eda00b66fb25d90e48373444a43a02"
+        "sha256": "27085a264cad5b1bde596fe5779694ffba49f0e86a24f95ae292d78d68fa3f35"
       },
       "due_state": "due",
       "gate": {
@@ -148413,7 +148413,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f6-a39f-780c-b4d3-0671b63be41d.html",
-        "sha256": "2d5d9757be2049ef54b45a039b29c4f13bfe70c183158110932f6dc321625012"
+        "sha256": "ed245a1631fed9004a9a3f3db3d69a9482980fa6b43f5eae78553d3ce102947e"
       },
       "due_state": "due",
       "gate": {
@@ -148580,7 +148580,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f6-c22c-70c1-8328-fe7dba780768.html",
-        "sha256": "0a76755c034a87260be1217051a9c215e6c8a58268aa6e239d456d4f403167dc"
+        "sha256": "019ac678b3cdd2ea3a08b4933a2b7a06612696d501e45bc32c1715b391341614"
       },
       "due_state": "due",
       "gate": {
@@ -148752,7 +148752,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f6-e13f-7b8d-9442-d7e9d96e74c5.html",
-        "sha256": "468864342bde23bbb3fbce1c5cea48334741f7d69735089339707d296f7030ef"
+        "sha256": "291d29937cc05cb243ec6b5f24d3178cbfef99e6130974c687a273ca05ea0abb"
       },
       "due_state": "due",
       "gate": {
@@ -148924,7 +148924,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f6-ff2e-779a-b52d-765da62a40aa.html",
-        "sha256": "84788bd873643d70d0b9fcfd8877d4c1d7984c4dc7bf8eece065f59ed818bebf"
+        "sha256": "487a45532226546f6f2387ff7d90f65a3eafe165cdf49a6d66e1230a874fa84e"
       },
       "due_state": "due",
       "gate": {
@@ -149101,7 +149101,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f7-1d46-75f4-b2e8-4d3a6d1bc317.html",
-        "sha256": "e2f08fd5e7250cd64636e60a9f5964202f3598f25e841b43bb16a6b76ded987b"
+        "sha256": "2d789781950b8a98a8fdb5d5343c4621641a1c6dbe8bc051d2ac0df113949100"
       },
       "due_state": "due",
       "gate": {
@@ -149273,7 +149273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f7-38f8-7596-9fe5-41dc26d11a9b.html",
-        "sha256": "51e3b152cc2ab56a0966ebca31594a7a4fe34e1f3475f3fe603da138184fc751"
+        "sha256": "a1be0c49b6b23f636c112a9218360e9e48e6d2072c553abcd668e993cd16d5f4"
       },
       "due_state": "due",
       "gate": {
@@ -149445,7 +149445,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223f7-57d8-7f75-ae35-b9a09ca2a516.html",
-        "sha256": "73ee74063fc50ce763222c957ced62372a4b0524850ce1fab409b844228959aa"
+        "sha256": "3241f20bcb9759077c93a20521cf1baeec7abfbf5c3a6614474f37a522465250"
       },
       "due_state": "due",
       "gate": {
@@ -149612,7 +149612,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-0582-7054-9a86-a15c5e834fe0.html",
-        "sha256": "81f70ea4d3d9e9b0fe5120f92c521a5f8bcd50a705d0008299529d8262035184"
+        "sha256": "0e2f77f4208361b79b39efdc4ff5de982308e07d7db4c5ea2f0b3c54644098b4"
       },
       "due_state": "due",
       "gate": {
@@ -149764,7 +149764,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-228c-799d-a244-547c1ec1b8b8.html",
-        "sha256": "9f4943101a5c8a4dca11698ff71a66db67d43245133665a8f6e0b8b525d7a965"
+        "sha256": "c670fad2f6197c0a9e8292c5292b460905438c19d70d2f6402fc7d4f1f16eaa1"
       },
       "due_state": "due",
       "gate": {
@@ -149906,7 +149906,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-4021-71d1-8234-841e05b852e4.html",
-        "sha256": "8cf5aa3d7c0489b08d236a27cce2ea8c17c998ea9a201e802b304b9c9ee81a56"
+        "sha256": "b59fa13944c979160cf058d8ce86abbb2e0c1a111d7dfd1794fb54c89932ac20"
       },
       "due_state": "due",
       "gate": {
@@ -150068,7 +150068,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-5d16-7475-997a-fac31faf2300.html",
-        "sha256": "518d715e7fe220222375533bb8551428bfb1236b8e42a8add25047e2c9ee781d"
+        "sha256": "a611e3f7956f710f200a65c1d6074a9cda2bcc4edb40af7ee7fb459f628b252a"
       },
       "due_state": "due",
       "gate": {
@@ -150225,7 +150225,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-7a9e-77bd-aa1c-902def92f1d2.html",
-        "sha256": "37cf0d6c3d62a950499d28c8753d21332370e7fddc4b961e50c89dad2fa1e84d"
+        "sha256": "b39b4dd7fffc529e51723676c80de73f2fc1b39d303248d4a645a0fdf14dd925"
       },
       "due_state": "due",
       "gate": {
@@ -150382,7 +150382,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-996d-78d6-88c9-c565ac9d45e6.html",
-        "sha256": "e79a800ba8f71a59c242711e72467bc46f3d8439f57220b371d75c7a9d10a494"
+        "sha256": "8d1975f671dd20eaf3d9f47e994368b0ed5fa785f6425b57718c07fab20beaf3"
       },
       "due_state": "due",
       "gate": {
@@ -150539,7 +150539,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a223ff-b778-781a-8743-1b4c893932d3.html",
-        "sha256": "a3b88d0ed75a3e3a1d2cb77454c9e6ae5da081404b16ef9431a6d59cbfd719de"
+        "sha256": "8e34ca2193b52ab74f771ecd41f93f83f45348a3187ec17acf0c5156aceeefbf"
       },
       "due_state": "due",
       "gate": {
@@ -150691,7 +150691,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-6053-7b61-8c70-dcff0e98ec9e.html",
-        "sha256": "cdb71596f6a7f6eb5e9cbae50b58c631f1b5df36bd0e3d212fc7db05a8a4ff1b"
+        "sha256": "2f0d8adb23e99201d2ffc9bd6f7c28b6ad6e5b7fa695684029baf3bdcd999d25"
       },
       "due_state": "due",
       "gate": {
@@ -150853,7 +150853,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-7536-7f22-b800-4b42ce60717e.html",
-        "sha256": "2a1bf61fc6d4b6a98902767d9dde178648ba5e861feece4151074d82c49970f1"
+        "sha256": "b3121c497dafaf4b322ce922107bd44faf969b142f5470eb226d028590ba1a21"
       },
       "due_state": "due",
       "gate": {
@@ -151000,7 +151000,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-8a21-737b-93d8-9e72100890ca.html",
-        "sha256": "18d85c1874a43f863020bd15eb8bd575ec2f6d9381eb65aae806846fb5d9e829"
+        "sha256": "f52711263d27c0d05329087d657d4f6022884d86efed56e6d7823e1d65139f15"
       },
       "due_state": "due",
       "gate": {
@@ -151182,7 +151182,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-a27d-76eb-95b0-55bbcb089624.html",
-        "sha256": "251b708995322a11cdff6739286cbbcc6a1af0a04cc914bf3ff8624efa6c7954"
+        "sha256": "05bfae1ef25ca9057ffbfb117ddb501a4bc4ced846f87c6c2084bbcc41fe7cce"
       },
       "due_state": "due",
       "gate": {
@@ -151349,7 +151349,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-b9e8-77b8-aff2-c631935bf830.html",
-        "sha256": "05a8aec447072d506397f3748201c7e6f1d9059fe61ba03a7239952e94db3820"
+        "sha256": "65a3e1624a18a5f606ac2754c987dc99b456d599adc7767cce9409dc77bc629a"
       },
       "due_state": "due",
       "gate": {
@@ -151521,7 +151521,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-d236-75a5-80a0-7da62c3f25da.html",
-        "sha256": "cbcef4c059481f452bdd4ca0811b880bace8915c13083ddc6e3e937e9f3ee506"
+        "sha256": "26a912485aaffbc0d3fa78d50b3d303a92bd701ef9d6759617ac58f8ff39cbe1"
       },
       "due_state": "due",
       "gate": {
@@ -151713,7 +151713,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22403-e987-7a3a-8bd5-34b58415c4da.html",
-        "sha256": "e68808ba0ecdbcd4919eaf27d40b2583d0f18d02d24fe12a7c0f39d5b8258d6e"
+        "sha256": "260aac38b529ea702750ed1a90834ef585c928cb185941b841ace53b5bb350b3"
       },
       "due_state": "due",
       "gate": {
@@ -151890,7 +151890,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-6fe9-7d50-b3bc-f9ac3fb55bb2.html",
-        "sha256": "bc7122ffcac455a511b6e46752cdf890cb0e2fb9b437a4f5c60f66fabcd60d41"
+        "sha256": "73855616e03aca927f5ebeefd0ed28a6611ea08af09d7d7a972da11f16084265"
       },
       "due_state": "due",
       "gate": {
@@ -152057,7 +152057,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-8b21-7cf1-81b6-9a8285ed9682.html",
-        "sha256": "64bf22c07631b09ea2102e1e0cb12b682e3d87169974263d2f3798609ca3acdf"
+        "sha256": "a63d3e2f76bcc4228f292e2a96ad217c9a49bc572468233866a66e004586c6ef"
       },
       "due_state": "due",
       "gate": {
@@ -152229,7 +152229,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-a652-72df-b425-6e28be1061d6.html",
-        "sha256": "5de061f455b0f43acc235a5368bbfbb594d311ab64af2bfcf0b4a1005b7cf73b"
+        "sha256": "20f9b5f1fea11243e4f77f939a0b2fc78d71320358241451da1d06342f842a72"
       },
       "due_state": "due",
       "gate": {
@@ -152431,7 +152431,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-c0dc-7c34-8e13-de9a5035ab4f.html",
-        "sha256": "3f27821902a30ffa8ee5c6eb6411beacc0cdfaf212a8b10ca47091e159196c2e"
+        "sha256": "b4708abdd45683707f2131a80477c40dd1fc8f3eea5317a9975f9fa54fb2696a"
       },
       "due_state": "due",
       "gate": {
@@ -152633,7 +152633,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-dcac-798d-9c0c-523c22db9b57.html",
-        "sha256": "6a2cf76f4bd5a7c4597c20fc64ee757853b9db07b877fdb059dd9f87007c1ff4"
+        "sha256": "474ab30a388fd88bf18ec2fd83c66a803b361e194b7be9f51cc74af744a1bc2c"
       },
       "due_state": "due",
       "gate": {
@@ -152830,7 +152830,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22407-faa1-7051-94c3-50918e0e0773.html",
-        "sha256": "6bc4e74a169818134cb1277f812bfa225aabcbdf48b7da02e4ae27c4cbece2a2"
+        "sha256": "7b46397e22521743cd67da420f69c8baed865380d905ab905e1193fb3ff04b49"
       },
       "due_state": "due",
       "gate": {
@@ -153017,7 +153017,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22408-17a2-7a4e-855b-211237d4f836.html",
-        "sha256": "290599032d529ed814748efff86c47a8f9e9ab8b03e8df2a73107b5631adf59b"
+        "sha256": "ac5e7c418660f52f260fafcb4ee4332fe10f340c0146f9a60b0f8747f0a284cb"
       },
       "due_state": "due",
       "gate": {
@@ -153189,7 +153189,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-40a9-7a4a-899a-ad1644b75fb3.html",
-        "sha256": "072636f1f4a4d8025a948c1d188da45e0791836ac7c3ee376a15b553bb317422"
+        "sha256": "f28c2aa5554bf0b8e46b03feb249cffa8347924c2352be8ae2f7f561294ea778"
       },
       "due_state": "due",
       "gate": {
@@ -153356,7 +153356,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-620a-7ec8-ae0c-d10e1b1a23e6.html",
-        "sha256": "93cbd7e366e02aa19cecb07ac1d5bbc00d4dded59b63690b96097f2a3bff069c"
+        "sha256": "d419b9471dd8f399f4924e8289616a67be9dae4672d67f74f0501b006da1aa96"
       },
       "due_state": "due",
       "gate": {
@@ -153513,7 +153513,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-7f10-7f7a-acea-2f845c65857e.html",
-        "sha256": "a6971a22bbcbc1b60fb8b774e8ada482558163ef8b3b0a84d205c745c24f72e3"
+        "sha256": "706de9e87aeb0120bd5f1ea84ca503a168887a2407949ff6365c8e376b732f97"
       },
       "due_state": "due",
       "gate": {
@@ -153695,7 +153695,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-9d1f-7e7d-ae11-aefd93f885cf.html",
-        "sha256": "23504cddce342d88a756c34ac80ed77eae76926a3339406e2d81e81357a86540"
+        "sha256": "8f6b4230d6d1cc3488d40e611921b4c5f5e46290a522fbd3bbd04dde80a46ffb"
       },
       "due_state": "due",
       "gate": {
@@ -153882,7 +153882,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-bc02-77eb-94d2-e8ebf381621b.html",
-        "sha256": "234bcaa13bbc490c7bc5ae741b8986a78aea70087d466071e6f6587e77c57e51"
+        "sha256": "e9754ef44e4ea254752adb90e83259aa9ecfbbbd5bab2f60e48890034146f7ef"
       },
       "due_state": "due",
       "gate": {
@@ -154049,7 +154049,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-da0d-71e3-92f5-683280bfb0b9.html",
-        "sha256": "76b7d6d3eef705cbef12af00370c5a090e971098865f2d8eda27294e3b0c16fa"
+        "sha256": "1fe5c3bcf2dde57cc65b0706f89802edc3cf616a980a95378c3eaa35769ac990"
       },
       "due_state": "due",
       "gate": {
@@ -154221,7 +154221,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2240e-f831-70d5-891c-23b1782c8b2c.html",
-        "sha256": "8eae9654b4a054fb728a0f604b1367561731c4a40235c73f6fc91b112c74b8f8"
+        "sha256": "6ef3a5fd32b2d78548b2886148ecc7d418ff56e76f44f50af58cfd5420145f7d"
       },
       "due_state": "due",
       "gate": {
@@ -154383,7 +154383,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22415-8d9f-72a9-ae3e-4fc9c92d7934.html",
-        "sha256": "103f50984f92af95ffb6660b1d21cd9d737440384e3439b247b89c3f3b3c2946"
+        "sha256": "9cfa1504f5c37c88073c94fb816079af1a014e1863877c9e23adc4c84e0b7be0"
       },
       "due_state": "due",
       "gate": {
@@ -154545,7 +154545,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22415-abfa-7e93-a093-1c331b3077ef.html",
-        "sha256": "2626d2e3e27b1edef06532faaa8e12cb651132b06eb494aa543f53832e966995"
+        "sha256": "b1161d152d7972340846edcc69fcd3c5af33fb7660cfb724af75fa4d31d2b93f"
       },
       "due_state": "due",
       "gate": {
@@ -154702,7 +154702,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22415-cb0b-70a9-9866-8c3346ea37df.html",
-        "sha256": "1ac06c4b318cfa4a8edb6b2529b09589f460c29b4ebdc1de8cf7825d953a82d6"
+        "sha256": "0fde1868e1334c88551cdabfd6e0fef04800e7579b26bf149c67e2383e56b973"
       },
       "due_state": "due",
       "gate": {
@@ -154874,7 +154874,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22415-e714-7d0e-b75a-782e59a020d3.html",
-        "sha256": "b860ac7892fa8effdd7512826e6bac2f9816fa6e1201779a2cbdd612de2c3db4"
+        "sha256": "9bacf3af2306fdae86fbd8e5dc3cecb52907dbaae6a5a436ca51ecb461f6d509"
       },
       "due_state": "due",
       "gate": {
@@ -155061,7 +155061,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22416-03e1-76f3-894b-31efcfeb16ce.html",
-        "sha256": "363ba20f6591c2c364487a565146a63b82afade4e9d01758a09faa9d3d4c10b8"
+        "sha256": "c19bedd213d8bbe46fae4d8670f9133a44c561de71f23248976309fb0198877c"
       },
       "due_state": "due",
       "gate": {
@@ -155238,7 +155238,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22416-1f20-7295-80c8-e54941e6ff34.html",
-        "sha256": "b69c808aacd7fa39f5b34c1d3fb06a6da809b835eae7c2f1af7f0244487a2612"
+        "sha256": "fa9c9435a8f363365a55beecae29e5652803f096bf9dc98d61c75e1ff57d48a3"
       },
       "due_state": "due",
       "gate": {
@@ -155425,7 +155425,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a22416-3b76-7340-a710-8e0a71945049.html",
-        "sha256": "b037b5d99c21bfdf4027aaa74871added421477ad851872bb337cd4c8aa5e89c"
+        "sha256": "1631db8314dff043bbedead6f8b1f651c435ea00ebed5b0a4023f0e0199d7024"
       },
       "due_state": "due",
       "gate": {
@@ -155602,7 +155602,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-design-publish.html",
-        "sha256": "ec5bef9a232b9d2f493a8a6cd432c097402c959a1641489a0b156ffb9361a04a"
+        "sha256": "ba65517ec4bb31d04268dbabf1c871c28d8055de620f63303fe6f2c954e7f110"
       },
       "due_state": "due",
       "gate": {
@@ -155742,7 +155742,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-gemba-walk.html",
-        "sha256": "3384cf447366686e79585575ee3e550ede8ce6d331c6286846fc80700f5d169a"
+        "sha256": "b23d51a9739cb291ceef140c254c1e79c790224daf76aac95bf930d0f0a91697"
       },
       "due_state": "due",
       "gate": {
@@ -155896,7 +155896,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-p0.html",
-        "sha256": "c40e0de312d7366f713df17d68ebd8c38a46e09148f4fdda39a3fa492843e229"
+        "sha256": "0fd68e1702d4aafc7585f49394046b52690bcd85c9fa06a83626a56ffa6dede5"
       },
       "due_state": "due",
       "gate": {
@@ -156036,7 +156036,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-platform.html",
-        "sha256": "d7e2c5d1525af03f347a9eeac0aff6cc128145c194d7b10fa408aa1fad8bd8cb"
+        "sha256": "f4550073c5726a4eca1443ef0d5f25d9a343d5ebf4675b03d100844b59bdf336"
       },
       "due_state": "due",
       "gate": {
@@ -156176,7 +156176,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s00.html",
-        "sha256": "9cda9a547def96a775bae08c3ab73057543d3703016b175013ee6d7d008e4ddd"
+        "sha256": "e4989baa58f99de9a57f5969e1cc446c977964df54b05b1909cc14d2b0a793ab"
       },
       "due_state": "due",
       "gate": {
@@ -156316,7 +156316,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s01.html",
-        "sha256": "d5c36b308cf0f563db916324e763044fea21fd1f98cebbab6c8a9e2b6647f75c"
+        "sha256": "7a8bcd054ad46deb992ceba30da2dc98cb1e6b52fb918ed5f3742fcdde377db2"
       },
       "due_state": "due",
       "gate": {
@@ -156456,7 +156456,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s02.html",
-        "sha256": "42886c5500c3479194856229622695d72f75875d518a594ef207cb2d21554c18"
+        "sha256": "4d735825c8dc041bbc22144e8b82193e92fb42fd2ff951a158148b56cdc64e50"
       },
       "due_state": "due",
       "gate": {
@@ -156596,7 +156596,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s03.html",
-        "sha256": "8d84084c0978967038b8d65abc2dde9666f045aeae7ca854587510f928e76858"
+        "sha256": "0df0e22162432c2e144a23b42467236127518f62f6682931ad4255c24b11b226"
       },
       "due_state": "due",
       "gate": {
@@ -156736,7 +156736,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s04.html",
-        "sha256": "714bd31c45fadfaf97486bde6186998b573ec5c4c1066949c8671078549a2375"
+        "sha256": "77313561b1eba06212f279ec69c5061dc1f1c0a9b5626afd8d5654dfbca99911"
       },
       "due_state": "due",
       "gate": {
@@ -156890,7 +156890,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s05.html",
-        "sha256": "bc69079ab37951e19159ad4e77370792eac2a483b8a0bf25ff42143eb42844de"
+        "sha256": "09b8bb2b7e80e89ff3b6544e6fbc6c6d076a0305bd71d19c4165b5fbe98b2a41"
       },
       "due_state": "due",
       "gate": {
@@ -157044,7 +157044,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s06.html",
-        "sha256": "a82bec482abefa430fe723bf5b6d068e460ecb38ad631fb5d4f9b7577373a58d"
+        "sha256": "4f56632cf727608d819798c46a8703bae194431db20fddb70c5b04137267a1a1"
       },
       "due_state": "due",
       "gate": {
@@ -157184,7 +157184,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s06b.html",
-        "sha256": "2233fadbce25386b133380a4289bd8727e84cb27eb45c49c9914e799ecf8ec95"
+        "sha256": "5e9e7203b8169695e3b23bf9089869c615b6b4fb880822208115d9cacc624dd5"
       },
       "due_state": "due",
       "gate": {
@@ -157324,7 +157324,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s06c.html",
-        "sha256": "f5054d1ef1f1d120895f00e816f1f37da67433c0507d619e8cff47fcdefae326"
+        "sha256": "d575cc9c06b383d45d1962101cb23f428e083e0518142af7d6420bf00860d31f"
       },
       "due_state": "due",
       "gate": {
@@ -157464,7 +157464,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s06d.html",
-        "sha256": "37b9e981771b631bbebca3748bbd2881d8fc8dd5befd7ae8b5fc73fdf8b00814"
+        "sha256": "2c91850ad825fc2c70220173b140fe36e8ff9582b11d342c778e4e656d20753b"
       },
       "due_state": "due",
       "gate": {
@@ -157604,7 +157604,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s07.html",
-        "sha256": "a35a9333df5282d3027e1ecd2c7de2f6d472ebc763b257e88aa1057cc143e644"
+        "sha256": "b5be2ccf5fff7482c6a21c4ec5a0914f1bc368ae7bb0b350fcee36da189db63e"
       },
       "due_state": "due",
       "gate": {
@@ -157758,7 +157758,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s08.html",
-        "sha256": "60d5c419169f83c8896993e706d9ef1d3ab4de5050f56fa6d42a32c18f983416"
+        "sha256": "146003b9013b0c08234d2035c25c405bb3e8c66030862ba52e399a0bd0e5b05c"
       },
       "due_state": "due",
       "gate": {
@@ -157898,7 +157898,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s09.html",
-        "sha256": "1888306ec22c71642a229cb9203ce72ed222fdb0120415ee5f9c5ce62d536602"
+        "sha256": "1af50fb7c3b01b884ed1f5a74e25201314230cb13b34900ae4dadab345c45ccb"
       },
       "due_state": "due",
       "gate": {
@@ -158052,7 +158052,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s10.html",
-        "sha256": "ac30483b317651b9651759de943d25313f59448cefa27d0298d954b2a2f6265d"
+        "sha256": "d96b62778ca13469f11eb58ccc655e4edb4c0e8a7ddff7df10a7e8549a80e5fa"
       },
       "due_state": "due",
       "gate": {
@@ -158192,7 +158192,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s11.html",
-        "sha256": "56ed0b9497736d579a89031f5586e3fccc0e4083b10d4949674f1787e42cdfc4"
+        "sha256": "5b3e60ddf95ff56a3a82022c640da38143b3dc7ac40fd8f20e01ca9729032a64"
       },
       "due_state": "due",
       "gate": {
@@ -158332,7 +158332,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s12.html",
-        "sha256": "d67f9d2b8c2e9f792a99b2cf9c08a206c0605ff6e46379e28e2e915326aa629c"
+        "sha256": "c59960927607406b2f0d960e713bb5b2081d950b8f496b1869c159c7ae23e35f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -158472,7 +158472,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s13.html",
-        "sha256": "8e8e3e3c55af1bec1cef6577472129b34c1bff21796690f97ff4f02d1c2732db"
+        "sha256": "1f6da4808580bc4b2e8a2914899ab3cbcf660aa479e691d83c30fbf8f2d384d8"
       },
       "due_state": "due",
       "gate": {
@@ -158612,7 +158612,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s14.html",
-        "sha256": "3f84e7ea47e5687cd2d323f542c1f46caa0ea55253d12779417eaa0a7953cd31"
+        "sha256": "ab93d6e89a323811cd47a8d77acad2c2d5af165c0886803c9e63a15d2885927f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -158752,7 +158752,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s15.html",
-        "sha256": "92a9a292266cf985678c79d318957a16de4190080ade5c73fbe12d231b618a7f"
+        "sha256": "5676288abe07cbc4eb1ede89f55af65cadc6103370f52de5a037602157dc8e86"
       },
       "due_state": "due",
       "gate": {
@@ -158892,7 +158892,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s16.html",
-        "sha256": "fa7954957bff174b6fd5a5f629be3f28052cffee9c1d63885236da4d438ae3f4"
+        "sha256": "a7e27ab1de0e63918dee6584e296028d7375b23715eb6a88f67ed662e833b9ca"
       },
       "due_state": "due",
       "gate": {
@@ -159032,7 +159032,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s17.html",
-        "sha256": "18dc135bd89ce946e4332ab60d8e1e07fb711fa58ba7bcfe6bdb2b51f663cd08"
+        "sha256": "dd90db43e5d9e3405d75cf384aaff719a6f2e24d2506628db42f58ae7e39cf00"
       },
       "due_state": "due",
       "gate": {
@@ -159172,7 +159172,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s18.html",
-        "sha256": "5b29fd81de9085b5936ab96b2218a87026102aa59695208e5a4ef31657808f83"
+        "sha256": "9cd78887047cbac0ea69e6b3032eef5b555553154e82570dd25106bd34f092a1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -159312,7 +159312,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s19.html",
-        "sha256": "27f542b52b7a80d2e5e92c0cec5c8ac9b111ba4abaa43496953c649265814cf2"
+        "sha256": "c4a4a10a968e85481f1270c327b60fda3e28e5ce92ded452520de1cf63e9637b"
       },
       "due_state": "due",
       "gate": {
@@ -159452,7 +159452,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s20.html",
-        "sha256": "099c5ed0f32cececf8603aa385b9b7046b085da8334c1b79733dbf70483bf59a"
+        "sha256": "6a342d68ae9d6ce0bd285dbbf2ab6302c9e5ff886351744202d2deda9fa6626c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -159592,7 +159592,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-s21.html",
-        "sha256": "62d04919f22be76720cd9548e72a0965c4df7f785fef1e248fe23f43e128ac2e"
+        "sha256": "f96bcde87ed0d55c6ddf7c392636c593f144c5157a0beb50bddf2e844dbe389a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -159732,7 +159732,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-spec-v2.html",
-        "sha256": "784832c47a2dd3a2ed9e70bf5b822dd2a1cc9b23b17dd88324d6bac8e447497b"
+        "sha256": "92fdd43b4eee58baa63934f1aff71efe5d4e56cba21e9f6c07c67c278e202492"
       },
       "due_state": "due",
       "gate": {
@@ -159872,7 +159872,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t0.html",
-        "sha256": "50fef4639f2c7726f9de70406b9db1951133d02abe675a43dbcf42316fbfdf7f"
+        "sha256": "f8fd8889b847c21a514f8e3a5a6cffb0ebb3d7148e22131672c2059c1e8bd832"
       },
       "due_state": "due",
       "gate": {
@@ -160012,7 +160012,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t1.html",
-        "sha256": "fe2a31bf4b71cf489216e5a21d5f58cd893631133cc4f254060afa693fc3178d"
+        "sha256": "a6d0d6699867017353d5f8497fc579b1b3e0fd32e7e1d944bc4102f9384017b6"
       },
       "due_state": "due",
       "gate": {
@@ -160164,7 +160164,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t10.html",
-        "sha256": "981f7bcc39ce984d9e041a9fa87602e44a02fe2884e53480ecf5eccad77e389e"
+        "sha256": "6166801b687614989a6d2267ddbbd9a05e6b45ce87f33fa6fa8b60266b468d38"
       },
       "due_state": "due",
       "gate": {
@@ -160318,7 +160318,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t11.html",
-        "sha256": "c38b224df573e7f878423d2280a3fbb676a67e514e8606be2d844ac452dd391c"
+        "sha256": "20d4636c0056361533b4a5cc49a0509b23b89764640dd12c3ee1bf41a6683161"
       },
       "due_state": "due",
       "gate": {
@@ -160458,7 +160458,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t12.html",
-        "sha256": "1890cf15c4858c5625c501a510923fde367aa8f0db78061343f85970f4c94e55"
+        "sha256": "702955965d7caf6ce3cddd25e8a5f084bc401c02db06d7f7938e04ef912d2aa6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -160612,7 +160612,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t13.html",
-        "sha256": "c162b85c2e0fe71c4506ed35ebcc037af657ca1f0073b57060d935530ea994ee"
+        "sha256": "fc8ada9e8fbe3cef93633d8cf4d51a637cf5da793b1816a83995323d34803e4c"
       },
       "due_state": "due",
       "gate": {
@@ -160766,7 +160766,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t14.html",
-        "sha256": "60d5bb823ca9dfdc63a4c2a99296e0d544c500401807b49e9fdc55b0c59c771d"
+        "sha256": "f24480919afb3021fdbee3b0922486e3d8682b5ca41002cb7f402bda7d7653d6"
       },
       "due_state": "due",
       "gate": {
@@ -160920,7 +160920,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t15.html",
-        "sha256": "84d6884b723111d1f8382850ea17453215fdb0cbf9e6a96057af91cf36448285"
+        "sha256": "8ad4f6550b3d79365f71dd04fe8868a201a6ec41f6d0b177e140dd523e9608b2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -161074,7 +161074,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t16.html",
-        "sha256": "e6db53102804e0f5dbf7542337321ea5ccfcf7458975368ecc7a2c7ce30bbc43"
+        "sha256": "9110a1f82a40fc775410a05d45f52d5c8493d63984f59179f0e46af78fd03f84"
       },
       "due_state": "due",
       "gate": {
@@ -161228,7 +161228,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t17.html",
-        "sha256": "301d26b3991066f6f4681c3eaf538c93bfb74feea796438b291555e49b621203"
+        "sha256": "70e173e389f366794a6e75c53df3db49647955412bf907e813e9793c8018d157"
       },
       "due_state": "due",
       "gate": {
@@ -161382,7 +161382,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t18.html",
-        "sha256": "80665ab82e2ae751dc51787b77cd2c2e698e80129e53475dd39dcd1532e8fad3"
+        "sha256": "9a93af4e9ab7d882addc45d042d55ce969a8bcba4401e19eb6edfcc01dbfda56"
       },
       "due_state": "due",
       "gate": {
@@ -161536,7 +161536,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t19.html",
-        "sha256": "a82de109e67d1d3ad8080e621dc483871d0d8577b6b48ee8f37e2cd0c641a2cc"
+        "sha256": "84c7264b7ee422fb58d917c40e1060a9ad7d5da5865ceb241f0dfb8ddf849ca3"
       },
       "due_state": "due",
       "gate": {
@@ -161690,7 +161690,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t19f.html",
-        "sha256": "98fbab67946d4e4a462c4eb747a236afa10b43f5290149433bad6605994e69ad"
+        "sha256": "24229b98f3b3c6b34dec589acba4efad73d5c8b5e35f2ad81e85d8400549091f"
       },
       "due_state": "due",
       "gate": {
@@ -161830,7 +161830,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t2.html",
-        "sha256": "44d3426a29286b2c4137e193268366be73f3d5934bd6b20cf12284d3fa5c633d"
+        "sha256": "5fa09d68838cd160c9c448074f4fbafe7df9c9025ca66029019705ee5965f5de"
       },
       "due_state": "due",
       "gate": {
@@ -161970,7 +161970,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t3.html",
-        "sha256": "ce4114b9be240277feec76cc10da33719321fe81dfa4cdd66b596add6ef45388"
+        "sha256": "bca5afddce45521e664d69f15ecd0059c4ba181ff03bbd2e11c73ebc5783893a"
       },
       "due_state": "due",
       "gate": {
@@ -162124,7 +162124,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t4.html",
-        "sha256": "1293b27a5710769813e77690a5942e079fc1e992ffc43a4d695430e55e75496b"
+        "sha256": "758117a30592ef44936192d5822b83e1433dda4ac70069a11dd44246b7dd2529"
       },
       "due_state": "due",
       "gate": {
@@ -162278,7 +162278,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t5.html",
-        "sha256": "e23e002e0ad9acac6ab3dc7e273400959cf500f9ab312303cf8163a3b3615aa7"
+        "sha256": "c999cbdd5d85cc5d09e255748630311da2472c3613bbfc90cfb5c791b8b51569"
       },
       "due_state": "scheduled",
       "gate": {
@@ -162432,7 +162432,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t6.html",
-        "sha256": "b2d71121ab58066dcedbbd11378bb256c02844efd931896198f645e8eaf0ee16"
+        "sha256": "365ab42c2820199a0a049eabe599fab6cd4628d2c83f936a661b7ff88b259f13"
       },
       "due_state": "scheduled",
       "gate": {
@@ -162586,7 +162586,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t7.html",
-        "sha256": "c22f8da0ae9cbbd7260dc7062bae7fe03ac6302f25eb2fe81e0d01eec94ce47f"
+        "sha256": "12c26df97993b3fb1cea560d53f482ee7cef29e8fca6fb92fb62657d8259d266"
       },
       "due_state": "due",
       "gate": {
@@ -162726,7 +162726,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t8.html",
-        "sha256": "007ad21e4522d1139c715c75ef7699c27553782b0a543982910670be82bc3ed5"
+        "sha256": "4ac3094597d066a275c95a153812ac31edec31438d9cfdbafb6f5ce259b50c0a"
       },
       "due_state": "scheduled",
       "gate": {
@@ -162866,7 +162866,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-t9.html",
-        "sha256": "a59efe1523e21165e89ce935a6ac6fbea055ad77f7db2ceaf47c79592e997d2c"
+        "sha256": "36cb949a62c047f2734c501f41aa6fb0dccd91bf26b6bbef8e4f9a187010865e"
       },
       "due_state": "due",
       "gate": {
@@ -163021,7 +163021,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-benefits-diagram-design-publish.html",
-        "sha256": "bdbd3a1f30d0b9bdbac5a7c7413d1325cefa3c8dae7a289ded3c65164a9f6848"
+        "sha256": "099b529e1056582e6330af9f8efb3dc4f31e78691b0f76b5eaa166bcf78a0e88"
       },
       "due_state": "due",
       "gate": {
@@ -163120,7 +163120,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-benefits-diagram-gemba-walk.html",
-        "sha256": "6dfb51490e3405d84697eeed62f4cd418947dc597cc9759c9a979f814fb344d4"
+        "sha256": "4629abd1c2e90701b6b3bcfb61044b60bf6a85a5588f2bdb1cc034fc8723b1a5"
       },
       "due_state": "due",
       "gate": {
@@ -163219,7 +163219,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-benefits-diagram-p0.html",
-        "sha256": "f30878ded3dda27ab8ebc073fe9da98a6275e4be455b295d84b1d75f94cf89e6"
+        "sha256": "87f0254702af94f4b937bb5dd924a82c2b0561d7b36a3ab61e61145a4a769216"
       },
       "due_state": "due",
       "gate": {
@@ -163318,7 +163318,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-benefits-diagram-platform.html",
-        "sha256": "566be00f93e6fd187e4e01bdb847c7da720f5b96a5e1bf26cbe5d030a0093ca4"
+        "sha256": "b5718019ae8b84d298c5fbb2ad61c5fcb07310d686eea45e24220d1ea85f2eb8"
       },
       "due_state": "due",
       "gate": {
@@ -163417,7 +163417,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-benefits-diagram-spec-v2.html",
-        "sha256": "3fb6d4535ce5928298d61cc6c1ca2fc9f84623ece98393a556b70bb9e435dfaa"
+        "sha256": "da1ad429eb4ea54bf3290da728a5fb697a4e0e328a2c6763f33dd8c988d5ded4"
       },
       "due_state": "due",
       "gate": {
@@ -163516,7 +163516,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-candidate-solutions-design-publish.html",
-        "sha256": "8430eedb7e6e1a4893c9099e4b8a69e5c5d4be2d1ccd8a307f0b732c42183eda"
+        "sha256": "a1254152137bd8f186207506d344e097a159d02bea75454dbe358d9e04bce9c3"
       },
       "due_state": "due",
       "gate": {
@@ -163615,7 +163615,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-candidate-solutions-gemba-walk.html",
-        "sha256": "818b996e1c3e27be6ad0915bed05541634a9cb39181953a746f1f3bc48faaffd"
+        "sha256": "c08c584be4ac434b0aecc8ca44f91fc5d883162f6cec745badd8923307921c02"
       },
       "due_state": "due",
       "gate": {
@@ -163714,7 +163714,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-candidate-solutions-p0.html",
-        "sha256": "079412fd6a5780d0a61c4f4338b795139cd28522ef3f656188becf551cbbdedb"
+        "sha256": "a3967f4af805a3d4db0a5f5c16a199496a074a5f4eb9c408c7584332060244f5"
       },
       "due_state": "due",
       "gate": {
@@ -163813,7 +163813,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-candidate-solutions-platform.html",
-        "sha256": "10120579c2e64681d80843b8caa7fdb43ce8811246b7dd827680edb351b3312d"
+        "sha256": "3d937d51e39de15c8a479efa28a73c2921016c072937e8545b6f2de64e9b7fb8"
       },
       "due_state": "due",
       "gate": {
@@ -163912,7 +163912,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-candidate-solutions-spec-v2.html",
-        "sha256": "37dc71e35a8f4c8575b2a4dffc9896309e9afee09e351c5f04aa97ddd81dd497"
+        "sha256": "57579c8d8e5c307c25a7924d1455c29850cd1986f60a7ed840291d13e7bf9d65"
       },
       "due_state": "due",
       "gate": {
@@ -164010,7 +164010,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-design-publish.html",
-        "sha256": "8c2ac9abab8a46a5f27f572821a4647290d7b64f1a4c9bbe49481ccfe8bc422d"
+        "sha256": "a4e1f85c27e984571bb3ddd54f937e2c271b843ad01d56a136eec595095689ff"
       },
       "due_state": "due",
       "gate": {
@@ -164181,7 +164181,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-gemba-walk.html",
-        "sha256": "9c32f7535e0dca0b6d8bf34ea8848819bdc1f0c9aa493790563bc92f61967ec8"
+        "sha256": "ecaae1debbbfd7e3509501fb59eae3beff07f5adbb39132daecda0519a171542"
       },
       "due_state": "due",
       "gate": {
@@ -164322,7 +164322,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-p0.html",
-        "sha256": "3a2642fd5993782c5dc668a7cf8cca7ddd0a4a33049539544a27be4448181b65"
+        "sha256": "a90718753bb8ce034c7a8e0ad9609dab118268841b7864cd38278477d7930477"
       },
       "due_state": "due",
       "gate": {
@@ -164492,7 +164492,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-platform.html",
-        "sha256": "a6a26f5bddfaf0e0aafdbd33109804dead057188ee08219f735010bca62df37e"
+        "sha256": "867731164dea83b8175fabe7dbe1246b2f58b0eb8c03e2995fda322dec124364"
       },
       "due_state": "due",
       "gate": {
@@ -164662,7 +164662,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s00.html",
-        "sha256": "45c7f3fbee9d522a22187407422346ea1efcce24364607d04930b1583423fa81"
+        "sha256": "13a40342cebc498f5db9777fed20172784fd06f070c6590bd7abecbde552b8ed"
       },
       "due_state": "due",
       "gate": {
@@ -164832,7 +164832,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s01.html",
-        "sha256": "47f022e8f49ab21c6499c2b4ac6d6e8b2784f1598349dc7fa022199eba3ac43a"
+        "sha256": "f65575eb30ffdf639161f27239929a505916d52a2b3d922f8b5f1e63b759a138"
       },
       "due_state": "due",
       "gate": {
@@ -165002,7 +165002,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s02.html",
-        "sha256": "fa91b57f71f84dfdb4e59c5151e40d33042253a7fb923e58618da990110f285e"
+        "sha256": "808b6fbd9e2b7fad10861751623160c5ffc5618b4cab3965cbf56109f2c8c454"
       },
       "due_state": "due",
       "gate": {
@@ -165172,7 +165172,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s03.html",
-        "sha256": "ccb3d509742e4451cf8e83f271743fb4acb18766d5ad273ff72c9400262fdf3f"
+        "sha256": "7ef29964aae32d2db313a6169a406450ad941822ad9a013097fda68d63239d5b"
       },
       "due_state": "due",
       "gate": {
@@ -165342,7 +165342,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s04.html",
-        "sha256": "071f246a4d79fa631d76f5bb4f152f07d4542006fddda8b92b8be310ba830d30"
+        "sha256": "db801d74dae964955040c0f5ee68d020109cefa8f8c76a4f68d232af02c0bb9c"
       },
       "due_state": "due",
       "gate": {
@@ -165537,7 +165537,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s05.html",
-        "sha256": "be32253e57b5c7316630431b9254fe78413e7cf97ea54b6f2d70bcc0f34cb55b"
+        "sha256": "19749c38297920ace71cb8a89c9e172c787b1839d8ed92e7236fdc3b11d22cb0"
       },
       "due_state": "due",
       "gate": {
@@ -165708,7 +165708,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s06.html",
-        "sha256": "0435c6e1e2cabedd4f2c0e7b502c639760a5a157cf993a3a19d7e9741e446a3a"
+        "sha256": "0df3ced1ec1f9ecd4264599025a8ed6a2862364b9bb7b0cb7dc010ecf41804a8"
       },
       "due_state": "due",
       "gate": {
@@ -165850,7 +165850,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s06b.html",
-        "sha256": "48b6584e095ffbf07897cc4d6b9ff513b1c302f2dc03867ebec1c2e7166f51d9"
+        "sha256": "1a555e9e86605de12d7b6650a2bc8cf0ec06fee03adbf7923b36ebc8553b1106"
       },
       "due_state": "due",
       "gate": {
@@ -165992,7 +165992,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s06c.html",
-        "sha256": "f99319a21c9c3551c082d6b911ef1b3264301bc7ab642275ea77834293f018cd"
+        "sha256": "14d77951d43fa6416c8884506753ba55e37cc3f23bcc6d0050ed34613474519b"
       },
       "due_state": "due",
       "gate": {
@@ -166134,7 +166134,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s06d.html",
-        "sha256": "3b31ab03eaf7f0d4b440ee752e8502406e68c36cd868777f7e1a7f2d22fcae8a"
+        "sha256": "a84e604f1733298d85c51d29c4263b3e3d4ebc4d5882bfaec0bfae715610107e"
       },
       "due_state": "due",
       "gate": {
@@ -166275,7 +166275,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s07.html",
-        "sha256": "ce404a3c3922708e01a07082cd43d18bfbd7a4af9bad63e6d2eb9bf32cd89589"
+        "sha256": "b18248262c469a7be886ec94f0a3558254c15e0288d052d69cb9901f0453e88f"
       },
       "due_state": "due",
       "gate": {
@@ -166446,7 +166446,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s08.html",
-        "sha256": "4cb764a841184c2e19849899af34eaccdb18c7d9b7007b33a31e4e6d9dd9fb68"
+        "sha256": "96989cf02ac1691ba5416c4fd4089bb570ccb6501a5f42334a5542cdaf1adcab"
       },
       "due_state": "due",
       "gate": {
@@ -166587,7 +166587,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s09.html",
-        "sha256": "22a1346dc027bf9ff07d9c1baf47c67c3c96efbb0a2297490a67ec128bc325d7"
+        "sha256": "450cdb36341aefae85765d2236df7a91ff4a949b7b94021f141c9976b5be45f6"
       },
       "due_state": "due",
       "gate": {
@@ -166758,7 +166758,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s10.html",
-        "sha256": "bcfd38cb0b5a214d3efeafa1890392f30df52b81a8629b92bc1323051877a736"
+        "sha256": "2d96d5ce8ea2a25a38bd5865dcb60afdf1b211f9467e5c273f2bfd2ba77dd2eb"
       },
       "due_state": "due",
       "gate": {
@@ -166900,7 +166900,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s11.html",
-        "sha256": "8aff47ed93e633bdf41049e3c4c6cce34b3f1ff7eacc865f43518a1272c8c5e5"
+        "sha256": "901f2b823422d7249383a215a9609e811bd00c66fb821f71a584e83c764c0335"
       },
       "due_state": "due",
       "gate": {
@@ -167041,7 +167041,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s12.html",
-        "sha256": "ab9faf4bae1cac4fc46df2fd4bc2c79cd522653181662e47115d4ec4b654a30f"
+        "sha256": "36abc464265810dca83f7783a16e78b60cb6cca3bcc9c07bbd3f8534418ba7bb"
       },
       "due_state": "scheduled",
       "gate": {
@@ -167183,7 +167183,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s13.html",
-        "sha256": "1f1ecfcfac81d54281a659ec9c33c0af5c43a36dc6a3534af71ea617f0861c2b"
+        "sha256": "75196f75631dd939d2eaffdfbbf35b70fceb463457fd1b1c38eb81cce8ec8c75"
       },
       "due_state": "due",
       "gate": {
@@ -167324,7 +167324,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s14.html",
-        "sha256": "dbca51aaddf14b04e86bfbecbd624e3639403eb5a926cddea53a2fe9195d3878"
+        "sha256": "5f3d69a66f115a30496ed09e479853a05e1766f2851a412971023fb3d73178ab"
       },
       "due_state": "scheduled",
       "gate": {
@@ -167466,7 +167466,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s15.html",
-        "sha256": "a01b28f64974fe85a7fbe1a03dad2f9e884cfe5c6f092c8686263c150ef853f6"
+        "sha256": "627619bb8365b85fbc77b90022b52337660c6a44a78a86f148f03315ad3da052"
       },
       "due_state": "due",
       "gate": {
@@ -167608,7 +167608,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s16.html",
-        "sha256": "a1cfffc1d5223aff45abec3c875b9d49b1d3969209ec152c91740e69adb9eae6"
+        "sha256": "fb16b38ca6122ad0d6113dede7ebc3c9038b96ce1cd40940d893b68a372acc56"
       },
       "due_state": "due",
       "gate": {
@@ -167750,7 +167750,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s17.html",
-        "sha256": "f2a5447d97052f629c72ee59d9698606d318fdc472221c8e3712ed82fab7ced1"
+        "sha256": "2bc8027afe2e5673a115efadf4b6ef08744a1e96bdc10e5ecbd83aaa0a80adc6"
       },
       "due_state": "due",
       "gate": {
@@ -167891,7 +167891,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s18.html",
-        "sha256": "589c063f07d6dee78df2f7d43e9d656f36490e24408c23edd67b2ce4a495ee76"
+        "sha256": "ed97c0a4e8eeaf1e8c5c58e7d062cb8dafccc1f9098e618a4d590444af52477c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -168033,7 +168033,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s19.html",
-        "sha256": "4d23704a83b9ba261c0861239294174402d998f4e28bc9b713eaf11caccf4a30"
+        "sha256": "b2cca4b281a2202fb900a41ba59e12ed345197739635ec9c787a75bc6bdf427f"
       },
       "due_state": "due",
       "gate": {
@@ -168174,7 +168174,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s20.html",
-        "sha256": "0cb5a7856d135ba44ee7c767e876bb65fd8b0d7423d51f11498e9d74d1301bdc"
+        "sha256": "c3e954554c83f5056eaa813e2de433cb1d05ab257027613ea3a5de61252a0c62"
       },
       "due_state": "scheduled",
       "gate": {
@@ -168315,7 +168315,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-s21.html",
-        "sha256": "20ee6fddec661bf02261ca5d990b74314be9a8d852cf120f865737c998250611"
+        "sha256": "798f3095d837758eae391d5d6a196da21fe4c4830613bd0d16d2e63b7bff51be"
       },
       "due_state": "scheduled",
       "gate": {
@@ -168456,7 +168456,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-spec-v2.html",
-        "sha256": "59183b5b4fe50fd47e560ac1f6f66d134fa42e2923d59bde8d1ffacc1bb2f599"
+        "sha256": "f78da0c86163bdd6122c79f988a3b452c241ccb255c37696570f8dcf045f8c66"
       },
       "due_state": "due",
       "gate": {
@@ -168626,7 +168626,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t0.html",
-        "sha256": "063d136e294924ca04ba77a1094a24430c091d3d74eeec18b77cf4fb152c87a9"
+        "sha256": "5b8b68c39386baf126c3b1e5797f73f908930d320bb08d043564a340e8694134"
       },
       "due_state": "due",
       "gate": {
@@ -168796,7 +168796,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t1.html",
-        "sha256": "e2cc095e4f310f2602eaba1381678603676cd219f1d184027b580e3444f8abc9"
+        "sha256": "8c807e9e5ed2c921570036980a138b7f20ca858e98a60579e561d719dc615b32"
       },
       "due_state": "due",
       "gate": {
@@ -168966,7 +168966,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t10.html",
-        "sha256": "dac5ba93e369450d3b3f3943735de9027f5b97f0df69f83781111dc726c02368"
+        "sha256": "6453e058ccf53b1535f6e7f2883753c59cefc04b0fb23ed4095e81871a875b66"
       },
       "due_state": "due",
       "gate": {
@@ -169186,7 +169186,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t11.html",
-        "sha256": "275d2885f7738757d0b8714a0430d042ad9dc08e12b36f050ec729cb198d6a4c"
+        "sha256": "d41d21211140903a51df1ecb18151aa1d883764429a626dd62188d3e2c78d725"
       },
       "due_state": "due",
       "gate": {
@@ -169356,7 +169356,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t12.html",
-        "sha256": "ec6009ef49f5189e5b63906609e45a2334dcaf62447c87e5cd89135df5fdd458"
+        "sha256": "f8f030c30871159edb2849b809f1d83ca0cf69c69abeff1545cc32b8ac1c1fe3"
       },
       "due_state": "scheduled",
       "gate": {
@@ -169497,7 +169497,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t13.html",
-        "sha256": "8178cae6cae7fb748790b4d6cd7fabd2c64c83da8efd4d5dc77985bb38f3737a"
+        "sha256": "ea31bf1458d550d1f9ab24c7b7bc4885d7f8bbfb9c9109a7092338bcfa551adb"
       },
       "due_state": "due",
       "gate": {
@@ -169717,7 +169717,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t14.html",
-        "sha256": "6aec72555bd8b504a7cf12faf8cdc9d76e9b92fcf477cd8d5fdd337168c14a6f"
+        "sha256": "4925b57ec4ad28b491475a1c7d7a094cd42a9ce404f3aac8cef830ab50eac502"
       },
       "due_state": "due",
       "gate": {
@@ -169887,7 +169887,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t15.html",
-        "sha256": "1028ea15c9ad45b6aad5b8dfc17f9a0c6abd8519cd507535e52d24963a252802"
+        "sha256": "a6389469930b6a6ead65129ee6d0814cc59a3f3ed63f72d79d7ef055d0013ac9"
       },
       "due_state": "scheduled",
       "gate": {
@@ -170028,7 +170028,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t16.html",
-        "sha256": "de37dbd0e6832d8d26458a15302e31d8c35867e7130b5b4cf326da8079a7dde7"
+        "sha256": "65115c3e5681f6d3b91b28abb5994e2964a155a881329a88aae190db488f02ee"
       },
       "due_state": "due",
       "gate": {
@@ -170199,7 +170199,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t17.html",
-        "sha256": "657640312822497f12f2f75ce9778822caee27048b457e43dc5dd716cad2bd3a"
+        "sha256": "440b99b534543856bb4d338a04524bb4164e655eb328c4589aca30e5c11eee4f"
       },
       "due_state": "due",
       "gate": {
@@ -170340,7 +170340,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t18.html",
-        "sha256": "257d1a19b9cde56855a1413d0b4f248007aba6a8e2cb134c12ccef1069353538"
+        "sha256": "21b52a3998ae57531deb648b7c0111aaeae2425c71bc239915c027797a5619a9"
       },
       "due_state": "due",
       "gate": {
@@ -170510,7 +170510,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t19.html",
-        "sha256": "496d570414f7ccec5ec3203c75e77ace03abf01aab0593dce8585858b171b52f"
+        "sha256": "ce84a1762e00be252364dcb6bea1d6275c8ded507eb69a051703bca7341830b1"
       },
       "due_state": "due",
       "gate": {
@@ -170730,7 +170730,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t19f.html",
-        "sha256": "c944eea70bde39403c55d91e4f08720bee4730fae371a35786ec0e8ee8b13354"
+        "sha256": "5f3c2af9b6b9c8cf10f786064641660da29448b3e203570cd6fd41c5db6a0781"
       },
       "due_state": "due",
       "gate": {
@@ -170925,7 +170925,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t2.html",
-        "sha256": "8cab0c8a28122204995ed2b73bdfccf1ca568bc84fd02c07fa22ef10070e6e64"
+        "sha256": "e13f5d76bb7b88f13d54fd944401297c55b2aee65fdcbd280cbd868c8a7366e5"
       },
       "due_state": "due",
       "gate": {
@@ -171145,7 +171145,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t3.html",
-        "sha256": "b058e2cdb333141604097a80f5ce84685427154403b4ed81d30b180391e1cf07"
+        "sha256": "d52248b2555f7386541099e65705484fc800a461a0344793d2b56fa66d662606"
       },
       "due_state": "due",
       "gate": {
@@ -171340,7 +171340,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t4.html",
-        "sha256": "b8b52b7058dc2009eb5ef1b55100626077c1c8267bc561ddbc00aa95f656d0f6"
+        "sha256": "17137d74dea2efc4f01054185527dd5aaba8cf0a7e8ab373115295b6526303fd"
       },
       "due_state": "due",
       "gate": {
@@ -171560,7 +171560,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t5.html",
-        "sha256": "0dbb9acdd5fe7ce349379dee5ed615af0dc86f24740a7b3465a7b88f077e78d0"
+        "sha256": "82240984e95877c23dab0fa2ce14cb78d390b96718207e82d55cab293d2b7a0d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -171701,7 +171701,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t6.html",
-        "sha256": "0d298565c07a97f2274dd74c97771aae1a41b6466bb15b82d6c7900325790207"
+        "sha256": "6c1f83ee99afdd5b8b36970f76890047d30872fdd1d02eed7d1dfab75f25266b"
       },
       "due_state": "scheduled",
       "gate": {
@@ -171843,7 +171843,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t7.html",
-        "sha256": "305b4b812644a744268ef28c71db85ee1e64c33f180a32bf7d1a30c6965b6ae4"
+        "sha256": "3ca1a54bc21839585ed8065443fe4ce2d2198c2673fc3665beb5816c18b9f38d"
       },
       "due_state": "due",
       "gate": {
@@ -171984,7 +171984,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t8.html",
-        "sha256": "afd0f4db5e528ba68ad51924d05780f22a31123fc2ef9d9feafa6ffecaf642df"
+        "sha256": "e663715113e48d6f4f184962420df267523d22aec5e4014dd299bb1df81b4dd1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -172125,7 +172125,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "compliance_review_missing",
       "document": {
         "path": "docs/standards/std-togaf-compliance-review-t9.html",
-        "sha256": "47e4a6b42ef50c5dbc179471185c7049979f1cb570195a4b4be9c72db08c2eab"
+        "sha256": "6a30c8a776d77b4237fa1c28b75815f8dc004c0d1634e7713273dab56ebaf83f"
       },
       "due_state": "due",
       "gate": {
@@ -172370,7 +172370,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-design-publish.html",
-        "sha256": "0094ed84695925bb6b0ba57dafb4aa1ff2fd16de0f0f2398bff9182921a49c99"
+        "sha256": "d719931549bc6836d7b3ff2d3322c3b724f98a2dc62fd6be740388c51a429a53"
       },
       "due_state": "due",
       "gate": {
@@ -172515,7 +172515,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-gemba-walk.html",
-        "sha256": "725e55c41ec52fdd70a719bf219ba49f4fac5a52e9583e827e596dc484386a77"
+        "sha256": "f593f91e1711fe2919901923d8dc38c58887a7ccb4a220796c571f3adbd6f319"
       },
       "due_state": "due",
       "gate": {
@@ -172660,7 +172660,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-p0.html",
-        "sha256": "3f5f902dd44fda340a5f8e0367c8a471b0929e0a879c4afed4097d9333e0bc0f"
+        "sha256": "83e05264e4c51d0208178ba133100b86ce3be01bd921fdab26e925e2b9431fb6"
       },
       "due_state": "due",
       "gate": {
@@ -172806,7 +172806,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-platform.html",
-        "sha256": "3b8950e397d0fb2a45d88eacaa96c4370991bccd6502eb476c12b954c0fa494f"
+        "sha256": "7027156b8fda8da5bfdcc6152ddfe28ffdcd05324031b7bbfa5bf002452ef6b2"
       },
       "due_state": "due",
       "gate": {
@@ -172928,7 +172928,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s00.html",
-        "sha256": "d3f2a355ef88e54428e95e722eeca332ddcfdcc5a67094aea0f0dafdde546748"
+        "sha256": "96303be1d78db18e3428da529329bbf8cf66b9b6ddbc705d4dd789c12d6a3731"
       },
       "due_state": "due",
       "gate": {
@@ -173073,7 +173073,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s01.html",
-        "sha256": "4204785713f82c14b5cb585dd211cd82276e2e24bb375ab3ab263527ada08f9e"
+        "sha256": "0854583c4a542c9172095821cc320b2a53ecd22be50c2317f9f64990adcd65c8"
       },
       "due_state": "due",
       "gate": {
@@ -173218,7 +173218,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s02.html",
-        "sha256": "5a8b1dd14105b5b9642311f0c8a8777bd2852d0735b38e99f7f43bffde333ca8"
+        "sha256": "790fe94f713909b7e5282e575b37813245c25dea1c914f469dedc350d1c93643"
       },
       "due_state": "due",
       "gate": {
@@ -173363,7 +173363,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s03.html",
-        "sha256": "8258aa81c3c1325021a4dc915f528641352b5e8c8738ea73b9ffe3f69fbe5632"
+        "sha256": "d200bd1c940f6a7cde0de242f791921f9f4ebd2ad992324fa79050aea5c376da"
       },
       "due_state": "due",
       "gate": {
@@ -173508,7 +173508,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s04.html",
-        "sha256": "4d4d5dad192c3db2f2582f47cc34ec2b1d6cbcdc6c7b09a88880c6399dd71762"
+        "sha256": "bf4bd6384878c186f48ec235c95f4ee561372b7c0ad812de7b0c248f9d26a9af"
       },
       "due_state": "due",
       "gate": {
@@ -173659,7 +173659,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s05.html",
-        "sha256": "f9450c5e79b216cbf98457abad9e2f8c4017ff96f815258f46437478266e9f84"
+        "sha256": "6679ee61009e54cc1efc18d241a5c7beac9c0068cc646732a150d1edbf436fd5"
       },
       "due_state": "due",
       "gate": {
@@ -173811,7 +173811,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s06.html",
-        "sha256": "b11edda231b5cdead8e6645dafe9c8aae3ac90dfe90f121756eeb3788b9b9946"
+        "sha256": "5dd705deeee8ea2cd4bfe5c496cf028281a77ddaa21e4dee304dcee2051fb150"
       },
       "due_state": "due",
       "gate": {
@@ -173934,7 +173934,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s06b.html",
-        "sha256": "2d7bc81ffab9c09290aad597dce28789386dfc4eb3b98802faa642cc9bee93f9"
+        "sha256": "f0f1a1c7c906216de763ef2a63ecab305bba20e028523fabb1d94b749463254e"
       },
       "due_state": "due",
       "gate": {
@@ -174057,7 +174057,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s06c.html",
-        "sha256": "95240dc2d72855751cf157a03e0d7d09052a908aaa25237ca78588f44c0d717a"
+        "sha256": "b318e81b86492b8b8d35a8907a1e4031db400d3fb9f21e2a8f86181771281238"
       },
       "due_state": "due",
       "gate": {
@@ -174180,7 +174180,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s06d.html",
-        "sha256": "5d15759f459e4cc8cbbac4e13b9f1f074b5f9bd5c7e62637f159e7ff94de7c7d"
+        "sha256": "42f737fea7be16a3197eb00630180c59b0a4be05772ea39b69ff85ff9d4c96ee"
       },
       "due_state": "due",
       "gate": {
@@ -174302,7 +174302,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s07.html",
-        "sha256": "6bf85196c7905f3113bb80cc5330973fe09cbd5c25c17b07062c525f5fa0c2c9"
+        "sha256": "10df93109ec848ebc423528be7bc43d44d82e24e80d83694bc655fae092adf59"
       },
       "due_state": "due",
       "gate": {
@@ -174454,7 +174454,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s08.html",
-        "sha256": "95bb1043adca9205883b0f58cdfab281f062ac789bf24437d0dc00daecb710b5"
+        "sha256": "80265da49c05d131cac23fe6d672a5d9ec2a902052d5e5029cc46f0a537ae606"
       },
       "due_state": "due",
       "gate": {
@@ -174576,7 +174576,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s09.html",
-        "sha256": "e4dcddb3daa08551ac89e736bf8359ae24020d57db3e5ba7fb46b524aeb3331d"
+        "sha256": "0d2f0d1d9530eeef174bfa1027d1606a38af368e01e54fdc6bf50c7f88334360"
       },
       "due_state": "due",
       "gate": {
@@ -174728,7 +174728,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s10.html",
-        "sha256": "1353fa90c4da6011d7442226314c8c2d87b2665f740bae9d058e8f9813a97a5d"
+        "sha256": "9c5bc121f9cf342a7015d0b5dae8c9fd7078d07df469b1aeef088812e13a0a9c"
       },
       "due_state": "due",
       "gate": {
@@ -174851,7 +174851,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s11.html",
-        "sha256": "cfaac2327971985850157de301fe9e2501f951396f5c78139a639f2fba8158f1"
+        "sha256": "711b6eaac19f15c3ba9a5bbddce66a4fdc6ecf4f0302bea526eb884a2881c28a"
       },
       "due_state": "due",
       "gate": {
@@ -174973,7 +174973,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s12.html",
-        "sha256": "678eef45dcf4cb386cbcd5dbf07e7cc22dae2139095781bd79e0be58ee6fda5b"
+        "sha256": "2960ad0fce80dcfbd76d2f9b6991af29bc7ed5ba98e4beefa94dc72e4b03d1e7"
       },
       "due_state": "scheduled",
       "gate": {
@@ -175096,7 +175096,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s13.html",
-        "sha256": "cabb35670f80852e31f2a85495960201a43fcd9ad070275da46751bc15186cb5"
+        "sha256": "9b929f7d6616f9f868b990cedeb94c6772c4d0abfeee9d7b20578aec6cc72cd3"
       },
       "due_state": "due",
       "gate": {
@@ -175218,7 +175218,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s14.html",
-        "sha256": "ade5a93d06b54a4a846c52e57b772e211d0fcf04f823231d380a435c57e3d499"
+        "sha256": "cc394c593df871e0b17a6159360228c0aa668c9afb41dc7e0dcf4bb1d09c0935"
       },
       "due_state": "scheduled",
       "gate": {
@@ -175341,7 +175341,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s15.html",
-        "sha256": "5a939e3123d7c280ed3b2bb41a26a8edc95647324f3184ffa6b51623320ec94b"
+        "sha256": "8403e74238a0b21b361d8593dbcbbc88972d0193f240787b673fd3baee748fd3"
       },
       "due_state": "due",
       "gate": {
@@ -175464,7 +175464,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s16.html",
-        "sha256": "be02624c7db2c1c1649a46300a982ce4e57d5accfc84e43ccd2510d760b27e8d"
+        "sha256": "8f37c884db083c45ef8aa8f73f9bd97e5183b3f75edf6b23be953ecc42525c2a"
       },
       "due_state": "due",
       "gate": {
@@ -175587,7 +175587,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s17.html",
-        "sha256": "f794d42686793fbca2343733e20caef0789ba23a0eff5131e50575656892cb2f"
+        "sha256": "de641aecbd9857a3aaafa965cc9cb99959d19a1ac687bf77ba108dc9f081dcdd"
       },
       "due_state": "due",
       "gate": {
@@ -175709,7 +175709,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s18.html",
-        "sha256": "cfee36b512891e4bae91fd3f2f78f415f39f6187af4fdeacc245beb1997b5b83"
+        "sha256": "d8e0388d899c486824cbc9f44cceba13d52019ca9e5579effcbcf77def334df0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -175832,7 +175832,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s19.html",
-        "sha256": "b7db644832fa225b8e1fa56ce7292fda4fbbf916ba770a1d19ba0e84a0740d64"
+        "sha256": "cb8022ab1989da0e797415ab8a78ab543654f1b65ae0a847aba0a29456d5cbea"
       },
       "due_state": "due",
       "gate": {
@@ -175954,7 +175954,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s20.html",
-        "sha256": "5c3be067f39c8237ac31055f6a873687118297b885df5a5baeeb733aca766b20"
+        "sha256": "fc927ee8746bdb3fa66e8d65554b2570fb5c3e57a9ae3a470595771b753c9815"
       },
       "due_state": "scheduled",
       "gate": {
@@ -176076,7 +176076,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-s21.html",
-        "sha256": "d87f14b5cde37aa591dddc44da558629b21d0383b092c036bf60a27a58c12548"
+        "sha256": "a4efaff3695cdb17bdd2616062c4bc98dc45e876c5fd5075ca91545ba44e8cf4"
       },
       "due_state": "scheduled",
       "gate": {
@@ -176198,7 +176198,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-spec-v2.html",
-        "sha256": "50ecdf0f4faf2ccd62741b18f2c8682270b3c140346a8391572f2a3206212ea3"
+        "sha256": "b5db4530849b1653af50876d06a79fdbd66e073f27ad0fea27a7901454529549"
       },
       "due_state": "due",
       "gate": {
@@ -176343,7 +176343,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t0.html",
-        "sha256": "d1c6ebb833657887adba01f4fe0883274c31e7d1a4aad80c27ee16708afd0d4f"
+        "sha256": "8fe5788d75d9e66128785731c883c06cf8e85b780c641c4ec2af2b37c1fa9338"
       },
       "due_state": "due",
       "gate": {
@@ -176488,7 +176488,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t1.html",
-        "sha256": "73bb0d8af445b709fd6ed8d67786e627e7eacfbe3dd2e6c63aa90f46979d7d48"
+        "sha256": "72eb5297f12e59dbdba42e946f5f7641149793008f7079e1754a01b8f7206af8"
       },
       "due_state": "due",
       "gate": {
@@ -176633,7 +176633,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t10.html",
-        "sha256": "9118c9bbba12b4a821d7d35c7102dacae4c79954983b8560029c40a95b208f9e"
+        "sha256": "c4a1831c7cbce220ec4fcb76a44e9a9e9098c4ee735999c6d56bcc32e4036fa2"
       },
       "due_state": "due",
       "gate": {
@@ -176799,7 +176799,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t11.html",
-        "sha256": "623ff5d18652930ae88a0ceb660a265b8ce95025b4ad232be60acccc24f43635"
+        "sha256": "476ac1b36782af5aaf14d9c259b99588b5c5f26593d3a9866f8552bfa4ddc45d"
       },
       "due_state": "due",
       "gate": {
@@ -176950,7 +176950,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t12.html",
-        "sha256": "b044a32b68b113296fbbdffd55ec5fdeb3521786138f3ea31ad3456c5d1f422c"
+        "sha256": "8b825601646132e1b3566288e15a4f81ca59ed790183e99038f3f5fe811265e3"
       },
       "due_state": "scheduled",
       "gate": {
@@ -177072,7 +177072,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t13.html",
-        "sha256": "011b0bdd34f2c76fe25aea9a743db46f25ad0708506b118df63c93010e9630c4"
+        "sha256": "bba03deef01a1a977263ea681817c371400af9c1eac5a8d0f3d3469e351ec19e"
       },
       "due_state": "due",
       "gate": {
@@ -177238,7 +177238,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t14.html",
-        "sha256": "781153565d20bc8bed34ef716349f7b61cb15c02f6bfcf2501779380adff052b"
+        "sha256": "5ff3782aa1255ccd3a8bde2b16ac729f842ac837e136db82dc14d09304501fe3"
       },
       "due_state": "due",
       "gate": {
@@ -177389,7 +177389,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t15.html",
-        "sha256": "a2a12067fb328a2f2865bea94d5fecd70b1ab77e7d4e34b3dcb00528038bde34"
+        "sha256": "f670809498b284e30df39caf318ca7b4356cd7fd49a1b259db12ed4339cf1648"
       },
       "due_state": "scheduled",
       "gate": {
@@ -177511,7 +177511,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t16.html",
-        "sha256": "6887e1e9881b9f52a4263dbd814edac8aabea11ef1951736bdde9a95c14cf718"
+        "sha256": "c7802c8e1692d9acd079d59fbf481bfe7f479df1687bdb3f59ab1a1233e3b578"
       },
       "due_state": "due",
       "gate": {
@@ -177663,7 +177663,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t17.html",
-        "sha256": "b005b2735ef5257e37f99612742e9b10ed74cc7c9228aa0a60f00f5403fc675d"
+        "sha256": "e1edda981883ee6ebc0542ce4f3a10fe9d3cfae3ab489758d71e2341cd71a76c"
       },
       "due_state": "due",
       "gate": {
@@ -177785,7 +177785,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t18.html",
-        "sha256": "4d0ca9bda3b52241bd6fa9408c3a0f7269e6dabbc8e18f821a29f069458aa76d"
+        "sha256": "56f4d05e98ac03bd2c1267d952a5d701c2118034012479e53f6a8e307e269d82"
       },
       "due_state": "due",
       "gate": {
@@ -177936,7 +177936,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t19.html",
-        "sha256": "e4c2f4a9b64b481def8cd917fa613e5fce26047c865b0d7b84f1ca92e438a562"
+        "sha256": "21b7e772d062920669c88a67d967356dfdbe38fb93727f53668d209ef441d042"
       },
       "due_state": "due",
       "gate": {
@@ -178102,7 +178102,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t19f.html",
-        "sha256": "95e3c6542292276ac22ea0b5345cd5e0ce97b7661d6a0aa5c53838938ad95cb9"
+        "sha256": "bc707c04c3901aad37006a25afdb1c70a31fb7fa0a523dd50f3a7b6410db5b82"
       },
       "due_state": "due",
       "gate": {
@@ -178277,7 +178277,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t2.html",
-        "sha256": "021138382232f067a7a937de9211ef65b007bea5de7ed4485db94150e1b37bf1"
+        "sha256": "c980fa876088b24ac001ef88f1cc37d7f5ca0344b88df9177dc4c871b45510e7"
       },
       "due_state": "due",
       "gate": {
@@ -178437,7 +178437,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t3.html",
-        "sha256": "eb8c9ff77bbf984f7e8caff6a24d2af5e812785cc273db5d79fa80572237b064"
+        "sha256": "818206791a03f552928d2e4bc565690cceaea5d1a1e56260ab7f2b651bb3a4bc"
       },
       "due_state": "due",
       "gate": {
@@ -178603,7 +178603,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t4.html",
-        "sha256": "d932636f3ca3f7b7e6ef7faffcd041c59566d31621d1964dd481ea89ed3c7fd9"
+        "sha256": "8d5dfabb256d98e4b86e2f7d315edba5c6148ebd5ea562ad309789e8b494771f"
       },
       "due_state": "due",
       "gate": {
@@ -178784,7 +178784,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t5.html",
-        "sha256": "4e08459e7ec6b0344c4450ae3c8b7f56fef71c15a393e308a0fe633881711027"
+        "sha256": "9d4174f0908d505c9ea657571c871796da10624afc802bb5312489bb60df416d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -178906,7 +178906,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t6.html",
-        "sha256": "3106a081d9c89e6e3856bcf510786beb9919cf986a74373620a0b39203dc733f"
+        "sha256": "68330f5b7fd96773250094afcf2b8513d60ee9b7217134f94c26f153c020e177"
       },
       "due_state": "scheduled",
       "gate": {
@@ -179029,7 +179029,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t7.html",
-        "sha256": "8a309e19f77278749f89edb49209a240db55e7ee0e4c939773dacc83a26c942c"
+        "sha256": "2c0e0dc22878aa266fd783d988ecf5b071e3440706f7db99151166f7e0b6f7f0"
       },
       "due_state": "due",
       "gate": {
@@ -179151,7 +179151,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t8.html",
-        "sha256": "f5e230fb737a6703e1997dd0495230691a550218e6b1e8292310012f409d37f8"
+        "sha256": "c2fd062088b31eb2294091556c24f8fbcea7073884096f38ff13116b6e8f77c5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -179273,7 +179273,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-delivery-contract-t9.html",
-        "sha256": "cf35305c414a7a46a078b046db2e8d777703d1fba58e8f6fcd12a1096bd23698"
+        "sha256": "2587bfb9b1e8e2d172697d6e3933336d891a2d1e649ebee1d2bd70744499a3f0"
       },
       "due_state": "due",
       "gate": {
@@ -179440,7 +179440,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-design-publish.html",
-        "sha256": "aa586ba8e47067d08dff96c984d37e41d1abec16a9d44ddd8a825c3c0041fad0"
+        "sha256": "13222f2b4e3577b2c1c65bce5687444db4d972ccf823b52de24e7cf6fac38184"
       },
       "due_state": "due",
       "gate": {
@@ -179595,7 +179595,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-gemba-walk.html",
-        "sha256": "526bdd24644aab47c945b545f34162801690f3cb04e683175881869fca3e69ac"
+        "sha256": "251676a4600fe7bd8617777f7cf3b9612853dba4e3a6d280a0d1ab785f528f79"
       },
       "due_state": "due",
       "gate": {
@@ -179750,7 +179750,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-p0.html",
-        "sha256": "28fe8795fee5a0e7caa18473f2cb08cf81a7543d10e6330da7e64732579e08dc"
+        "sha256": "4c4f5c93dbf7953831e378003b9ded556db17f8e971992e6b7de57104d65989b"
       },
       "due_state": "due",
       "gate": {
@@ -179905,7 +179905,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-platform.html",
-        "sha256": "3d391e428892b0783aa431d74996b3cb6970eaa05ba47a00c8ca68390e2aef9f"
+        "sha256": "59de4a029dd4b1b4396173d1fed9e2780e0d6aeb8a894b165c57bb284b33831a"
       },
       "due_state": "due",
       "gate": {
@@ -180060,7 +180060,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-spec-v2.html",
-        "sha256": "7e0b9cc4eeb9e53caa22f64ed1e908c6b5a78948aaf3045640d0481037a3c4ca"
+        "sha256": "843c44df73dbede5c515c7b66355826907aff9f99ecd72f8c7ad35c449466ad7"
       },
       "due_state": "due",
       "gate": {
@@ -180214,7 +180214,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-design-publish-a.html",
-        "sha256": "76de33ffcef816761a6ff3938799ee77ec62cc6a079302f9bd4dc3520ea9fa8d"
+        "sha256": "958bb9d74e27cae9f9bfb1835abf2e9fe7e4dbe98be04e19b2f10caa7936fac9"
       },
       "due_state": "due",
       "gate": {
@@ -180459,7 +180459,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-gemba-walk-a.html",
-        "sha256": "549811fc8714a2fb66253ebaeacd207a5ef35334eed32096fcf121ce98bd3f7f"
+        "sha256": "6e5540a6441c80ef8bb892dad4718b00d1b0e6ae7ea93dbb46d9ccce80f70dc3"
       },
       "due_state": "due",
       "gate": {
@@ -180704,7 +180704,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-p0-a.html",
-        "sha256": "bfad9f4f3c66cd462bc5af5a70a223c3f07dd4fa0cc7671a090ba673965f7fb3"
+        "sha256": "1063819b87beed88e0c10a52aaf19aabe7fa64e57dd2ce84a7a77e25fc5040f0"
       },
       "due_state": "due",
       "gate": {
@@ -180949,7 +180949,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-platform-a.html",
-        "sha256": "68b831dad3f572dc1e83d9a9162ab86768204bba0da01619ce4b1e2cbbe30d15"
+        "sha256": "b34e13240907aefdd57daee5fc5fcdef9fa9d502a86016d05b1b5a6b81930107"
       },
       "due_state": "due",
       "gate": {
@@ -181194,7 +181194,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s00-a.html",
-        "sha256": "554deafdafba4df5f4e038b7503e056b0b00d2e1e89b82df7659151c91c053f5"
+        "sha256": "56c6b2922ce02231dd86a26dd4f281ca40647421130901c4e8dda0cb80def074"
       },
       "due_state": "due",
       "gate": {
@@ -181439,7 +181439,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s01-a.html",
-        "sha256": "8de5bd85fab31d3695b5258b4d35b66d3313dcd03005486a9c10434b1d47bdd8"
+        "sha256": "219d0f9e0fd6a8fc7d59fab2a95cf7e3030f60093c821c0760d90cc958074ca6"
       },
       "due_state": "due",
       "gate": {
@@ -181684,7 +181684,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s02-a.html",
-        "sha256": "52ebaca38a1d3cabcd7f533901a4ea8dfaf3b42b6a8240e67426c391f43e2b0a"
+        "sha256": "3d6fa13684349ce2d4dc352789b6db2b31d9dc839cc37d13fd021a10a03ba62c"
       },
       "due_state": "due",
       "gate": {
@@ -181929,7 +181929,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s03-a.html",
-        "sha256": "c2e900c364ffa0d44803ead7d3fab55ea5587ecf68e0adde013383fc008a6c24"
+        "sha256": "e5b593554738359c1400f208c812f66c7bdfd20db2e67a71c264bef486f73a05"
       },
       "due_state": "due",
       "gate": {
@@ -182174,7 +182174,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s04-a.html",
-        "sha256": "58d104d837c0b9e71ba50d384de59058b7386bf400873ff33ca779df23138d97"
+        "sha256": "09b6c7f7dc346230824bbaf36b07be97485631f2da6039d89d3b1f7555e3ad72"
       },
       "due_state": "due",
       "gate": {
@@ -182419,7 +182419,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s05-a.html",
-        "sha256": "77b76a7ffbb71e4c9585f4cd8b905c25e5757d41206d9fc67f053154a192b31f"
+        "sha256": "987f36c51f4d9a705f05202b4f82a13a853264976ce432ab4620e2647b6bc975"
       },
       "due_state": "due",
       "gate": {
@@ -182664,7 +182664,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s07-a.html",
-        "sha256": "b6dd316c44b6f3a7045140a982046e87b1549015929650bf3c73753106b2ed17"
+        "sha256": "526604e9810c3f9b2cedf8911f99d7daf059cc82308998cadf03a4327cbc65de"
       },
       "due_state": "due",
       "gate": {
@@ -182909,7 +182909,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-s09-a.html",
-        "sha256": "517ff9ba3b54f261258d3cbc8d4ed00fc538909e6bd9d3d41b18d0cadca8061d"
+        "sha256": "e36e3f155a8c02a9a5bc8b30475573fb28d7a13eb4b4eefe5df742a18808ddf6"
       },
       "due_state": "due",
       "gate": {
@@ -183154,7 +183154,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-spec-v2-a.html",
-        "sha256": "aa352d843aacb0b5a8311049c742b7309dc79aa97e70e75dfabc4a496893cff8"
+        "sha256": "9c682e717e21b73c9db9a14a98ef691a23ea48467df27416fed68dc4f7fe2a7a"
       },
       "due_state": "due",
       "gate": {
@@ -183399,7 +183399,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t0-a.html",
-        "sha256": "527e7f302cbb3048ef57e61a1ee4d966be1fa6e5ca15daf01c6a9fd2f5a39421"
+        "sha256": "9d109756348f856363542cfdd35d92ac0b752ab67c7f72ec5da2213ff3d06dab"
       },
       "due_state": "due",
       "gate": {
@@ -183644,7 +183644,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t1-a.html",
-        "sha256": "b6bf3095975ab046680b9698f0a523a960004a87eeb4e13a86d5d5e9f55db53a"
+        "sha256": "d7b4f43b0b5081c49862b0f22401e0809d21af8ae1c0a3097488053f9e06aad5"
       },
       "due_state": "due",
       "gate": {
@@ -183889,7 +183889,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t10-a.html",
-        "sha256": "aa649ae4b22a5a57416993fc27e788af60efe6a99bde5e8761a4d54226d6b6e0"
+        "sha256": "7134c896d24e115bf8665911679d973f47507e4dc18714762f020786e9f6ec00"
       },
       "due_state": "due",
       "gate": {
@@ -184134,7 +184134,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t11-a.html",
-        "sha256": "ccd36ee54ba8c0674c9195013aa1ab30e88c73ad96b08e265e8f1457cf013f13"
+        "sha256": "e37a5504717efde7c62feea771bab6b3bf582fabd88d35eb6ee8c7b44a92de83"
       },
       "due_state": "due",
       "gate": {
@@ -184379,7 +184379,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t13-a.html",
-        "sha256": "0cce261ef1c409cfa540440ec344fcd499d88362514a085891735bea7d7b785a"
+        "sha256": "e28b78de7e46b664a96f72794a2680ca5579dee6c8c94a2c44e8239d318b2ac0"
       },
       "due_state": "due",
       "gate": {
@@ -184624,7 +184624,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t14-a.html",
-        "sha256": "92fa18aa5015573f4c64b9db8a8f84cc9398d0f18b0289f7952cf35fdf2b6bce"
+        "sha256": "3d6c46754ca45fc4435bed92b83fe87442b0ae587551d45b21fbc0160b12d7c9"
       },
       "due_state": "due",
       "gate": {
@@ -184869,7 +184869,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t16-a.html",
-        "sha256": "471e58641f6881ad042e80f3e670f7dcc8e0c247553186c3387b315d59bb2109"
+        "sha256": "127f5435a5586f7727f7551ca2b71a151d80ada9a423250396581e483023013b"
       },
       "due_state": "due",
       "gate": {
@@ -185114,7 +185114,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t18-a.html",
-        "sha256": "897fa2e7ccd064b0adbecc5683dc0e59015244d543b8242c9e071cb559b09dfb"
+        "sha256": "3e38d83a6f77c662b3fffb565c0105772372d65db36767c4bf00fc9c8078e42e"
       },
       "due_state": "due",
       "gate": {
@@ -185359,7 +185359,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t19-a.html",
-        "sha256": "d840de0e28436801dca1c3b211384c69028ff7379b6b08753a60ff5c74014c0a"
+        "sha256": "bd796e64523bd6e9600d92c33108d29bdfe639a7218df7fdde150bc612696e02"
       },
       "due_state": "due",
       "gate": {
@@ -185604,7 +185604,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t19f-a.html",
-        "sha256": "9221234bbb95d55e70466c393695eb24c792bccfdba96fe67b338784c4a1462d"
+        "sha256": "0609aa8bd06b5895cb796d2cd126572422e63537fcd2433fda589a69bf4db298"
       },
       "due_state": "due",
       "gate": {
@@ -185849,7 +185849,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t2-a.html",
-        "sha256": "2b7befa2eada1687df77250c4511300445715d7c3b5342cda679540cdb43bce1"
+        "sha256": "9b5a4126a473e38a8205b51c9f773f50ae25c56648221caf1d8958960f3787e3"
       },
       "due_state": "due",
       "gate": {
@@ -186094,7 +186094,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t3-a.html",
-        "sha256": "25bc2dcbe4b63d03787905ecda4716adb6258fab85999f00334ecd72d1f3d9d4"
+        "sha256": "7349ea3b738839e1e39e802f01cb1a6511b3f12df58ffa23e787da7fa45c37a7"
       },
       "due_state": "due",
       "gate": {
@@ -186339,7 +186339,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t4-a.html",
-        "sha256": "23fc2740986b4db2f85cdfa77f1cd35ec2f4a4d2dc088ea703a464ed36536428"
+        "sha256": "0254fd10f49f931531a9bfcfd0b7b055a57e2775617e5a74cc95b31bda60f74f"
       },
       "due_state": "due",
       "gate": {
@@ -186584,7 +186584,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-a-t9-a.html",
-        "sha256": "8a57c0effb35be3b5738614d7da82a074a525b9db18c4722fe0985870757ad03"
+        "sha256": "5b768a6fddb16cd697e904c54b7f01c8ef99d02472668283f64ac003920b234a"
       },
       "due_state": "due",
       "gate": {
@@ -186829,7 +186829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-design-publish-b.html",
-        "sha256": "4a51d0b85297cf64dd3fbe603eac299d015d30ea5536f3842010a41e2840d357"
+        "sha256": "7bfd6e5aa12f07dc620bc5fedce3f6511be9a3ca22ac1aa8ca11b0a4853c30d2"
       },
       "due_state": "due",
       "gate": {
@@ -187011,7 +187011,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-gemba-walk-b.html",
-        "sha256": "f2bd2fa12ed493bce940f9d903e03daa6c3682593496c8d20f953dbe6874c2c1"
+        "sha256": "b1d7af99f4bd78c20bf084a6554cbe3ae994d98e8024ce66399717bacaf80afa"
       },
       "due_state": "due",
       "gate": {
@@ -187193,7 +187193,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-p0-b.html",
-        "sha256": "c7ed32da9e68688369bd65d8789dd24dfb68d85a8c94639b8c0d89f883152d7c"
+        "sha256": "aac90e181c2a0aa1a4d3dc841853769e8ab2c5df89dafae02ed9ec10908a3904"
       },
       "due_state": "due",
       "gate": {
@@ -187376,7 +187376,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-platform-b.html",
-        "sha256": "ab10a5a8725fd2b515ac58c4615916ab145fa91ec90a71a51c624fe8802334b9"
+        "sha256": "281e855a1364e203451332f692b9a886babcb8e7118f1379a3b46cc1a1428abf"
       },
       "due_state": "due",
       "gate": {
@@ -187555,7 +187555,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s00-b.html",
-        "sha256": "4c46ccb11e38876bac605bd0ad39698c01326a0dfdcce5743e420e49dca2e609"
+        "sha256": "a83aca7ce5f395f90c98506f7048fdad2ede9ca92d46eb0d27fd4d12bb6d32da"
       },
       "due_state": "due",
       "gate": {
@@ -187737,7 +187737,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s01-b.html",
-        "sha256": "d78cbf8d853e8c24bc9a94fe6d3d072b8e0fa2fbe1cc17fa154b5766e6cac192"
+        "sha256": "b125665c840f9e0634f9bf05343bef48ca0d1036dfac257134f19e40dc9df3e4"
       },
       "due_state": "due",
       "gate": {
@@ -187919,7 +187919,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s02-b.html",
-        "sha256": "6d477792043bfd976d101f25a03281b8ca32c09686f6236fa5b30cdfa84039c1"
+        "sha256": "fceca7841362caec9915ccaf33b39143aad7082246aa0c5b0d7aaa9e1f32bf6c"
       },
       "due_state": "due",
       "gate": {
@@ -188101,7 +188101,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s03-b.html",
-        "sha256": "f1fa49add96545396637326b3cdb28a3b84dee0458bcbf19d97f537e37987478"
+        "sha256": "153de8ca7c77c4d2b498ee1421cbd32f5912c0c9a5b66793efbe6bcde9ee8867"
       },
       "due_state": "due",
       "gate": {
@@ -188283,7 +188283,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s04-b.html",
-        "sha256": "421df86a20368217b115d5fb59a1e6f36840d6e6e694fbf298e50c630e1289b7"
+        "sha256": "f3fb79bce27898d69b29d0085059eb283f71fe942c46527af3d1ce9e70a9af94"
       },
       "due_state": "due",
       "gate": {
@@ -188465,7 +188465,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s05-b.html",
-        "sha256": "2f86758a039c683f321f8b8c4c87d8f676172b1d43aaeb25e81429e5c5fddc6e"
+        "sha256": "9fe30ef24caff28e1547529e3c6f3b97625c4930e3f33883e75c90538e01f1b4"
       },
       "due_state": "due",
       "gate": {
@@ -188647,7 +188647,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s07-b.html",
-        "sha256": "ce3a83c9f2c6e3f7993a1862490df7ad823060644b3b652fe75c916a1d7a1c74"
+        "sha256": "98762ec2da442686bf137481a82e0962c7ff6c12be4cc8435a1936a5c853b5b3"
       },
       "due_state": "due",
       "gate": {
@@ -188829,7 +188829,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-s09-b.html",
-        "sha256": "7868190e7d8bb74738e71135b5bffed978ce4078b6785c272e237011ff0e4689"
+        "sha256": "46e3bd0512933876d8633456c29135a70cffcd66af4d72d4e5c616267077b2e9"
       },
       "due_state": "due",
       "gate": {
@@ -189011,7 +189011,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-spec-v2-b.html",
-        "sha256": "8cf29e73f3fd5f72ec64e23aee0a2671f5bd0f2887c355d2c80451eaf3133043"
+        "sha256": "f7e6862d51717bd77ea261641b7c53f3e50b65c7c987f677f35734fb67bb28e9"
       },
       "due_state": "due",
       "gate": {
@@ -189193,7 +189193,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t0-b.html",
-        "sha256": "5743b24814f8591b75848945ea945cf46d24be6e1e4723147ef5487196e8532f"
+        "sha256": "2c4f43b4230169847fb47082746a1aea1138318aae3f0e7938543c2c0468b3a0"
       },
       "due_state": "due",
       "gate": {
@@ -189375,7 +189375,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t1-b.html",
-        "sha256": "538c461409e0c65aef643e382a475e9df1ee0efca8d44be1ef4f65dad088e151"
+        "sha256": "2cd553fa1ee1058541f5a95a3f85f9c183ec644d6ff64d6ff6136411718d0756"
       },
       "due_state": "due",
       "gate": {
@@ -189557,7 +189557,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t10-b.html",
-        "sha256": "01b4c28e9165e356e2ca7306b90b8e05f4ad2dced646bdc8565051e1c81f2dc0"
+        "sha256": "63cf3bdbcf68394c1cb543749cf71b9a538aaf60113ac1908d3c5651087a0ad9"
       },
       "due_state": "due",
       "gate": {
@@ -189744,7 +189744,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t11-b.html",
-        "sha256": "d3d7d26ccdaf9c0906c86200645740aa238a378d5b63e981a5d926c69ac19bfb"
+        "sha256": "d2587567aa78d21f2a307f5f7a8f7c7dae1a0251eadc119dfb365d2375343985"
       },
       "due_state": "due",
       "gate": {
@@ -189926,7 +189926,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t13-b.html",
-        "sha256": "ac34bb4d71a5eb7158d3b1a516f20b6d33127952cee00e932cd51995cdfcc3a3"
+        "sha256": "18c34d6b176155ac5f03774b5da89215286d379f7ebebb820174c933497f10c4"
       },
       "due_state": "due",
       "gate": {
@@ -190113,7 +190113,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t14-b.html",
-        "sha256": "80d17367cb9e02c3d587e3cb669ddd0e623c3b67c846dc4b8a15ab6c09ac9127"
+        "sha256": "c9738bbf671920e136afb86e92f1a38047d198b2bafb4d90c71d129a95848377"
       },
       "due_state": "due",
       "gate": {
@@ -190295,7 +190295,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t16-b.html",
-        "sha256": "0a8839c1588a7d7ea09d60d6454c350ba500fb5a146378aa5c72f1dccaf4f8c8"
+        "sha256": "70b4b63a01d8ec32b3eef979b303a262ebdbb6955c05a68a3a847a966cd569ee"
       },
       "due_state": "due",
       "gate": {
@@ -190477,7 +190477,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t18-b.html",
-        "sha256": "0bcdcd387aea6307d1d120d96725b135a23ada0a86af4c0fb4bc46a0452c4e7d"
+        "sha256": "69f71224dc34996fb7b8d3604c5493e9be7a58d328c97e525758215169997c51"
       },
       "due_state": "due",
       "gate": {
@@ -190659,7 +190659,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t19-b.html",
-        "sha256": "985e4bd43ccf1cfdc61e7de5ddce4af6f0993d545cefb76a0dbcabca9de0d018"
+        "sha256": "b6703913e83437801b08120b942e7643730d3ca66bc75ba56c473e8de876b67c"
       },
       "due_state": "due",
       "gate": {
@@ -190846,7 +190846,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t19f-b.html",
-        "sha256": "fc2c8c31b63ff2d309ff8e5af9dc98d25f0937949e1133cb738156b0743cdc7d"
+        "sha256": "81b4039588fbd6d0f2d6a88f49b9c862c3110913eaceb334c86600ae1bc7d889"
       },
       "due_state": "due",
       "gate": {
@@ -191038,7 +191038,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t2-b.html",
-        "sha256": "056bdccafb2f3914a388c9c39ed2585b74731f44413c12b8da0d977cb8d6820d"
+        "sha256": "667657829fd49a671d6714d7e5995cf8243d551dbfe0b4d9dcefa322b2b715d1"
       },
       "due_state": "due",
       "gate": {
@@ -191225,7 +191225,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t3-b.html",
-        "sha256": "20a2bb346cdcd9c43746d8dc5a32223e203e1910cf728681fb9348c55120e49b"
+        "sha256": "c247e6925e4edef296314f083450032bcb42506630aaefdf34d9350ea0c2da0e"
       },
       "due_state": "due",
       "gate": {
@@ -191412,7 +191412,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t4-b.html",
-        "sha256": "841d0d30d0425cf10dda66fb6ef0795c5435b62f22c857c5e13fcfeee1e67939"
+        "sha256": "f87c98b5f1cb60738c513181ffd57e326f24f11dca5ea4205a078962c159f8c7"
       },
       "due_state": "due",
       "gate": {
@@ -191604,7 +191604,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-b-t9-b.html",
-        "sha256": "0b152dfd6f0996ca44b9ecebadb951b5583139c2d5616fe6cac92ee25e64a2a4"
+        "sha256": "9bd1eae01f2c9c1cc539638bfb6dca4891b31fdb9c337a3e57daf16f01207f6c"
       },
       "due_state": "due",
       "gate": {
@@ -191791,7 +191791,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-design-publish-c.html",
-        "sha256": "c216b4261fd5e88f5ac037d096b3ebcd02578421a192fea0995d76014d61ab65"
+        "sha256": "0fe7ba99a2dec4bdde30594b4b25004eac807162c9cbf7acd01f6796a5f190fb"
       },
       "due_state": "due",
       "gate": {
@@ -191973,7 +191973,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-gemba-walk-c.html",
-        "sha256": "420d60d64209cbb2aefddbb8b01ff3e83855210b293a2c432ec6f792af68dbbd"
+        "sha256": "0b7c20367aefc05020c63846323e0070c4f3a2f8dbb692820b4a552e4104e44b"
       },
       "due_state": "due",
       "gate": {
@@ -192155,7 +192155,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-p0-c.html",
-        "sha256": "ac581e4768f5d31f942954c9f5976a4bd5a33763d2d7c079de7d89ccd3116dff"
+        "sha256": "5590c2e751a54a184e28871a775886ca2e249aa5ee3eb5659b5b4e0e61e925c1"
       },
       "due_state": "due",
       "gate": {
@@ -192338,7 +192338,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-platform-c.html",
-        "sha256": "ec5614ac45b170da9222c0dbcce099d7fe5821092acffba1c008432cf336f43a"
+        "sha256": "eb2b1bf84202dd4c78980bd2515fd9dd9854d39e856ba4060a408911ff7c9a58"
       },
       "due_state": "due",
       "gate": {
@@ -192517,7 +192517,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s00-c.html",
-        "sha256": "dd207c0c3fbca7789d7660f73b2158d9bb5333f398c6f41ed773a55dfd19a017"
+        "sha256": "47e71e73de55fb0bdb86331fe0e6c0c281fcb12b574dd8bc059269b987092cda"
       },
       "due_state": "due",
       "gate": {
@@ -192699,7 +192699,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s01-c.html",
-        "sha256": "9e40c511e4e897d6fcbed8130df7cddf98bf26b08e238179fa760647542671c3"
+        "sha256": "df47f82223ba28576b6b1bed5e79bf42d94ff0ffca14c0a0538ffcb931d075a7"
       },
       "due_state": "due",
       "gate": {
@@ -192881,7 +192881,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s02-c.html",
-        "sha256": "8bffef9f381e2e0669408433398af3c55f27ef9eb0485568358aa89446d301ea"
+        "sha256": "8b757375d46f4095fa37a940146d5528b06bbb64e4a72b1b17eba489015eda96"
       },
       "due_state": "due",
       "gate": {
@@ -193063,7 +193063,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s03-c.html",
-        "sha256": "01a7f4bbd3a9c014996af3cc0dab89b9558dd7a8daff16c6d84f2753c972b313"
+        "sha256": "f2cb59472710dca0b2ebdfc79645141064ec1938ae85e599986fe1b4ad08dd96"
       },
       "due_state": "due",
       "gate": {
@@ -193245,7 +193245,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s04-c.html",
-        "sha256": "83871f554ee6571b27ac2bf889a5bcbf1092143cd458c9de4981028466f02d9d"
+        "sha256": "99eb8926be73083480ce0e9fd0f5bfa7db95ce935c8131316d6786ef87cbdb90"
       },
       "due_state": "due",
       "gate": {
@@ -193427,7 +193427,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s05-c.html",
-        "sha256": "efb5e7379226613f222118430d9844bc372b4804e090ebf256984ffd0072c5bb"
+        "sha256": "1d4a68fb70fe323899a7e3cfb398aaefb707d8c2e796e024c6e7ca3ef8a29eff"
       },
       "due_state": "due",
       "gate": {
@@ -193609,7 +193609,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s07-c.html",
-        "sha256": "b4765e4b9cf38fa2a908c481ea25b4ed3228da55b7e0b01848e8fb52642e0aa1"
+        "sha256": "70124afe0763cae4c392b15a3a9f7b2c7248c7474b6181939a2eddd4dcd8d061"
       },
       "due_state": "due",
       "gate": {
@@ -193791,7 +193791,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-s09-c.html",
-        "sha256": "c029507dba06d6ddd2f3134b4815c82a6648c86a21816ce5d448f333adab8438"
+        "sha256": "e62ea4c9f1bab9c57660bf8f77e4b217461d6358e6ee9e75f01554a5ba15c499"
       },
       "due_state": "due",
       "gate": {
@@ -193973,7 +193973,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-spec-v2-c.html",
-        "sha256": "9b9d9d0ebd8d13a3c08ed6dfb0205939876100e735a3b6b81be508e0c8a2a450"
+        "sha256": "4cbd768c5836681817826429e6d93944f2a07e40c62d674ec05d99218cc3c062"
       },
       "due_state": "due",
       "gate": {
@@ -194155,7 +194155,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t0-c.html",
-        "sha256": "a27fc759827ed67e8be27517c05c69fd9b53191e6e041e7500f8de66c9e75c9c"
+        "sha256": "b23c2242ced9b3db5f2bcfedfd11f6d9d1c81067df7672d188d9264735406f05"
       },
       "due_state": "due",
       "gate": {
@@ -194337,7 +194337,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t1-c.html",
-        "sha256": "06f8ae5ababb4c7cf346a409b203a3a956cf3c5a60df1ce115f7d8c86bcffd0d"
+        "sha256": "14ea9320f605fe1792b1177a10025c28a2830ea0f86803d2dedaf7719c6b0941"
       },
       "due_state": "due",
       "gate": {
@@ -194519,7 +194519,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t10-c.html",
-        "sha256": "da27d3c6780202101468f894b61c0d1ddf626d2fa97803ee5a00aaa7e3f2b00c"
+        "sha256": "80fbd7a5058cf63207e9a3786624e73456b1bef00b57dfe8f52a22f66217de54"
       },
       "due_state": "due",
       "gate": {
@@ -194706,7 +194706,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t11-c.html",
-        "sha256": "4303deca81b54a2c7971ca0d1054aa9aefee293eb3b9211317badf1fc23f6454"
+        "sha256": "64443ff07285a45967ecb1410d0f942d74bf583127a2826cde083c7a144aa36e"
       },
       "due_state": "due",
       "gate": {
@@ -194888,7 +194888,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t13-c.html",
-        "sha256": "721f46436393ec1868fbc1678f797d4eb68d7165db245dc1541adcd9646d81c5"
+        "sha256": "cdd1e76f19e7d7b13111c1dd9d000a41194bb053989ef26fc8a30f45f54edf11"
       },
       "due_state": "due",
       "gate": {
@@ -195075,7 +195075,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t14-c.html",
-        "sha256": "b8b9255c2f49b151c783e13e6aafdf143bc88635ac3376bcc623001ec7e4e267"
+        "sha256": "ffc4b73a041da90ded862dab3de1edc1b8648d749b091965795e3729ca8ad906"
       },
       "due_state": "due",
       "gate": {
@@ -195257,7 +195257,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t16-c.html",
-        "sha256": "7f702b709d5b868f750bd4cf47fb2565908a1362948e6f874f2527c8fc09a73d"
+        "sha256": "cf39f0fbde52290759d972935eccc8457fae2a130a619260187c534dd33d2afc"
       },
       "due_state": "due",
       "gate": {
@@ -195439,7 +195439,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t18-c.html",
-        "sha256": "b35bcd62962a291574dba12b833e54d381a02dd92629a2c728251c0ab6f00f48"
+        "sha256": "5179abd7b91a8c97c49fb6619dd798c37fbabd5eb3a9f6093539e5a8b2701cb4"
       },
       "due_state": "due",
       "gate": {
@@ -195621,7 +195621,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t19-c.html",
-        "sha256": "1c9c4353a05757e849da710204b741c5343d6ac26b8415567190f64a8a388a33"
+        "sha256": "62cac1decdcdaf79e8aad4de1ad8b6829bb741dbc9755827d67d00603a732399"
       },
       "due_state": "due",
       "gate": {
@@ -195808,7 +195808,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t19f-c.html",
-        "sha256": "fb7fd6dd23fde3df9a53b90f353a2e9db7bd46a9a2fd3ec365e1d341adaabcc2"
+        "sha256": "ff18add6999a17f7cfbeabf68f58e0726f88f79c86095538cb51c60348b81ea4"
       },
       "due_state": "due",
       "gate": {
@@ -196000,7 +196000,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t2-c.html",
-        "sha256": "c8b0a4d936a209bf6af54812f4af005efc689d77b84e1b4c5af0e326824d4510"
+        "sha256": "c4fe0db2204f80802c023a991b26fb51cf06a058e8e135ebe7f0b9f868702bba"
       },
       "due_state": "due",
       "gate": {
@@ -196187,7 +196187,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t3-c.html",
-        "sha256": "843ed65d9d410bd48105f1cc7d11d12ec3e0fb5cc149936cdb317a713d1d1097"
+        "sha256": "745419d359ba65fb9130eeaf39707c9efb1f9d82830b6131a7acdecbbb1886e1"
       },
       "due_state": "due",
       "gate": {
@@ -196374,7 +196374,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t4-c.html",
-        "sha256": "7fcabc250e2cb917fc4a095316d00abbe94c50cde7405b5e77468693961226d5"
+        "sha256": "d5ce072c3bb83d08565d253ec737daa5cd0ccc6c9fd71c0b61b0e269bca5507d"
       },
       "due_state": "due",
       "gate": {
@@ -196566,7 +196566,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-c-t9-c.html",
-        "sha256": "8ab7f5ffe6a9ce5caa16850990756b23f76e37c67a6143df10d25e424535ddab"
+        "sha256": "bfb85c489aaef653c80096901cc64cf4b10c4b5a08c1ec0d86a8929de0fda901"
       },
       "due_state": "due",
       "gate": {
@@ -196753,7 +196753,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-design-publish-d.html",
-        "sha256": "aa0196a830436ddcb45c75b42d01cba93814547b6ed589e2976692ab8b3fa3ec"
+        "sha256": "10dd92a07d181146d2d901158008887d9f9807fc47a083e19fd930d0fa00eb94"
       },
       "due_state": "due",
       "gate": {
@@ -196935,7 +196935,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-gemba-walk-d.html",
-        "sha256": "5e296a0d867303fb843304b2046d65bc2b5746cd9d4b46accb9492d02b8c0aee"
+        "sha256": "540d8a0f6ac0025f9fe8c692514f366bfaab2709ccddbf8764f912a188f01324"
       },
       "due_state": "due",
       "gate": {
@@ -197117,7 +197117,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-p0-d.html",
-        "sha256": "29619547dd2ab088498d8dc94a4560c7cfc3107c277a4dd6be635308ac27f5c0"
+        "sha256": "bea680a193904fd531499dda8c0b381711e0d5540b743de99799726b90035fb6"
       },
       "due_state": "due",
       "gate": {
@@ -197300,7 +197300,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-platform-d.html",
-        "sha256": "330b657e6cc10aec3ba306aa4938ec10ccc8c21f981353c086f1992f1bd75b8a"
+        "sha256": "cc90643d803eb732ee275c69a54cefe623e14d0ff86d52162174610cc2d367d8"
       },
       "due_state": "due",
       "gate": {
@@ -197479,7 +197479,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s00-d.html",
-        "sha256": "b25e46b2a921f1dc8631d3b80b08ba807ea21e9c209233fecb961978052ad5ce"
+        "sha256": "4f9b4249a5f90fcadbb40e85e492d8d262a0e8d41c10b1845f045862f9d78d35"
       },
       "due_state": "due",
       "gate": {
@@ -197661,7 +197661,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s01-d.html",
-        "sha256": "e7cfb3c9108ad251c99a2136723cc1afc5bc2f33da8affa107d9e3e0266e6d7a"
+        "sha256": "11e439117259af624065a0f3fc4a39373537b0075949a8721b57a7ce78472f18"
       },
       "due_state": "due",
       "gate": {
@@ -197843,7 +197843,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s02-d.html",
-        "sha256": "83c9a03e242c460d6b7132783e95f192f35e56fadebe69b026ac0523747d64bf"
+        "sha256": "dff9c03a496883aa1e51f35027321879339d6365c8cfcc8421ffb91f58fa5a81"
       },
       "due_state": "due",
       "gate": {
@@ -198025,7 +198025,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s03-d.html",
-        "sha256": "cc347f479d40600d7e293e4a0ef75a175d8dadbc37646884ca041763300ad42d"
+        "sha256": "cd642b446c6689284c9f062112d8eb27371e39e807ed2053bea770df68a61042"
       },
       "due_state": "due",
       "gate": {
@@ -198207,7 +198207,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s04-d.html",
-        "sha256": "91abc932120dcbb5c94f2f02509e53c4f1b6ffd0439b7d0280116d88a91f94bc"
+        "sha256": "37a86d679b81275af1b930f3e9f7929baef208c9eff80ebdd228b54a72381977"
       },
       "due_state": "due",
       "gate": {
@@ -198389,7 +198389,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s05-d.html",
-        "sha256": "f0485207094cdfb519a5f3442e03ffaec2fa577f884a72ea846b109daf8ae221"
+        "sha256": "433b27974c09abcde904dcdfdaf3b0a0f0f0c2abfa84fd18c8f47ae73d4b50c4"
       },
       "due_state": "due",
       "gate": {
@@ -198571,7 +198571,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s07-d.html",
-        "sha256": "9cc1697005dd22607ae02dbf3e4d5e95fac275bd1d41fc40735cbf726fdd6383"
+        "sha256": "baecaef3558c8d49157cfe5dbe2f22e9e98bcd95d2895e95bcbf49525041e737"
       },
       "due_state": "due",
       "gate": {
@@ -198753,7 +198753,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-s09-d.html",
-        "sha256": "6590bfe6581865f417353f24dada3f8e2d4bacc5173c75f638cea64475bbaa5a"
+        "sha256": "c1290575c4c8d943533a8fbe103270b518eac49f1d471b3a442dca2b21589cc8"
       },
       "due_state": "due",
       "gate": {
@@ -198935,7 +198935,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-spec-v2-d.html",
-        "sha256": "59d7ea0032df5d30a7722cd130ba29156fb73ed5e2d41d9ec63cbe4f1df9f4f2"
+        "sha256": "ee2f5223ffa9b95f0b00fd1b92a9005fc163c9530e359a73582a97f33fa699ce"
       },
       "due_state": "due",
       "gate": {
@@ -199117,7 +199117,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t0-d.html",
-        "sha256": "f1024d7bd2e766c072bd948fcda9fcc33982b5d289a5cf9874f5b8a25a8d88cf"
+        "sha256": "033a3a904df7aedc65a9d4e251621cfb9e9d7e23eb0b5b0cb0a925ad0563fcd6"
       },
       "due_state": "due",
       "gate": {
@@ -199299,7 +199299,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t1-d.html",
-        "sha256": "4a46a00d0dd9201ca1a898c77e95849752bedb35670550193c303eceb2e58886"
+        "sha256": "d1fef3fb775d9a2af74bd4047e5b1a3e4a4a7bbe3aa96ab13199e55eda587daa"
       },
       "due_state": "due",
       "gate": {
@@ -199481,7 +199481,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t10-d.html",
-        "sha256": "c6d663f87aefff0c0944cac94af9e73a47b32b6d2c6383deeae4044d5ed26609"
+        "sha256": "95eb6201edb4f151f8beb230f99bb08f86183c9ae2e75f043fa93e06ea03cff9"
       },
       "due_state": "due",
       "gate": {
@@ -199668,7 +199668,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t11-d.html",
-        "sha256": "b56b10cf918fe71e98a7533645e876a0e3b495ccbb447c09534e5691c398d0e6"
+        "sha256": "5dd72d49c6dc3299b003490e8fb37d9d02cbbb0ab2d6ac92b1e846f69016a513"
       },
       "due_state": "due",
       "gate": {
@@ -199850,7 +199850,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t13-d.html",
-        "sha256": "71508fc65bd292844a5293ad72306abad0e5499e84788d1dc5419f5aa6c22493"
+        "sha256": "20549816e585bb822979450ee98bb2bc2b0cbe35ff1f9f723d2c97c8985bc7c0"
       },
       "due_state": "due",
       "gate": {
@@ -200037,7 +200037,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t14-d.html",
-        "sha256": "c45b68b03819a481fcd0df45ac34d9bfd7ed497c9ceda4ef4f7cf9190e0f6102"
+        "sha256": "28fc165280d912e886ae1c6a6bedbbcb5f39c45a7aee60361ffddc3b948fb97b"
       },
       "due_state": "due",
       "gate": {
@@ -200219,7 +200219,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t16-d.html",
-        "sha256": "4f78d0c81079965c133aa4606a4611465f522c1a95dcbd7d35d4a767cadfe279"
+        "sha256": "e2cb58041e96b6fd0ab6252a93a7e7accc734af4ef973d0cb20e47e323fa9b1f"
       },
       "due_state": "due",
       "gate": {
@@ -200401,7 +200401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t18-d.html",
-        "sha256": "26f1550c2834f8055661b204f059367480e1412da699510f6374c5a4fd46046b"
+        "sha256": "f6551a09c2faa4ce03277f7a64b9fbac63488a75aeb4d59bceee34eabb8d850d"
       },
       "due_state": "due",
       "gate": {
@@ -200583,7 +200583,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t19-d.html",
-        "sha256": "48edd71edbf10fd5da062c21a6d4e60f47f072ec5d49d0b909137ddde2347107"
+        "sha256": "6dbf4fad5e0c2374de8b89b771869a275c2eb9701eb17c133fd100e4ae22e13a"
       },
       "due_state": "due",
       "gate": {
@@ -200770,7 +200770,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t19f-d.html",
-        "sha256": "65cfde1f219179bd6d7534d4be78817510f14ae47ce234b1f1279d326c910718"
+        "sha256": "63b56835525bba0d4578b5a0ba55fb4fcef21cbebae597381c7af06034824dd6"
       },
       "due_state": "due",
       "gate": {
@@ -200962,7 +200962,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t2-d.html",
-        "sha256": "a617607abeedb2b18a7b8013465f115885c6cfccf13409eee8182bc00a742fbc"
+        "sha256": "99d94c624d9d4f28a3940ea77f39e12622b55f04d8e52c83cf9864bd3f955fae"
       },
       "due_state": "due",
       "gate": {
@@ -201149,7 +201149,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t3-d.html",
-        "sha256": "36947805c41eb5396ec24e0e60fe808e3b84e8476a54e5184b4178132835f6b7"
+        "sha256": "9e1e93eaf4315610f5239c44d593b74dd85230cf99e86c0d647ec09277661d2c"
       },
       "due_state": "due",
       "gate": {
@@ -201336,7 +201336,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t4-d.html",
-        "sha256": "b6bb8ab1557aaef0a4c8f965fbad39d387837026c724a5604e75d6ed41e26d97"
+        "sha256": "a44164275e138bf4294e25b61e76e53465ee961eae95ac4e5986aff388a9e945"
       },
       "due_state": "due",
       "gate": {
@@ -201528,7 +201528,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-d-t9-d.html",
-        "sha256": "f15a102b892e5fb3ca459e205032303c96c8321b3ab85029e898347c9f10feaf"
+        "sha256": "cffb6b70496c80fb72a9305430f89dedfa5b31499ce397e67cce283367e76f84"
       },
       "due_state": "due",
       "gate": {
@@ -201716,7 +201716,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-design-publish-e.html",
-        "sha256": "236a9a793cd8cf6334ad73a8d158ad821454b1f0a690fe37d8e5d9a2e4b3d505"
+        "sha256": "cab25230e001e04ab659589f2b3a4bfcb39df0415bedf0714823ee0ea6b383da"
       },
       "due_state": "due",
       "gate": {
@@ -201926,7 +201926,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-gemba-walk-e.html",
-        "sha256": "e4da1ecbab511b4adef09fedda18ee7aabf9a2851d7af885502c5820d1f409a0"
+        "sha256": "d56043c0e4a24cc7230e4eee76ccef83ed270e20995bfaf78a31420df9cdcc60"
       },
       "due_state": "due",
       "gate": {
@@ -202191,7 +202191,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-p0-e.html",
-        "sha256": "41222434c9e196bde78917acfc8c47edf08a7694043804a13b8c6f47c11f06b0"
+        "sha256": "f7b1ba3ecdd96b36731c854db58c2ee8ab625d085d56bf906bb6a3b9d2c06f43"
       },
       "due_state": "due",
       "gate": {
@@ -202401,7 +202401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-platform-e.html",
-        "sha256": "a05265680e18d7dacd03210a331505a92d853b401211e7f30467bb33e4af7e12"
+        "sha256": "2e00813ebba78eac6df5155fb23b5564f8e735c774199c7f545dcc1573d5b737"
       },
       "due_state": "due",
       "gate": {
@@ -202627,7 +202627,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-spec-v2-e.html",
-        "sha256": "93fc4d6216a4bc371ef5399c9f58ee0da7064e50711f9851ca9b3adf842db64e"
+        "sha256": "e4e9a211d7eaa0b4d48c754193c5912a6b175bed7f0a14b5a0ce462da0fa2dd4"
       },
       "due_state": "due",
       "gate": {
@@ -202837,7 +202837,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-design-publish-f.html",
-        "sha256": "6808e582fe2ab283848c9b383ea2d6c10e3347ebd28030e2969d1fbf4156e040"
+        "sha256": "82436b9170d93d95edd6e8065c0f4b4b4999d013afa4000ba7dcdf02f0562317"
       },
       "due_state": "due",
       "gate": {
@@ -202988,7 +202988,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-gemba-walk-f.html",
-        "sha256": "ff0e048754b4fc11053256730403101ed2c48fd61b0c3d55cb4f15cce6f9f184"
+        "sha256": "5a78325aca651e7f0768788278bc2f90f0fc4aaf405494705480a5a677e5813b"
       },
       "due_state": "due",
       "gate": {
@@ -203139,7 +203139,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-p0-f.html",
-        "sha256": "6da4da3892d095b5fb972a9235e37496632f1de4386664daa306f559935006bc"
+        "sha256": "3ef09059068bd28fd3505124c624318bb45d90418ebdb217bbe59c899e0124dd"
       },
       "due_state": "due",
       "gate": {
@@ -203290,7 +203290,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-platform-f.html",
-        "sha256": "abef83d860d666a8210f431e7df845b3ced4e97505af0fc02711d5c5ed73f4ca"
+        "sha256": "5a7d58f6acb8e4f2392fde74b7378d61a043fec78f6c2a9c5f9be4b0ba50c0cd"
       },
       "due_state": "due",
       "gate": {
@@ -203441,7 +203441,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-spec-v2-f.html",
-        "sha256": "4604d6b8ec806e9b88fb32b0b74b089a85d40cda4ba16de4de63d66b3c54272d"
+        "sha256": "9ab7292841a5fccaadba195e8fcc251b24a5a1468ebfcbdc8632be4d2ce8fad2"
       },
       "due_state": "due",
       "gate": {
@@ -203591,7 +203591,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-design-publish-g.html",
-        "sha256": "8fa55a3c69e8d7f179727df8654696d5c73fb25d71ad0e8e426f21d49b0d2fe0"
+        "sha256": "3f152b2b78022657a1a59915503f43bd24532afeb7b820548a119220d2f083e4"
       },
       "due_state": "due",
       "gate": {
@@ -203710,7 +203710,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-gemba-walk-g.html",
-        "sha256": "1c7e44aa108e7b86f8f1de83c13c8f9d27189b7659dca30bf51e316245fe8103"
+        "sha256": "2174c75d5d1c931a09c3884822f7ecc7d59b4622bc9d7b79be79b050541ab264"
       },
       "due_state": "due",
       "gate": {
@@ -203825,7 +203825,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-p0-g.html",
-        "sha256": "ad06401563562e52f722ef68f5301c7a4ff66c4de693f25b9840faab11d04fb3"
+        "sha256": "502c871dbf408007110a673a0b9d76ee3756ab3b968ce10a07e509cbf449ce38"
       },
       "due_state": "due",
       "gate": {
@@ -203943,7 +203943,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-platform-g.html",
-        "sha256": "2f49b2e3390e764d47c17cb9bf4d1da5c1b0fbf3826868c85e4c9abe2de9bfe9"
+        "sha256": "5fbcb4f40dfd45d4bced28a245407620bdb9be980502c770c66ec6c773278add"
       },
       "due_state": "due",
       "gate": {
@@ -204055,7 +204055,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s00-g.html",
-        "sha256": "d5ae4dd3965c8b1b1226e016f7c80fcb4bb7ef7d3afec6417ac9c27de251d44f"
+        "sha256": "cf90b0f9e95a7bf6710181ba97936e33c5f11f897dafb1cb2c9b5899ceaa6f50"
       },
       "due_state": "due",
       "gate": {
@@ -204173,7 +204173,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s01-g.html",
-        "sha256": "b5677b052bb0ecb7f2042a08bfcfabe4c7a3cdfa2a999a7c2999b89b7b9d8795"
+        "sha256": "718d60db8595b1c761382aa97e63ac449f292e1a91fe3c81824ff47c8f1ec4f0"
       },
       "due_state": "due",
       "gate": {
@@ -204291,7 +204291,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s02-g.html",
-        "sha256": "752ab1e33ecb6879120ddf5b32f3e22a516e28f656efdb5af6318885aee2d61f"
+        "sha256": "ce04111f01c519e791bb06816dfa28da6ce1815965106f95fa98e989146a89ff"
       },
       "due_state": "due",
       "gate": {
@@ -204409,7 +204409,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s03-g.html",
-        "sha256": "673c901ef8d91808c99458a867d10139939296a6c4dc301c0ab94bc80a19b730"
+        "sha256": "46809776504f91acbd598c9d1ff11b9fe578362c10d8b701c8a884d5ab800c14"
       },
       "due_state": "due",
       "gate": {
@@ -204527,7 +204527,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s04-g.html",
-        "sha256": "83b61e908cd54151d7200ee16b958ee1c3b561ed19a0fb00f6f8cc5cd76e14cd"
+        "sha256": "6fd45341186744156210a6d94ac7f86d0565afc7b68711fcba5993766768f922"
       },
       "due_state": "due",
       "gate": {
@@ -204650,7 +204650,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s05-g.html",
-        "sha256": "bffaf6182bf46dd0f023c1cd39a171baacb196af2d8d3a4702e23a5d98a872fb"
+        "sha256": "ee689c6c1afc43de71cf02f015aa22fe3b7fa152c85f54320a3b95ac3993b1ce"
       },
       "due_state": "due",
       "gate": {
@@ -204769,7 +204769,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s06-g.html",
-        "sha256": "c4cfd395468eb694ab86ab565bf86570c53687c8f3a238ea6abb203882edcb34"
+        "sha256": "4187a0cb93d0c70f98320d39db4fdadf7936e4d11534ae3bc71b79097291cc40"
       },
       "due_state": "due",
       "gate": {
@@ -204879,7 +204879,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s06b-g.html",
-        "sha256": "b77ced55d8d94ac8451a9c7bb77be4ba40915e43bd2c6c732e608286f10cfc10"
+        "sha256": "7ce2d749304825bf8d87e324ae80b2ab849d42940142f3d12f63815b697ee313"
       },
       "due_state": "due",
       "gate": {
@@ -204989,7 +204989,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s06c-g.html",
-        "sha256": "9673b45e75e064eb8e5cfac8b6f934fdb539a05cf804a2fb2d26a97cf534aa29"
+        "sha256": "75f3bfca50c3288f7b3f6cd43a36d31e3d2125ed7f7a99209eba2567e71ec098"
       },
       "due_state": "due",
       "gate": {
@@ -205099,7 +205099,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s06d-g.html",
-        "sha256": "560ba9822f13921043521361dad2621d4b45005aca0336d7f5c6f89f7b9095d7"
+        "sha256": "0bd2c6fbc80e81534ccc7e2e21891de83bb7099138b8a1e1ba9de16340bd84c6"
       },
       "due_state": "due",
       "gate": {
@@ -205208,7 +205208,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s07-g.html",
-        "sha256": "5b090a2b6123e3ee68ee56066f4c64e4359f10c202f6a091fa76290412572f13"
+        "sha256": "3f27627f54b049088b0246b7f1ee64514ba225efef2e0935733b3b5a74344402"
       },
       "due_state": "due",
       "gate": {
@@ -205327,7 +205327,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s08-g.html",
-        "sha256": "e4d64c53b57d150379116e0504b482ba81fbe7d3d38fcd0dfd585e2ff8bd96cd"
+        "sha256": "ab1d26c00c1883d3efe555ab3a899d03e6732d67e6b66544c26281c0fb353990"
       },
       "due_state": "due",
       "gate": {
@@ -205436,7 +205436,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s09-g.html",
-        "sha256": "baae028c15aebfee536b8a8520f2b28d5078f3d6397dd31e3769eb885f87f9b9"
+        "sha256": "c8b11a6620e16ccf25ad7177332e93235e4c316e96ca8749c714a8f079945e04"
       },
       "due_state": "due",
       "gate": {
@@ -205555,7 +205555,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s10-g.html",
-        "sha256": "10b21cb2683793308f93a93d27d8ba4f3a2433083aab0f10a3cb13aef7d04c5b"
+        "sha256": "b14f19a9782fd1e27a6d5df0c7cb99240dea6986990c1b4ecc273174b80ca38e"
       },
       "due_state": "due",
       "gate": {
@@ -205665,7 +205665,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s11-g.html",
-        "sha256": "bf79a3506907fbd77d8691fef6d6a6c563c2a614832c8d7217c841426c86a121"
+        "sha256": "1db6fecfbc63ee0c7a7da23ba0697b7045b1dcc0d433ac6c4bbfb0a72a5fc20f"
       },
       "due_state": "due",
       "gate": {
@@ -205774,7 +205774,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s12-g.html",
-        "sha256": "954aca3e293bbbb48ca3aa6feca8cc3f54bd08d19dfd6772c9492851cf8c562b"
+        "sha256": "5f4d5b560fa7a45613455e71ec8bdb1bfadeb43e2044ce99f4ea68fbaf96003f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -205884,7 +205884,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s13-g.html",
-        "sha256": "11c725feccb90429ca33d67cb2dae40b75e12c5e1bc93307618b785041b326b9"
+        "sha256": "c215f52bcb6f5b9ebef70cd4dd051a18d1f717d99f1467723ee1510291558e15"
       },
       "due_state": "due",
       "gate": {
@@ -205993,7 +205993,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s14-g.html",
-        "sha256": "b7e45de61898bc3be928fa9e6e36a9b08ad8e492f5101d5e6133e5966e43f939"
+        "sha256": "06e4d6dc09ec9e3091de240938e910e274353031f262b0d23a9f7c9191f06581"
       },
       "due_state": "scheduled",
       "gate": {
@@ -206103,7 +206103,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s15-g.html",
-        "sha256": "63a953b005fdce9e1942542174e923370f4e67708564ecffb1df2aaf90d2b40c"
+        "sha256": "1959b2b64c6d0dcf1cdff721676d9756c2df853a79f96544c451f80d56bbaca5"
       },
       "due_state": "due",
       "gate": {
@@ -206213,7 +206213,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s16-g.html",
-        "sha256": "62d0375b0313b8d25843435e3382528b3e5231bf81447ac40c0d0e845bd183a3"
+        "sha256": "faa26d2fd0e67ca3d2621855d85d06e6128d73c4fd75f9184173bef554e80106"
       },
       "due_state": "due",
       "gate": {
@@ -206323,7 +206323,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s17-g.html",
-        "sha256": "c448b370c1fde273a51a48518e289521088e47d74e699bf4c843628c44602c3b"
+        "sha256": "11a88fee2e180281b3a98bebc0f6b556a01f25fb9c1102cdd1fef792414540c9"
       },
       "due_state": "due",
       "gate": {
@@ -206432,7 +206432,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s18-g.html",
-        "sha256": "7ad7391d903c5d9227b660e0b7cd89b9f81414cf760aa96d09d682152038e0b7"
+        "sha256": "b882e923624180a34d674b76aa2a5825a079834d96403ab23cde9841e125459d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -206542,7 +206542,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s19-g.html",
-        "sha256": "578d40667a839aed38a3ec33a432594a40bd5a9c7979ed10401c75e88fed2207"
+        "sha256": "2a4eb70b0f1dc1e9754d492fb5ad23200ae7a14d9dced2191a2ded4b52fb3b39"
       },
       "due_state": "due",
       "gate": {
@@ -206651,7 +206651,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s20-g.html",
-        "sha256": "e8ea61ecf2de2732cbc68606884263e745d27c78ff64e8ee636c575389876a34"
+        "sha256": "cc3f418c898c20aeaca1ca706d82db7438bf9bfe7eb99034275a834cc6916136"
       },
       "due_state": "scheduled",
       "gate": {
@@ -206760,7 +206760,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-s21-g.html",
-        "sha256": "128cab633a4a70c8cd052e08f60ea1ad4298c0892f97a4627bf68d6f184faa8a"
+        "sha256": "1b5602fc4f2b014e078c9cdc7b9d94ae3a07bc7260e09bdb6c7640df95187593"
       },
       "due_state": "scheduled",
       "gate": {
@@ -206869,7 +206869,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-spec-v2-g.html",
-        "sha256": "91211cb4d2046bbebaee41ba6ca8b76891309b09f842673986abfb7243347f4d"
+        "sha256": "2a3273aa560cb87e13ab600067f2510106e610a64de834e59d180916e837ea95"
       },
       "due_state": "due",
       "gate": {
@@ -206987,7 +206987,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t0-g.html",
-        "sha256": "5326c42cbacf69224733c3b91087f18ab6f0194bd8677f158baf3430edb9b445"
+        "sha256": "8c40a09e382b4394a95d6b694b126b83ebf2bd35bce4dd5a967118ceda869416"
       },
       "due_state": "due",
       "gate": {
@@ -207105,7 +207105,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t1-g.html",
-        "sha256": "6857b8c56792b6e28a9c28373065d790203a70466becefed3088a31c8fd214c7"
+        "sha256": "ae0f35ead3c03fa6c90faf48d582bca37e972f812f9f9036d58d0d1a5a995b5c"
       },
       "due_state": "due",
       "gate": {
@@ -207223,7 +207223,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t10-g.html",
-        "sha256": "97f718bc4ef3e9506cf01e165899bcbc5354c86bd8c48318c33bed1275f42e63"
+        "sha256": "2d3f237563357ae710e59ca2455546215fae1a48397cdd17aa59bf16a740b397"
       },
       "due_state": "due",
       "gate": {
@@ -207356,7 +207356,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t11-g.html",
-        "sha256": "ad411ebbf6063296076ba31d964c7fc7ae003faf74b3443bb1978c7eb77c6eab"
+        "sha256": "32454bcbf2da6dda2ba7329c8594e4dc9c96365970dc632d3e08b9f3ef8a6aa9"
       },
       "due_state": "due",
       "gate": {
@@ -207474,7 +207474,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t12-g.html",
-        "sha256": "c6ec270735ac3a3e88c921e7d4fc99bbb139fbbc59bb281a28f4099a2caf13f8"
+        "sha256": "be74c1c928c65aca4e863807de148248af91285af001e7896097d00f9b432da0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -207583,7 +207583,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t13-g.html",
-        "sha256": "4c78ec65184d9eab024ae58cfe5fe01e5106df66f74b07e2db49133677fddce3"
+        "sha256": "2e698672a0e129f24f005eb41df6f11313de7ef9624e3605454cd4f13579cef4"
       },
       "due_state": "due",
       "gate": {
@@ -207716,7 +207716,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t14-g.html",
-        "sha256": "0bf2adc75fe30ffa131900643fbcac8f941e9fdae7abb30f94b89dc7e0e0cc46"
+        "sha256": "70ae185d8142775ce252481df679ed9ae72a781efdb5740c096342d8e6892b2c"
       },
       "due_state": "due",
       "gate": {
@@ -207834,7 +207834,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t15-g.html",
-        "sha256": "bb65d406922ffb6e8716d277a4dc04283716e358f20552032646ebe75a17a8e4"
+        "sha256": "4b53024f362067fea113938bb5a05190f9203bf7926d06775f32079a5f0adc09"
       },
       "due_state": "scheduled",
       "gate": {
@@ -207943,7 +207943,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t16-g.html",
-        "sha256": "d7dc8de51043130968da0fd9b2d76215d2f8b97144e56c91f07b89bee23d5b3a"
+        "sha256": "bc9cc15dc20f203f29632de68a8ac4d9b527d70883d97ad474aba619bd7d3098"
       },
       "due_state": "due",
       "gate": {
@@ -208062,7 +208062,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t17-g.html",
-        "sha256": "1f53008aee0f25a28c3ca121b3d4425f902be1eee85efb8f5bfac55e9aae46a2"
+        "sha256": "4af89cdf29de4b973937e7f9de93d061b78a020b498e376e8dbd43e0bf582dce"
       },
       "due_state": "due",
       "gate": {
@@ -208171,7 +208171,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t18-g.html",
-        "sha256": "a9593354efab04dd1c655df4adcc61eb36f824d459a1112b53daae2795c2e1c8"
+        "sha256": "6a9f8f1ac233437dc95e5305ed082004cfac09585eeef4e777c21b31ebe9ce22"
       },
       "due_state": "due",
       "gate": {
@@ -208289,7 +208289,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t19-g.html",
-        "sha256": "b7e5d200401b64982b6d44935366d9202eab7ac5551a4178f1f986dffc5812ca"
+        "sha256": "651b353a1db3d8a141b5481b9512de081018308ff896b5b898f169e22fdae8e7"
       },
       "due_state": "due",
       "gate": {
@@ -208422,7 +208422,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t19f-g.html",
-        "sha256": "674dba8623e15c68ce773e1d58677755cae42389d2c91e24ff4fd4788a8d9178"
+        "sha256": "3d40a1ce94a659458eb630a3444bb4483c8d64c11ae012786eb2444389ad83df"
       },
       "due_state": "due",
       "gate": {
@@ -208555,7 +208555,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t2-g.html",
-        "sha256": "ac2be618a6c57f383c5357093d604b0a8c4e7814cee85e8659d4018013dc5ed0"
+        "sha256": "e09e6a9dca850b054d13731037eacb545aad7316cd575250dbd145ceb83ea4f4"
       },
       "due_state": "due",
       "gate": {
@@ -208688,7 +208688,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t3-g.html",
-        "sha256": "c489c07719b3f238d25f12f182989b7ead8fde5211e5742051c2c59c9d4fecf7"
+        "sha256": "8abd21b91b2dc16f4dadbd45eab51d0cbfc23dc5a1979cb6d2e3a09dd8a4b5b5"
       },
       "due_state": "due",
       "gate": {
@@ -208816,7 +208816,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t4-g.html",
-        "sha256": "3c7b9b2e625fb3bf79d7e32a88094760d32554e35ae30735064e237cdcf3ddd0"
+        "sha256": "59170105c02438d50ab6892196f1d26993a255d93b2a411c675e2bf3f97d9d53"
       },
       "due_state": "due",
       "gate": {
@@ -208954,7 +208954,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t5-g.html",
-        "sha256": "e8390c533747df07682020e1bedf754c433941856493bf8cbce9011e2bb11bd5"
+        "sha256": "346497fb584670f9b9f8cdc497e11758c4c0017aa4e4dff13c5b33ee591e99a6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -209063,7 +209063,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t6-g.html",
-        "sha256": "cd95f42af076ebb29419a3fb7cc0fd9d6956a2cb2bf55f8ab4094782db394a35"
+        "sha256": "009419bbc21c81125347ffd9414ccd49249ea2289300d414c8af4956cc3b488f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -209173,7 +209173,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t7-g.html",
-        "sha256": "9f4181d6760fe70d36808b6930d70f9fbf76700eddc1d6681f131e5f66007649"
+        "sha256": "b965138916ff3967266c39a54101f0981070aab3a3d418528cda9317596d7423"
       },
       "due_state": "due",
       "gate": {
@@ -209282,7 +209282,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t8-g.html",
-        "sha256": "eff185a366a999b7d398fe4954fd3672a0c7e628775ac973692ebb3bdd16afb0"
+        "sha256": "c73b1aedfa256f6f4bf96dd6ca4ada174b428daa06e044b442208f6c27e1bf13"
       },
       "due_state": "scheduled",
       "gate": {
@@ -209391,7 +209391,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-g-t9-g.html",
-        "sha256": "95a4e8b3af56e5298d72ac3238cb60c19c9691a081c66a54e7a227f15a6dfb25"
+        "sha256": "85de758bd5809100be3d19e0af8e3eaa3fc0f68cc1deb636964ab583062b088f"
       },
       "due_state": "due",
       "gate": {
@@ -209530,7 +209530,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-design-publish-h.html",
-        "sha256": "a6f59b5b2314c7f79b7f23c3cc7047f7f0c92850048a664619254175ff163ba9"
+        "sha256": "4d5bfa689b16b00df57f3ab87ee582cc2447c6a3a55b2b8b770cf5c83822729c"
       },
       "due_state": "due",
       "gate": {
@@ -209639,7 +209639,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-gemba-walk-h.html",
-        "sha256": "c175cc51e99172c0f9a5fe52d560d72f5e4c9ab0ff4f1b67618ef3838f2280b9"
+        "sha256": "fb9e8147cfd109a3980d846d7e6d2f5d3542b2e5aee219bb78cf32e2739c7ffc"
       },
       "due_state": "due",
       "gate": {
@@ -209748,7 +209748,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-p0-h.html",
-        "sha256": "9242f08bad315abd4dcbfe08baa934374a371a0b6ed46106aa9d0afa3f23d87b"
+        "sha256": "dacb69d57c267144eb7b0239632a5af092a9bd6199e0b1c4e7c81a5679ac8fda"
       },
       "due_state": "due",
       "gate": {
@@ -209857,7 +209857,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-platform-h.html",
-        "sha256": "7e5a0191f5fe45d8e3fca4d9e0eb04b9c66a75ffe9385aa569e9b4dbd9f01de7"
+        "sha256": "0b16c28a7ba2fb730b71e98c29e0afcea375d6223f595ed715b9fb46e4b01713"
       },
       "due_state": "due",
       "gate": {
@@ -209960,7 +209960,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-spec-v2-h.html",
-        "sha256": "2c5fb9ba9813daa615d9739b09058e60e6b9b00c5049d92be1a38983ba47f779"
+        "sha256": "f9d9da2b07f728115a3f1cbc8e0319ec65f4e6292b1eaa22ac1bc90b1b06b134"
       },
       "due_state": "due",
       "gate": {
@@ -210069,7 +210069,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-project-context-diagram-design-publish.html",
-        "sha256": "4a6733b104542c80c33daffbb761ab6a62d36cc915b00468d957606f13c64dd2"
+        "sha256": "458a323686175f9d743037c3138c760ff5f8c7078765a1778307e7e9ed1c42f7"
       },
       "due_state": "due",
       "gate": {
@@ -210168,7 +210168,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-project-context-diagram-gemba-walk.html",
-        "sha256": "1148b5c9ac1e2a1563077dc829e238c08b1a4b62ef1493b14a42a2ac59fcae6a"
+        "sha256": "bbe322f876e39e049fd78c4d912c84a4ce3b2513aee1daf1b1fe6ab374b20800"
       },
       "due_state": "due",
       "gate": {
@@ -210267,7 +210267,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-project-context-diagram-p0.html",
-        "sha256": "d8faa5763dee40934c5b24541f0cb5f4763d1b01ce46e8c14c8e2ad2865c3c8c"
+        "sha256": "d200a2cd94b71a2824d3698ce89898b919b70719d571473adc0632cae31a0605"
       },
       "due_state": "due",
       "gate": {
@@ -210366,7 +210366,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-project-context-diagram-platform.html",
-        "sha256": "b9bf63f31b6ca7086cb47d9ea9731c71197bda4f8efbc608b436d28bd2223c0a"
+        "sha256": "b07da809a4ab0917f0674eb2867f160c8d39d1cff86592540f31c8e5b4b63829"
       },
       "due_state": "due",
       "gate": {
@@ -210465,7 +210465,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-project-context-diagram-spec-v2.html",
-        "sha256": "4b327a49a5b21b8ffd52fe542cc4752432960e2b6c9ef51ab83b411bec8e3f83"
+        "sha256": "1c2929dff1084d12b8502ea3f3bb6507ad88b505bb515ab4ab62fbb1b5186e52"
       },
       "due_state": "due",
       "gate": {
@@ -210563,7 +210563,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-request-for-architecture-work-design-publish.html",
-        "sha256": "1361a94a5e6939549f8b08e96086f3ab47b085aff543e9484432043e6cc85bf3"
+        "sha256": "bb168707dfe5bd6470708f752112b0210733ac360309bf947a5f16ba0f9f7841"
       },
       "due_state": "due",
       "gate": {
@@ -210655,7 +210655,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-request-for-architecture-work-gemba-walk.html",
-        "sha256": "52f8cd8b18797c24f24b3ddcd6b6b913b0d75d8bcdf17f062db4944313b96c05"
+        "sha256": "9d55be082d3cf0601fd81e1cd62d36bbe3c832b25e81ccf41ca0ed15a5f19b66"
       },
       "due_state": "due",
       "gate": {
@@ -210747,7 +210747,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-request-for-architecture-work-p0.html",
-        "sha256": "c75ee85be724b31ef0c71a938e60418fbabde8bb6a52020bdd6bc6bf891a11c9"
+        "sha256": "b9253e3363bd48cc6319eef1dfbb776e6001abbf5d0b79d9ac034e8344c99d22"
       },
       "due_state": "due",
       "gate": {
@@ -210839,7 +210839,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-request-for-architecture-work-platform.html",
-        "sha256": "62a04c44591fcd27b93c955a8dd9cf5b4f72db25f656ed52fb456193d127f5dd"
+        "sha256": "0e2b1d162fb8c3ecbd27594a6979b8fd54e998004d84568f8a4d92135f7d6652"
       },
       "due_state": "due",
       "gate": {
@@ -210931,7 +210931,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-request-for-architecture-work-spec-v2.html",
-        "sha256": "1105a708bd4c4dcb0c1b7cb382e89e3a7842de3fbe23099bd3b78532c6d57cdb"
+        "sha256": "7a5c9b4649b52c91b4e0f2274f0a987788489cb2fc2df05b6cca44bd23b84fda"
       },
       "due_state": "due",
       "gate": {
@@ -211023,7 +211023,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-design-publish.html",
-        "sha256": "04642c025a441b68ad9e03aab403ddc767c8056da5c03602443af596f7d3137b"
+        "sha256": "50dbd1f48dc8d39d172ee86e516cd99bd9a9c49f86c3a018145049aaf07271d8"
       },
       "due_state": "due",
       "gate": {
@@ -211512,7 +211512,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-gemba-walk.html",
-        "sha256": "2f88c76d6d03c974a6c33c6e36fa9b4ffc9cf2467469f154b2c7ce3aff1ee6a3"
+        "sha256": "118926d37e9403e41a479b56b1211834efc9a61c3be1e655896ba1c420444220"
       },
       "due_state": "due",
       "gate": {
@@ -212026,7 +212026,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-p0.html",
-        "sha256": "caae00d301beb42ab987eedd3d0bc43788d9b83b81581c992290f18288db8d13"
+        "sha256": "c6d72f682e7cf5b86695f316ab1e9f5257283ffe8ed08da98f93b3fba8079f97"
       },
       "due_state": "due",
       "gate": {
@@ -212515,7 +212515,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-platform.html",
-        "sha256": "6ae575a22f158b803778c5ac2de8178aa6beba1c9d8a7d8a8391d219f2499358"
+        "sha256": "7744e023b45089a1910ecab58134fa3e510ee853be16030b5337ef2f5f37a063"
       },
       "due_state": "due",
       "gate": {
@@ -213004,7 +213004,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s00.html",
-        "sha256": "e0bc4c620f3c460ac9aba8ac76270aaecec47b09e61310d6be5d22ea6a6a4c61"
+        "sha256": "343d1d81dded3bf1bc8fdeb25607a0eaf98de6b40e8650454d80d6a71aa168cd"
       },
       "due_state": "due",
       "gate": {
@@ -213493,7 +213493,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s01.html",
-        "sha256": "77cf72eb6b8d8e90596c6f3def2795f8801fc751f7efe1caac73e1a1d17b7c49"
+        "sha256": "d046dcc95be15918ef03fee6ca88d9bb486d3724777829f902c794b7abc904a7"
       },
       "due_state": "due",
       "gate": {
@@ -213982,7 +213982,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s02.html",
-        "sha256": "767355fd0f1e31e4829df0a6fd6ef65ea876aa69ff58150366f9845e76538e89"
+        "sha256": "1935d2ca8afa75a685ca56f43ac89c1c319c6ec84c0b8b1115e6a62192396a43"
       },
       "due_state": "due",
       "gate": {
@@ -214471,7 +214471,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s03.html",
-        "sha256": "cd1cfeaa27791a0395c89a00e07dfb2d1b03d3985fead835fa5ac35838471db9"
+        "sha256": "5f7ec787471b997b78658dbe0174eccc7b99d7228b08d6991a46d8891b5e536a"
       },
       "due_state": "due",
       "gate": {
@@ -214960,7 +214960,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s04.html",
-        "sha256": "9a51f505cf76aa748de77369855b2772f737bc63a1562760335ad11333890586"
+        "sha256": "de6cfe39741ad32dbf382017843794f97afabe180b963d3fe200df47976b7009"
       },
       "due_state": "due",
       "gate": {
@@ -215449,7 +215449,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s05.html",
-        "sha256": "da9046862017b237a3b44da1aec0cbaae22b47b45c2ae30c33f124a873f8c7b2"
+        "sha256": "a2c392e6cde70241293a1738c57d9475dc81df9d1b952058dbf22a14ec3aba96"
       },
       "due_state": "due",
       "gate": {
@@ -215938,7 +215938,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s06.html",
-        "sha256": "1c2946ab9e869011e602ab53d2f663e5c6d33f57528c871f62de445438d4e558"
+        "sha256": "7d5e8110137d082038c66b94ff8979d61ee0212e1fba40262bc292af9fa23991"
       },
       "due_state": "due",
       "gate": {
@@ -216397,7 +216397,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s06b.html",
-        "sha256": "ca69d9d54d09aa44b5ff75aa0d8b70c5e2eacd0f14cb2e61c386b7d5fabf6207"
+        "sha256": "bee976babdbc7cb883cbe9f743c68b1738d3dd618169670fb7e810be339a7c15"
       },
       "due_state": "due",
       "gate": {
@@ -216856,7 +216856,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s06c.html",
-        "sha256": "02e6d0ef4638ae44a9153b49e00884419b0357aecf2f8ea445e038fd68c401eb"
+        "sha256": "3817f854e245764a55257a81e520138c5adf4a793184864d27b3c7c4a720d4c6"
       },
       "due_state": "due",
       "gate": {
@@ -217315,7 +217315,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s06d.html",
-        "sha256": "b114a95b2ef116ff2afd60181ae1beadfd26356861013f5406edd9fc7a2d42f2"
+        "sha256": "8e1d2f9dfc6ac8d35f92b5e4379c64542c01309e0029a7d8e078aab44c4b87c4"
       },
       "due_state": "due",
       "gate": {
@@ -217774,7 +217774,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s07.html",
-        "sha256": "c41e912e9391ca48dac2735da4adbce38380b9d6d82dd4c8eb17e52621e440d2"
+        "sha256": "eb508a2cd19354a00ae2f985685fa6aea11b2150d93a0e85255dc221b3a4acfb"
       },
       "due_state": "due",
       "gate": {
@@ -218263,7 +218263,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s08.html",
-        "sha256": "953b2d8d6da94ea23f7d746dd6d34dae00f88ecb758955948b4cbfbd02fa4fbf"
+        "sha256": "4b8f8e0dd87ea1c24d87bb6d14139cfc344b33111779d773c24f22fe77c80c0c"
       },
       "due_state": "due",
       "gate": {
@@ -218722,7 +218722,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s09.html",
-        "sha256": "640b3ee9571a6480415d88be34ce3f05c7385cf03473b741f71b03138460c6bf"
+        "sha256": "1a06ba750a2552e5d69f5baa53a57fdf47e300b1ec8524b605d5d246288ff975"
       },
       "due_state": "due",
       "gate": {
@@ -219211,7 +219211,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s10.html",
-        "sha256": "39f81aa4d68a7f724b7c5adc50d41db4dc1b315cb89d9c47a5556693ee2475f0"
+        "sha256": "6fe7e21c2fa752cb488a0b80c62495e9dfb0ea7c1f11290557ead254e6502ecc"
       },
       "due_state": "due",
       "gate": {
@@ -219670,7 +219670,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s11.html",
-        "sha256": "cf54846549e5808606d4ca656d2792e637db7a99db9068d73fe3c45228451948"
+        "sha256": "f71668a419bf2df8a35240ca274e5e5844f3b420dfec671421646da3f9f0c3fc"
       },
       "due_state": "due",
       "gate": {
@@ -220129,7 +220129,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s12.html",
-        "sha256": "6524917aef295441abb764c87588ffaaaa256f7b29d57c312dab2dfee85cbba5"
+        "sha256": "3076cecee49258fcf54ceb567c7b46087f32a96859951fa9017d34ce3439a134"
       },
       "due_state": "scheduled",
       "gate": {
@@ -220588,7 +220588,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s13.html",
-        "sha256": "1b631fa1e19aa8e377fbfec59b140e23a2d899f2291964940bb277565df87015"
+        "sha256": "73cdee53be64e0e0835e27c62aeea4a6618eba0df84b2f4a48551fe39cf29686"
       },
       "due_state": "due",
       "gate": {
@@ -221047,7 +221047,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s14.html",
-        "sha256": "6463630992daf0dc537389fabc28a0fb5d73059946fbd940bd0ac13858c99876"
+        "sha256": "775b1f1d7dd57e16a31060e682d6ba52ed80894a122ba3a7c9cf4313c1f2c672"
       },
       "due_state": "scheduled",
       "gate": {
@@ -221506,7 +221506,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s15.html",
-        "sha256": "bae2e9c8b124b876536565fa374df71829be366d32fee8293ddf651d11e5c379"
+        "sha256": "4167356f1734920a4f3db77e456f1963e8768718de2eca5539347f92b9eba18f"
       },
       "due_state": "due",
       "gate": {
@@ -221965,7 +221965,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s16.html",
-        "sha256": "52e0573e34bbc29aa42d77f16afb035e879f869a97e8bb0e21943638163eafd2"
+        "sha256": "6b3d03563e8f70ae7d8e6b74965442cc04aa039044e8d3c5cc1422decd94d3fc"
       },
       "due_state": "due",
       "gate": {
@@ -222424,7 +222424,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s17.html",
-        "sha256": "59505589d47ae6b96fbefd112db345bc29408c21db1ddd394e3273c538e6fe64"
+        "sha256": "385303d3a09a0226bb2d2854a8845af9d6d27aff0ffcc352142fb50ea8a9144f"
       },
       "due_state": "due",
       "gate": {
@@ -222883,7 +222883,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s18.html",
-        "sha256": "feaf7b4bcfd85706c099a085282c5bedb6f7f2d73a91b51764eeb701b0fc6752"
+        "sha256": "d4744111500922be1ca9472920452a67a37ea1103cda3d4edadfa5c944b71c73"
       },
       "due_state": "scheduled",
       "gate": {
@@ -223342,7 +223342,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s19.html",
-        "sha256": "1adc42ab59748afd0ffe817270baed0a2abc3eccd1320f13d5b45b74162714ca"
+        "sha256": "702fcb848af3961c252480045877689937e9c5d2d32953506ae94eb7a7fe2234"
       },
       "due_state": "due",
       "gate": {
@@ -223801,7 +223801,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s20.html",
-        "sha256": "a1f0b6812bdc6b85b7083123caec2a26f482f0864a53f5b30164125e5069d5e6"
+        "sha256": "09a1f074d1b9472943585d0e0bf9d08a9e33ed9aba05e44b62fecf1b3f07d3fa"
       },
       "due_state": "scheduled",
       "gate": {
@@ -224260,7 +224260,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-s21.html",
-        "sha256": "44247e1faba01b8af9623c5f185850f55ac31bf46f249e2ab7770bdc818a9890"
+        "sha256": "4ef812430277490d36c8869555f9719ef2370045233c006ffe433ede4b340442"
       },
       "due_state": "scheduled",
       "gate": {
@@ -224719,7 +224719,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-spec-v2.html",
-        "sha256": "28f05f5aff0c674f9543f260db7a8487cabd6ff3e2436bf6d3c4f3642bf1f0fe"
+        "sha256": "c42e639576ebb14fa80699e5f269657e3edbd40c2365eb36e555449001408009"
       },
       "due_state": "due",
       "gate": {
@@ -225208,7 +225208,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t0.html",
-        "sha256": "70e3f17e4bb4abbbb0ff6bd230e85fa9ddc4468ce112e891d4a3514289eb0300"
+        "sha256": "5468cfc9d9b00ac4785bc9d1f9ec039b156ec2a0fafab1e54a9c5c252ce03a58"
       },
       "due_state": "due",
       "gate": {
@@ -225697,7 +225697,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t1.html",
-        "sha256": "22a2ad126276acc98d50d3045b935189566502fe65466736c635c51a819ea08d"
+        "sha256": "8c2498593a46e48b435138db03e40ac217c37bc9e7acaf57a767503d25831343"
       },
       "due_state": "due",
       "gate": {
@@ -226186,7 +226186,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t10.html",
-        "sha256": "5e37f48504818a16e63ddd02d319138aba788c075b63c314e14d11e9ed6ec4f2"
+        "sha256": "9ef83620a78e8de7852be547c7733ba36cdef2a12c03375f20f876375767271d"
       },
       "due_state": "due",
       "gate": {
@@ -226675,7 +226675,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t11.html",
-        "sha256": "c189c308363a0c11abd4c605867ee8ab86c64f9f5358c438b3de2074d792db08"
+        "sha256": "2b7a6a66e415c9ec741d9708423cbeeece8cbe32aa5a2369080564c49c373e52"
       },
       "due_state": "due",
       "gate": {
@@ -227164,7 +227164,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t12.html",
-        "sha256": "75a3f26be91a24f817df043d0246b08f5361bc0dd6472f0379f75d214bf037e7"
+        "sha256": "8d183dcaa924e274079f5f4eacb89ad4da696a954ab78829a043045c14ef2fcf"
       },
       "due_state": "scheduled",
       "gate": {
@@ -227623,7 +227623,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t13.html",
-        "sha256": "7565da62d9cf5a1568aa6b4ed6dffc22d6e8d738c23582abbfa168affba75a04"
+        "sha256": "c6eb226e66251fb75298bf72aee8bf74c4b65c5b6f162e7ea4f05343aa9a8e8c"
       },
       "due_state": "due",
       "gate": {
@@ -228112,7 +228112,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t14.html",
-        "sha256": "b8b22d260912a53bcebd469f2d68bd51a9b3af78559faca41ef986a1aa64e4d7"
+        "sha256": "a6e02759b6e7caa0fc9e38f63361b851787fd68245d497a06d059ad9c199a496"
       },
       "due_state": "due",
       "gate": {
@@ -228601,7 +228601,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t15.html",
-        "sha256": "d776e4a650fbe8085505b5df7d04ed3aeb8313ffdbb219126b92572bb31e20d6"
+        "sha256": "a5704d5f9183fba976ddfae3f5301c318d23f348358b93c969b106a87c5da89f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -229060,7 +229060,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t16.html",
-        "sha256": "1df8e1ec735aa1469a0f5fa38ec58ca1595c07cda8df054cb7d4ffd5b2a67c25"
+        "sha256": "c85d5be1b7ab248dbd49af5509fd7547d714d9691f88fba88d2e8e260ffdfada"
       },
       "due_state": "due",
       "gate": {
@@ -229549,7 +229549,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t17.html",
-        "sha256": "b1017930ac0169611bd0d64a8a3888d4fa1c153f38e12a59915b8a652a926ec0"
+        "sha256": "dd6fd7b9aef3aa84e5d875b71ec4637723b96f0b18130b4f53a73522d7dbf269"
       },
       "due_state": "due",
       "gate": {
@@ -230008,7 +230008,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t18.html",
-        "sha256": "c6faff06a10215d4092c97f0aab81588c48fed020da1571c9008fb519dc170b8"
+        "sha256": "a63f19107d61bc46472f5e1c46a800c7408b3fc7ff45fcb99ad7d603ef83304f"
       },
       "due_state": "due",
       "gate": {
@@ -230497,7 +230497,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t19.html",
-        "sha256": "30a7468886100187896502d790defdd2cc3a84efcc3eb26a22808d0e4adee37d"
+        "sha256": "6ec45311e4f0c256b0ab52c5d58f0d1f7318a65bd5e1d4519b85f3b1fbfa60b1"
       },
       "due_state": "due",
       "gate": {
@@ -230986,7 +230986,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t19f.html",
-        "sha256": "0c2ef4a89e0f6d24c728a9a67bacdc091d8b32d8a650308d6b54a0d277040127"
+        "sha256": "ead1da64cabdf3832f05a058f30f67bf5e86e57f54ba22e4bf32b1850649f8f1"
       },
       "due_state": "due",
       "gate": {
@@ -231475,7 +231475,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t2.html",
-        "sha256": "77a81a6d6b9e4990197504aa2310a6975a67e99c54a088b57fd74848c8eba2f6"
+        "sha256": "bf1400096d4dd58153d6ce86392e237af33a842f06989153f57a996760f335e6"
       },
       "due_state": "due",
       "gate": {
@@ -231964,7 +231964,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t3.html",
-        "sha256": "02818687921216181ca7cbca9881ebd719f8a8a782fcfbb86562bf428899c7e6"
+        "sha256": "639be2186766f83f5d4d71ce9ba476e8d385527c3d0bede18f28841e40d31757"
       },
       "due_state": "due",
       "gate": {
@@ -232453,7 +232453,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t4.html",
-        "sha256": "33fa54e592218d1de3d224f366610694e419cece9d98468a3edc8a6f1e820ef1"
+        "sha256": "4940c845f8aab3d953457a17480e50d0da39200fdb8abac54274eae6296c0020"
       },
       "due_state": "due",
       "gate": {
@@ -232942,7 +232942,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t5.html",
-        "sha256": "41dfb99fe1e3cf1fc2a32ec04276b0cae48ca14ec2fa4d79c64af52e3ee1c139"
+        "sha256": "cd420a1014a574079a300a21f04c7703d027e6ae89ad7d56c37e9a06a104c1e5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -233401,7 +233401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t6.html",
-        "sha256": "4138e2a053f01ec900667459294a2c1374a6cb0d72262f5ccf777ca15644de10"
+        "sha256": "fbfbabb01f219a949eaf789531814f7d6f17384190abbdaed6c8bb457fae4652"
       },
       "due_state": "scheduled",
       "gate": {
@@ -233860,7 +233860,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t7.html",
-        "sha256": "d68f3d3cde311f5162393c5741e4153f52d000e29ce07a3e1a333f10c80bbbd2"
+        "sha256": "64a48e360004ff1ae53fa8e3fc4645c8fab4162958ce003a464f6e9916977ee1"
       },
       "due_state": "due",
       "gate": {
@@ -234319,7 +234319,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t8.html",
-        "sha256": "ea3e4bc83319563ece79d3d16f0475c9358f6f4a2cc0452372526a7cedf305fc"
+        "sha256": "7a33943d192138cebf6b18a7a48de11bca675210399cb53dbf5637e3e4e23c70"
       },
       "due_state": "scheduled",
       "gate": {
@@ -234778,7 +234778,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "contract_missing",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-architecture-work-t9.html",
-        "sha256": "e8d66e173b9cda36723fb49e333550f539ca0180c69675711fed8ebae362c769"
+        "sha256": "c9f97cc2e61c2d0970db130ffebc992a6f2d84c156b87d655207fe2a2e648796"
       },
       "due_state": "due",
       "gate": {
@@ -235292,7 +235292,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-design-publish.html",
-        "sha256": "ea62df2d44d874e8daf5db006609192b77414009bddbc8730fbfb80400f92855"
+        "sha256": "1e56dde82711c94e5def9da79155de8d944b834bc1b64b3b2531d03d3e4e1ff3"
       },
       "due_state": "due",
       "gate": {
@@ -235384,7 +235384,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-gemba-walk.html",
-        "sha256": "f280eb6c244693ead0ec07f00d8c8de0c8cf9f7de91613c463d9848643c26402"
+        "sha256": "fdf66fb37f20dd264ee140371d851563078bfcdf2a5f740d953c26fbdea17014"
       },
       "due_state": "due",
       "gate": {
@@ -235476,7 +235476,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-p0.html",
-        "sha256": "a3445cd0944829506aca1255cbb07a2e5bfe0ab8fde7c0974856c25cda435086"
+        "sha256": "6943075a2bfd3665db3bc34d1a47344a794439654912391d8ae463bf7e66db29"
       },
       "due_state": "due",
       "gate": {
@@ -235568,7 +235568,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-platform.html",
-        "sha256": "4cd988adee06567507525647244716b7b28a40a7cd01012e2a7393c6e7f1a1c6"
+        "sha256": "21c8456c5242a68021fb061cba044f64485c57ad3f27cdbd9bcb97a8cd1d20e6"
       },
       "due_state": "due",
       "gate": {
@@ -235660,7 +235660,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s00.html",
-        "sha256": "1bbf53e19607ebb2b6d99be31db3e90c18452ad54a7b57f84e4c652c665a9aab"
+        "sha256": "3d5d27d8bc34fe411b7df532813c7249e699fe31fda7efcc7666124c449ed29c"
       },
       "due_state": "due",
       "gate": {
@@ -235752,7 +235752,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s01.html",
-        "sha256": "db97cc6808e44c059855e9de2c2afdbe6997d2c0fd8ecd5d89da40baa5eeda2f"
+        "sha256": "2ec01727200f6eee2992b04cdcef3f861ef8a3f06b9612ac972102d16a0e0d7f"
       },
       "due_state": "due",
       "gate": {
@@ -235844,7 +235844,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s02.html",
-        "sha256": "80c6ec73b701307cccbbec02794732df8bdfbe0ca0fc514874146f2ec396116d"
+        "sha256": "1f7dced2601680135d79114650df41236018447310cea298eea2760bbd4305f1"
       },
       "due_state": "due",
       "gate": {
@@ -235936,7 +235936,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s03.html",
-        "sha256": "e09e64a850cb2a53e5136312ffc438135a981f82d56d547197be0a945f2d8cf1"
+        "sha256": "dd15959b2c7c9858e10fa8faeafe38d593926ccd708d73ed641cd9bdecc0dcb5"
       },
       "due_state": "due",
       "gate": {
@@ -236028,7 +236028,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s04.html",
-        "sha256": "da62f25c7bfafd43e14ce6c350a0efe1d5c357bfe792faad16817399bde6fed1"
+        "sha256": "4e30f6e205f8cb87c42cbee1c70fe882e68c07323d3cba0ff5c2fcfd2dc7888e"
       },
       "due_state": "due",
       "gate": {
@@ -236120,7 +236120,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s05.html",
-        "sha256": "bb468783e1c93cd9e6e2dd8ede16eba0bd0eeba77a9368ba03c08bd4a1d27c12"
+        "sha256": "c12d1d60d7b19681d0765d560c9eec12a6ec525a8c87ecb46ce23b7b596f46a8"
       },
       "due_state": "due",
       "gate": {
@@ -236212,7 +236212,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s07.html",
-        "sha256": "f572936c570cacfbc10e9c5dcd88cbde83820bc86ed935dfb0b54d94f9375690"
+        "sha256": "fa838860a9e14709b8c667f26348de70fddf6884de98ce991d93f44d196ba674"
       },
       "due_state": "due",
       "gate": {
@@ -236304,7 +236304,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-s09.html",
-        "sha256": "3e562fef288120fb290843c91197a7257d06a80fcd16f4d52b2d29dbf0f37a51"
+        "sha256": "82ca75b91f904c1e99609ae041c2bd3b01379f928678e6f205db6d5f9a4d498b"
       },
       "due_state": "due",
       "gate": {
@@ -236396,7 +236396,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-spec-v2.html",
-        "sha256": "0de4cdaf4621776965fd7d25c1f8b317d355d9a251e7e12135c677fe8097a138"
+        "sha256": "e3cec8e6b6434af2f00ebcbdd744a11a7fb3ec676b65bb68c00526829c1c7e0f"
       },
       "due_state": "due",
       "gate": {
@@ -236488,7 +236488,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t0.html",
-        "sha256": "df413358bfc16c9f4495703dfa4e46fa6152cd8e0ea82181571a9faa0b8159df"
+        "sha256": "e7c911094bbb0a3d788e692de70bcc0166e53b17a748bcdf23e6ea13d0795682"
       },
       "due_state": "due",
       "gate": {
@@ -236580,7 +236580,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t1.html",
-        "sha256": "4b0c511b043548cf977445c7b625daeda6cdaa94000ed2e93b5f78c40d75ba4e"
+        "sha256": "992ad0bc87d8536d94b46aebf2301fd768f115b420ab513077752bdb783a5db5"
       },
       "due_state": "due",
       "gate": {
@@ -236672,7 +236672,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t10.html",
-        "sha256": "0c3a7b9f9c7c40db795b91fe5ad0ec5f6da9412a0d5ac68824639c9c25c9dba4"
+        "sha256": "8048ac8b368a159f975affe664a89fcf3c8b14039625de039aed3fc89e813ddc"
       },
       "due_state": "due",
       "gate": {
@@ -236764,7 +236764,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t11.html",
-        "sha256": "695806560e16925ebce2290150e54769dac8bbddd4fe5c0f99b73cc17192da6a"
+        "sha256": "aff8b4a4ca88a2c72d77fef597a0e599d6fce0c54898518a3f68073121bd5624"
       },
       "due_state": "due",
       "gate": {
@@ -236856,7 +236856,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t13.html",
-        "sha256": "3a8b66db0cb5d40c6f4d2e38ab62c96cf2c92a16e9899561427cfee6b3eb1971"
+        "sha256": "9bb81e9c9b9086f3a93347aa95a0baa7db4e84993a8e89ea4e5cdd78a0abbd3e"
       },
       "due_state": "due",
       "gate": {
@@ -236959,7 +236959,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t14.html",
-        "sha256": "4d7b3e49774746961d90a7befc24c9d32567a72961361de551c79fd1c5fabaab"
+        "sha256": "4df7ec96e30384240845b77aa67dfd8b64325fb11f0a16cfe8ca441f2d63f400"
       },
       "due_state": "due",
       "gate": {
@@ -237051,7 +237051,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t16.html",
-        "sha256": "3d822b68d31875324eabd1d961e88eeef5f0805f9915bf18c8bb00094d60f333"
+        "sha256": "432eb741ea450ad80ba92681e381045031e0412f422e287f2931630b6849f30c"
       },
       "due_state": "due",
       "gate": {
@@ -237143,7 +237143,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t18.html",
-        "sha256": "ca569312436deb931d986d66933255df8be40ba90c5c818338c213bc34cb894f"
+        "sha256": "dc46643d11e9e3377c3048081910c002089061fe7a5cbc383ed0440ccd3f4635"
       },
       "due_state": "due",
       "gate": {
@@ -237235,7 +237235,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t19.html",
-        "sha256": "b68433e0a28cb8b2d7b2e76f642c3f4f42b94e5ceb67a9eb0eca40dc11798449"
+        "sha256": "ecb6b7f6c906d428fefe72d85b46428a8a5e7a0bdddf12daafc8fcf29daf6f47"
       },
       "due_state": "due",
       "gate": {
@@ -237327,7 +237327,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t19f.html",
-        "sha256": "9822eea2b2e0ba584edcea8d19a9b6923720d5e4f6ea4781ba37c687d206f0ca"
+        "sha256": "e2e6001f0846c24cfd118c519292418c953084f48962c133b2c8069c20996eef"
       },
       "due_state": "due",
       "gate": {
@@ -237419,7 +237419,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t2.html",
-        "sha256": "02dad7cdbf6f337be2eb3359016dec6beaec33768edb4db70c2360a47bdf1cc1"
+        "sha256": "a272e7870854576893e8016d8784231250789b98d2c41f1484d3fbdf6b1d6524"
       },
       "due_state": "due",
       "gate": {
@@ -237511,7 +237511,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t3.html",
-        "sha256": "e0bca1822fdf002b13db461facfc643a4dca648b7514012c11dda9453f04fc7b"
+        "sha256": "a0fb1f480fa57cc8ce1bfbb4688a5e16aa93cfbc74eac31d0c7bdf43fce41592"
       },
       "due_state": "due",
       "gate": {
@@ -237603,7 +237603,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t4.html",
-        "sha256": "26a387838e53e2377eafcbee9f28596696e58a4f4890ef3e59d170f84c4c39b6"
+        "sha256": "39dad7ce5e837e6ac8c9897eebf305c0b13b310e2a2d70b04ac471596b909107"
       },
       "due_state": "due",
       "gate": {
@@ -237695,7 +237695,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-statement-of-intent-t9.html",
-        "sha256": "14b7ee3bc64de6ce4dee24d65e93dbc9a11e7528b3017292580d5c72ba157604"
+        "sha256": "d340cbb70c6cae1184c84299685f6721ede5fcdb8358db8c83d070fd80f93c78"
       },
       "due_state": "due",
       "gate": {
@@ -237787,7 +237787,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-design-publish.html",
-        "sha256": "6b6afaa7e05b0ee60ef7ba4065a5d587507dad0941dce410afba97f0bd0dfbb5"
+        "sha256": "c15eebc03536aaf10f64e999a22664d60f740804dd6515f7542fcc0c3efbe0ab"
       },
       "due_state": "due",
       "gate": {
@@ -237926,7 +237926,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-gemba-walk.html",
-        "sha256": "1175a9f93bb963908a3addb638a214bb863ad990963b6b7c67a5e6fa55f1af7b"
+        "sha256": "167738908b8a56f6c4ec1249ce510c13e78eb58c8c8c95d4add6e2216c1aee6a"
       },
       "due_state": "due",
       "gate": {
@@ -238065,7 +238065,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-p0.html",
-        "sha256": "5e9582e8850bb389bb5b42550f140766389f41adae4aaeeebbc996da576c56c2"
+        "sha256": "f6f1d6eb07f624f51c9ebf1d6edbfe55e3819ccd30c503befe6d04a681a4d629"
       },
       "due_state": "due",
       "gate": {
@@ -238204,7 +238204,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-platform.html",
-        "sha256": "b065016900ae4837745908209a259e1b1fe4ba292c11233287b8b277584c5b9b"
+        "sha256": "d26ee382e56079deaed8be833dbccaf466aa86083f4417b76b0e1efeb515fbaf"
       },
       "due_state": "due",
       "gate": {
@@ -238343,7 +238343,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s00.html",
-        "sha256": "5d969efb50504b7d964fb45d0acc722b92590bb0890cbb5d87729542d9a1f248"
+        "sha256": "2e60ba2b557c4236a04b433b0bc9391f7e52298f359a9c4b4740d0bd8fb758ff"
       },
       "due_state": "due",
       "gate": {
@@ -238482,7 +238482,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s01.html",
-        "sha256": "4fd7740d8297383af00724319e6b9a93b28702b4c689c214bb63742048972b4f"
+        "sha256": "c99d4057f68b50f7a2bea18c096eaa82bcc28af2c0c8abb7b161e4e59f983fb5"
       },
       "due_state": "due",
       "gate": {
@@ -238621,7 +238621,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s02.html",
-        "sha256": "e753249354e52609ffecee293e207c6d590d59a6ebde7a91f57e215a0a9cfd6c"
+        "sha256": "79f9e8e81f998c5b914c791e8335986c322b1a69040ad4205cd26c1b0cd5a95f"
       },
       "due_state": "due",
       "gate": {
@@ -238760,7 +238760,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s03.html",
-        "sha256": "b0ef8bd1027d56cdb9494e0f25c82066a938e2cbc9c5fdaba1b16eb748bf12cb"
+        "sha256": "34c879bee9105b2f19d3aa264d5c12a57daa6077f2e2663bd213226a52c272be"
       },
       "due_state": "due",
       "gate": {
@@ -238899,7 +238899,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s04.html",
-        "sha256": "91b28245cb8b8ce004db5adeaa2c4ffa20bb7e8f4f750360bb0ad0d1a9a75ff9"
+        "sha256": "5de22b43e2ccd08bfb252a665f133a78244a9584791a9e029595f0f88c9236e8"
       },
       "due_state": "due",
       "gate": {
@@ -239038,7 +239038,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s05.html",
-        "sha256": "be4e25b0ec38dd42040660b9092d20b55ecd275af9489491ea3d8e6ab2ca63f4"
+        "sha256": "ac32bb017e7e0db703d1528d61c658a662b05a8143fb1284e32a011ca41b2513"
       },
       "due_state": "due",
       "gate": {
@@ -239177,7 +239177,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s07.html",
-        "sha256": "9bb9b38ef8d7233d12e23035447c6df24cb88982d5cf44187427f56d32d5109d"
+        "sha256": "18328d17dc157beadce0b31b7c8d9f028ec2bd3776a0067a8f66d0e0e41e8b53"
       },
       "due_state": "due",
       "gate": {
@@ -239316,7 +239316,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-s09.html",
-        "sha256": "0826457c809e9c29d2c9396fe6f7bc27ec185c6b804450a198bda9bebad16e7c"
+        "sha256": "7ba022629feaf2547f3288e74c06f4e5fb62ca00230fc9e2e9516f0aa0dee3da"
       },
       "due_state": "due",
       "gate": {
@@ -239455,7 +239455,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-spec-v2.html",
-        "sha256": "cf822855d51619a200bbe92386ae073559895727af65a3eb737cc692aa3ddbc9"
+        "sha256": "a247dbdf1ab4ea222fa3af8a72f2ce1738f0a5f2c14fd617c1ceb8386a021a06"
       },
       "due_state": "due",
       "gate": {
@@ -239594,7 +239594,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t0.html",
-        "sha256": "fe25510054efad6b1db6d5808635be888871caed4927b9df91945e004d1c281d"
+        "sha256": "e3198d4b8d578822789a453ec9c1591d452b678894d100aa95706bfcdb2388f5"
       },
       "due_state": "due",
       "gate": {
@@ -239733,7 +239733,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t1.html",
-        "sha256": "d5496293b0ac4b4e6d8e5d36293f1ee8bf82bad4ccec2161f66ffc80e450e548"
+        "sha256": "41dfc79df8bde1cb247922db991b6558e2cb71cc7b36b050184d9ffae495882d"
       },
       "due_state": "due",
       "gate": {
@@ -239872,7 +239872,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t10.html",
-        "sha256": "cc373f5b8299c53c5650958b90d820a8ab099c5ba97e2610f78f56dfb3e9c725"
+        "sha256": "f3994d74f5f6c22d717833e74046871e780bf6e4c5536c4a794828de4716eea4"
       },
       "due_state": "due",
       "gate": {
@@ -240011,7 +240011,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t11.html",
-        "sha256": "41f302cae059053afa44a78d8002bb6719f722e4438d2a15b47678ad5e0755f6"
+        "sha256": "7eb27c6aa0e8e78fd60380b23784a6734718b712dc8cd688eadc85f9f48fcb4f"
       },
       "due_state": "due",
       "gate": {
@@ -240150,7 +240150,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t13.html",
-        "sha256": "c938a697d74745fb472d3a90c2cdee158640aba4dbe1fb99608a15f097d626a0"
+        "sha256": "0995f94739fc89751c4192213d2f2ee1f20937e231f4327dc81b50991f968c14"
       },
       "due_state": "due",
       "gate": {
@@ -240289,7 +240289,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t14.html",
-        "sha256": "14296322a3d78758010ed41ee71e9b61b903da7befdac762071433d1650f61f4"
+        "sha256": "9a4b760125e2d55861f36b01950cbd51cba6cfaec3e9690dddcf0fa4c929d2f0"
       },
       "due_state": "due",
       "gate": {
@@ -240428,7 +240428,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t16.html",
-        "sha256": "c75af0b087f901492852ca93263fe225ab3e881d6e18bb0cb5bda3f8da32a633"
+        "sha256": "c70d48b2647aea89beff97a172acd01dca728d005acefca9ac778fa7cd70a3dc"
       },
       "due_state": "due",
       "gate": {
@@ -240567,7 +240567,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t18.html",
-        "sha256": "022244d247435c0553de6348815f73d990beca01bfde5a88387799f0ce11d975"
+        "sha256": "5ae8a465558567d1d7e4127fe0d5d61f1b0b1775722b43fafff73a75a25727df"
       },
       "due_state": "due",
       "gate": {
@@ -240706,7 +240706,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t19.html",
-        "sha256": "eda7f09ea81ec8367d5f8d5aa216fd6dcdfb2d077507d9679f8bc5e53a406128"
+        "sha256": "94cf6fb4eceea21f822aeb77ca3972bb4304a5b6511c6655d2cc1f2eb7a83a4a"
       },
       "due_state": "due",
       "gate": {
@@ -240845,7 +240845,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t19f.html",
-        "sha256": "d769e49f2e0e1f16917d669ce8faa95333f0e16e63eea94ce254c9691ecb40fb"
+        "sha256": "d9878fd72e948c35db7472a14f2649666dd23fe81a8a59d76d807a2f9dcfcbcc"
       },
       "due_state": "due",
       "gate": {
@@ -240984,7 +240984,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t2.html",
-        "sha256": "b3e1e9821c35c4dd7bcdf673d2235ee2c576008882576899ec128f0013682c9a"
+        "sha256": "76cdc8993a53341790f94ea8136ba06b350c12aab7a465ad093d035ddcfe7543"
       },
       "due_state": "due",
       "gate": {
@@ -241123,7 +241123,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t3.html",
-        "sha256": "495ce4a999196d98e8881bee59dbe3c9e9a8a402ff20c60cf4705cf1d941eb31"
+        "sha256": "b738ed8570de57d6b400837457ffd9f5fe7d458e3dfcf779745b0638245dc0e8"
       },
       "due_state": "due",
       "gate": {
@@ -241262,7 +241262,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t4.html",
-        "sha256": "38d7d8cf610ffd7a390b7748de7a4e81ce2003c7df1ed5f9bf86a3322eb3cfef"
+        "sha256": "f59585e1a7bb37800c0c0ead3640a7d03b8b706fb88a1d5b43278683f62cb6b8"
       },
       "due_state": "due",
       "gate": {
@@ -241401,7 +241401,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-waiver-t9.html",
-        "sha256": "d8091e4e77c5653579aef287171ece66a471256512109c48399d6e03559cd644"
+        "sha256": "344932eab3fa8d0fbe83c03d38c0de2dfa9b979a9a0df32f19764cf13c568e34"
       },
       "due_state": "due",
       "gate": {
@@ -241574,9 +241574,9 @@ window.CONVEYOR_STANDARDS = {
       "partial": 131
     }
   },
-  "generated_at": "2026-11-28T21:46:42.497739+00:00",
-  "git_sha": "95c690b01054eab009e8693dfef0098c9a36a4b8",
-  "payload_sha256": "3cf64e4a5582e09e4ace34d6ed868f81c0d9b04888bcd756d1d83f87e87cbf05",
+  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "git_sha": "9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7",
+  "payload_sha256": "c4c183990391beada8b2be13379c0ec077f511192816d1a1e265b814c7b49783",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 431,
