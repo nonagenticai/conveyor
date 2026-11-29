@@ -207,6 +207,23 @@ test("a signed-out visit is the sign-in gate", async ({ page }) => {
 const LABEL_ID = "00000000-0000-4000-8000-000000000084";
 const FIELD_ID = "00000000-0000-4000-8000-000000000085";
 
+/**
+ * Ensure these actions are in the role's manifest, so the screen renders their controls. Measured on
+ * #910: a control whose action the CI role does not hold simply does not render, and the assertion
+ * then fails as a missing element rather than as a wrong body.
+ */
+async function grant(page: any, ...names: string[]) {
+  await page.route(/\/api\/actions$/, async (route: any) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const present = new Set((body.actions ?? []).map((entry: any) => entry.name));
+    for (const name of names) {
+      if (!present.has(name)) body.actions = [...(body.actions ?? []), { name, kind: "internal" }];
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+}
+
 async function boardRoutes(page: any, opts: { labels?: any[]; fields?: any[] } = {}) {
   await page.route(`**/api/boards/${BOARD_ID}`, (route: any) =>
     route.fulfill({
@@ -230,6 +247,7 @@ async function boardRoutes(page: any, opts: { labels?: any[]; fields?: any[] } =
 }
 
 test("a lane can be renamed and moved, and each sends the lane id", async ({ page }) => {
+  await grant(page, "lists.update", "lists.move");
   await boardRoutes(page);
   const sent: Record<string, any> = {};
   await page.route("**/api/actions/lists.update/invocations", async (route: any) => {
@@ -255,6 +273,7 @@ test("a lane can be renamed and moved, and each sends the lane id", async ({ pag
 });
 
 test("a card's label is added and removed with the board's own label", async ({ page }) => {
+  await grant(page, "cards.add_label", "cards.remove_label");
   await boardRoutes(page, { labels: [{ id: LABEL_ID, name: "bug", colour: "red" }] });
   const sent: Record<string, any> = {};
   for (const verb of ["cards.add_label", "cards.remove_label"]) {
@@ -282,6 +301,7 @@ test("a card's label is added and removed with the board's own label", async ({ 
 });
 
 test("a field value is set, and clearing it is destructive", async ({ page }) => {
+  await grant(page, "custom_fields.set_value", "custom_fields.clear_value");
   await boardRoutes(page, { fields: [{ id: FIELD_ID, name: "points", kind: "number" }] });
   let set: any = null;
   await page.route("**/api/actions/custom_fields.set_value/invocations", async (route: any) => {
@@ -307,6 +327,7 @@ test("a field value is set, and clearing it is destructive", async ({ page }) =>
 });
 
 test("a card archived in this session is offered for unarchive", async ({ page }) => {
+  await grant(page, "cards.archive", "cards.unarchive");
   await boardRoutes(page);
   await page.route("**/api/actions/cards.archive/invocations", (route: any) => json(route, {}));
   let unarchived: any = null;
