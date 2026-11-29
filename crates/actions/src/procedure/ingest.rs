@@ -127,6 +127,9 @@ pub struct IngestJobIn {
     pub source_asset_id: Uuid,
     /// The requester the drafts are attributed to.
     pub actor_id: Uuid,
+    /// The requester's kind (`user`, `agent`, `service`), preserved so a human intake's
+    /// `cards.create` keeps its `created_by`.
+    pub actor_kind: String,
     /// The SOP's title.
     pub title: String,
     /// The process key the draft takes.
@@ -876,6 +879,7 @@ async fn ingest_sop_enqueue_tx(
         serde_json::to_value(IngestJobIn {
             source_asset_id,
             actor_id: ctx.actor_id,
+            actor_kind: ctx.actor_kind.clone(),
             title: input.title,
             process_key: input.process_key,
             project_id: input.project_id,
@@ -911,6 +915,31 @@ pub async fn run_ingest_job(
     tenant: TenantId,
     input: IngestJobIn,
 ) -> Result<IngestOut, IngestJobError> {
+    // A retry whose success ack was lost finds this asset's derivation already committed (the
+    // conversion is one transaction): every draft landed, so return them instead of re-creating
+    // — `create_derived_drafts` would dead-letter the job on `DraftExists`. Checked before the
+    // converter so a retry never re-buys the model call.
+    let existing =
+        store::process::get_derived_drafts_by_source_tx(&mut *tx, tenant, input.source_asset_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the source's existing derivation");
+                IngestJobError::retryable(ActionError::internal())
+            })?;
+    if let Some(existing) = existing {
+        return Ok(IngestOut {
+            source_asset_id: input.source_asset_id,
+            procedure_id: existing.procedure_id,
+            process_id: existing.process_id,
+            steps: existing.steps,
+            converter_version: existing.converter_version,
+            knowledge_pack_ref: existing.knowledge_pack_ref,
+            // The first attempt also committed these; their ids are not re-read here.
+            capability_id: None,
+            agent_id: None,
+            job_id: None,
+        });
+    }
     let (bytes, media_type) = decode_source(&input.source)?;
     let content_base64 = if input.source.content_base64.is_some() {
         Some(base64::engine::general_purpose::STANDARD.encode(&bytes))
@@ -983,9 +1012,22 @@ pub async fn run_ingest_job(
         Some(input.actor_id),
     )
     .await
-    .map_err(|error| {
-        tracing::error!(%error, "record the conversion's tool request on the source");
-        IngestJobError::permanent(ActionError::internal())
+    .map_err(|error| match error {
+        // A reviewer edited the source between this job's read and its write. The write is
+        // locked against the caller's `version`, so nothing was lost; a retry re-reads and
+        // records the tool request on the new version.
+        store::governance::GovernanceStoreError::VersionMismatch { .. } => {
+            tracing::warn!(%error, "the source moved while recording its tool request");
+            IngestJobError::retryable(ActionError::new(
+                409,
+                "source.conflict",
+                "the source was edited while its conversion recorded the tool request",
+            ))
+        }
+        other => {
+            tracing::error!(%other, "record the conversion's tool request on the source");
+            IngestJobError::permanent(ActionError::internal())
+        }
     })?;
     let init =
         conveyor_domain::pddl::parse_state("pddl_init", &json!(draft.init)).map_err(|error| {
@@ -1025,6 +1067,7 @@ pub async fn run_ingest_job(
         &mut *tx,
         tenant,
         input.actor_id,
+        &input.actor_kind,
         &ToolRequestContext {
             project_id: input.project_id,
             source_asset_id: input.source_asset_id,
@@ -1587,13 +1630,14 @@ async fn open_tool_request_card(
 }
 
 /// The machine context a queued conversion opens its tool-request cards under: the requester's
-/// id, with the synthetic admin role the runtime's service contexts carry. `cards.create` is
-/// called directly here (never through `invoke`), so the role is attribution, not authorization.
-fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid) -> HandlerCtx {
+/// id and kind, with the synthetic admin role the runtime's service contexts carry. `cards.create`
+/// is called directly here (never through `invoke`), so the role is attribution, not
+/// authorization — but the kind is preserved so a human intake's card keeps its `created_by`.
+fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> HandlerCtx {
     HandlerCtx {
         tenant,
         actor_id,
-        actor_kind: "service".to_owned(),
+        actor_kind: actor_kind.to_owned(),
         role: Role::KataExecutor,
         policy: Default::default(),
         channel: None,
@@ -1615,6 +1659,7 @@ async fn open_missing_tool_requests(
     tx: &mut PgConnection,
     tenant: TenantId,
     actor_id: Uuid,
+    actor_kind: &str,
     request: &ToolRequestContext<'_>,
     requested: &[String],
     steps: &[Value],
@@ -1626,7 +1671,7 @@ async fn open_missing_tool_requests(
     let Some(lane) = tool_request_lane(&mut *tx, tenant, request.project_id).await? else {
         return Ok(opened);
     };
-    let ctx = ingest_job_ctx(tenant, actor_id);
+    let ctx = ingest_job_ctx(tenant, actor_id, actor_kind);
     for resolution in resolve_tool_requests(&mut *tx, tenant, requested).await? {
         if resolution.published.is_some() {
             continue;

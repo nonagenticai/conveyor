@@ -539,6 +539,61 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     assert_eq!(procedure_status, "draft");
 }
 
+/// A retry whose success ack was lost returns the drafts the committed attempt landed, instead
+/// of dead-lettering on `DraftExists`. The converter is DOWN for the retry, so a success also
+/// proves the derivation check short-circuits the model call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_ack_retry_returns_the_committed_drafts() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-idempotent", "receiving-sop-idempotent"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let job_id = queued_job_id(&body);
+    let first = run_ingest(&pg, seeded.tenant, job_id)
+        .await
+        .expect("the first attempt commits");
+
+    // The attempt committed and its success ack was lost. The converter is now DOWN: a retry
+    // that called it would fail retryably, so success proves the derivation short-circuit.
+    support::set_env(
+        "CONVEYOR_EXTERNAL_INFERENCE_URL",
+        &stub_inference_failing().await,
+    );
+    let retried = run_ingest(&pg, seeded.tenant, job_id)
+        .await
+        .expect("the retry returns the committed drafts instead of dead-lettering");
+    assert_eq!(retried.procedure_id, first.procedure_id);
+    assert_eq!(retried.process_id, first.process_id);
+    assert_eq!(retried.steps, first.steps);
+    assert_eq!(retried.converter_version, "prose@1");
+
+    // Nothing was created twice: one SOP judge and one process for the key.
+    let procedures: i64 = sqlx::query_scalar("SELECT count(*) FROM procedure WHERE key = $1")
+        .bind("receiving-idempotent")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the SOP judges");
+    let processes: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
+        .bind("receiving-idempotent")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the processes");
+    assert_eq!(procedures, 1, "the retry created no second SOP judge");
+    assert_eq!(processes, 1, "the retry created no second process");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_owl_file_becomes_a_knowledge_pack() {
     let _env = ENV_LOCK.lock().await;
@@ -1556,6 +1611,19 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
         "{card_meta}"
     );
     assert_eq!(card_meta["state"], "open", "{card_meta}");
+    // A human intake's card keeps its author: the job preserves the caller's actor kind
+    // (`cards.create` drops `created_by` only for a service context).
+    let created_by: Option<uuid::Uuid> =
+        sqlx::query_scalar("SELECT created_by FROM card WHERE id = $1")
+            .bind(card_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the card's author");
+    assert_eq!(
+        created_by,
+        Some(seeded.user_id),
+        "a human intake's tool-request card keeps its author"
+    );
 
     // The agent holds nothing — a request is not a grant.
     let allowed: Vec<String> =
