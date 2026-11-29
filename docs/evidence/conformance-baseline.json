@@ -210,24 +210,6 @@
       "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
     },
     {
-      "rule": "benefit_baseline_placeholder",
-      "subject": "B8",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "benefit_profile_incomplete",
-      "subject": "B8",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
       "rule": "closed_without_closure_review",
       "subject": "S06b",
       "severity": "P1",
@@ -1218,15 +1200,15 @@
       "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
     }
   ],
-  "accepted_at": "2026-11-29T06:32:59.033042+00:00",
+  "accepted_at": "2026-11-29T07:57:39.523776+00:00",
   "accepted_by": "conveyor-e2e",
   "approver": "conveyor-approver",
-  "acceptance_ref": "01a22601-1d1a-793c-9921-f074affca314",
+  "acceptance_ref": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
   "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
   "snapshot": {
-    "git_sha": "6de52d8bbe0c53fefee5f904c9fe10d8170af87a",
+    "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
     "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "manifest_sha256": "6b21cfbbd0859de590d0b965be770df130fd1ae5d4f03b4be20b43301380a324",
+    "manifest_sha256": "95b3237220bece8926d6149691daa670e33aad6d2e1da5db6d38f5bd3a0a3f1e",
     "outputs": 671
   }
 }
