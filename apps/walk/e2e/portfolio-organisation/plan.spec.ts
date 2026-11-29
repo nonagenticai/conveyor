@@ -117,7 +117,9 @@ test("the board renders its lanes and cards, and a move carries If-Match", async
   await expect(page.getByRole("heading", { name: "Queue" })).toBeVisible();
   await expect(page.getByText("S1 board card")).toBeVisible();
 
-  await page.getByRole("button", { name: "Move" }).click();
+  // `exact` because this unit adds a per-lane "Move lane" control: Playwright's `name` matches a
+  // substring by default, so the card's "Move" and the lane's "Move lane" both resolved here.
+  await page.getByRole("button", { name: "Move", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Move card" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Submit" }).click();
