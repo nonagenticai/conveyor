@@ -3305,6 +3305,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/retro-cadence.md"
     },
     {
+      "title": "Tranche 7 — the live readiness replay (2026-11-29)",
+      "path": "docs/evidence/rework/tranche-7/live-readiness.html",
+      "source": "docs/evidence/rework/tranche-7/live-readiness.md",
+      "section": "Evidence",
+      "sha256": "9624dc167bb659b47da9dc4d61c6342a78a41111bb84435637456edbbefab31f",
+      "bytes": 3351,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/live-readiness.md"
+    },
+    {
       "title": "Tranche-7 readiness gate — measured 2026-11-28",
       "path": "docs/evidence/rework/tranche-7/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-7/readiness-gate.md",
