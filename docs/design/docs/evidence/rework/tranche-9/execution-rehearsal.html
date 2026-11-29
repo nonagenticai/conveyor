@@ -82,6 +82,64 @@
 </ol>
 <h2 id="what-this-does-and-does-not-prove">What this does and does not prove</h2>
 <p>It proves execution at the lane's head: the three packs pass the factory, the publisher applies the required documents, the receipts are green and the tranche exit holds at one sha. It does <strong>not</strong> authorise the real tranche, and the receipts it produced are rehearsal receipts on a disposable copy — they are not the delivery's evidence. The real run still requires the authorisation the readiness gate names: the tranche-8 review recorded by #755, with tr5–tr8 delivered on the record being executed.</p>
+<h2 id="step-0-rehearsal-on-a-production-shaped-record-2026-11-29">Step-0 rehearsal on a production-shaped record (2026-11-29)</h2>
+<p>The 2026-11-28 rehearsal above ran on the rebuilt replay, which <strong>already carried the ten readiness acts</strong>; it never proved the step that creates them. That omission mattered: production carries <strong>zero</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code> and zero <code>document</code> rows at <code>unit='tranche-9'</code>, and #852 — the promotion unit the gate named — closed at 15:52Z on 2026-11-28, before the 19:20Z restage. Nothing would have carried the acts to the record execution reads.</p>
+<h3 id="setup-1">Setup</h3>
+<ul>
+<li><strong>Copy.</strong> <code>pg_dump</code> of production (17 MB) restored into a fresh <code>postgres:18</code> container <code>conveyor-t9-exec</code> on <code>127.0.0.1:55481</code>, schema <strong>111</strong>, chain tr0–4 <code>closed</code> / tr5 <code>authorised</code> / tr6–13 <code>planned</code>, S18 <code>active</code>, S20/S21 <code>closed</code>, and <strong>0</strong> tranche-9 cadences/documents. The same dump was restored a second time into <code>conveyor_pristine</code> for the integrity diff.</li>
+<li><strong>Binary.</strong> Built from the merged lane head <code>180f8eb02</code> (main <code>19042b246</code>, migration 0111) with <code>cargo-guard.py</code>, copied immediately to <code>/tmp/t9-exec-bin/conveyor</code>, and used as both <code>PROGRAMME_RECORD_BIN</code> and <code>PROGRAMME_RECORD_LOCAL_BIN</code>.</li>
+<li><strong>Scratch worktree.</strong> <code>/tmp/t9-exec-wt</code> detached at <code>180f8eb02</code>, so receipts and publisher journals never touch the lane's tree.</li>
+<li><strong>Inputs.</strong> <code>docs/evidence/record/inputs/tr9-exec/</code> — the canonical ten slots, provenance in its README.</li>
+</ul>
+<h3 id="result-1">Result</h3>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gap proof</td>
+<td>batch <code>--dry-run</code> on a snapshot with only <code>tranches[9].state</code> flipped to <code>authorised</code></td>
+<td><strong>exit 1</strong>, <code>neither the tranche 9 refinement nor the WBS has a WSJF for project S18</code></td>
+</tr>
+<tr>
+<td>fixture</td>
+<td><code>continue</code> review of tr8 linked as tr9's <code>authorisation_review_id</code> (copy only)</td>
+<td>tr9 <code>authorised</code>, review <code>01a225fd-a95d-785d-bf74-983495fb39b6</code>, <code>evidence.fixture=true</code></td>
+</tr>
+<tr>
+<td>step 0</td>
+<td><code>scripts/rework-readiness.py --tranche 9 --inputs …/tr9-exec --bin …</code></td>
+<td><strong>exit 0</strong>, ten acts, four cadences read back</td>
+</tr>
+<tr>
+<td>dry run</td>
+<td>batch on a fresh snapshot of the copy</td>
+<td><strong>exit 0</strong>, <code>S18 DRY</code>, <code>S20 DRY</code>, <code>S21 DRY</code>, <code>{"blocked":0,"green":0,"red":0}</code></td>
+</tr>
+<tr>
+<td>factory</td>
+<td>batch <code>--publish</code></td>
+<td><strong>exit 0</strong>, S18 16 / S20 18 / S21 16 checks, all <code>RECEIPT_GREEN</code></td>
+</tr>
+<tr>
+<td>exit</td>
+<td><code>check-tranche-exit.py --tranche 9</code></td>
+<td><strong>exit 0</strong>, <code>ready: true</code>, every member green and fresh at <code>180f8eb02</code></td>
+</tr>
+</tbody>
+</table>
+<p>The gap's <strong>first</strong> refusal is the refinement WSJF, not the demo cadence: <code>wsjf_for()</code> runs while the project commands are built, before <code>demo_cadence()</code> is called. Both are the same missing readiness step, and the message names the member.</p>
+<p>Step-0 ids minted on the copy (execution will mint its own into <code>cadences-exec.json</code>): pi <code>01a225fd-bc24-7083-93aa-845b0eabc457</code> · refinement <code>01a225fd-bc5e-7c72-89f5-5c47f58f9510</code> · demo <code>01a225fd-bc99-702d-a398-daa8ac211537</code> · retro <code>01a225fd-bcd0-7f0a-8388-903b94403767</code> · pi-plan <code>01a225fd-be4f-778e-94ba-52057a38e57a</code> · pi-objectives <code>01a225fd-bd51-73f8-b900-7db4971ae790</code> · plan approval <code>01a225fd-bf2f-77ac-842e-1b3aeaf16220</code> (<code>plan</code>/<code>approved</code>) · lesson <code>01a225fd-bf7f-7e08-9505-2e36fad00bd2</code> (<code>independent_count=2</code>).</p>
+<p>The receipts consume the step-0 rows <strong>by identity</strong>, not merely by presence: <code>S21-pi-cadence</code> names <code>01a225fd-bc24</code> and <code>01a225fd-bc5e</code>; <code>S21-pi-plan</code> / <code>S21-pi-objectives</code> pass; <code>S21-lessons</code> names <code>01a225fd-bf7f</code>.</p>
+<h3 id="integrity">Integrity</h3>
+<p>176 tables compared between the pristine restore and the rehearsal copy: <strong>23 changed, all in the rework domain</strong> (<code>action_invocation</code>, <code>approval</code>, <code>approval_decision</code>, <code>architecture_artifact*</code>, <code>audit_event</code>, <code>comment</code>, <code>document</code>, <code>event</code>, <code>gate_refusal</code>, <code>governed_asset</code>, <code>lesson</code>, <code>programme_cadence</code>, <code>programme_demo_credit</code>, <code>programme_tranche_review</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>revision</code>, <code>trace_link</code>, <code>wbs_node</code>). <strong>No table lost a row and no table was created.</strong></p>
+<h3 id="what-this-rehearsal-proves--and-what-it-does-not">What this rehearsal proves — and what it does not</h3>
+<p>It proves the <strong>mechanism</strong> end to end from a production-shaped record that did <strong>not</strong> have the readiness rows: step 0 creates them, the snapshot carries them, the batch preflights, the factory publishes and verifies, and the tranche exit holds. It does <strong>not</strong> prove a live authorisation: tr5–tr8 are unexited, the fixture is labelled and exists only on the disposable copy, and the live exit remains the review chain's. The exit record for this rehearsal is <code>execution-rehearsal-exit-2026-11-29.json</code>; the 2026-11-28 record beside it remains history.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-9/execution-rehearsal.md</code> at build time.</span>

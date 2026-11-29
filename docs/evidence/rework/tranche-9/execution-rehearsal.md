@@ -70,3 +70,69 @@ the required documents, the receipts are green and the tranche exit holds at one
 disposable copy — they are not the delivery's evidence. The real run still requires the
 authorisation the readiness gate names: the tranche-8 review recorded by #755, with tr5–tr8
 delivered on the record being executed.
+
+## Step-0 rehearsal on a production-shaped record (2026-11-29)
+
+The 2026-11-28 rehearsal above ran on the rebuilt replay, which **already carried the ten readiness
+acts**; it never proved the step that creates them. That omission mattered: production carries
+**zero** `programme_cadence` rows at `period='tranche-9'` and zero `document` rows at
+`unit='tranche-9'`, and #852 — the promotion unit the gate named — closed at 15:52Z on 2026-11-28,
+before the 19:20Z restage. Nothing would have carried the acts to the record execution reads.
+
+### Setup
+
+- **Copy.** `pg_dump` of production (17 MB) restored into a fresh `postgres:18` container
+  `conveyor-t9-exec` on `127.0.0.1:55481`, schema **111**, chain tr0–4 `closed` / tr5 `authorised` /
+  tr6–13 `planned`, S18 `active`, S20/S21 `closed`, and **0** tranche-9 cadences/documents. The same
+  dump was restored a second time into `conveyor_pristine` for the integrity diff.
+- **Binary.** Built from the merged lane head `180f8eb02` (main `19042b246`, migration 0111) with
+  `cargo-guard.py`, copied immediately to `/tmp/t9-exec-bin/conveyor`, and used as both
+  `PROGRAMME_RECORD_BIN` and `PROGRAMME_RECORD_LOCAL_BIN`.
+- **Scratch worktree.** `/tmp/t9-exec-wt` detached at `180f8eb02`, so receipts and publisher
+  journals never touch the lane's tree.
+- **Inputs.** `docs/evidence/record/inputs/tr9-exec/` — the canonical ten slots, provenance in its
+  README.
+
+### Result
+
+| step | command | result |
+|---|---|---|
+| gap proof | batch `--dry-run` on a snapshot with only `tranches[9].state` flipped to `authorised` | **exit 1**, `neither the tranche 9 refinement nor the WBS has a WSJF for project S18` |
+| fixture | `continue` review of tr8 linked as tr9's `authorisation_review_id` (copy only) | tr9 `authorised`, review `01a225fd-a95d-785d-bf74-983495fb39b6`, `evidence.fixture=true` |
+| step 0 | `scripts/rework-readiness.py --tranche 9 --inputs …/tr9-exec --bin …` | **exit 0**, ten acts, four cadences read back |
+| dry run | batch on a fresh snapshot of the copy | **exit 0**, `S18 DRY`, `S20 DRY`, `S21 DRY`, `{"blocked":0,"green":0,"red":0}` |
+| factory | batch `--publish` | **exit 0**, S18 16 / S20 18 / S21 16 checks, all `RECEIPT_GREEN` |
+| exit | `check-tranche-exit.py --tranche 9` | **exit 0**, `ready: true`, every member green and fresh at `180f8eb02` |
+
+The gap's **first** refusal is the refinement WSJF, not the demo cadence: `wsjf_for()` runs while
+the project commands are built, before `demo_cadence()` is called. Both are the same missing
+readiness step, and the message names the member.
+
+Step-0 ids minted on the copy (execution will mint its own into `cadences-exec.json`): pi
+`01a225fd-bc24-7083-93aa-845b0eabc457` · refinement `01a225fd-bc5e-7c72-89f5-5c47f58f9510` · demo
+`01a225fd-bc99-702d-a398-daa8ac211537` · retro `01a225fd-bcd0-7f0a-8388-903b94403767` · pi-plan
+`01a225fd-be4f-778e-94ba-52057a38e57a` · pi-objectives `01a225fd-bd51-73f8-b900-7db4971ae790` ·
+plan approval `01a225fd-bf2f-77ac-842e-1b3aeaf16220` (`plan`/`approved`) · lesson
+`01a225fd-bf7f-7e08-9505-2e36fad00bd2` (`independent_count=2`).
+
+The receipts consume the step-0 rows **by identity**, not merely by presence: `S21-pi-cadence`
+names `01a225fd-bc24` and `01a225fd-bc5e`; `S21-pi-plan` / `S21-pi-objectives` pass; `S21-lessons`
+names `01a225fd-bf7f`.
+
+### Integrity
+
+176 tables compared between the pristine restore and the rehearsal copy: **23 changed, all in the
+rework domain** (`action_invocation`, `approval`, `approval_decision`, `architecture_artifact*`,
+`audit_event`, `comment`, `document`, `event`, `gate_refusal`, `governed_asset`, `lesson`,
+`programme_cadence`, `programme_demo_credit`, `programme_tranche_review`, `project_baseline`,
+`project_register_item`, `revision`, `trace_link`, `wbs_node`). **No table lost a row and no table
+was created.**
+
+### What this rehearsal proves — and what it does not
+
+It proves the **mechanism** end to end from a production-shaped record that did **not** have the
+readiness rows: step 0 creates them, the snapshot carries them, the batch preflights, the factory
+publishes and verifies, and the tranche exit holds. It does **not** prove a live authorisation:
+tr5–tr8 are unexited, the fixture is labelled and exists only on the disposable copy, and the live
+exit remains the review chain's. The exit record for this rehearsal is
+`execution-rehearsal-exit-2026-11-29.json`; the 2026-11-28 record beside it remains history.

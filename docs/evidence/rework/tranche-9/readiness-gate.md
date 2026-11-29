@@ -1,9 +1,11 @@
-# Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)
+# Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice), live chain and step 0 corrected 2026-11-29
 
 snapshot: `/tmp/snap-9c` — 461 data files, `generated_at` `2026-11-28T19:20:49Z`, `git_sha`
 `23cdd0489`, migration 110, taken from the rebuilt replay record. The branch is rebased onto
 `main@491be125e`; the earlier `/tmp/snap-9` and `/tmp/snap-9b` reads, and every record id they
-cite, are superseded by this slice.
+cite, are superseded by this slice. **The live-chain, production-gap and step-0 sections were
+corrected on 2026-11-29 by the production-shaped rehearsal in `execution-rehearsal.md`; the replay
+ids remain the provenance of the journals and the committed inputs.**
 
 ## The replay rebuild — why this slice exists
 
@@ -41,9 +43,11 @@ every act, the new ids and the superseded set.
 | plan approval | `01a222b4-f15c-…` | `01a22397-27d3-70d4-b29a-cc6835ddab66` |
 | lesson | `01a222b5-1061-…` | `01a22397-8d3c-7b87-9f11-1243b87cee24` |
 
-**The journal is untouched.** Its ten tranche-9 lines remain the history of the first staging; the
-promotion (#852) must read `restage.json` and the versioned inputs (`_v2` / `_v3`), because the
-journal's two `documents.compose` lines carry the pre-correction bodies.
+**The journal is untouched.** Its ten tranche-9 lines remain the history of the first staging, and
+the journal's two `documents.compose` lines carry the pre-correction bodies. The readiness acts do
+**not** reach execution through a promotion: #852 closed at 15:52Z on 2026-11-28, before the 19:20Z
+restage, so it cannot carry `restage.json`. They are re-applied to the target record by execution
+step 0, below, from `docs/evidence/record/inputs/tr9-exec/`.
 
 ## Content packs
 
@@ -155,13 +159,52 @@ P0 for S20 and S21 only because both records are `closed`; for S18 it is P1.
 `project_in_unauthorised_tranche` clears only on authorisation — no pack can discharge it; at
 execution the tranche is `authorised`, so the package is absent from the receipt's snapshot.
 
-## Authorisation — four tranche exits away, not two
+## The production gap and execution step 0 (measured 2026-11-29)
 
-The rebuilt record is at tr4 `authorised`; tr5–tr8 are `planned`. Tranche 9 is authorised by the
-tranche-8 review recorded by #755, and the chain runs through the tranche-4 exit (#854), the
-tranche-5 exit (#958), the tranche-6 completion (#959) and the tranche-8 lane (#952). The previous
-handoff's "two reviews away" read the pre-rebuild record and is retired. The tranche-8 plan's
-premise (tr7 already `authorised`) reads the same pre-rebuild state.
+Production (schema 111) carries **0** `programme_cadence` rows at `period='tranche-9'` and **0**
+`document` rows at `unit='tranche-9'`: every row in the table above lives on the replay only.
+`rework-batch.py` refuses such a record — `wsjf_for()` first (*"neither the tranche 9 refinement
+nor the WBS has a WSJF for project S18"*), then `demo_cadence()` (*"tranche 9 has no demo cadence;
+the tranche readiness step is missing"*). The 2026-11-28 rehearsal ran on the replay, which already
+carried the acts, so it masked the gap.
+
+Execution **step 0** closes it: `scripts/rework-readiness.py` (vendored byte-identical from
+`issue/963-tranche-11`) re-applies the ten acts with the target record's own ids. It adopts rows a
+prior attempt created (resumable through the transport's pool-timeout trap), remaps every embedded
+id, passes If-Match on updates, resolves the lesson's two `rework_key` refs from a fresh snapshot,
+and reads the four cadences back.
+
+```
+python3 scripts/rework-readiness.py --tranche 9 \
+    --inputs docs/evidence/record/inputs/tr9-exec \
+    --snapshot <fresh snapshot>/data \
+    --out docs/evidence/rework/tranche-9/cadences-exec.json \
+    --bin <branch-built conveyor>
+```
+
+Inputs: `docs/evidence/record/inputs/tr9-exec/` — the canonical ten slots (base metadata plus the
+`_v3_update` bodies for the two documents; the `_correction` refinement with WSJF 9/6/9/13, 7/5/6/5,
+9/6/7/8; the `_v2` pi meta and approval; the lesson as two card refs). Provenance is in its README.
+
+Two defects this slice closed. **The lesson evidence:** the historical input carried
+`{kind:"path"}` evidence, which `lessons.propose` refuses today (`LessonEvidenceIn` requires
+`{kind: card|run, id}` to live rows); the canonical input names `mandatory_artefacts:tranche-9` and
+`unpublished_declared_output:tranche-9` by `rework_key` and the driver resolves them. **The schema:**
+the lane ended at 0110 while production is 111; the lane now merges main and builds 0111.
+
+The fleet has a second variant, #961's `scripts/tranche-readiness-apply.py` (self-tested, but it
+refuses a record that already carries the rows). This lane consumes #963's resumable driver
+byte-identical; consolidating the two into one standard asset is a programme decision, not a third
+fork.
+
+## Authorisation — four tranche exits away
+
+The **live** record (measured 2026-11-29) is at tr0–4 `closed`, **tr5 `authorised`** (2026-11-28
+22:46+01), tr6–13 `planned`. Tranche 9 needs **four tranche exits** — tr5 (#958), tr6 (#959), tr7
+and tr8 (#755's reviews and #952's lane) — before its own review can authorise it. The chain is
+typed and sequential: #854 (tr4 → tr5, PR #986) → #958 (tr5 → tr6) → #959 (tr6 → tr7) → #755.
+The previous handoff's "two reviews away" and the tranche-8 plan's "tr7 already authorised" both
+read the pre-rebuild record and are retired.
 
 ## Batch gate — the refusal, and the rehearsal that used to be missing
 
@@ -218,19 +261,23 @@ The publisher exits 1 on the non-required compliance-review / statement-of-inten
 categories (`EMPTY_POINTER`: 3, 6 and 3 refusals for S18, S20, S21) while every required category
 applies and the receipts stay green — the known standards defect, not a tranche-9 blocker.
 
-## Delivery gates (at the rebased head)
+## Delivery gates (at `180f8eb02`, main `19042b246` merged)
 
 ```
-python3 docs/design/scripts/build-docs.py --check   -> exit 0 (612 sources, 0 failure(s))
+python3 docs/design/scripts/build-docs.py --check   -> exit 0 (613 sources, 0 failure(s))
 node docs/design/scripts/check-docs.cjs             -> 12 checks passed
 node docs/design/scripts/check-data.cjs             -> 465 checks passed
-python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 300 -> 300
+python3 scripts/check-evidence-ratchet.py --base origin/main -> required_absent 300 -> 300; optional_absent 149 -> 149
 python3 scripts/promote-record.py --check           -> 525 entries; journal is well formed
 python3 scripts/ci/board.py --contract-body …       -> the issue content contract is complete
-python3 scripts/ci/board.py --dor 954               -> the Programme, INVEST, acceptance and story contract is complete; ready
-bash scripts/ci/no-private-refs.sh                  -> 8,500 tracked files clean (34 allowlisted)
+python3 scripts/ci/board.py --dor 954 --repo …      -> the Programme, INVEST, acceptance and story contract is complete; ready
+bash scripts/ci/no-private-refs.sh                  -> 8,528 tracked files clean (34 allowlisted)
 git diff --check origin/main...HEAD                 -> clean (a bare `git diff --check` on a clean tree proves nothing)
 ```
+
+The execution rehearsal is the gate the earlier slices lacked: on a production-shaped copy without
+the readiness rows, step 0 → three `DRY` → three green receipts → `check-tranche-exit` exit 0
+(`execution-rehearsal.md` § 2026-11-29).
 
 ## Corrections from the independent evaluation (superseded where noted)
 

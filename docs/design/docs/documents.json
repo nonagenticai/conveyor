@@ -1091,6 +1091,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/inputs/safe-tr3/system-demo.md"
     },
     {
+      "title": "tr9-exec — the canonical execution-time readiness inputs",
+      "path": "docs/evidence/record/inputs/tr9-exec/README.html",
+      "source": "docs/evidence/record/inputs/tr9-exec/README.md",
+      "section": "Evidence",
+      "sha256": "29e830424a1ab824797eade8f5af584cb730c3609ddab68c131c143af45b6d08",
+      "bytes": 2169,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/inputs/tr9-exec/README.md"
+    },
+    {
       "title": "DESIGN-PUBLISH — retrospective rework note (2026-11-21)",
       "path": "docs/evidence/rework/DESIGN-PUBLISH.html",
       "source": "docs/evidence/rework/DESIGN-PUBLISH.md",
@@ -3498,17 +3507,17 @@
       "path": "docs/evidence/rework/tranche-9/execution-rehearsal.html",
       "source": "docs/evidence/rework/tranche-9/execution-rehearsal.md",
       "section": "Evidence",
-      "sha256": "6d1a078a32c0262e327ffb335f57b3a19660b6fa62c5b3e21aadc52ec79f13f1",
-      "bytes": 5020,
+      "sha256": "a0f00c10677308559e403d29ec73740ad742c6038e858abc3999038c50450df2",
+      "bytes": 9477,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/execution-rehearsal.md"
     },
     {
-      "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)",
+      "title": "Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice), live chain and step 0 corrected 2026-11-29",
       "path": "docs/evidence/rework/tranche-9/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-9/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "979f1686d831c8d4cfde1fe2203c9228ee31c337cf82784df7808aca774297a1",
-      "bytes": 17497,
+      "sha256": "6c09a6c4ca62da84d246f83f404c35d4ab24d3e703db21d33c99cc5081f9c4d6",
+      "bytes": 20667,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-9/readiness-gate.md"
     },
     {

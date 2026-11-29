@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
     <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
-    <title>Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice) · conveyor documents</title>
+    <title>Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice), live chain and step 0 corrected 2026-11-29 · conveyor documents</title>
     <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
     <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
@@ -23,8 +23,8 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><h1 id="tranche-9-readiness-gate--measured-2026-11-28-re-staging-slice">Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice)</h1>
-<p>snapshot: <code>/tmp/snap-9c</code> — 461 data files, <code>generated_at</code> <code>2026-11-28T19:20:49Z</code>, <code>git_sha</code> <code>23cdd0489</code>, migration 110, taken from the rebuilt replay record. The branch is rebased onto <code>main@491be125e</code>; the earlier <code>/tmp/snap-9</code> and <code>/tmp/snap-9b</code> reads, and every record id they cite, are superseded by this slice.</p>
+    <main class="doc-body"><h1 id="tranche-9-readiness-gate--measured-2026-11-28-re-staging-slice-live-chain-and-step-0-corrected-2026-11-29">Tranche-9 readiness gate — measured 2026-11-28 (re-staging slice), live chain and step 0 corrected 2026-11-29</h1>
+<p>snapshot: <code>/tmp/snap-9c</code> — 461 data files, <code>generated_at</code> <code>2026-11-28T19:20:49Z</code>, <code>git_sha</code> <code>23cdd0489</code>, migration 110, taken from the rebuilt replay record. The branch is rebased onto <code>main@491be125e</code>; the earlier <code>/tmp/snap-9</code> and <code>/tmp/snap-9b</code> reads, and every record id they cite, are superseded by this slice. <strong>The live-chain, production-gap and step-0 sections were corrected on 2026-11-29 by the production-shaped rehearsal in <code>execution-rehearsal.md</code>; the replay ids remain the provenance of the journals and the committed inputs.</strong></p>
 <h2 id="the-replay-rebuild--why-this-slice-exists">The replay rebuild — why this slice exists</h2>
 <p>Measured at 19:11Z on the replay record <code>conveyor-restore</code> (<code>127.0.0.1:55458</code>, Postgres 18, schema 110):</p>
 <table>
@@ -110,7 +110,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>The journal is untouched.</strong> Its ten tranche-9 lines remain the history of the first staging; the promotion (#852) must read <code>restage.json</code> and the versioned inputs (<code>_v2</code> / <code>_v3</code>), because the journal's two <code>documents.compose</code> lines carry the pre-correction bodies.</p>
+<p><strong>The journal is untouched.</strong> Its ten tranche-9 lines remain the history of the first staging, and the journal's two <code>documents.compose</code> lines carry the pre-correction bodies. The readiness acts do <strong>not</strong> reach execution through a promotion: #852 closed at 15:52Z on 2026-11-28, before the 19:20Z restage, so it cannot carry <code>restage.json</code>. They are re-applied to the target record by execution step 0, below, from <code>docs/evidence/record/inputs/tr9-exec/</code>.</p>
 <h2 id="content-packs">Content packs</h2>
 <pre><code>rework-content-check: S18 content is consistent with the facts   exit=0
 rework-content-check: S20 content is consistent with the facts   exit=0
@@ -207,8 +207,19 @@ rework-content-check: S21 content is consistent with the facts   exit=0</code></
 <h2 id="the-measured-register--14-packages-across-the-three-members">The measured register — 14 packages across the three members</h2>
 <p>Source: <code>scripts/rework_register.py --snapshot /tmp/snap-9c/data --out /tmp/rework9c.json</code> (the same derivation the receipt's <code>rework</code> check uses). The register carries 611 packages programme-wide; the three members' sets are S18 4, S20 5, S21 5. <code>project_in_unauthorised_tranche</code> is measured at P0 for S20 and S21 only because both records are <code>closed</code>; for S18 it is P1.</p>
 <p><code>project_in_unauthorised_tranche</code> clears only on authorisation — no pack can discharge it; at execution the tranche is <code>authorised</code>, so the package is absent from the receipt's snapshot.</p>
-<h2 id="authorisation--four-tranche-exits-away-not-two">Authorisation — four tranche exits away, not two</h2>
-<p>The rebuilt record is at tr4 <code>authorised</code>; tr5–tr8 are <code>planned</code>. Tranche 9 is authorised by the tranche-8 review recorded by #755, and the chain runs through the tranche-4 exit (#854), the tranche-5 exit (#958), the tranche-6 completion (#959) and the tranche-8 lane (#952). The previous handoff's "two reviews away" read the pre-rebuild record and is retired. The tranche-8 plan's premise (tr7 already <code>authorised</code>) reads the same pre-rebuild state.</p>
+<h2 id="the-production-gap-and-execution-step-0-measured-2026-11-29">The production gap and execution step 0 (measured 2026-11-29)</h2>
+<p>Production (schema 111) carries <strong>0</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code> and <strong>0</strong> <code>document</code> rows at <code>unit='tranche-9'</code>: every row in the table above lives on the replay only. <code>rework-batch.py</code> refuses such a record — <code>wsjf_for()</code> first (<em>"neither the tranche 9 refinement nor the WBS has a WSJF for project S18"</em>), then <code>demo_cadence()</code> (<em>"tranche 9 has no demo cadence; the tranche readiness step is missing"</em>). The 2026-11-28 rehearsal ran on the replay, which already carried the acts, so it masked the gap.</p>
+<p>Execution <strong>step 0</strong> closes it: <code>scripts/rework-readiness.py</code> (vendored byte-identical from <code>issue/963-tranche-11</code>) re-applies the ten acts with the target record's own ids. It adopts rows a prior attempt created (resumable through the transport's pool-timeout trap), remaps every embedded id, passes If-Match on updates, resolves the lesson's two <code>rework_key</code> refs from a fresh snapshot, and reads the four cadences back.</p>
+<pre><code>python3 scripts/rework-readiness.py --tranche 9 \
+    --inputs docs/evidence/record/inputs/tr9-exec \
+    --snapshot &lt;fresh snapshot&gt;/data \
+    --out docs/evidence/rework/tranche-9/cadences-exec.json \
+    --bin &lt;branch-built conveyor&gt;</code></pre>
+<p>Inputs: <code>docs/evidence/record/inputs/tr9-exec/</code> — the canonical ten slots (base metadata plus the <code>_v3_update</code> bodies for the two documents; the <code>_correction</code> refinement with WSJF 9/6/9/13, 7/5/6/5, 9/6/7/8; the <code>_v2</code> pi meta and approval; the lesson as two card refs). Provenance is in its README.</p>
+<p>Two defects this slice closed. <strong>The lesson evidence:</strong> the historical input carried <code>{kind:"path"}</code> evidence, which <code>lessons.propose</code> refuses today (<code>LessonEvidenceIn</code> requires <code>{kind: card|run, id}</code> to live rows); the canonical input names <code>mandatory_artefacts:tranche-9</code> and <code>unpublished_declared_output:tranche-9</code> by <code>rework_key</code> and the driver resolves them. <strong>The schema:</strong> the lane ended at 0110 while production is 111; the lane now merges main and builds 0111.</p>
+<p>The fleet has a second variant, #961's <code>scripts/tranche-readiness-apply.py</code> (self-tested, but it refuses a record that already carries the rows). This lane consumes #963's resumable driver byte-identical; consolidating the two into one standard asset is a programme decision, not a third fork.</p>
+<h2 id="authorisation--four-tranche-exits-away">Authorisation — four tranche exits away</h2>
+<p>The <strong>live</strong> record (measured 2026-11-29) is at tr0–4 <code>closed</code>, <strong>tr5 <code>authorised</code></strong> (2026-11-28 22:46+01), tr6–13 <code>planned</code>. Tranche 9 needs <strong>four tranche exits</strong> — tr5 (#958), tr6 (#959), tr7 and tr8 (#755's reviews and #952's lane) — before its own review can authorise it. The chain is typed and sequential: #854 (tr4 → tr5, PR #986) → #958 (tr5 → tr6) → #959 (tr6 → tr7) → #755. The previous handoff's "two reviews away" and the tranche-8 plan's "tr7 already authorised" both read the pre-rebuild record and are retired.</p>
 <h2 id="batch-gate--the-refusal-and-the-rehearsal-that-used-to-be-missing">Batch gate — the refusal, and the rehearsal that used to be missing</h2>
 <pre><code>$ python3 scripts/rework-batch.py --tranche 9 --snapshot /tmp/snap-9c/data \
     --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-9.jsonl --dry-run
@@ -231,16 +242,17 @@ exit=0</code></pre>
 <li>a bare <code>authorised</code> state is not enough for <code>projects.close</code>: the close gate reads <code>authorisation_review_id</code> and requires a linked <code>continue</code> review of the tranche or its predecessor — S20 was refused <code>closure_tranche_not_authorised</code> at act 114 until the link existed. The real authorisation always carries it.</li>
 </ul>
 <p>The publisher exits 1 on the non-required compliance-review / statement-of-intent / waiver categories (<code>EMPTY_POINTER</code>: 3, 6 and 3 refusals for S18, S20, S21) while every required category applies and the receipts stay green — the known standards defect, not a tranche-9 blocker.</p>
-<h2 id="delivery-gates-at-the-rebased-head">Delivery gates (at the rebased head)</h2>
-<pre><code>python3 docs/design/scripts/build-docs.py --check   -&gt; exit 0 (612 sources, 0 failure(s))
+<h2 id="delivery-gates-at-180f8eb02-main-19042b246-merged">Delivery gates (at <code>180f8eb02</code>, main <code>19042b246</code> merged)</h2>
+<pre><code>python3 docs/design/scripts/build-docs.py --check   -&gt; exit 0 (613 sources, 0 failure(s))
 node docs/design/scripts/check-docs.cjs             -&gt; 12 checks passed
 node docs/design/scripts/check-data.cjs             -&gt; 465 checks passed
-python3 scripts/check-evidence-ratchet.py --base origin/main -&gt; required_absent 300 -&gt; 300
+python3 scripts/check-evidence-ratchet.py --base origin/main -&gt; required_absent 300 -&gt; 300; optional_absent 149 -&gt; 149
 python3 scripts/promote-record.py --check           -&gt; 525 entries; journal is well formed
 python3 scripts/ci/board.py --contract-body …       -&gt; the issue content contract is complete
-python3 scripts/ci/board.py --dor 954               -&gt; the Programme, INVEST, acceptance and story contract is complete; ready
-bash scripts/ci/no-private-refs.sh                  -&gt; 8,500 tracked files clean (34 allowlisted)
+python3 scripts/ci/board.py --dor 954 --repo …      -&gt; the Programme, INVEST, acceptance and story contract is complete; ready
+bash scripts/ci/no-private-refs.sh                  -&gt; 8,528 tracked files clean (34 allowlisted)
 git diff --check origin/main...HEAD                 -&gt; clean (a bare `git diff --check` on a clean tree proves nothing)</code></pre>
+<p>The execution rehearsal is the gate the earlier slices lacked: on a production-shaped copy without the readiness rows, step 0 → three <code>DRY</code> → three green receipts → <code>check-tranche-exit</code> exit 0 (<code>execution-rehearsal.md</code> § 2026-11-29).</p>
 <h2 id="corrections-from-the-independent-evaluation-superseded-where-noted">Corrections from the independent evaluation (superseded where noted)</h2>
 <ul>
 <li><strong>D1 — issue contract.</strong> #948 requires <code>## User story</code> and one DoD row per <code>@verify</code> id; the body carries both, and <code>board.py --contract-body</code> / <code>--dor 954</code> exit 0.</li>
