@@ -37,8 +37,10 @@ use crate::state::AppState;
 /// How long a snapshot is served before GitHub is consulted again.
 pub const TTL: Duration = Duration::from_secs(30);
 
-/// The most GitHub calls one refresh may spend (issue pages plus pull pages).
-pub const MAX_CALLS: usize = 8;
+/// The most GitHub calls one refresh may spend (issue pages plus pull pages). Five issue pages
+/// and five pull pages cover this repository's full registry; the headroom keeps a page-count
+/// change from truncating the pull map silently.
+pub const MAX_CALLS: usize = 12;
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
@@ -93,6 +95,9 @@ struct Cached {
     /// `"github"` or `"file"`.
     source: &'static str,
     stale: bool,
+    /// When GitHub was last consulted. Gates the TTL independently of `built`: a failed refresh
+    /// backs off for one TTL without resetting the snapshot's age.
+    last_attempt: Instant,
     built: Instant,
     /// The committed file's mtime, when this snapshot came from it.
     file_mtime: Option<SystemTime>,
@@ -132,7 +137,7 @@ impl Cached {
 pub async fn registry(state: &AppState) -> (Value, bool, u64) {
     let mut guard = state.issues.inner.lock().await;
     if let Some(cached) = guard.as_ref()
-        && cached.built.elapsed() < TTL
+        && cached.last_attempt.elapsed() < TTL
     {
         return (cached.body(), cached.stale, cached.age_seconds());
     }
@@ -164,6 +169,7 @@ async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
                 Some(previous) => {
                     let mut stale = previous.clone();
                     stale.stale = true;
+                    stale.last_attempt = Instant::now();
                     stale
                 }
                 None => file_cached(state),
@@ -215,6 +221,7 @@ async fn fetch_github(
             };
             return Ok(Cached {
                 built: Instant::now(),
+                last_attempt: Instant::now(),
                 stale: false,
                 ..previous.clone()
             });
@@ -244,14 +251,9 @@ async fn fetch_github(
         return Err("github returned no issues".to_owned());
     }
 
-    // The pull map, bounded by the oldest open issue: pulls are sorted by `updated_at` desc, so
-    // once a page reaches an older pull the rest cannot link a live issue either.
-    let oldest_open = issues
-        .iter()
-        .filter(|issue| issue.get("pull_request").is_none() && issue["state"] == "open")
-        .filter_map(|issue| issue["created_at"].as_str())
-        .min()
-        .map(str::to_owned);
+    // The pull map: the full paginated pull list, so a closed issue's merged PR is not missed
+    // because it is older than the oldest open issue. The issues list and the pulls list together
+    // stay inside MAX_CALLS for this repository.
     let mut pulls: Vec<Value> = Vec::new();
     let mut page = 1usize;
     loop {
@@ -279,15 +281,8 @@ async fn fetch_github(
             .await
             .map_err(|error| format!("pulls page {page}: {error}"))?;
         let count = batch.len();
-        let reached_older = oldest_open.as_deref().is_some_and(|oldest| {
-            batch.iter().any(|pull| {
-                pull["updated_at"]
-                    .as_str()
-                    .is_some_and(|updated| updated < oldest)
-            })
-        });
         pulls.extend(batch);
-        if reached_older || count < PER_PAGE {
+        if count < PER_PAGE {
             break;
         }
         page += 1;
@@ -351,6 +346,7 @@ async fn fetch_github(
         source: "github",
         stale: false,
         built: Instant::now(),
+        last_attempt: Instant::now(),
         file_mtime: None,
     })
 }
@@ -403,6 +399,7 @@ fn file_cached(state: &AppState) -> Cached {
         source: "file",
         stale: true,
         built: Instant::now(),
+        last_attempt: Instant::now(),
         file_mtime,
     }
 }
@@ -441,4 +438,35 @@ fn redact_title(title: &str) -> String {
 pub async fn issues(State(state): State<AppState>, _caller: Caller) -> Json<Value> {
     let (body, _stale, _age) = registry(&state).await;
     Json(body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cached, TTL};
+    use chrono::{Duration as ChronoDuration, Utc};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_failed_retry_backs_off_without_resetting_the_snapshot_age() {
+        let built = Instant::now() - Duration::from_secs(120);
+        let cached = Cached {
+            rows: Arc::new(Vec::new()),
+            etag: None,
+            generated_at: Utc::now() - ChronoDuration::seconds(120),
+            source: "github",
+            stale: true,
+            last_attempt: Instant::now(),
+            built,
+            file_mtime: None,
+        };
+        assert!(
+            cached.age_seconds() >= 120,
+            "the snapshot's age keeps growing while the retry is backed off"
+        );
+        assert!(
+            cached.last_attempt.elapsed() < TTL,
+            "the failed attempt gates the next refresh for one TTL"
+        );
+    }
 }

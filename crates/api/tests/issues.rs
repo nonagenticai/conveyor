@@ -9,10 +9,11 @@
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 #[derive(Clone)]
 struct Stub {
@@ -34,6 +35,58 @@ async fn start_stub(issues: Value, pulls: Value) -> String {
         .route("/repos/nonagenticai/conveyor/issues", get(stub_issues))
         .route("/repos/nonagenticai/conveyor/pulls", get(stub_pulls))
         .with_state(Stub { issues, pulls });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    format!("http://{address}")
+}
+
+#[derive(Clone)]
+struct PagedStub {
+    issue_pages: Vec<Value>,
+    pull_pages: Vec<Value>,
+}
+
+fn page_of(pages: &[Value], query: &HashMap<String, String>) -> Json<Value> {
+    let page: usize = query
+        .get("page")
+        .and_then(|page| page.parse().ok())
+        .unwrap_or(1);
+    Json(
+        pages
+            .get(page.saturating_sub(1))
+            .cloned()
+            .unwrap_or_else(|| json!([])),
+    )
+}
+
+async fn paged_issues(
+    State(stub): State<PagedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    page_of(&stub.issue_pages, &query)
+}
+
+async fn paged_pulls(
+    State(stub): State<PagedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    page_of(&stub.pull_pages, &query)
+}
+
+/// A stub GitHub serving a distinct list per `page` query, so the pagination loop is exercised.
+async fn start_paged_stub(issue_pages: Vec<Value>, pull_pages: Vec<Value>) -> String {
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(paged_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(paged_pulls))
+        .with_state(PagedStub {
+            issue_pages,
+            pull_pages,
+        });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the stub");
@@ -212,6 +265,67 @@ async fn merged_pr_marks_completion() {
         "an open pull merges nothing"
     );
     assert_eq!(by_number(12)["mergedAt"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_merged_pull_is_found_beyond_the_oldest_open_issue() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+
+    // The old stop compared the pull page with the oldest *open* issue. The open issue here is
+    // newer than every pull on page 1, and the merged pull is on page 2: the old code stopped
+    // before it and reported merged:false for a closed issue that had been delivered.
+    let mut target = issue(5000, "delivered long ago", "closed");
+    target["created_at"] = json!("2026-09-01T00:00:00Z");
+    let mut open = issue(5001, "still open", "open");
+    open["created_at"] = json!("2026-11-29T00:00:00Z");
+
+    let mut issue_page = vec![target, open];
+    for number in 1..=98u64 {
+        issue_page.push(issue(number, "filler", "closed"));
+    }
+    let issue_pages = vec![json!(issue_page), json!([])];
+
+    let mut old_pulls = Vec::new();
+    for number in 1..=100u64 {
+        old_pulls.push(json!({
+            "number": number,
+            "state": "closed",
+            "merged_at": null,
+            "updated_at": "2026-09-02T00:00:00Z",
+            "head": {"ref": format!("docs/filler-{number}")},
+            "body": "",
+        }));
+    }
+    let merged = json!({
+        "number": 900,
+        "state": "closed",
+        "merged_at": "2026-09-03T00:00:00Z",
+        "updated_at": "2026-09-03T00:00:00Z",
+        "head": {"ref": "issue/5000-delivered-long-ago"},
+        "body": "",
+    });
+    let pull_pages = vec![json!(old_pulls), json!([merged])];
+
+    let base = start_paged_stub(issue_pages, pull_pages).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let row = body["issues"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["number"] == 5000)
+        .expect("the target row")
+        .clone();
+    assert_eq!(row["merged"], true, "the page-2 pull links it");
+    assert_eq!(row["mergedAt"], "2026-09-03T00:00:00Z");
 }
 
 #[tokio::test(flavor = "multi_thread")]

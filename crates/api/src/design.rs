@@ -147,7 +147,7 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if matches!(live, LivePath::Issues) {
         let (body, stale, _age) = crate::issues::registry(state).await;
         let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
-        let etag = format!("\"{}\"", sha256_hex(&bytes));
+        let etag = etag_for(&body);
         if let Some(response) = not_modified(headers, &etag) {
             return response;
         }
@@ -531,4 +531,33 @@ fn problem(status: StatusCode, detail: &str) -> Response {
 fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The content ETag: the body without `age_seconds`, which changes every second and would turn
+/// every conditional request into a cache miss. The body still carries the age; only its identity
+/// excludes it.
+fn etag_for(body: &Value) -> String {
+    let mut stable = body.clone();
+    if let Some(object) = stable.as_object_mut() {
+        object.remove("age_seconds");
+    }
+    let bytes = serde_json::to_vec(&stable).unwrap_or_default();
+    format!("\"{}\"", sha256_hex(&bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::etag_for;
+    use serde_json::json;
+
+    #[test]
+    fn the_etag_ignores_the_second_but_not_the_content() {
+        let first = json!({"issues": [], "stale": false, "age_seconds": 1});
+        let later = json!({"issues": [], "stale": false, "age_seconds": 2});
+        assert_eq!(etag_for(&first), etag_for(&later));
+        let changed = json!({"issues": [{"number": 1}], "stale": false, "age_seconds": 1});
+        assert_ne!(etag_for(&first), etag_for(&changed));
+        let stale = json!({"issues": [], "stale": true, "age_seconds": 1});
+        assert_ne!(etag_for(&first), etag_for(&stale));
+    }
 }
