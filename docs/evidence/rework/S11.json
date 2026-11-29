@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-11-29T18:43:42.280416+00:00",
+  "generated_at": "2026-11-29T18:46:55.389426+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",
   "project": "S11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T18:41:16.972737+00:00",
-    "git_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
-    "path": "retained-snapshot/1c3ac2cf1ad2b3027461c71cc8825b96254e2399"
+    "generated_at": "2026-11-29T18:46:21.836685+00:00",
+    "git_sha": "a0ef83fb12dad4df8eaa2059882a4e5ac0bad421",
+    "path": "retained-snapshot/a0ef83fb12dad4df8eaa2059882a4e5ac0bad421"
   },
   "verdict": "green",
   "warnings": []
