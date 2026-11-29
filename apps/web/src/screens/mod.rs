@@ -46,3 +46,4 @@ pub mod usage;
 pub mod v2;
 pub mod v2_data;
 pub mod validation;
+pub mod work_package;
