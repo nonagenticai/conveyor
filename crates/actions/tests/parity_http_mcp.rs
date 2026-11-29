@@ -6929,6 +6929,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // boundary like the S13 verbs above — an empty input is a 422 on both transports, and
         // the dedicated suites cover the success paths.
         plain("procedures.ingest_sop", json!({}), None),
+        // #958 (v1-p57-1): the SOP conversion's computed step. An empty input is a 422 on both
+        // transports — the required `job` member is absent — and `sop_ingestion.rs` covers the
+        // success path through the published `procedure.author` run.
+        expecting(plain("procedures.convert_source", json!({}), None), 422),
         // The batch intake (v1-p56-2): an empty batch is a 422 on both transports — the
         // required `items` member is absent — and `sop_ingestion.rs` covers the success path.
         expecting(plain("procedures.ingest_batch", json!({}), None), 422),
