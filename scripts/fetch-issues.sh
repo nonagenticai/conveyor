@@ -36,6 +36,7 @@ gh issue list \
   > "$tmp"
 
 python3 - "$tmp" "$out" "$root" <<'PY'
+import datetime
 import json
 import os
 import re
@@ -87,7 +88,12 @@ for issue in json.load(open(src, encoding="utf-8")):
 
 registry = {
     "schema": "issue-registry/v1",
-    "provenance": {"tenant": tenant, "source": "github:nonagenticai/conveyor"},
+    "provenance": {
+        "tenant": tenant,
+        "source": "github:nonagenticai/conveyor",
+        # #992: the registry says when it was fetched, so a stale snapshot is visible as one.
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    },
     "issues": rows,
 }
 

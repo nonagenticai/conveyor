@@ -43,7 +43,7 @@ What the architecture work is asked to deliver and for whom.
 ```json
 {
   "category": "statement-of-architecture-work",
-  "count": 36,
+  "count": 37,
   "rows": [
     {
       "approval_id": null,
@@ -378,12 +378,12 @@ What the architecture work is asked to deliver and for whom.
       "phase_code": "a",
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "superseded",
+      "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:14.119814+00:00",
-      "version": 3
+      "updated_at": "2026-11-21T23:04:28.797665+00:00",
+      "version": 2
     },
     {
       "approval_id": "01a20061-d19f-7269-9f5c-113f3aeb0001",
@@ -755,19 +755,100 @@ What the architecture work is asked to deliver and for whom.
       "version": 2
     },
     {
-      "approval_id": "01a217fb-a503-7db9-b47b-55a111c1c8de",
-      "approved_at": "2026-11-26T13:11:37.614131+00:00",
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "created_at": "2026-11-27T03:06:28.966806+00:00",
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "updated_at": "2026-11-27T07:46:04.845936+00:00",
+      "version": 3
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "created_at": "2026-11-27T07:46:04.845936+00:00",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "updated_at": "2026-11-27T07:46:25.940077+00:00",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2222b-1386-7d23-b073-6b3dd4d7a2f7",
+      "approved_at": "2026-11-28T12:39:40.219521+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate in SPEC_V2 \u00a712 is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate reads the project's declared outputs \u2014 project-brief and evidence \u2014 plus the closure-review output, a live board-approved delivery contract, a Phase-G review citing the standing delegation, the approved scope baseline, the seven mandatory A\u2013D artefacts with their registers, WBS inputs 8, 8, 5, 3, a demo credit per accepted deliverable and at least one tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 before the factory reads it, and the factory then records the contract, review, artefacts and closure against the snapshot.",
         "assignment": "Rework T3 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A\u2013D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and re-publish the project-brief and evidence outputs. The architecture work is the PM job itself \u2014 one project run from charter through WBS, scope baseline, staffing, gate routing and closure, with the approver kept distinct from the requester and every baseline change carried by a change request \u2014 recorded retrospectively and dated 2026-11-26.",
-        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9 decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
-        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
+        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
+        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
         "retrospective": true,
-        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
+        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
       },
-      "created_at": "2026-11-26T13:11:37.331166+00:00",
-      "id": "01a217fb-a475-7824-b01c-bfcfcb4680d3",
+      "created_at": "2026-11-28T12:39:35.970159+00:00",
+      "id": "01a2222b-0b2a-7638-a518-6f9bdce87ca6",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -778,42 +859,39 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
-      "updated_at": "2026-11-26T13:11:37.614131+00:00",
+      "updated_at": "2026-11-28T12:39:40.219521+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2180f-168b-79af-af7f-e4cc18948e7b",
-      "approved_at": "2026-11-26T13:32:51.863706+00:00",
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T2 gate: one audit shape across a rule, a laya and a human decision; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions it read; and a generated draft cannot transition a card. The first three are proved by named tests in `crates/actions/tests/decision_ladder.rs`; the fourth is proved on the `ladder.apply_draft` and `documents.update` paths only, and is refuted on the `documents.compose` create path by v1-t2-1. The rework's acceptance instrument is `acceptance/programme/T2.toml`. The A\u2013D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
-        "assignment": "Rework the V2 slice T2 (SPEC_V2 \u00a77 and \u00a712, issue #73) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A\u2013D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the \u00a712 gate, and publish the project's expected outputs (`project-brief`, `evidence`). The project remains ACTIVE in this pass: v1-t2-1 (a generated draft can be attached by `documents.compose` with no gate) blocks the fourth gate clause, so no closure is attempted.",
-        "responsibilities": {
-          "approver": "conveyor-approver",
-          "architecture board": "conveyor-architecture-board",
-          "programme architect": "conveyor-e2e"
-        },
-        "retrospective": true,
-        "scope": "the decision ladder and generation split of SPEC_V2 \u00a77: the `decision` write shape and its three rungs; `decision_option`, `decision_policy`, `decision_policy_refinement` and `laya_inference_config`; the `ladder.*`, `decision_policies.*`, `refinements.*` and `laya_configs.*` actions; the human gate and the `draft.apply` gate; and the real-Postgres acceptance suites `decision_ladder.rs` and `ladder_human_gate.rs`. Out of scope: the PM job (T3), the tool platform (T13), metrics and metering (T11), T10 cadence work, the S15 judge's laya call, and the ADR board's `decisions.*` family."
+        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 \u2014 six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run \u2014 so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
       },
-      "created_at": "2026-11-26T13:32:51.58027+00:00",
-      "id": "01a2180f-15fe-794d-aba4-395c2f06a32f",
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
-      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:51.863706+00:00",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d8-8c6d-715e-ad85-da38d5f3351c",
-      "approved_at": "2026-11-26T21:52:31.994413+00:00",
+      "approval_id": "01a223e6-c122-79d4-9a7a-0cd4c7ec4dff",
+      "approved_at": "2026-11-28T20:44:16.697611+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S05.toml` and plan \u00a77: (a) replay fidelity \u2014 1,000 cards/10 lists, `admin diff` prints zero deltas; (b) one winner \u2014 two clients with the same `If-Match` get one 200 and one 412 carrying the current representation, `version` +1; (c) 1k load \u2014 `GET /api/boards/{id}/cards?limit=200` p95 \u2264 120 ms at 20 rps, 1,000 cards in five pages \u2264 500 ms; (d) webhook shape \u2014 `{event,data,prevData,user}` exactly, `event` the internal register type and `data.list_id`/`prevData.list_id` the lanes; (e) SSE \u2014 a second client on `board:{id}` gets `card.moved` \u2264 200 ms live and on replay; (f) no second store \u2014 one `comment`, one `board_membership`, no `card_membership`, no `attachment`. The instrument is `acceptance/programme/S05.toml`; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.",
@@ -826,8 +904,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": true,
         "scope": "the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics `board:{id}` and the resolved `card:{id}`, the webhook emitter and its `webhook.deliver` job, and the key-referenced `board-export/v1` CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12)."
       },
-      "created_at": "2026-11-26T21:52:31.682863+00:00",
-      "id": "01a219d8-8bc7-71a2-8dbe-33702699eac1",
+      "created_at": "2026-11-28T20:44:13.433262+00:00",
+      "id": "01a223e6-bafb-70e9-9704-b7f628b74b37",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -838,22 +916,22 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:52:31.994413+00:00",
+      "updated_at": "2026-11-28T20:44:16.697611+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-303c-7fdc-b217-ec349e82329b",
-      "approved_at": "2026-11-26T21:53:13.933646+00:00",
+      "approval_id": "01a223ea-fac8-73da-85c8-04f4cfbb9d21",
+      "approved_at": "2026-11-28T20:48:53.389054+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "Acceptance criteria": "Phase A closes when this statement is approved, the seven A\u2013D artefacts are approved in standard order, and the seven artefacts each carry metadata, entries, links and a document section with authored prose. Delivery acceptance is the plan \u00a77 gate: (a) three revisions with max(seq)=3 and a compare showing the status change; (b) an idempotent seed returning {0,0,N}; (c) both GIN indexes used under enable_seqscan=off with rising idx_scan; (d) relevance where B meets \u00a75.6's recall@5 \u2265 0.75, MRR \u2265 0.60 and B \u2265 C; (e) traceability in both directions with zero cross-tenant rows; (f) quality scoring read-only; (g) no orphan over the 28 RM modules. The record-level acceptance is `acceptance/programme/S07.toml`, whose 17 checks are 15 P0 and two P1.",
         "Assignment": "The assignment is to give the conveyor one governed requirements surface: requirements, principles and decisions share a single `governed_asset` lifecycle carried by S03, every mutation writes one immutable `revision`, `requirements.compare` diffs two revisions in Rust, quality is scored adviserily on a revision, and search ranks assets, cards and catalogue entries through SQL. The work is asked for by the tranche-4 sponsoring group and accepted by the Architecture Board; this statement is authored retrospectively on 2026-11-24 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 for project 01a1d039-0d2c-7322-b2f9-4dd041153894.",
-        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9. The close gate is decided by an approver other than the requester.",
+        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The close gate is decided by an approver other than the requester.",
         "Responsibilities": "The programme architect (conveyor-e2e) is responsible for the plan, the seven artefacts, this statement, the delivery contract and the retrospective pack. The Architecture Board (conveyor-architecture-board) reviews and approves the artefact set and the Phase-G review. The S03 and S04 owners are consulted because `governed_asset`, `revision`, `catalogue_entry`, `trace_link` and the action registry are their surfaces; S08 and S12 are informed as consumers. The approver of the closure gate is deliberately a different principal from the requester under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.",
         "Scope": "The phase set is A to D: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept diagram, the business capability map, the data entity/data component catalog and the technology standards catalog. The boundary is the plan \u00a75 material: the five \u00a75.1 tables, the 32 actions, the `search` module, the catalogue seed, the quality rubric and job, the eval set and the traceability actions. The project does not build the TOC API, ArchiMate or UML renders, project CRUD, batch bulk operations, RM's promote/project-copy or any UI, and it does not recreate `outline`/`outline_node`, which migration 0011 dropped."
       },
-      "created_at": "2026-11-26T21:53:13.637379+00:00",
-      "id": "01a219d9-2fa8-703a-99f2-fb7e7572e467",
+      "created_at": "2026-11-28T20:48:50.417226+00:00",
+      "id": "01a223ea-f4f3-73ae-afcf-b133d703a08a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -864,12 +942,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:53:13.933646+00:00",
+      "updated_at": "2026-11-28T20:48:53.389054+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-f717-73ba-9c86-18adeeecd4ef",
-      "approved_at": "2026-11-26T21:54:04.836362+00:00",
+      "approval_id": "01a223f0-ec18-7538-b2bc-a8aea43b281c",
+      "approved_at": "2026-11-28T20:55:22.871003+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The plan \u00a77 gate: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, then delete yields GET 404 and object_store::head NotFound, asserted in documents_roundtrip; (b) cap \u2014 10,485,760 bytes accepted and one byte more refused 413 application/problem+json with a stable type in documents_limits; (c) secret \u2014 rotate to version 2 and GET returns no plaintext, value key or ciphertext in secrets_never_revealed; (d) workers \u2014 the page renders live rows and a stopped service yields a banner with the breaker open after five failures; (e) reports \u2014 every number equals its SQL count on the same snapshot in reports_match_sql; (f) externals \u2014 GET /api/actions carries timeout_ms on every external and zero reqwest:: outside the executor in externals_declared; (g) billing \u2014 no write action and no metering event in the manifest. The same instrument also requires migration 0013 applied twice as a no-op, FORCE RLS on all four tables, and the nine declared event types. The snapshot records no run of these properties.",
@@ -878,8 +956,8 @@ What the architecture work is asked to deliver and for whom.
         "responsibilities": "The programme architect (conveyor-e2e) owns the slice plan and this retrospective set; the Architecture Board (conveyor-architecture-board) approves the Phase A\u2013D artefacts and the delivery contract; the approver (conveyor-approver) decides the Phase-G level; the S03 team supplies tenancy, trace_link and revision, and the S04 team supplies the action registry with its OpenAPI and MCP projection. Operators own the KEK source in the pod environment and the MinIO bucket policy.",
         "scope": "the four tables document, repository, project_repository and secret in migrations/0013_documents.sql; the integrations module (object_store, external, breaker, ingest); documents.create/get/list/download/update/delete/report, 26 of the front matter's 27 actions in all; the nine event types; MinIO bucket conveyor-documents with key t/<tenant>/<document>/<version>; the KEK/HKDF/XChaCha20-Poly1305 secret envelope; repositories as references; the read-only workers, billing and observability displays; report queries over local tables; and the strata handoff. Out of scope: billing logic and metering writes, worker scheduling, artifact objects, code analysis, licence issuance, ingestion and embeddings as services, screens (S12) and project_request.repository_url (S07)."
       },
-      "created_at": "2026-11-26T21:54:04.526424+00:00",
-      "id": "01a219d9-f671-708a-b28f-063e7e79e6ec",
+      "created_at": "2026-11-28T20:55:19.817822+00:00",
+      "id": "01a223f0-e60c-7937-a281-36923f2c95a4",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -890,49 +968,22 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:54:04.836362+00:00",
+      "updated_at": "2026-11-28T20:55:22.871003+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219dd-4701-7342-9adf-f2c47331c4af",
-      "approved_at": "2026-11-26T21:57:41.900644+00:00",
+      "approval_id": "01a223fe-ee0b-77f3-85e8-afd7cdbe89f9",
+      "approved_at": "2026-11-28T21:10:40.681158+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The snapshot carries no executed receipt for any of the four clauses, so this rework records them as the project's open verification item rather than a pass; the level written is consistent, never non_conformant without a waiver, and no waiver exists.",
-        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
-        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
-        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
-        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
-        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
-      },
-      "created_at": "2026-11-26T21:57:41.6166+00:00",
-      "id": "01a219dd-4673-70da-b701-3f43675b4fa6",
-      "kind": "statement_of_architecture_work",
-      "links": {},
-      "meta": {},
-      "phase_code": "a",
-      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
-      "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:57:41.900644+00:00",
-      "version": 2
-    },
-    {
-      "approval_id": "01a219dd-edc0-7da7-a7fd-00eafabf0eae",
-      "approved_at": "2026-11-26T21:58:24.588139+00:00",
-      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "body": {
-        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
-        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.",
-        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a216d0-f529-7bcb-81a7-d429d008d638 (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project stays active for the tranche-4 review to decide continue.",
+        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/t16-live/data --wsjf 10,8,7,8 --closes true` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
+        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and re-close the project once the record is complete under the standing delegation.",
+        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project is re-closed by this retrospective once the contract and its review are recorded.",
         "responsibilities": "The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.",
         "scope": "In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope."
       },
-      "created_at": "2026-11-26T21:58:24.307416+00:00",
-      "id": "01a219dd-ed35-79eb-b898-3323854d5411",
+      "created_at": "2026-11-28T21:10:38.010077+00:00",
+      "id": "01a223fe-e8bb-7267-8a77-f1893db7af41",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -943,12 +994,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:58:24.588139+00:00",
+      "updated_at": "2026-11-28T21:10:40.681158+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219de-7e7e-72db-b751-a17bdd9b013d",
-      "approved_at": "2026-11-26T21:59:01.639909+00:00",
+      "approval_id": "01a22403-47b7-78fe-abec-387b12b2cd20",
+      "approved_at": "2026-11-28T21:15:26.003019+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The SPEC_V2 \u00a712 T18 gate, judged by the fifteen checks of acceptance/programme/T18.toml: every destination route exists with its spec, each spec asserts empty, error, happy and one refusal, the coverage record reports exists only from a real route and a present spec with a *Gate reported as extend naming its owner, no production screen renders a fixture, and a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem and the ADM phase rail from the app, with the T12 loop as the final spec.",
@@ -958,8 +1009,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": true,
         "scope": "the shell, route registry and navigation; the ten V2 destinations of SPEC_V2 \u00a710.5 and the execution room; the L1\u2013L4 delivery view; one Playwright spec per destination; the V2 coverage instrument measured from apps/web/src/app.rs and the named specs; and the T12 organisation loop as the final acceptance. Out of scope: new tables, actions, events or ports; SSR, a second router or frontend, or a mobile app; retiring or rebuilding the design pack; the V1 routes, which are linked rather than re-implemented; and any production fixture or live tenant write inside the retrospective."
       },
-      "created_at": "2026-11-26T21:59:01.357241+00:00",
-      "id": "01a219de-7def-7827-8a21-98428640f502",
+      "created_at": "2026-11-28T21:15:22.958467+00:00",
+      "id": "01a22403-41cf-7899-a472-27dfe63fea77",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -970,12 +1021,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:59:01.639909+00:00",
+      "updated_at": "2026-11-28T21:15:26.003019+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21a39-aae9-7d90-9069-b0576ed463d4",
-      "approved_at": "2026-11-26T23:38:36.773008+00:00",
+      "approval_id": "01a22829-fca0-77c7-b7d5-1d47ac95c7ac",
+      "approved_at": "2026-11-29T16:36:13.095045+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S06.toml` and plan \u00a77: (a) golden path \u2014 card \u2192 claim \u2192 run \u2192 gate \u2192 decide \u2192 `cards.move(done)` yields `run.succeeded`, `approval.approved` and one audit, invocation and event row each; (b) dual control \u2014 `required_decisions=2`, one approve stays pending, the same approver again is 409, a second approver closes; (c) retry \u2014 `kill -9` mid-run leads to `run.reap`, a crashed run, then `attempt=2` with two rows and never two live runs; (d) andon \u2014 engaged gives 409 and a pending `run.execute` for 60 s, released resumes within one poll; (e) delivery retry \u2014 a stub 500 gives `attempts=5`, `state=failed`, one row; (f) no timers \u2014 `rg 'setInterval' crates apps` is empty and every cadence is a `schedule` row; (g) human vs agent \u2014 `decided_by_kind` is `human` for one decision and `agent` for the other. The instrument is `acceptance/programme/S06.toml`; the close gate is decided by an approver other than its requester. The snapshot records no run of these properties and no Phase-G review; this rework records the level `non_conformant` rather than claiming a pass.",
@@ -988,8 +1039,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": true,
         "scope": "the control-plane slice of the plan: the six tables of `02-DATA-ARCHITECTURE \u00a72.6` (`channel_binding`, `channel_preference`, `message`, `delivery`, `audience`, `audience_member` \u2014 the last two PENDING-S0), the 17 actions, the 17 events, the SSE topics `run:{id}`, `approval:{id}` and `tenant`, the Telegram in/out path with its sender-identity resolution, the andon gauge and poller pause, and the job kinds that replace 11 of fr's 14 timers (three deleted). Out of scope: the signed mcp_server channel (S06a), MCP tool surfacing (S10), `project_request.timeout` (S07), the UI (S12) and the audience screens (PENDING-S0)."
       },
-      "created_at": "2026-11-26T23:38:36.518039+00:00",
-      "id": "01a21a39-aa69-7167-8696-e615aa3b012f",
+      "created_at": "2026-11-29T16:36:06.591589+00:00",
+      "id": "01a22829-f01e-780e-96bf-666cc9f07f12",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1000,12 +1051,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-26T23:38:36.773008+00:00",
+      "updated_at": "2026-11-29T16:36:13.095045+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c16-879a-765f-9e1b-c788a9c1ef4a",
-      "approved_at": "2026-11-27T08:19:28.421371+00:00",
+      "approval_id": "01a22833-51f7-7192-a19f-63c65fe5bcc2",
+      "approved_at": "2026-11-29T16:46:24.342766+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S08 gate is the slice gate of SPEC \u00a78 S8: the Part A round-trip from principle to ADR to TOC to register to deliverable to capability to stakeholder, the TOC cycle refusal, the absence of a duplicate principles/decisions surface, three golden models in SVG/PNG/PDF, the profile's write-time 422, the XMI round-trip, the post-commit validation job, deterministic ids, the two retention producers and the render byte-route parity.",
@@ -1015,8 +1066,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, the measured \u00a77.2 completion record and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-08, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the 68 actions, the seven S08 tables, the two retention producers, the two byte routes and the seven Phase A\u2013D artefacts. Out of scope are the UI, model search, project CRUD, principle-conflict verdicts, architecture containers, change-set/review/publication splits, graph layout and OCL/Profile/SysML; each exclusion is named in the slice plan's \u00a73 so a later reader cannot mistake absence for omission."
       },
-      "created_at": "2026-11-27T08:19:28.107129+00:00",
-      "id": "01a21c16-86ee-7106-8eab-4155e8b4b141",
+      "created_at": "2026-11-29T16:46:18.423145+00:00",
+      "id": "01a22833-4610-7849-bfcb-d1ec3ea105ae",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1027,12 +1078,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:19:28.421371+00:00",
+      "updated_at": "2026-11-29T16:46:24.342766+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1b-b5de-788c-9918-d57c95016a17",
-      "approved_at": "2026-11-27T08:25:07.941014+00:00",
+      "approval_id": "01a2283e-e0de-799a-8404-9673b6be8176",
+      "approved_at": "2026-11-29T16:59:01.771488+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S17 gate is the slice gate of SPEC \u00a78 S17: the banked parity oracle 555/555, gold 50/50 and empty 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on all four tables, the fail-closed sandbox, deterministic Job names and the 1 MiB ConfigMap cap, no answers to producers, no benchmark action in AGENT_TOOLS, and the live sandbox lifecycle recorded on compute-1.",
@@ -1042,8 +1093,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, docs/evidence/S17-CORE.md and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-09, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the four benchmark tables, the seed artifact and its image lock, the standalone seed generator, the grader and 12 parsers, the exact McNemar, the sandbox adapter, the gold/empty/baseline arms, the eight actions, two scopes, two events, and the declared S12 screens. Out of scope are the conveyor arm (S18), model hosting, HF calls, the old CLI, a second service and Python; each exclusion is named in the slice plan's \u00a73."
       },
-      "created_at": "2026-11-27T08:25:07.66928+00:00",
-      "id": "01a21c1b-b557-7b0a-ba9d-bc9a2de9247d",
+      "created_at": "2026-11-29T16:58:55.973109+00:00",
+      "id": "01a2283e-d543-780e-adc9-2a4ed03c7ffe",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1054,12 +1105,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:25:07.941014+00:00",
+      "updated_at": "2026-11-29T16:59:01.771488+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1d-aa55-7091-ae4b-93328e410035",
-      "approved_at": "2026-11-27T08:27:16.055256+00:00",
+      "approval_id": "01a22846-ed9a-79d6-8ec8-f1263718b513",
+      "approved_at": "2026-11-29T17:07:49.310196+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The T17 gate: a brief plus documents draft the catalogue; documents yield linked procedure and policy drafts; an unpublished dependency is refused; a reviewed catalogue publishes with its decisions; no asset publishes itself; a non-human decision cannot complete a gate; no asset widens a tool grant; and the real-app E2E creates a draft and sees the row render.",
@@ -1069,8 +1120,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the inception set, the evidence and closure-review documents and the record's project row. It records the assignment and the acceptance the delivery was measured against; it does not claim that a contemporaneous board approved this text, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are intake, drafting, review and publication of organisation/department/job/procedure/policy assets, the two authoring tables, the state machine, the review gate, the published-dependency refusal and the Authoring screen. Out of scope are writing the target tables, the SOP/RDF/BPMN converter (T16), tools and bindings (T13), a governed_asset fork and a new template table except asset_template; each exclusion is named in the inception brief's Boundary."
       },
-      "created_at": "2026-11-27T08:27:15.79094+00:00",
-      "id": "01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b",
+      "created_at": "2026-11-29T17:07:43.570835+00:00",
+      "id": "01a22846-e222-725e-97e1-f408f0869ff2",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1081,12 +1132,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:27:16.055256+00:00",
+      "updated_at": "2026-11-29T17:07:49.310196+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c26-afda-78c1-aea9-920275ed65c4",
-      "approved_at": "2026-11-27T08:37:07.301597+00:00",
+      "approval_id": "01a2284e-fe88-7162-bc3c-91bff071793f",
+      "approved_at": "2026-11-29T17:16:38.025361+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The \u00a712 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable. The executed suite maps each clause to a named test in T7-acceptance.md; the live cluster script is deploy-bound and is not claimed as run.",
@@ -1096,8 +1147,8 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the SPEC row, the issue #78 delivery, the acceptance evidence and the two fixes at ca155fada. It records the assignment and the acceptance the delivery was measured against; it does not claim a contemporaneous board approval, and it carries the live-proof limitation into the Phase-G review.",
         "scope": "In scope are the five incident actions, the four write verbs and their gate, the k8s read family, the incident meta lifecycle and the /operations screen. Out of scope are tools and bindings (T13), the agent tool surface (the ops writes are not agent-reachable) and a second ops service; each exclusion is deliberate."
       },
-      "created_at": "2026-11-27T08:37:06.989963+00:00",
-      "id": "01a21c26-af30-7c3e-ad6d-39f7ae1937ea",
+      "created_at": "2026-11-29T17:16:32.005267+00:00",
+      "id": "01a2284e-f262-75b3-9846-96708f16ab2c",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1108,12 +1159,12 @@ What the architecture work is asked to deliver and for whom.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:37:07.301597+00:00",
+      "updated_at": "2026-11-29T17:16:38.025361+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210c-1cd2-7eb0-a3d2-c90c96b7d6e7",
-      "approved_at": "2026-11-28T07:26:11.809378+00:00",
+      "approval_id": "01a22862-821d-7b2d-88d8-f8187c3f7277",
+      "approved_at": "2026-11-29T17:37:55.937947+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is one real agent task over `/mcp`: create a project, read its progress, open and answer an approval, close the project, with `decided_by_kind='agent'` recorded, no `nonagenticai_mcp_server` component in the path, and no `X-MCP-Binding` header. The local proof is `crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes`; the deployed agent-app run is S14's gate and is recorded as deferred.",
@@ -1123,24 +1174,24 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded only in the slice plan and the evidence file. The statement records what the tree and the suites prove today and names the deferred live step instead of implying it happened.",
         "scope": "In scope are `_meta.operation` on every registered tool, the licence introspection in `crates/auth/src/machine.rs` with its 60-second capped cache and fail-closed rule, `Principal.kind` across human, agent and service, `approvals.request` over `insert_approval_tx`, and the end-to-end `/mcp` session in `crates/api/tests/mcp_agent.rs`. Out of scope are the `fr` toolkit, MCP tasks (S06c), the copilot surface (S10) and any signed HMAC channel (S06a, superseded)."
       },
-      "created_at": "2026-11-28T07:26:11.487462+00:00",
-      "id": "01a2210c-1c22-792c-8f82-18dc219fba9c",
+      "created_at": "2026-11-29T17:37:52.435406+00:00",
+      "id": "01a22862-7b3a-7de0-a56b-6d2b5299f50a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:26:11.809378+00:00",
+      "updated_at": "2026-11-29T17:37:55.937947+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210e-f7bb-70ff-8d4d-5d6f216ed585",
-      "approved_at": "2026-11-28T07:29:18.922843+00:00",
+      "approval_id": "01a22866-f72c-710c-a1c2-85c160e050d3",
+      "approved_at": "2026-11-29T17:42:48.147975+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is a scripted session: open a conversation, ask for a card move, receive a proposal and one pending approval with zero action invocations; approve as an authorized member and see exactly one invocation, the card moved and the turn completed citing that invocation; reconnect with `Last-Event-ID` and receive the turn once; see a low-scope principal's two surfaces omit the same tool; see an unavailable router fail the turn with zero invocations; and see the coverage gate fail an unmapped operation by name. The local proofs are `crates/api/tests/copilot_session.rs`, `copilot_proposal.rs`, `copilot_approve.rs`, `copilot_replay.rs`, `copilot_surface.rs`, `copilot_turn.rs` and `crates/actions/tests/copilot_coverage.rs`.",
@@ -1150,24 +1201,24 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the S10 row was created on 2026-11-12 and the build was recorded in the slice plan and the receipt. The statement records what the tree and the suites prove today, names the pre-pack receipt as red on lifecycle checks, and leaves the deployed UI and router proof to S12 and S14 instead of implying it happened.",
         "scope": "In scope are the `conversation` and `conversation_turn` tables with forced row-level security, the turn runner and its eight-round cap, the `agent_surface` projection over the action registry, proposals carried as `approval(kind='copilot.action')` with sealed inputs, the conditional execution claim and sweep, the SSE topic `conversation:{id}` with `Last-Event-ID` replay, `completions.create` as an external action with a 60-second timeout and breaker, the AG-UI serializer, and the screens declared as data for S12. Out of scope are inference-router (D14), the `/mcp` transport and scope filtering (S04), the approval state machine (S06), fr's 34 AG-UI action modules, the agent's principal and tool contract (S06b), and chat UI rendering (S12)."
       },
-      "created_at": "2026-11-28T07:29:18.626402+00:00",
-      "id": "01a2210e-f724-7ebf-8b08-74d6c0f24f4c",
+      "created_at": "2026-11-29T17:42:44.106319+00:00",
+      "id": "01a22866-ee90-7686-87a3-79b0aa8aa685",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:29:18.922843+00:00",
+      "updated_at": "2026-11-29T17:42:48.147975+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a22110-1c69-7458-a9be-c5550ac1ee8a",
-      "approved_at": "2026-11-28T07:30:33.839885+00:00",
+      "approval_id": "01a2286b-fdf1-78ab-9d03-9d205cd8178e",
+      "approved_at": "2026-11-29T17:48:17.874223+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is author \u2192 publish \u2192 execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's \u00a77 two-process rehearsal is the live gate and is recorded as not executed in this pack.",
@@ -1177,19 +1228,19 @@ What the architecture work is asked to deliver and for whom.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded in the slice plan and in the test tree. The statement records what the tree and the suites prove today and names the deferred live gate, the zero seed and the S15 seam instead of implying they happened.",
         "scope": "In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scope are matrix legality (S03), approval transport (S06), sub-processes and the engine (S13), screens (S12), PDL (never) and the deferred default seed."
       },
-      "created_at": "2026-11-28T07:30:33.564273+00:00",
-      "id": "01a22110-1bde-74d0-8b3e-e693e6c7291b",
+      "created_at": "2026-11-29T17:48:13.724595+00:00",
+      "id": "01a2286b-f624-7d96-a8ae-bbe1b79256fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:33.839885+00:00",
+      "updated_at": "2026-11-29T17:48:17.874223+00:00",
       "version": 2
     }
   ],
@@ -1240,7 +1291,7 @@ The boundaries, the artefacts expected and the phase set.
 ```json
 {
   "category": "statement-of-architecture-work",
-  "count": 36,
+  "count": 37,
   "rows": [
     {
       "approval_id": null,
@@ -1575,12 +1626,12 @@ The boundaries, the artefacts expected and the phase set.
       "phase_code": "a",
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "superseded",
+      "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:14.119814+00:00",
-      "version": 3
+      "updated_at": "2026-11-21T23:04:28.797665+00:00",
+      "version": 2
     },
     {
       "approval_id": "01a20061-d19f-7269-9f5c-113f3aeb0001",
@@ -1952,19 +2003,100 @@ The boundaries, the artefacts expected and the phase set.
       "version": 2
     },
     {
-      "approval_id": "01a217fb-a503-7db9-b47b-55a111c1c8de",
-      "approved_at": "2026-11-26T13:11:37.614131+00:00",
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "created_at": "2026-11-27T03:06:28.966806+00:00",
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "updated_at": "2026-11-27T07:46:04.845936+00:00",
+      "version": 3
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "created_at": "2026-11-27T07:46:04.845936+00:00",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "updated_at": "2026-11-27T07:46:25.940077+00:00",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2222b-1386-7d23-b073-6b3dd4d7a2f7",
+      "approved_at": "2026-11-28T12:39:40.219521+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate in SPEC_V2 \u00a712 is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate reads the project's declared outputs \u2014 project-brief and evidence \u2014 plus the closure-review output, a live board-approved delivery contract, a Phase-G review citing the standing delegation, the approved scope baseline, the seven mandatory A\u2013D artefacts with their registers, WBS inputs 8, 8, 5, 3, a demo credit per accepted deliverable and at least one tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 before the factory reads it, and the factory then records the contract, review, artefacts and closure against the snapshot.",
         "assignment": "Rework T3 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A\u2013D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and re-publish the project-brief and evidence outputs. The architecture work is the PM job itself \u2014 one project run from charter through WBS, scope baseline, staffing, gate routing and closure, with the approver kept distinct from the requester and every baseline change carried by a change request \u2014 recorded retrospectively and dated 2026-11-26.",
-        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9 decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
-        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
+        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
+        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
         "retrospective": true,
-        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
+        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
       },
-      "created_at": "2026-11-26T13:11:37.331166+00:00",
-      "id": "01a217fb-a475-7824-b01c-bfcfcb4680d3",
+      "created_at": "2026-11-28T12:39:35.970159+00:00",
+      "id": "01a2222b-0b2a-7638-a518-6f9bdce87ca6",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -1975,42 +2107,39 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
-      "updated_at": "2026-11-26T13:11:37.614131+00:00",
+      "updated_at": "2026-11-28T12:39:40.219521+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2180f-168b-79af-af7f-e4cc18948e7b",
-      "approved_at": "2026-11-26T13:32:51.863706+00:00",
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T2 gate: one audit shape across a rule, a laya and a human decision; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions it read; and a generated draft cannot transition a card. The first three are proved by named tests in `crates/actions/tests/decision_ladder.rs`; the fourth is proved on the `ladder.apply_draft` and `documents.update` paths only, and is refuted on the `documents.compose` create path by v1-t2-1. The rework's acceptance instrument is `acceptance/programme/T2.toml`. The A\u2013D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
-        "assignment": "Rework the V2 slice T2 (SPEC_V2 \u00a77 and \u00a712, issue #73) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A\u2013D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the \u00a712 gate, and publish the project's expected outputs (`project-brief`, `evidence`). The project remains ACTIVE in this pass: v1-t2-1 (a generated draft can be attached by `documents.compose` with no gate) blocks the fourth gate clause, so no closure is attempted.",
-        "responsibilities": {
-          "approver": "conveyor-approver",
-          "architecture board": "conveyor-architecture-board",
-          "programme architect": "conveyor-e2e"
-        },
-        "retrospective": true,
-        "scope": "the decision ladder and generation split of SPEC_V2 \u00a77: the `decision` write shape and its three rungs; `decision_option`, `decision_policy`, `decision_policy_refinement` and `laya_inference_config`; the `ladder.*`, `decision_policies.*`, `refinements.*` and `laya_configs.*` actions; the human gate and the `draft.apply` gate; and the real-Postgres acceptance suites `decision_ladder.rs` and `ladder_human_gate.rs`. Out of scope: the PM job (T3), the tool platform (T13), metrics and metering (T11), T10 cadence work, the S15 judge's laya call, and the ADR board's `decisions.*` family."
+        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 \u2014 six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run \u2014 so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
       },
-      "created_at": "2026-11-26T13:32:51.58027+00:00",
-      "id": "01a2180f-15fe-794d-aba4-395c2f06a32f",
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
-      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:51.863706+00:00",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d8-8c6d-715e-ad85-da38d5f3351c",
-      "approved_at": "2026-11-26T21:52:31.994413+00:00",
+      "approval_id": "01a223e6-c122-79d4-9a7a-0cd4c7ec4dff",
+      "approved_at": "2026-11-28T20:44:16.697611+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S05.toml` and plan \u00a77: (a) replay fidelity \u2014 1,000 cards/10 lists, `admin diff` prints zero deltas; (b) one winner \u2014 two clients with the same `If-Match` get one 200 and one 412 carrying the current representation, `version` +1; (c) 1k load \u2014 `GET /api/boards/{id}/cards?limit=200` p95 \u2264 120 ms at 20 rps, 1,000 cards in five pages \u2264 500 ms; (d) webhook shape \u2014 `{event,data,prevData,user}` exactly, `event` the internal register type and `data.list_id`/`prevData.list_id` the lanes; (e) SSE \u2014 a second client on `board:{id}` gets `card.moved` \u2264 200 ms live and on replay; (f) no second store \u2014 one `comment`, one `board_membership`, no `card_membership`, no `attachment`. The instrument is `acceptance/programme/S05.toml`; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.",
@@ -2023,8 +2152,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": true,
         "scope": "the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics `board:{id}` and the resolved `card:{id}`, the webhook emitter and its `webhook.deliver` job, and the key-referenced `board-export/v1` CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12)."
       },
-      "created_at": "2026-11-26T21:52:31.682863+00:00",
-      "id": "01a219d8-8bc7-71a2-8dbe-33702699eac1",
+      "created_at": "2026-11-28T20:44:13.433262+00:00",
+      "id": "01a223e6-bafb-70e9-9704-b7f628b74b37",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2035,22 +2164,22 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:52:31.994413+00:00",
+      "updated_at": "2026-11-28T20:44:16.697611+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-303c-7fdc-b217-ec349e82329b",
-      "approved_at": "2026-11-26T21:53:13.933646+00:00",
+      "approval_id": "01a223ea-fac8-73da-85c8-04f4cfbb9d21",
+      "approved_at": "2026-11-28T20:48:53.389054+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "Acceptance criteria": "Phase A closes when this statement is approved, the seven A\u2013D artefacts are approved in standard order, and the seven artefacts each carry metadata, entries, links and a document section with authored prose. Delivery acceptance is the plan \u00a77 gate: (a) three revisions with max(seq)=3 and a compare showing the status change; (b) an idempotent seed returning {0,0,N}; (c) both GIN indexes used under enable_seqscan=off with rising idx_scan; (d) relevance where B meets \u00a75.6's recall@5 \u2265 0.75, MRR \u2265 0.60 and B \u2265 C; (e) traceability in both directions with zero cross-tenant rows; (f) quality scoring read-only; (g) no orphan over the 28 RM modules. The record-level acceptance is `acceptance/programme/S07.toml`, whose 17 checks are 15 P0 and two P1.",
         "Assignment": "The assignment is to give the conveyor one governed requirements surface: requirements, principles and decisions share a single `governed_asset` lifecycle carried by S03, every mutation writes one immutable `revision`, `requirements.compare` diffs two revisions in Rust, quality is scored adviserily on a revision, and search ranks assets, cards and catalogue entries through SQL. The work is asked for by the tranche-4 sponsoring group and accepted by the Architecture Board; this statement is authored retrospectively on 2026-11-24 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 for project 01a1d039-0d2c-7322-b2f9-4dd041153894.",
-        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9. The close gate is decided by an approver other than the requester.",
+        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The close gate is decided by an approver other than the requester.",
         "Responsibilities": "The programme architect (conveyor-e2e) is responsible for the plan, the seven artefacts, this statement, the delivery contract and the retrospective pack. The Architecture Board (conveyor-architecture-board) reviews and approves the artefact set and the Phase-G review. The S03 and S04 owners are consulted because `governed_asset`, `revision`, `catalogue_entry`, `trace_link` and the action registry are their surfaces; S08 and S12 are informed as consumers. The approver of the closure gate is deliberately a different principal from the requester under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.",
         "Scope": "The phase set is A to D: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept diagram, the business capability map, the data entity/data component catalog and the technology standards catalog. The boundary is the plan \u00a75 material: the five \u00a75.1 tables, the 32 actions, the `search` module, the catalogue seed, the quality rubric and job, the eval set and the traceability actions. The project does not build the TOC API, ArchiMate or UML renders, project CRUD, batch bulk operations, RM's promote/project-copy or any UI, and it does not recreate `outline`/`outline_node`, which migration 0011 dropped."
       },
-      "created_at": "2026-11-26T21:53:13.637379+00:00",
-      "id": "01a219d9-2fa8-703a-99f2-fb7e7572e467",
+      "created_at": "2026-11-28T20:48:50.417226+00:00",
+      "id": "01a223ea-f4f3-73ae-afcf-b133d703a08a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2061,12 +2190,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:53:13.933646+00:00",
+      "updated_at": "2026-11-28T20:48:53.389054+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-f717-73ba-9c86-18adeeecd4ef",
-      "approved_at": "2026-11-26T21:54:04.836362+00:00",
+      "approval_id": "01a223f0-ec18-7538-b2bc-a8aea43b281c",
+      "approved_at": "2026-11-28T20:55:22.871003+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The plan \u00a77 gate: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, then delete yields GET 404 and object_store::head NotFound, asserted in documents_roundtrip; (b) cap \u2014 10,485,760 bytes accepted and one byte more refused 413 application/problem+json with a stable type in documents_limits; (c) secret \u2014 rotate to version 2 and GET returns no plaintext, value key or ciphertext in secrets_never_revealed; (d) workers \u2014 the page renders live rows and a stopped service yields a banner with the breaker open after five failures; (e) reports \u2014 every number equals its SQL count on the same snapshot in reports_match_sql; (f) externals \u2014 GET /api/actions carries timeout_ms on every external and zero reqwest:: outside the executor in externals_declared; (g) billing \u2014 no write action and no metering event in the manifest. The same instrument also requires migration 0013 applied twice as a no-op, FORCE RLS on all four tables, and the nine declared event types. The snapshot records no run of these properties.",
@@ -2075,8 +2204,8 @@ The boundaries, the artefacts expected and the phase set.
         "responsibilities": "The programme architect (conveyor-e2e) owns the slice plan and this retrospective set; the Architecture Board (conveyor-architecture-board) approves the Phase A\u2013D artefacts and the delivery contract; the approver (conveyor-approver) decides the Phase-G level; the S03 team supplies tenancy, trace_link and revision, and the S04 team supplies the action registry with its OpenAPI and MCP projection. Operators own the KEK source in the pod environment and the MinIO bucket policy.",
         "scope": "the four tables document, repository, project_repository and secret in migrations/0013_documents.sql; the integrations module (object_store, external, breaker, ingest); documents.create/get/list/download/update/delete/report, 26 of the front matter's 27 actions in all; the nine event types; MinIO bucket conveyor-documents with key t/<tenant>/<document>/<version>; the KEK/HKDF/XChaCha20-Poly1305 secret envelope; repositories as references; the read-only workers, billing and observability displays; report queries over local tables; and the strata handoff. Out of scope: billing logic and metering writes, worker scheduling, artifact objects, code analysis, licence issuance, ingestion and embeddings as services, screens (S12) and project_request.repository_url (S07)."
       },
-      "created_at": "2026-11-26T21:54:04.526424+00:00",
-      "id": "01a219d9-f671-708a-b28f-063e7e79e6ec",
+      "created_at": "2026-11-28T20:55:19.817822+00:00",
+      "id": "01a223f0-e60c-7937-a281-36923f2c95a4",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2087,49 +2216,22 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:54:04.836362+00:00",
+      "updated_at": "2026-11-28T20:55:22.871003+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219dd-4701-7342-9adf-f2c47331c4af",
-      "approved_at": "2026-11-26T21:57:41.900644+00:00",
+      "approval_id": "01a223fe-ee0b-77f3-85e8-afd7cdbe89f9",
+      "approved_at": "2026-11-28T21:10:40.681158+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The snapshot carries no executed receipt for any of the four clauses, so this rework records them as the project's open verification item rather than a pass; the level written is consistent, never non_conformant without a waiver, and no waiver exists.",
-        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
-        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
-        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
-        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
-        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
-      },
-      "created_at": "2026-11-26T21:57:41.6166+00:00",
-      "id": "01a219dd-4673-70da-b701-3f43675b4fa6",
-      "kind": "statement_of_architecture_work",
-      "links": {},
-      "meta": {},
-      "phase_code": "a",
-      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
-      "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:57:41.900644+00:00",
-      "version": 2
-    },
-    {
-      "approval_id": "01a219dd-edc0-7da7-a7fd-00eafabf0eae",
-      "approved_at": "2026-11-26T21:58:24.588139+00:00",
-      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "body": {
-        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
-        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.",
-        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a216d0-f529-7bcb-81a7-d429d008d638 (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project stays active for the tranche-4 review to decide continue.",
+        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/t16-live/data --wsjf 10,8,7,8 --closes true` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
+        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and re-close the project once the record is complete under the standing delegation.",
+        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project is re-closed by this retrospective once the contract and its review are recorded.",
         "responsibilities": "The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.",
         "scope": "In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope."
       },
-      "created_at": "2026-11-26T21:58:24.307416+00:00",
-      "id": "01a219dd-ed35-79eb-b898-3323854d5411",
+      "created_at": "2026-11-28T21:10:38.010077+00:00",
+      "id": "01a223fe-e8bb-7267-8a77-f1893db7af41",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2140,12 +2242,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:58:24.588139+00:00",
+      "updated_at": "2026-11-28T21:10:40.681158+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219de-7e7e-72db-b751-a17bdd9b013d",
-      "approved_at": "2026-11-26T21:59:01.639909+00:00",
+      "approval_id": "01a22403-47b7-78fe-abec-387b12b2cd20",
+      "approved_at": "2026-11-28T21:15:26.003019+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The SPEC_V2 \u00a712 T18 gate, judged by the fifteen checks of acceptance/programme/T18.toml: every destination route exists with its spec, each spec asserts empty, error, happy and one refusal, the coverage record reports exists only from a real route and a present spec with a *Gate reported as extend naming its owner, no production screen renders a fixture, and a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem and the ADM phase rail from the app, with the T12 loop as the final spec.",
@@ -2155,8 +2257,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": true,
         "scope": "the shell, route registry and navigation; the ten V2 destinations of SPEC_V2 \u00a710.5 and the execution room; the L1\u2013L4 delivery view; one Playwright spec per destination; the V2 coverage instrument measured from apps/web/src/app.rs and the named specs; and the T12 organisation loop as the final acceptance. Out of scope: new tables, actions, events or ports; SSR, a second router or frontend, or a mobile app; retiring or rebuilding the design pack; the V1 routes, which are linked rather than re-implemented; and any production fixture or live tenant write inside the retrospective."
       },
-      "created_at": "2026-11-26T21:59:01.357241+00:00",
-      "id": "01a219de-7def-7827-8a21-98428640f502",
+      "created_at": "2026-11-28T21:15:22.958467+00:00",
+      "id": "01a22403-41cf-7899-a472-27dfe63fea77",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2167,12 +2269,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:59:01.639909+00:00",
+      "updated_at": "2026-11-28T21:15:26.003019+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21a39-aae9-7d90-9069-b0576ed463d4",
-      "approved_at": "2026-11-26T23:38:36.773008+00:00",
+      "approval_id": "01a22829-fca0-77c7-b7d5-1d47ac95c7ac",
+      "approved_at": "2026-11-29T16:36:13.095045+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S06.toml` and plan \u00a77: (a) golden path \u2014 card \u2192 claim \u2192 run \u2192 gate \u2192 decide \u2192 `cards.move(done)` yields `run.succeeded`, `approval.approved` and one audit, invocation and event row each; (b) dual control \u2014 `required_decisions=2`, one approve stays pending, the same approver again is 409, a second approver closes; (c) retry \u2014 `kill -9` mid-run leads to `run.reap`, a crashed run, then `attempt=2` with two rows and never two live runs; (d) andon \u2014 engaged gives 409 and a pending `run.execute` for 60 s, released resumes within one poll; (e) delivery retry \u2014 a stub 500 gives `attempts=5`, `state=failed`, one row; (f) no timers \u2014 `rg 'setInterval' crates apps` is empty and every cadence is a `schedule` row; (g) human vs agent \u2014 `decided_by_kind` is `human` for one decision and `agent` for the other. The instrument is `acceptance/programme/S06.toml`; the close gate is decided by an approver other than its requester. The snapshot records no run of these properties and no Phase-G review; this rework records the level `non_conformant` rather than claiming a pass.",
@@ -2185,8 +2287,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": true,
         "scope": "the control-plane slice of the plan: the six tables of `02-DATA-ARCHITECTURE \u00a72.6` (`channel_binding`, `channel_preference`, `message`, `delivery`, `audience`, `audience_member` \u2014 the last two PENDING-S0), the 17 actions, the 17 events, the SSE topics `run:{id}`, `approval:{id}` and `tenant`, the Telegram in/out path with its sender-identity resolution, the andon gauge and poller pause, and the job kinds that replace 11 of fr's 14 timers (three deleted). Out of scope: the signed mcp_server channel (S06a), MCP tool surfacing (S10), `project_request.timeout` (S07), the UI (S12) and the audience screens (PENDING-S0)."
       },
-      "created_at": "2026-11-26T23:38:36.518039+00:00",
-      "id": "01a21a39-aa69-7167-8696-e615aa3b012f",
+      "created_at": "2026-11-29T16:36:06.591589+00:00",
+      "id": "01a22829-f01e-780e-96bf-666cc9f07f12",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2197,12 +2299,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-26T23:38:36.773008+00:00",
+      "updated_at": "2026-11-29T16:36:13.095045+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c16-879a-765f-9e1b-c788a9c1ef4a",
-      "approved_at": "2026-11-27T08:19:28.421371+00:00",
+      "approval_id": "01a22833-51f7-7192-a19f-63c65fe5bcc2",
+      "approved_at": "2026-11-29T16:46:24.342766+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S08 gate is the slice gate of SPEC \u00a78 S8: the Part A round-trip from principle to ADR to TOC to register to deliverable to capability to stakeholder, the TOC cycle refusal, the absence of a duplicate principles/decisions surface, three golden models in SVG/PNG/PDF, the profile's write-time 422, the XMI round-trip, the post-commit validation job, deterministic ids, the two retention producers and the render byte-route parity.",
@@ -2212,8 +2314,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, the measured \u00a77.2 completion record and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-08, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the 68 actions, the seven S08 tables, the two retention producers, the two byte routes and the seven Phase A\u2013D artefacts. Out of scope are the UI, model search, project CRUD, principle-conflict verdicts, architecture containers, change-set/review/publication splits, graph layout and OCL/Profile/SysML; each exclusion is named in the slice plan's \u00a73 so a later reader cannot mistake absence for omission."
       },
-      "created_at": "2026-11-27T08:19:28.107129+00:00",
-      "id": "01a21c16-86ee-7106-8eab-4155e8b4b141",
+      "created_at": "2026-11-29T16:46:18.423145+00:00",
+      "id": "01a22833-4610-7849-bfcb-d1ec3ea105ae",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2224,12 +2326,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:19:28.421371+00:00",
+      "updated_at": "2026-11-29T16:46:24.342766+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1b-b5de-788c-9918-d57c95016a17",
-      "approved_at": "2026-11-27T08:25:07.941014+00:00",
+      "approval_id": "01a2283e-e0de-799a-8404-9673b6be8176",
+      "approved_at": "2026-11-29T16:59:01.771488+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S17 gate is the slice gate of SPEC \u00a78 S17: the banked parity oracle 555/555, gold 50/50 and empty 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on all four tables, the fail-closed sandbox, deterministic Job names and the 1 MiB ConfigMap cap, no answers to producers, no benchmark action in AGENT_TOOLS, and the live sandbox lifecycle recorded on compute-1.",
@@ -2239,8 +2341,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, docs/evidence/S17-CORE.md and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-09, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the four benchmark tables, the seed artifact and its image lock, the standalone seed generator, the grader and 12 parsers, the exact McNemar, the sandbox adapter, the gold/empty/baseline arms, the eight actions, two scopes, two events, and the declared S12 screens. Out of scope are the conveyor arm (S18), model hosting, HF calls, the old CLI, a second service and Python; each exclusion is named in the slice plan's \u00a73."
       },
-      "created_at": "2026-11-27T08:25:07.66928+00:00",
-      "id": "01a21c1b-b557-7b0a-ba9d-bc9a2de9247d",
+      "created_at": "2026-11-29T16:58:55.973109+00:00",
+      "id": "01a2283e-d543-780e-adc9-2a4ed03c7ffe",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2251,12 +2353,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:25:07.941014+00:00",
+      "updated_at": "2026-11-29T16:59:01.771488+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1d-aa55-7091-ae4b-93328e410035",
-      "approved_at": "2026-11-27T08:27:16.055256+00:00",
+      "approval_id": "01a22846-ed9a-79d6-8ec8-f1263718b513",
+      "approved_at": "2026-11-29T17:07:49.310196+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The T17 gate: a brief plus documents draft the catalogue; documents yield linked procedure and policy drafts; an unpublished dependency is refused; a reviewed catalogue publishes with its decisions; no asset publishes itself; a non-human decision cannot complete a gate; no asset widens a tool grant; and the real-app E2E creates a draft and sees the row render.",
@@ -2266,8 +2368,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the inception set, the evidence and closure-review documents and the record's project row. It records the assignment and the acceptance the delivery was measured against; it does not claim that a contemporaneous board approved this text, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are intake, drafting, review and publication of organisation/department/job/procedure/policy assets, the two authoring tables, the state machine, the review gate, the published-dependency refusal and the Authoring screen. Out of scope are writing the target tables, the SOP/RDF/BPMN converter (T16), tools and bindings (T13), a governed_asset fork and a new template table except asset_template; each exclusion is named in the inception brief's Boundary."
       },
-      "created_at": "2026-11-27T08:27:15.79094+00:00",
-      "id": "01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b",
+      "created_at": "2026-11-29T17:07:43.570835+00:00",
+      "id": "01a22846-e222-725e-97e1-f408f0869ff2",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2278,12 +2380,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:27:16.055256+00:00",
+      "updated_at": "2026-11-29T17:07:49.310196+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c26-afda-78c1-aea9-920275ed65c4",
-      "approved_at": "2026-11-27T08:37:07.301597+00:00",
+      "approval_id": "01a2284e-fe88-7162-bc3c-91bff071793f",
+      "approved_at": "2026-11-29T17:16:38.025361+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The \u00a712 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable. The executed suite maps each clause to a named test in T7-acceptance.md; the live cluster script is deploy-bound and is not claimed as run.",
@@ -2293,8 +2395,8 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the SPEC row, the issue #78 delivery, the acceptance evidence and the two fixes at ca155fada. It records the assignment and the acceptance the delivery was measured against; it does not claim a contemporaneous board approval, and it carries the live-proof limitation into the Phase-G review.",
         "scope": "In scope are the five incident actions, the four write verbs and their gate, the k8s read family, the incident meta lifecycle and the /operations screen. Out of scope are tools and bindings (T13), the agent tool surface (the ops writes are not agent-reachable) and a second ops service; each exclusion is deliberate."
       },
-      "created_at": "2026-11-27T08:37:06.989963+00:00",
-      "id": "01a21c26-af30-7c3e-ad6d-39f7ae1937ea",
+      "created_at": "2026-11-29T17:16:32.005267+00:00",
+      "id": "01a2284e-f262-75b3-9846-96708f16ab2c",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -2305,12 +2407,12 @@ The boundaries, the artefacts expected and the phase set.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:37:07.301597+00:00",
+      "updated_at": "2026-11-29T17:16:38.025361+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210c-1cd2-7eb0-a3d2-c90c96b7d6e7",
-      "approved_at": "2026-11-28T07:26:11.809378+00:00",
+      "approval_id": "01a22862-821d-7b2d-88d8-f8187c3f7277",
+      "approved_at": "2026-11-29T17:37:55.937947+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is one real agent task over `/mcp`: create a project, read its progress, open and answer an approval, close the project, with `decided_by_kind='agent'` recorded, no `nonagenticai_mcp_server` component in the path, and no `X-MCP-Binding` header. The local proof is `crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes`; the deployed agent-app run is S14's gate and is recorded as deferred.",
@@ -2320,24 +2422,24 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded only in the slice plan and the evidence file. The statement records what the tree and the suites prove today and names the deferred live step instead of implying it happened.",
         "scope": "In scope are `_meta.operation` on every registered tool, the licence introspection in `crates/auth/src/machine.rs` with its 60-second capped cache and fail-closed rule, `Principal.kind` across human, agent and service, `approvals.request` over `insert_approval_tx`, and the end-to-end `/mcp` session in `crates/api/tests/mcp_agent.rs`. Out of scope are the `fr` toolkit, MCP tasks (S06c), the copilot surface (S10) and any signed HMAC channel (S06a, superseded)."
       },
-      "created_at": "2026-11-28T07:26:11.487462+00:00",
-      "id": "01a2210c-1c22-792c-8f82-18dc219fba9c",
+      "created_at": "2026-11-29T17:37:52.435406+00:00",
+      "id": "01a22862-7b3a-7de0-a56b-6d2b5299f50a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:26:11.809378+00:00",
+      "updated_at": "2026-11-29T17:37:55.937947+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210e-f7bb-70ff-8d4d-5d6f216ed585",
-      "approved_at": "2026-11-28T07:29:18.922843+00:00",
+      "approval_id": "01a22866-f72c-710c-a1c2-85c160e050d3",
+      "approved_at": "2026-11-29T17:42:48.147975+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is a scripted session: open a conversation, ask for a card move, receive a proposal and one pending approval with zero action invocations; approve as an authorized member and see exactly one invocation, the card moved and the turn completed citing that invocation; reconnect with `Last-Event-ID` and receive the turn once; see a low-scope principal's two surfaces omit the same tool; see an unavailable router fail the turn with zero invocations; and see the coverage gate fail an unmapped operation by name. The local proofs are `crates/api/tests/copilot_session.rs`, `copilot_proposal.rs`, `copilot_approve.rs`, `copilot_replay.rs`, `copilot_surface.rs`, `copilot_turn.rs` and `crates/actions/tests/copilot_coverage.rs`.",
@@ -2347,24 +2449,24 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the S10 row was created on 2026-11-12 and the build was recorded in the slice plan and the receipt. The statement records what the tree and the suites prove today, names the pre-pack receipt as red on lifecycle checks, and leaves the deployed UI and router proof to S12 and S14 instead of implying it happened.",
         "scope": "In scope are the `conversation` and `conversation_turn` tables with forced row-level security, the turn runner and its eight-round cap, the `agent_surface` projection over the action registry, proposals carried as `approval(kind='copilot.action')` with sealed inputs, the conditional execution claim and sweep, the SSE topic `conversation:{id}` with `Last-Event-ID` replay, `completions.create` as an external action with a 60-second timeout and breaker, the AG-UI serializer, and the screens declared as data for S12. Out of scope are inference-router (D14), the `/mcp` transport and scope filtering (S04), the approval state machine (S06), fr's 34 AG-UI action modules, the agent's principal and tool contract (S06b), and chat UI rendering (S12)."
       },
-      "created_at": "2026-11-28T07:29:18.626402+00:00",
-      "id": "01a2210e-f724-7ebf-8b08-74d6c0f24f4c",
+      "created_at": "2026-11-29T17:42:44.106319+00:00",
+      "id": "01a22866-ee90-7686-87a3-79b0aa8aa685",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:29:18.922843+00:00",
+      "updated_at": "2026-11-29T17:42:48.147975+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a22110-1c69-7458-a9be-c5550ac1ee8a",
-      "approved_at": "2026-11-28T07:30:33.839885+00:00",
+      "approval_id": "01a2286b-fdf1-78ab-9d03-9d205cd8178e",
+      "approved_at": "2026-11-29T17:48:17.874223+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is author \u2192 publish \u2192 execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's \u00a77 two-process rehearsal is the live gate and is recorded as not executed in this pack.",
@@ -2374,19 +2476,19 @@ The boundaries, the artefacts expected and the phase set.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded in the slice plan and in the test tree. The statement records what the tree and the suites prove today and names the deferred live gate, the zero seed and the S15 seam instead of implying they happened.",
         "scope": "In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scope are matrix legality (S03), approval transport (S06), sub-processes and the engine (S13), screens (S12), PDL (never) and the deferred default seed."
       },
-      "created_at": "2026-11-28T07:30:33.564273+00:00",
-      "id": "01a22110-1bde-74d0-8b3e-e693e6c7291b",
+      "created_at": "2026-11-29T17:48:13.724595+00:00",
+      "id": "01a2286b-f624-7d96-a8ae-bbe1b79256fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:33.839885+00:00",
+      "updated_at": "2026-11-29T17:48:17.874223+00:00",
       "version": 2
     }
   ],
@@ -2437,7 +2539,7 @@ Who does the work and who accepts it.
 ```json
 {
   "category": "statement-of-architecture-work",
-  "count": 36,
+  "count": 37,
   "rows": [
     {
       "approval_id": null,
@@ -2772,12 +2874,12 @@ Who does the work and who accepts it.
       "phase_code": "a",
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "superseded",
+      "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:14.119814+00:00",
-      "version": 3
+      "updated_at": "2026-11-21T23:04:28.797665+00:00",
+      "version": 2
     },
     {
       "approval_id": "01a20061-d19f-7269-9f5c-113f3aeb0001",
@@ -3149,19 +3251,100 @@ Who does the work and who accepts it.
       "version": 2
     },
     {
-      "approval_id": "01a217fb-a503-7db9-b47b-55a111c1c8de",
-      "approved_at": "2026-11-26T13:11:37.614131+00:00",
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "created_at": "2026-11-27T03:06:28.966806+00:00",
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "updated_at": "2026-11-27T07:46:04.845936+00:00",
+      "version": 3
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "created_at": "2026-11-27T07:46:04.845936+00:00",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "updated_at": "2026-11-27T07:46:25.940077+00:00",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2222b-1386-7d23-b073-6b3dd4d7a2f7",
+      "approved_at": "2026-11-28T12:39:40.219521+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate in SPEC_V2 \u00a712 is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate reads the project's declared outputs \u2014 project-brief and evidence \u2014 plus the closure-review output, a live board-approved delivery contract, a Phase-G review citing the standing delegation, the approved scope baseline, the seven mandatory A\u2013D artefacts with their registers, WBS inputs 8, 8, 5, 3, a demo credit per accepted deliverable and at least one tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 before the factory reads it, and the factory then records the contract, review, artefacts and closure against the snapshot.",
         "assignment": "Rework T3 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A\u2013D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and re-publish the project-brief and evidence outputs. The architecture work is the PM job itself \u2014 one project run from charter through WBS, scope baseline, staffing, gate routing and closure, with the approver kept distinct from the requester and every baseline change carried by a change request \u2014 recorded retrospectively and dated 2026-11-26.",
-        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9 decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
-        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
+        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
+        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
         "retrospective": true,
-        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
+        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
       },
-      "created_at": "2026-11-26T13:11:37.331166+00:00",
-      "id": "01a217fb-a475-7824-b01c-bfcfcb4680d3",
+      "created_at": "2026-11-28T12:39:35.970159+00:00",
+      "id": "01a2222b-0b2a-7638-a518-6f9bdce87ca6",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3172,42 +3355,39 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
-      "updated_at": "2026-11-26T13:11:37.614131+00:00",
+      "updated_at": "2026-11-28T12:39:40.219521+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2180f-168b-79af-af7f-e4cc18948e7b",
-      "approved_at": "2026-11-26T13:32:51.863706+00:00",
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T2 gate: one audit shape across a rule, a laya and a human decision; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions it read; and a generated draft cannot transition a card. The first three are proved by named tests in `crates/actions/tests/decision_ladder.rs`; the fourth is proved on the `ladder.apply_draft` and `documents.update` paths only, and is refuted on the `documents.compose` create path by v1-t2-1. The rework's acceptance instrument is `acceptance/programme/T2.toml`. The A\u2013D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
-        "assignment": "Rework the V2 slice T2 (SPEC_V2 \u00a77 and \u00a712, issue #73) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A\u2013D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the \u00a712 gate, and publish the project's expected outputs (`project-brief`, `evidence`). The project remains ACTIVE in this pass: v1-t2-1 (a generated draft can be attached by `documents.compose` with no gate) blocks the fourth gate clause, so no closure is attempted.",
-        "responsibilities": {
-          "approver": "conveyor-approver",
-          "architecture board": "conveyor-architecture-board",
-          "programme architect": "conveyor-e2e"
-        },
-        "retrospective": true,
-        "scope": "the decision ladder and generation split of SPEC_V2 \u00a77: the `decision` write shape and its three rungs; `decision_option`, `decision_policy`, `decision_policy_refinement` and `laya_inference_config`; the `ladder.*`, `decision_policies.*`, `refinements.*` and `laya_configs.*` actions; the human gate and the `draft.apply` gate; and the real-Postgres acceptance suites `decision_ladder.rs` and `ladder_human_gate.rs`. Out of scope: the PM job (T3), the tool platform (T13), metrics and metering (T11), T10 cadence work, the S15 judge's laya call, and the ADR board's `decisions.*` family."
+        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 \u2014 six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run \u2014 so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
       },
-      "created_at": "2026-11-26T13:32:51.58027+00:00",
-      "id": "01a2180f-15fe-794d-aba4-395c2f06a32f",
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
-      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:51.863706+00:00",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d8-8c6d-715e-ad85-da38d5f3351c",
-      "approved_at": "2026-11-26T21:52:31.994413+00:00",
+      "approval_id": "01a223e6-c122-79d4-9a7a-0cd4c7ec4dff",
+      "approved_at": "2026-11-28T20:44:16.697611+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S05.toml` and plan \u00a77: (a) replay fidelity \u2014 1,000 cards/10 lists, `admin diff` prints zero deltas; (b) one winner \u2014 two clients with the same `If-Match` get one 200 and one 412 carrying the current representation, `version` +1; (c) 1k load \u2014 `GET /api/boards/{id}/cards?limit=200` p95 \u2264 120 ms at 20 rps, 1,000 cards in five pages \u2264 500 ms; (d) webhook shape \u2014 `{event,data,prevData,user}` exactly, `event` the internal register type and `data.list_id`/`prevData.list_id` the lanes; (e) SSE \u2014 a second client on `board:{id}` gets `card.moved` \u2264 200 ms live and on replay; (f) no second store \u2014 one `comment`, one `board_membership`, no `card_membership`, no `attachment`. The instrument is `acceptance/programme/S05.toml`; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.",
@@ -3220,8 +3400,8 @@ Who does the work and who accepts it.
         "retrospective": true,
         "scope": "the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics `board:{id}` and the resolved `card:{id}`, the webhook emitter and its `webhook.deliver` job, and the key-referenced `board-export/v1` CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12)."
       },
-      "created_at": "2026-11-26T21:52:31.682863+00:00",
-      "id": "01a219d8-8bc7-71a2-8dbe-33702699eac1",
+      "created_at": "2026-11-28T20:44:13.433262+00:00",
+      "id": "01a223e6-bafb-70e9-9704-b7f628b74b37",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3232,22 +3412,22 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:52:31.994413+00:00",
+      "updated_at": "2026-11-28T20:44:16.697611+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-303c-7fdc-b217-ec349e82329b",
-      "approved_at": "2026-11-26T21:53:13.933646+00:00",
+      "approval_id": "01a223ea-fac8-73da-85c8-04f4cfbb9d21",
+      "approved_at": "2026-11-28T20:48:53.389054+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "Acceptance criteria": "Phase A closes when this statement is approved, the seven A\u2013D artefacts are approved in standard order, and the seven artefacts each carry metadata, entries, links and a document section with authored prose. Delivery acceptance is the plan \u00a77 gate: (a) three revisions with max(seq)=3 and a compare showing the status change; (b) an idempotent seed returning {0,0,N}; (c) both GIN indexes used under enable_seqscan=off with rising idx_scan; (d) relevance where B meets \u00a75.6's recall@5 \u2265 0.75, MRR \u2265 0.60 and B \u2265 C; (e) traceability in both directions with zero cross-tenant rows; (f) quality scoring read-only; (g) no orphan over the 28 RM modules. The record-level acceptance is `acceptance/programme/S07.toml`, whose 17 checks are 15 P0 and two P1.",
         "Assignment": "The assignment is to give the conveyor one governed requirements surface: requirements, principles and decisions share a single `governed_asset` lifecycle carried by S03, every mutation writes one immutable `revision`, `requirements.compare` diffs two revisions in Rust, quality is scored adviserily on a revision, and search ranks assets, cards and catalogue entries through SQL. The work is asked for by the tranche-4 sponsoring group and accepted by the Architecture Board; this statement is authored retrospectively on 2026-11-24 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 for project 01a1d039-0d2c-7322-b2f9-4dd041153894.",
-        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9. The close gate is decided by an approver other than the requester.",
+        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The close gate is decided by an approver other than the requester.",
         "Responsibilities": "The programme architect (conveyor-e2e) is responsible for the plan, the seven artefacts, this statement, the delivery contract and the retrospective pack. The Architecture Board (conveyor-architecture-board) reviews and approves the artefact set and the Phase-G review. The S03 and S04 owners are consulted because `governed_asset`, `revision`, `catalogue_entry`, `trace_link` and the action registry are their surfaces; S08 and S12 are informed as consumers. The approver of the closure gate is deliberately a different principal from the requester under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.",
         "Scope": "The phase set is A to D: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept diagram, the business capability map, the data entity/data component catalog and the technology standards catalog. The boundary is the plan \u00a75 material: the five \u00a75.1 tables, the 32 actions, the `search` module, the catalogue seed, the quality rubric and job, the eval set and the traceability actions. The project does not build the TOC API, ArchiMate or UML renders, project CRUD, batch bulk operations, RM's promote/project-copy or any UI, and it does not recreate `outline`/`outline_node`, which migration 0011 dropped."
       },
-      "created_at": "2026-11-26T21:53:13.637379+00:00",
-      "id": "01a219d9-2fa8-703a-99f2-fb7e7572e467",
+      "created_at": "2026-11-28T20:48:50.417226+00:00",
+      "id": "01a223ea-f4f3-73ae-afcf-b133d703a08a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3258,12 +3438,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:53:13.933646+00:00",
+      "updated_at": "2026-11-28T20:48:53.389054+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-f717-73ba-9c86-18adeeecd4ef",
-      "approved_at": "2026-11-26T21:54:04.836362+00:00",
+      "approval_id": "01a223f0-ec18-7538-b2bc-a8aea43b281c",
+      "approved_at": "2026-11-28T20:55:22.871003+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The plan \u00a77 gate: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, then delete yields GET 404 and object_store::head NotFound, asserted in documents_roundtrip; (b) cap \u2014 10,485,760 bytes accepted and one byte more refused 413 application/problem+json with a stable type in documents_limits; (c) secret \u2014 rotate to version 2 and GET returns no plaintext, value key or ciphertext in secrets_never_revealed; (d) workers \u2014 the page renders live rows and a stopped service yields a banner with the breaker open after five failures; (e) reports \u2014 every number equals its SQL count on the same snapshot in reports_match_sql; (f) externals \u2014 GET /api/actions carries timeout_ms on every external and zero reqwest:: outside the executor in externals_declared; (g) billing \u2014 no write action and no metering event in the manifest. The same instrument also requires migration 0013 applied twice as a no-op, FORCE RLS on all four tables, and the nine declared event types. The snapshot records no run of these properties.",
@@ -3272,8 +3452,8 @@ Who does the work and who accepts it.
         "responsibilities": "The programme architect (conveyor-e2e) owns the slice plan and this retrospective set; the Architecture Board (conveyor-architecture-board) approves the Phase A\u2013D artefacts and the delivery contract; the approver (conveyor-approver) decides the Phase-G level; the S03 team supplies tenancy, trace_link and revision, and the S04 team supplies the action registry with its OpenAPI and MCP projection. Operators own the KEK source in the pod environment and the MinIO bucket policy.",
         "scope": "the four tables document, repository, project_repository and secret in migrations/0013_documents.sql; the integrations module (object_store, external, breaker, ingest); documents.create/get/list/download/update/delete/report, 26 of the front matter's 27 actions in all; the nine event types; MinIO bucket conveyor-documents with key t/<tenant>/<document>/<version>; the KEK/HKDF/XChaCha20-Poly1305 secret envelope; repositories as references; the read-only workers, billing and observability displays; report queries over local tables; and the strata handoff. Out of scope: billing logic and metering writes, worker scheduling, artifact objects, code analysis, licence issuance, ingestion and embeddings as services, screens (S12) and project_request.repository_url (S07)."
       },
-      "created_at": "2026-11-26T21:54:04.526424+00:00",
-      "id": "01a219d9-f671-708a-b28f-063e7e79e6ec",
+      "created_at": "2026-11-28T20:55:19.817822+00:00",
+      "id": "01a223f0-e60c-7937-a281-36923f2c95a4",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3284,49 +3464,22 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:54:04.836362+00:00",
+      "updated_at": "2026-11-28T20:55:22.871003+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219dd-4701-7342-9adf-f2c47331c4af",
-      "approved_at": "2026-11-26T21:57:41.900644+00:00",
+      "approval_id": "01a223fe-ee0b-77f3-85e8-afd7cdbe89f9",
+      "approved_at": "2026-11-28T21:10:40.681158+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The snapshot carries no executed receipt for any of the four clauses, so this rework records them as the project's open verification item rather than a pass; the level written is consistent, never non_conformant without a waiver, and no waiver exists.",
-        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
-        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
-        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
-        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
-        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
-      },
-      "created_at": "2026-11-26T21:57:41.6166+00:00",
-      "id": "01a219dd-4673-70da-b701-3f43675b4fa6",
-      "kind": "statement_of_architecture_work",
-      "links": {},
-      "meta": {},
-      "phase_code": "a",
-      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
-      "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:57:41.900644+00:00",
-      "version": 2
-    },
-    {
-      "approval_id": "01a219dd-edc0-7da7-a7fd-00eafabf0eae",
-      "approved_at": "2026-11-26T21:58:24.588139+00:00",
-      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "body": {
-        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
-        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.",
-        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a216d0-f529-7bcb-81a7-d429d008d638 (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project stays active for the tranche-4 review to decide continue.",
+        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/t16-live/data --wsjf 10,8,7,8 --closes true` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
+        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and re-close the project once the record is complete under the standing delegation.",
+        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project is re-closed by this retrospective once the contract and its review are recorded.",
         "responsibilities": "The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.",
         "scope": "In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope."
       },
-      "created_at": "2026-11-26T21:58:24.307416+00:00",
-      "id": "01a219dd-ed35-79eb-b898-3323854d5411",
+      "created_at": "2026-11-28T21:10:38.010077+00:00",
+      "id": "01a223fe-e8bb-7267-8a77-f1893db7af41",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3337,12 +3490,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:58:24.588139+00:00",
+      "updated_at": "2026-11-28T21:10:40.681158+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219de-7e7e-72db-b751-a17bdd9b013d",
-      "approved_at": "2026-11-26T21:59:01.639909+00:00",
+      "approval_id": "01a22403-47b7-78fe-abec-387b12b2cd20",
+      "approved_at": "2026-11-28T21:15:26.003019+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The SPEC_V2 \u00a712 T18 gate, judged by the fifteen checks of acceptance/programme/T18.toml: every destination route exists with its spec, each spec asserts empty, error, happy and one refusal, the coverage record reports exists only from a real route and a present spec with a *Gate reported as extend naming its owner, no production screen renders a fixture, and a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem and the ADM phase rail from the app, with the T12 loop as the final spec.",
@@ -3352,8 +3505,8 @@ Who does the work and who accepts it.
         "retrospective": true,
         "scope": "the shell, route registry and navigation; the ten V2 destinations of SPEC_V2 \u00a710.5 and the execution room; the L1\u2013L4 delivery view; one Playwright spec per destination; the V2 coverage instrument measured from apps/web/src/app.rs and the named specs; and the T12 organisation loop as the final acceptance. Out of scope: new tables, actions, events or ports; SSR, a second router or frontend, or a mobile app; retiring or rebuilding the design pack; the V1 routes, which are linked rather than re-implemented; and any production fixture or live tenant write inside the retrospective."
       },
-      "created_at": "2026-11-26T21:59:01.357241+00:00",
-      "id": "01a219de-7def-7827-8a21-98428640f502",
+      "created_at": "2026-11-28T21:15:22.958467+00:00",
+      "id": "01a22403-41cf-7899-a472-27dfe63fea77",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3364,12 +3517,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:59:01.639909+00:00",
+      "updated_at": "2026-11-28T21:15:26.003019+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21a39-aae9-7d90-9069-b0576ed463d4",
-      "approved_at": "2026-11-26T23:38:36.773008+00:00",
+      "approval_id": "01a22829-fca0-77c7-b7d5-1d47ac95c7ac",
+      "approved_at": "2026-11-29T16:36:13.095045+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S06.toml` and plan \u00a77: (a) golden path \u2014 card \u2192 claim \u2192 run \u2192 gate \u2192 decide \u2192 `cards.move(done)` yields `run.succeeded`, `approval.approved` and one audit, invocation and event row each; (b) dual control \u2014 `required_decisions=2`, one approve stays pending, the same approver again is 409, a second approver closes; (c) retry \u2014 `kill -9` mid-run leads to `run.reap`, a crashed run, then `attempt=2` with two rows and never two live runs; (d) andon \u2014 engaged gives 409 and a pending `run.execute` for 60 s, released resumes within one poll; (e) delivery retry \u2014 a stub 500 gives `attempts=5`, `state=failed`, one row; (f) no timers \u2014 `rg 'setInterval' crates apps` is empty and every cadence is a `schedule` row; (g) human vs agent \u2014 `decided_by_kind` is `human` for one decision and `agent` for the other. The instrument is `acceptance/programme/S06.toml`; the close gate is decided by an approver other than its requester. The snapshot records no run of these properties and no Phase-G review; this rework records the level `non_conformant` rather than claiming a pass.",
@@ -3382,8 +3535,8 @@ Who does the work and who accepts it.
         "retrospective": true,
         "scope": "the control-plane slice of the plan: the six tables of `02-DATA-ARCHITECTURE \u00a72.6` (`channel_binding`, `channel_preference`, `message`, `delivery`, `audience`, `audience_member` \u2014 the last two PENDING-S0), the 17 actions, the 17 events, the SSE topics `run:{id}`, `approval:{id}` and `tenant`, the Telegram in/out path with its sender-identity resolution, the andon gauge and poller pause, and the job kinds that replace 11 of fr's 14 timers (three deleted). Out of scope: the signed mcp_server channel (S06a), MCP tool surfacing (S10), `project_request.timeout` (S07), the UI (S12) and the audience screens (PENDING-S0)."
       },
-      "created_at": "2026-11-26T23:38:36.518039+00:00",
-      "id": "01a21a39-aa69-7167-8696-e615aa3b012f",
+      "created_at": "2026-11-29T16:36:06.591589+00:00",
+      "id": "01a22829-f01e-780e-96bf-666cc9f07f12",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3394,12 +3547,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-26T23:38:36.773008+00:00",
+      "updated_at": "2026-11-29T16:36:13.095045+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c16-879a-765f-9e1b-c788a9c1ef4a",
-      "approved_at": "2026-11-27T08:19:28.421371+00:00",
+      "approval_id": "01a22833-51f7-7192-a19f-63c65fe5bcc2",
+      "approved_at": "2026-11-29T16:46:24.342766+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S08 gate is the slice gate of SPEC \u00a78 S8: the Part A round-trip from principle to ADR to TOC to register to deliverable to capability to stakeholder, the TOC cycle refusal, the absence of a duplicate principles/decisions surface, three golden models in SVG/PNG/PDF, the profile's write-time 422, the XMI round-trip, the post-commit validation job, deterministic ids, the two retention producers and the render byte-route parity.",
@@ -3409,8 +3562,8 @@ Who does the work and who accepts it.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, the measured \u00a77.2 completion record and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-08, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the 68 actions, the seven S08 tables, the two retention producers, the two byte routes and the seven Phase A\u2013D artefacts. Out of scope are the UI, model search, project CRUD, principle-conflict verdicts, architecture containers, change-set/review/publication splits, graph layout and OCL/Profile/SysML; each exclusion is named in the slice plan's \u00a73 so a later reader cannot mistake absence for omission."
       },
-      "created_at": "2026-11-27T08:19:28.107129+00:00",
-      "id": "01a21c16-86ee-7106-8eab-4155e8b4b141",
+      "created_at": "2026-11-29T16:46:18.423145+00:00",
+      "id": "01a22833-4610-7849-bfcb-d1ec3ea105ae",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3421,12 +3574,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:19:28.421371+00:00",
+      "updated_at": "2026-11-29T16:46:24.342766+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1b-b5de-788c-9918-d57c95016a17",
-      "approved_at": "2026-11-27T08:25:07.941014+00:00",
+      "approval_id": "01a2283e-e0de-799a-8404-9673b6be8176",
+      "approved_at": "2026-11-29T16:59:01.771488+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S17 gate is the slice gate of SPEC \u00a78 S17: the banked parity oracle 555/555, gold 50/50 and empty 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on all four tables, the fail-closed sandbox, deterministic Job names and the 1 MiB ConfigMap cap, no answers to producers, no benchmark action in AGENT_TOOLS, and the live sandbox lifecycle recorded on compute-1.",
@@ -3436,8 +3589,8 @@ Who does the work and who accepts it.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, docs/evidence/S17-CORE.md and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-09, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the four benchmark tables, the seed artifact and its image lock, the standalone seed generator, the grader and 12 parsers, the exact McNemar, the sandbox adapter, the gold/empty/baseline arms, the eight actions, two scopes, two events, and the declared S12 screens. Out of scope are the conveyor arm (S18), model hosting, HF calls, the old CLI, a second service and Python; each exclusion is named in the slice plan's \u00a73."
       },
-      "created_at": "2026-11-27T08:25:07.66928+00:00",
-      "id": "01a21c1b-b557-7b0a-ba9d-bc9a2de9247d",
+      "created_at": "2026-11-29T16:58:55.973109+00:00",
+      "id": "01a2283e-d543-780e-adc9-2a4ed03c7ffe",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3448,12 +3601,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:25:07.941014+00:00",
+      "updated_at": "2026-11-29T16:59:01.771488+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1d-aa55-7091-ae4b-93328e410035",
-      "approved_at": "2026-11-27T08:27:16.055256+00:00",
+      "approval_id": "01a22846-ed9a-79d6-8ec8-f1263718b513",
+      "approved_at": "2026-11-29T17:07:49.310196+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The T17 gate: a brief plus documents draft the catalogue; documents yield linked procedure and policy drafts; an unpublished dependency is refused; a reviewed catalogue publishes with its decisions; no asset publishes itself; a non-human decision cannot complete a gate; no asset widens a tool grant; and the real-app E2E creates a draft and sees the row render.",
@@ -3463,8 +3616,8 @@ Who does the work and who accepts it.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the inception set, the evidence and closure-review documents and the record's project row. It records the assignment and the acceptance the delivery was measured against; it does not claim that a contemporaneous board approved this text, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are intake, drafting, review and publication of organisation/department/job/procedure/policy assets, the two authoring tables, the state machine, the review gate, the published-dependency refusal and the Authoring screen. Out of scope are writing the target tables, the SOP/RDF/BPMN converter (T16), tools and bindings (T13), a governed_asset fork and a new template table except asset_template; each exclusion is named in the inception brief's Boundary."
       },
-      "created_at": "2026-11-27T08:27:15.79094+00:00",
-      "id": "01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b",
+      "created_at": "2026-11-29T17:07:43.570835+00:00",
+      "id": "01a22846-e222-725e-97e1-f408f0869ff2",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3475,12 +3628,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:27:16.055256+00:00",
+      "updated_at": "2026-11-29T17:07:49.310196+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c26-afda-78c1-aea9-920275ed65c4",
-      "approved_at": "2026-11-27T08:37:07.301597+00:00",
+      "approval_id": "01a2284e-fe88-7162-bc3c-91bff071793f",
+      "approved_at": "2026-11-29T17:16:38.025361+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The \u00a712 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable. The executed suite maps each clause to a named test in T7-acceptance.md; the live cluster script is deploy-bound and is not claimed as run.",
@@ -3490,8 +3643,8 @@ Who does the work and who accepts it.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the SPEC row, the issue #78 delivery, the acceptance evidence and the two fixes at ca155fada. It records the assignment and the acceptance the delivery was measured against; it does not claim a contemporaneous board approval, and it carries the live-proof limitation into the Phase-G review.",
         "scope": "In scope are the five incident actions, the four write verbs and their gate, the k8s read family, the incident meta lifecycle and the /operations screen. Out of scope are tools and bindings (T13), the agent tool surface (the ops writes are not agent-reachable) and a second ops service; each exclusion is deliberate."
       },
-      "created_at": "2026-11-27T08:37:06.989963+00:00",
-      "id": "01a21c26-af30-7c3e-ad6d-39f7ae1937ea",
+      "created_at": "2026-11-29T17:16:32.005267+00:00",
+      "id": "01a2284e-f262-75b3-9846-96708f16ab2c",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -3502,12 +3655,12 @@ Who does the work and who accepts it.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:37:07.301597+00:00",
+      "updated_at": "2026-11-29T17:16:38.025361+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210c-1cd2-7eb0-a3d2-c90c96b7d6e7",
-      "approved_at": "2026-11-28T07:26:11.809378+00:00",
+      "approval_id": "01a22862-821d-7b2d-88d8-f8187c3f7277",
+      "approved_at": "2026-11-29T17:37:55.937947+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is one real agent task over `/mcp`: create a project, read its progress, open and answer an approval, close the project, with `decided_by_kind='agent'` recorded, no `nonagenticai_mcp_server` component in the path, and no `X-MCP-Binding` header. The local proof is `crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes`; the deployed agent-app run is S14's gate and is recorded as deferred.",
@@ -3517,24 +3670,24 @@ Who does the work and who accepts it.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded only in the slice plan and the evidence file. The statement records what the tree and the suites prove today and names the deferred live step instead of implying it happened.",
         "scope": "In scope are `_meta.operation` on every registered tool, the licence introspection in `crates/auth/src/machine.rs` with its 60-second capped cache and fail-closed rule, `Principal.kind` across human, agent and service, `approvals.request` over `insert_approval_tx`, and the end-to-end `/mcp` session in `crates/api/tests/mcp_agent.rs`. Out of scope are the `fr` toolkit, MCP tasks (S06c), the copilot surface (S10) and any signed HMAC channel (S06a, superseded)."
       },
-      "created_at": "2026-11-28T07:26:11.487462+00:00",
-      "id": "01a2210c-1c22-792c-8f82-18dc219fba9c",
+      "created_at": "2026-11-29T17:37:52.435406+00:00",
+      "id": "01a22862-7b3a-7de0-a56b-6d2b5299f50a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:26:11.809378+00:00",
+      "updated_at": "2026-11-29T17:37:55.937947+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210e-f7bb-70ff-8d4d-5d6f216ed585",
-      "approved_at": "2026-11-28T07:29:18.922843+00:00",
+      "approval_id": "01a22866-f72c-710c-a1c2-85c160e050d3",
+      "approved_at": "2026-11-29T17:42:48.147975+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is a scripted session: open a conversation, ask for a card move, receive a proposal and one pending approval with zero action invocations; approve as an authorized member and see exactly one invocation, the card moved and the turn completed citing that invocation; reconnect with `Last-Event-ID` and receive the turn once; see a low-scope principal's two surfaces omit the same tool; see an unavailable router fail the turn with zero invocations; and see the coverage gate fail an unmapped operation by name. The local proofs are `crates/api/tests/copilot_session.rs`, `copilot_proposal.rs`, `copilot_approve.rs`, `copilot_replay.rs`, `copilot_surface.rs`, `copilot_turn.rs` and `crates/actions/tests/copilot_coverage.rs`.",
@@ -3544,24 +3697,24 @@ Who does the work and who accepts it.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the S10 row was created on 2026-11-12 and the build was recorded in the slice plan and the receipt. The statement records what the tree and the suites prove today, names the pre-pack receipt as red on lifecycle checks, and leaves the deployed UI and router proof to S12 and S14 instead of implying it happened.",
         "scope": "In scope are the `conversation` and `conversation_turn` tables with forced row-level security, the turn runner and its eight-round cap, the `agent_surface` projection over the action registry, proposals carried as `approval(kind='copilot.action')` with sealed inputs, the conditional execution claim and sweep, the SSE topic `conversation:{id}` with `Last-Event-ID` replay, `completions.create` as an external action with a 60-second timeout and breaker, the AG-UI serializer, and the screens declared as data for S12. Out of scope are inference-router (D14), the `/mcp` transport and scope filtering (S04), the approval state machine (S06), fr's 34 AG-UI action modules, the agent's principal and tool contract (S06b), and chat UI rendering (S12)."
       },
-      "created_at": "2026-11-28T07:29:18.626402+00:00",
-      "id": "01a2210e-f724-7ebf-8b08-74d6c0f24f4c",
+      "created_at": "2026-11-29T17:42:44.106319+00:00",
+      "id": "01a22866-ee90-7686-87a3-79b0aa8aa685",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:29:18.922843+00:00",
+      "updated_at": "2026-11-29T17:42:48.147975+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a22110-1c69-7458-a9be-c5550ac1ee8a",
-      "approved_at": "2026-11-28T07:30:33.839885+00:00",
+      "approval_id": "01a2286b-fdf1-78ab-9d03-9d205cd8178e",
+      "approved_at": "2026-11-29T17:48:17.874223+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is author \u2192 publish \u2192 execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's \u00a77 two-process rehearsal is the live gate and is recorded as not executed in this pack.",
@@ -3571,19 +3724,19 @@ Who does the work and who accepts it.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded in the slice plan and in the test tree. The statement records what the tree and the suites prove today and names the deferred live gate, the zero seed and the S15 seam instead of implying they happened.",
         "scope": "In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scope are matrix legality (S03), approval transport (S06), sub-processes and the engine (S13), screens (S12), PDL (never) and the deferred default seed."
       },
-      "created_at": "2026-11-28T07:30:33.564273+00:00",
-      "id": "01a22110-1bde-74d0-8b3e-e693e6c7291b",
+      "created_at": "2026-11-29T17:48:13.724595+00:00",
+      "id": "01a2286b-f624-7d96-a8ae-bbe1b79256fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:33.839885+00:00",
+      "updated_at": "2026-11-29T17:48:17.874223+00:00",
       "version": 2
     }
   ],
@@ -3634,7 +3787,7 @@ The conditions the architecture must meet to close Phase A.
 ```json
 {
   "category": "statement-of-architecture-work",
-  "count": 36,
+  "count": 37,
   "rows": [
     {
       "approval_id": null,
@@ -3969,12 +4122,12 @@ The conditions the architecture must meet to close Phase A.
       "phase_code": "a",
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "superseded",
+      "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:14.119814+00:00",
-      "version": 3
+      "updated_at": "2026-11-21T23:04:28.797665+00:00",
+      "version": 2
     },
     {
       "approval_id": "01a20061-d19f-7269-9f5c-113f3aeb0001",
@@ -4346,19 +4499,100 @@ The conditions the architecture must meet to close Phase A.
       "version": 2
     },
     {
-      "approval_id": "01a217fb-a503-7db9-b47b-55a111c1c8de",
-      "approved_at": "2026-11-26T13:11:37.614131+00:00",
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "created_at": "2026-11-27T03:06:28.966806+00:00",
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "updated_at": "2026-11-27T07:46:04.845936+00:00",
+      "version": 3
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "created_at": "2026-11-27T07:46:04.845936+00:00",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "updated_at": "2026-11-27T07:46:25.940077+00:00",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2222b-1386-7d23-b073-6b3dd4d7a2f7",
+      "approved_at": "2026-11-28T12:39:40.219521+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate in SPEC_V2 \u00a712 is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate reads the project's declared outputs \u2014 project-brief and evidence \u2014 plus the closure-review output, a live board-approved delivery contract, a Phase-G review citing the standing delegation, the approved scope baseline, the seven mandatory A\u2013D artefacts with their registers, WBS inputs 8, 8, 5, 3, a demo credit per accepted deliverable and at least one tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 before the factory reads it, and the factory then records the contract, review, artefacts and closure against the snapshot.",
         "assignment": "Rework T3 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A\u2013D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and re-publish the project-brief and evidence outputs. The architecture work is the PM job itself \u2014 one project run from charter through WBS, scope baseline, staffing, gate routing and closure, with the approver kept distinct from the requester and every baseline change carried by a change request \u2014 recorded retrospectively and dated 2026-11-26.",
-        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9 decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
-        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
+        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
+        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
         "retrospective": true,
-        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
+        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
       },
-      "created_at": "2026-11-26T13:11:37.331166+00:00",
-      "id": "01a217fb-a475-7824-b01c-bfcfcb4680d3",
+      "created_at": "2026-11-28T12:39:35.970159+00:00",
+      "id": "01a2222b-0b2a-7638-a518-6f9bdce87ca6",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4369,42 +4603,39 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
-      "updated_at": "2026-11-26T13:11:37.614131+00:00",
+      "updated_at": "2026-11-28T12:39:40.219521+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2180f-168b-79af-af7f-e4cc18948e7b",
-      "approved_at": "2026-11-26T13:32:51.863706+00:00",
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T2 gate: one audit shape across a rule, a laya and a human decision; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions it read; and a generated draft cannot transition a card. The first three are proved by named tests in `crates/actions/tests/decision_ladder.rs`; the fourth is proved on the `ladder.apply_draft` and `documents.update` paths only, and is refuted on the `documents.compose` create path by v1-t2-1. The rework's acceptance instrument is `acceptance/programme/T2.toml`. The A\u2013D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
-        "assignment": "Rework the V2 slice T2 (SPEC_V2 \u00a77 and \u00a712, issue #73) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A\u2013D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the \u00a712 gate, and publish the project's expected outputs (`project-brief`, `evidence`). The project remains ACTIVE in this pass: v1-t2-1 (a generated draft can be attached by `documents.compose` with no gate) blocks the fourth gate clause, so no closure is attempted.",
-        "responsibilities": {
-          "approver": "conveyor-approver",
-          "architecture board": "conveyor-architecture-board",
-          "programme architect": "conveyor-e2e"
-        },
-        "retrospective": true,
-        "scope": "the decision ladder and generation split of SPEC_V2 \u00a77: the `decision` write shape and its three rungs; `decision_option`, `decision_policy`, `decision_policy_refinement` and `laya_inference_config`; the `ladder.*`, `decision_policies.*`, `refinements.*` and `laya_configs.*` actions; the human gate and the `draft.apply` gate; and the real-Postgres acceptance suites `decision_ladder.rs` and `ladder_human_gate.rs`. Out of scope: the PM job (T3), the tool platform (T13), metrics and metering (T11), T10 cadence work, the S15 judge's laya call, and the ADR board's `decisions.*` family."
+        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 \u2014 six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run \u2014 so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
       },
-      "created_at": "2026-11-26T13:32:51.58027+00:00",
-      "id": "01a2180f-15fe-794d-aba4-395c2f06a32f",
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
-      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:51.863706+00:00",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d8-8c6d-715e-ad85-da38d5f3351c",
-      "approved_at": "2026-11-26T21:52:31.994413+00:00",
+      "approval_id": "01a223e6-c122-79d4-9a7a-0cd4c7ec4dff",
+      "approved_at": "2026-11-28T20:44:16.697611+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S05.toml` and plan \u00a77: (a) replay fidelity \u2014 1,000 cards/10 lists, `admin diff` prints zero deltas; (b) one winner \u2014 two clients with the same `If-Match` get one 200 and one 412 carrying the current representation, `version` +1; (c) 1k load \u2014 `GET /api/boards/{id}/cards?limit=200` p95 \u2264 120 ms at 20 rps, 1,000 cards in five pages \u2264 500 ms; (d) webhook shape \u2014 `{event,data,prevData,user}` exactly, `event` the internal register type and `data.list_id`/`prevData.list_id` the lanes; (e) SSE \u2014 a second client on `board:{id}` gets `card.moved` \u2264 200 ms live and on replay; (f) no second store \u2014 one `comment`, one `board_membership`, no `card_membership`, no `attachment`. The instrument is `acceptance/programme/S05.toml`; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.",
@@ -4417,8 +4648,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": true,
         "scope": "the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics `board:{id}` and the resolved `card:{id}`, the webhook emitter and its `webhook.deliver` job, and the key-referenced `board-export/v1` CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12)."
       },
-      "created_at": "2026-11-26T21:52:31.682863+00:00",
-      "id": "01a219d8-8bc7-71a2-8dbe-33702699eac1",
+      "created_at": "2026-11-28T20:44:13.433262+00:00",
+      "id": "01a223e6-bafb-70e9-9704-b7f628b74b37",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4429,22 +4660,22 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:52:31.994413+00:00",
+      "updated_at": "2026-11-28T20:44:16.697611+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-303c-7fdc-b217-ec349e82329b",
-      "approved_at": "2026-11-26T21:53:13.933646+00:00",
+      "approval_id": "01a223ea-fac8-73da-85c8-04f4cfbb9d21",
+      "approved_at": "2026-11-28T20:48:53.389054+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "Acceptance criteria": "Phase A closes when this statement is approved, the seven A\u2013D artefacts are approved in standard order, and the seven artefacts each carry metadata, entries, links and a document section with authored prose. Delivery acceptance is the plan \u00a77 gate: (a) three revisions with max(seq)=3 and a compare showing the status change; (b) an idempotent seed returning {0,0,N}; (c) both GIN indexes used under enable_seqscan=off with rising idx_scan; (d) relevance where B meets \u00a75.6's recall@5 \u2265 0.75, MRR \u2265 0.60 and B \u2265 C; (e) traceability in both directions with zero cross-tenant rows; (f) quality scoring read-only; (g) no orphan over the 28 RM modules. The record-level acceptance is `acceptance/programme/S07.toml`, whose 17 checks are 15 P0 and two P1.",
         "Assignment": "The assignment is to give the conveyor one governed requirements surface: requirements, principles and decisions share a single `governed_asset` lifecycle carried by S03, every mutation writes one immutable `revision`, `requirements.compare` diffs two revisions in Rust, quality is scored adviserily on a revision, and search ranks assets, cards and catalogue entries through SQL. The work is asked for by the tranche-4 sponsoring group and accepted by the Architecture Board; this statement is authored retrospectively on 2026-11-24 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 for project 01a1d039-0d2c-7322-b2f9-4dd041153894.",
-        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9. The close gate is decided by an approver other than the requester.",
+        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The close gate is decided by an approver other than the requester.",
         "Responsibilities": "The programme architect (conveyor-e2e) is responsible for the plan, the seven artefacts, this statement, the delivery contract and the retrospective pack. The Architecture Board (conveyor-architecture-board) reviews and approves the artefact set and the Phase-G review. The S03 and S04 owners are consulted because `governed_asset`, `revision`, `catalogue_entry`, `trace_link` and the action registry are their surfaces; S08 and S12 are informed as consumers. The approver of the closure gate is deliberately a different principal from the requester under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.",
         "Scope": "The phase set is A to D: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept diagram, the business capability map, the data entity/data component catalog and the technology standards catalog. The boundary is the plan \u00a75 material: the five \u00a75.1 tables, the 32 actions, the `search` module, the catalogue seed, the quality rubric and job, the eval set and the traceability actions. The project does not build the TOC API, ArchiMate or UML renders, project CRUD, batch bulk operations, RM's promote/project-copy or any UI, and it does not recreate `outline`/`outline_node`, which migration 0011 dropped."
       },
-      "created_at": "2026-11-26T21:53:13.637379+00:00",
-      "id": "01a219d9-2fa8-703a-99f2-fb7e7572e467",
+      "created_at": "2026-11-28T20:48:50.417226+00:00",
+      "id": "01a223ea-f4f3-73ae-afcf-b133d703a08a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4455,12 +4686,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:53:13.933646+00:00",
+      "updated_at": "2026-11-28T20:48:53.389054+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-f717-73ba-9c86-18adeeecd4ef",
-      "approved_at": "2026-11-26T21:54:04.836362+00:00",
+      "approval_id": "01a223f0-ec18-7538-b2bc-a8aea43b281c",
+      "approved_at": "2026-11-28T20:55:22.871003+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The plan \u00a77 gate: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, then delete yields GET 404 and object_store::head NotFound, asserted in documents_roundtrip; (b) cap \u2014 10,485,760 bytes accepted and one byte more refused 413 application/problem+json with a stable type in documents_limits; (c) secret \u2014 rotate to version 2 and GET returns no plaintext, value key or ciphertext in secrets_never_revealed; (d) workers \u2014 the page renders live rows and a stopped service yields a banner with the breaker open after five failures; (e) reports \u2014 every number equals its SQL count on the same snapshot in reports_match_sql; (f) externals \u2014 GET /api/actions carries timeout_ms on every external and zero reqwest:: outside the executor in externals_declared; (g) billing \u2014 no write action and no metering event in the manifest. The same instrument also requires migration 0013 applied twice as a no-op, FORCE RLS on all four tables, and the nine declared event types. The snapshot records no run of these properties.",
@@ -4469,8 +4700,8 @@ The conditions the architecture must meet to close Phase A.
         "responsibilities": "The programme architect (conveyor-e2e) owns the slice plan and this retrospective set; the Architecture Board (conveyor-architecture-board) approves the Phase A\u2013D artefacts and the delivery contract; the approver (conveyor-approver) decides the Phase-G level; the S03 team supplies tenancy, trace_link and revision, and the S04 team supplies the action registry with its OpenAPI and MCP projection. Operators own the KEK source in the pod environment and the MinIO bucket policy.",
         "scope": "the four tables document, repository, project_repository and secret in migrations/0013_documents.sql; the integrations module (object_store, external, breaker, ingest); documents.create/get/list/download/update/delete/report, 26 of the front matter's 27 actions in all; the nine event types; MinIO bucket conveyor-documents with key t/<tenant>/<document>/<version>; the KEK/HKDF/XChaCha20-Poly1305 secret envelope; repositories as references; the read-only workers, billing and observability displays; report queries over local tables; and the strata handoff. Out of scope: billing logic and metering writes, worker scheduling, artifact objects, code analysis, licence issuance, ingestion and embeddings as services, screens (S12) and project_request.repository_url (S07)."
       },
-      "created_at": "2026-11-26T21:54:04.526424+00:00",
-      "id": "01a219d9-f671-708a-b28f-063e7e79e6ec",
+      "created_at": "2026-11-28T20:55:19.817822+00:00",
+      "id": "01a223f0-e60c-7937-a281-36923f2c95a4",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4481,49 +4712,22 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:54:04.836362+00:00",
+      "updated_at": "2026-11-28T20:55:22.871003+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219dd-4701-7342-9adf-f2c47331c4af",
-      "approved_at": "2026-11-26T21:57:41.900644+00:00",
+      "approval_id": "01a223fe-ee0b-77f3-85e8-afd7cdbe89f9",
+      "approved_at": "2026-11-28T21:10:40.681158+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The snapshot carries no executed receipt for any of the four clauses, so this rework records them as the project's open verification item rather than a pass; the level written is consistent, never non_conformant without a waiver, and no waiver exists.",
-        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
-        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
-        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
-        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
-        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
-      },
-      "created_at": "2026-11-26T21:57:41.6166+00:00",
-      "id": "01a219dd-4673-70da-b701-3f43675b4fa6",
-      "kind": "statement_of_architecture_work",
-      "links": {},
-      "meta": {},
-      "phase_code": "a",
-      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
-      "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:57:41.900644+00:00",
-      "version": 2
-    },
-    {
-      "approval_id": "01a219dd-edc0-7da7-a7fd-00eafabf0eae",
-      "approved_at": "2026-11-26T21:58:24.588139+00:00",
-      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "body": {
-        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
-        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.",
-        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a216d0-f529-7bcb-81a7-d429d008d638 (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project stays active for the tranche-4 review to decide continue.",
+        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/t16-live/data --wsjf 10,8,7,8 --closes true` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
+        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and re-close the project once the record is complete under the standing delegation.",
+        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project is re-closed by this retrospective once the contract and its review are recorded.",
         "responsibilities": "The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.",
         "scope": "In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope."
       },
-      "created_at": "2026-11-26T21:58:24.307416+00:00",
-      "id": "01a219dd-ed35-79eb-b898-3323854d5411",
+      "created_at": "2026-11-28T21:10:38.010077+00:00",
+      "id": "01a223fe-e8bb-7267-8a77-f1893db7af41",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4534,12 +4738,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:58:24.588139+00:00",
+      "updated_at": "2026-11-28T21:10:40.681158+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219de-7e7e-72db-b751-a17bdd9b013d",
-      "approved_at": "2026-11-26T21:59:01.639909+00:00",
+      "approval_id": "01a22403-47b7-78fe-abec-387b12b2cd20",
+      "approved_at": "2026-11-28T21:15:26.003019+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The SPEC_V2 \u00a712 T18 gate, judged by the fifteen checks of acceptance/programme/T18.toml: every destination route exists with its spec, each spec asserts empty, error, happy and one refusal, the coverage record reports exists only from a real route and a present spec with a *Gate reported as extend naming its owner, no production screen renders a fixture, and a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem and the ADM phase rail from the app, with the T12 loop as the final spec.",
@@ -4549,8 +4753,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": true,
         "scope": "the shell, route registry and navigation; the ten V2 destinations of SPEC_V2 \u00a710.5 and the execution room; the L1\u2013L4 delivery view; one Playwright spec per destination; the V2 coverage instrument measured from apps/web/src/app.rs and the named specs; and the T12 organisation loop as the final acceptance. Out of scope: new tables, actions, events or ports; SSR, a second router or frontend, or a mobile app; retiring or rebuilding the design pack; the V1 routes, which are linked rather than re-implemented; and any production fixture or live tenant write inside the retrospective."
       },
-      "created_at": "2026-11-26T21:59:01.357241+00:00",
-      "id": "01a219de-7def-7827-8a21-98428640f502",
+      "created_at": "2026-11-28T21:15:22.958467+00:00",
+      "id": "01a22403-41cf-7899-a472-27dfe63fea77",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4561,12 +4765,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:59:01.639909+00:00",
+      "updated_at": "2026-11-28T21:15:26.003019+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21a39-aae9-7d90-9069-b0576ed463d4",
-      "approved_at": "2026-11-26T23:38:36.773008+00:00",
+      "approval_id": "01a22829-fca0-77c7-b7d5-1d47ac95c7ac",
+      "approved_at": "2026-11-29T16:36:13.095045+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S06.toml` and plan \u00a77: (a) golden path \u2014 card \u2192 claim \u2192 run \u2192 gate \u2192 decide \u2192 `cards.move(done)` yields `run.succeeded`, `approval.approved` and one audit, invocation and event row each; (b) dual control \u2014 `required_decisions=2`, one approve stays pending, the same approver again is 409, a second approver closes; (c) retry \u2014 `kill -9` mid-run leads to `run.reap`, a crashed run, then `attempt=2` with two rows and never two live runs; (d) andon \u2014 engaged gives 409 and a pending `run.execute` for 60 s, released resumes within one poll; (e) delivery retry \u2014 a stub 500 gives `attempts=5`, `state=failed`, one row; (f) no timers \u2014 `rg 'setInterval' crates apps` is empty and every cadence is a `schedule` row; (g) human vs agent \u2014 `decided_by_kind` is `human` for one decision and `agent` for the other. The instrument is `acceptance/programme/S06.toml`; the close gate is decided by an approver other than its requester. The snapshot records no run of these properties and no Phase-G review; this rework records the level `non_conformant` rather than claiming a pass.",
@@ -4579,8 +4783,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": true,
         "scope": "the control-plane slice of the plan: the six tables of `02-DATA-ARCHITECTURE \u00a72.6` (`channel_binding`, `channel_preference`, `message`, `delivery`, `audience`, `audience_member` \u2014 the last two PENDING-S0), the 17 actions, the 17 events, the SSE topics `run:{id}`, `approval:{id}` and `tenant`, the Telegram in/out path with its sender-identity resolution, the andon gauge and poller pause, and the job kinds that replace 11 of fr's 14 timers (three deleted). Out of scope: the signed mcp_server channel (S06a), MCP tool surfacing (S10), `project_request.timeout` (S07), the UI (S12) and the audience screens (PENDING-S0)."
       },
-      "created_at": "2026-11-26T23:38:36.518039+00:00",
-      "id": "01a21a39-aa69-7167-8696-e615aa3b012f",
+      "created_at": "2026-11-29T16:36:06.591589+00:00",
+      "id": "01a22829-f01e-780e-96bf-666cc9f07f12",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4591,12 +4795,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-26T23:38:36.773008+00:00",
+      "updated_at": "2026-11-29T16:36:13.095045+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c16-879a-765f-9e1b-c788a9c1ef4a",
-      "approved_at": "2026-11-27T08:19:28.421371+00:00",
+      "approval_id": "01a22833-51f7-7192-a19f-63c65fe5bcc2",
+      "approved_at": "2026-11-29T16:46:24.342766+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S08 gate is the slice gate of SPEC \u00a78 S8: the Part A round-trip from principle to ADR to TOC to register to deliverable to capability to stakeholder, the TOC cycle refusal, the absence of a duplicate principles/decisions surface, three golden models in SVG/PNG/PDF, the profile's write-time 422, the XMI round-trip, the post-commit validation job, deterministic ids, the two retention producers and the render byte-route parity.",
@@ -4606,8 +4810,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, the measured \u00a77.2 completion record and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-08, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the 68 actions, the seven S08 tables, the two retention producers, the two byte routes and the seven Phase A\u2013D artefacts. Out of scope are the UI, model search, project CRUD, principle-conflict verdicts, architecture containers, change-set/review/publication splits, graph layout and OCL/Profile/SysML; each exclusion is named in the slice plan's \u00a73 so a later reader cannot mistake absence for omission."
       },
-      "created_at": "2026-11-27T08:19:28.107129+00:00",
-      "id": "01a21c16-86ee-7106-8eab-4155e8b4b141",
+      "created_at": "2026-11-29T16:46:18.423145+00:00",
+      "id": "01a22833-4610-7849-bfcb-d1ec3ea105ae",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4618,12 +4822,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:19:28.421371+00:00",
+      "updated_at": "2026-11-29T16:46:24.342766+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1b-b5de-788c-9918-d57c95016a17",
-      "approved_at": "2026-11-27T08:25:07.941014+00:00",
+      "approval_id": "01a2283e-e0de-799a-8404-9673b6be8176",
+      "approved_at": "2026-11-29T16:59:01.771488+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S17 gate is the slice gate of SPEC \u00a78 S17: the banked parity oracle 555/555, gold 50/50 and empty 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on all four tables, the fail-closed sandbox, deterministic Job names and the 1 MiB ConfigMap cap, no answers to producers, no benchmark action in AGENT_TOOLS, and the live sandbox lifecycle recorded on compute-1.",
@@ -4633,8 +4837,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, docs/evidence/S17-CORE.md and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-09, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the four benchmark tables, the seed artifact and its image lock, the standalone seed generator, the grader and 12 parsers, the exact McNemar, the sandbox adapter, the gold/empty/baseline arms, the eight actions, two scopes, two events, and the declared S12 screens. Out of scope are the conveyor arm (S18), model hosting, HF calls, the old CLI, a second service and Python; each exclusion is named in the slice plan's \u00a73."
       },
-      "created_at": "2026-11-27T08:25:07.66928+00:00",
-      "id": "01a21c1b-b557-7b0a-ba9d-bc9a2de9247d",
+      "created_at": "2026-11-29T16:58:55.973109+00:00",
+      "id": "01a2283e-d543-780e-adc9-2a4ed03c7ffe",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4645,12 +4849,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:25:07.941014+00:00",
+      "updated_at": "2026-11-29T16:59:01.771488+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1d-aa55-7091-ae4b-93328e410035",
-      "approved_at": "2026-11-27T08:27:16.055256+00:00",
+      "approval_id": "01a22846-ed9a-79d6-8ec8-f1263718b513",
+      "approved_at": "2026-11-29T17:07:49.310196+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The T17 gate: a brief plus documents draft the catalogue; documents yield linked procedure and policy drafts; an unpublished dependency is refused; a reviewed catalogue publishes with its decisions; no asset publishes itself; a non-human decision cannot complete a gate; no asset widens a tool grant; and the real-app E2E creates a draft and sees the row render.",
@@ -4660,8 +4864,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the inception set, the evidence and closure-review documents and the record's project row. It records the assignment and the acceptance the delivery was measured against; it does not claim that a contemporaneous board approved this text, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are intake, drafting, review and publication of organisation/department/job/procedure/policy assets, the two authoring tables, the state machine, the review gate, the published-dependency refusal and the Authoring screen. Out of scope are writing the target tables, the SOP/RDF/BPMN converter (T16), tools and bindings (T13), a governed_asset fork and a new template table except asset_template; each exclusion is named in the inception brief's Boundary."
       },
-      "created_at": "2026-11-27T08:27:15.79094+00:00",
-      "id": "01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b",
+      "created_at": "2026-11-29T17:07:43.570835+00:00",
+      "id": "01a22846-e222-725e-97e1-f408f0869ff2",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4672,12 +4876,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:27:16.055256+00:00",
+      "updated_at": "2026-11-29T17:07:49.310196+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c26-afda-78c1-aea9-920275ed65c4",
-      "approved_at": "2026-11-27T08:37:07.301597+00:00",
+      "approval_id": "01a2284e-fe88-7162-bc3c-91bff071793f",
+      "approved_at": "2026-11-29T17:16:38.025361+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The \u00a712 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable. The executed suite maps each clause to a named test in T7-acceptance.md; the live cluster script is deploy-bound and is not claimed as run.",
@@ -4687,8 +4891,8 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the SPEC row, the issue #78 delivery, the acceptance evidence and the two fixes at ca155fada. It records the assignment and the acceptance the delivery was measured against; it does not claim a contemporaneous board approval, and it carries the live-proof limitation into the Phase-G review.",
         "scope": "In scope are the five incident actions, the four write verbs and their gate, the k8s read family, the incident meta lifecycle and the /operations screen. Out of scope are tools and bindings (T13), the agent tool surface (the ops writes are not agent-reachable) and a second ops service; each exclusion is deliberate."
       },
-      "created_at": "2026-11-27T08:37:06.989963+00:00",
-      "id": "01a21c26-af30-7c3e-ad6d-39f7ae1937ea",
+      "created_at": "2026-11-29T17:16:32.005267+00:00",
+      "id": "01a2284e-f262-75b3-9846-96708f16ab2c",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -4699,12 +4903,12 @@ The conditions the architecture must meet to close Phase A.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:37:07.301597+00:00",
+      "updated_at": "2026-11-29T17:16:38.025361+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210c-1cd2-7eb0-a3d2-c90c96b7d6e7",
-      "approved_at": "2026-11-28T07:26:11.809378+00:00",
+      "approval_id": "01a22862-821d-7b2d-88d8-f8187c3f7277",
+      "approved_at": "2026-11-29T17:37:55.937947+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is one real agent task over `/mcp`: create a project, read its progress, open and answer an approval, close the project, with `decided_by_kind='agent'` recorded, no `nonagenticai_mcp_server` component in the path, and no `X-MCP-Binding` header. The local proof is `crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes`; the deployed agent-app run is S14's gate and is recorded as deferred.",
@@ -4714,24 +4918,24 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded only in the slice plan and the evidence file. The statement records what the tree and the suites prove today and names the deferred live step instead of implying it happened.",
         "scope": "In scope are `_meta.operation` on every registered tool, the licence introspection in `crates/auth/src/machine.rs` with its 60-second capped cache and fail-closed rule, `Principal.kind` across human, agent and service, `approvals.request` over `insert_approval_tx`, and the end-to-end `/mcp` session in `crates/api/tests/mcp_agent.rs`. Out of scope are the `fr` toolkit, MCP tasks (S06c), the copilot surface (S10) and any signed HMAC channel (S06a, superseded)."
       },
-      "created_at": "2026-11-28T07:26:11.487462+00:00",
-      "id": "01a2210c-1c22-792c-8f82-18dc219fba9c",
+      "created_at": "2026-11-29T17:37:52.435406+00:00",
+      "id": "01a22862-7b3a-7de0-a56b-6d2b5299f50a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:26:11.809378+00:00",
+      "updated_at": "2026-11-29T17:37:55.937947+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210e-f7bb-70ff-8d4d-5d6f216ed585",
-      "approved_at": "2026-11-28T07:29:18.922843+00:00",
+      "approval_id": "01a22866-f72c-710c-a1c2-85c160e050d3",
+      "approved_at": "2026-11-29T17:42:48.147975+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is a scripted session: open a conversation, ask for a card move, receive a proposal and one pending approval with zero action invocations; approve as an authorized member and see exactly one invocation, the card moved and the turn completed citing that invocation; reconnect with `Last-Event-ID` and receive the turn once; see a low-scope principal's two surfaces omit the same tool; see an unavailable router fail the turn with zero invocations; and see the coverage gate fail an unmapped operation by name. The local proofs are `crates/api/tests/copilot_session.rs`, `copilot_proposal.rs`, `copilot_approve.rs`, `copilot_replay.rs`, `copilot_surface.rs`, `copilot_turn.rs` and `crates/actions/tests/copilot_coverage.rs`.",
@@ -4741,24 +4945,24 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the S10 row was created on 2026-11-12 and the build was recorded in the slice plan and the receipt. The statement records what the tree and the suites prove today, names the pre-pack receipt as red on lifecycle checks, and leaves the deployed UI and router proof to S12 and S14 instead of implying it happened.",
         "scope": "In scope are the `conversation` and `conversation_turn` tables with forced row-level security, the turn runner and its eight-round cap, the `agent_surface` projection over the action registry, proposals carried as `approval(kind='copilot.action')` with sealed inputs, the conditional execution claim and sweep, the SSE topic `conversation:{id}` with `Last-Event-ID` replay, `completions.create` as an external action with a 60-second timeout and breaker, the AG-UI serializer, and the screens declared as data for S12. Out of scope are inference-router (D14), the `/mcp` transport and scope filtering (S04), the approval state machine (S06), fr's 34 AG-UI action modules, the agent's principal and tool contract (S06b), and chat UI rendering (S12)."
       },
-      "created_at": "2026-11-28T07:29:18.626402+00:00",
-      "id": "01a2210e-f724-7ebf-8b08-74d6c0f24f4c",
+      "created_at": "2026-11-29T17:42:44.106319+00:00",
+      "id": "01a22866-ee90-7686-87a3-79b0aa8aa685",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:29:18.922843+00:00",
+      "updated_at": "2026-11-29T17:42:48.147975+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a22110-1c69-7458-a9be-c5550ac1ee8a",
-      "approved_at": "2026-11-28T07:30:33.839885+00:00",
+      "approval_id": "01a2286b-fdf1-78ab-9d03-9d205cd8178e",
+      "approved_at": "2026-11-29T17:48:17.874223+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is author \u2192 publish \u2192 execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's \u00a77 two-process rehearsal is the live gate and is recorded as not executed in this pack.",
@@ -4768,19 +4972,19 @@ The conditions the architecture must meet to close Phase A.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded in the slice plan and in the test tree. The statement records what the tree and the suites prove today and names the deferred live gate, the zero seed and the S15 seam instead of implying they happened.",
         "scope": "In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scope are matrix legality (S03), approval transport (S06), sub-processes and the engine (S13), screens (S12), PDL (never) and the deferred default seed."
       },
-      "created_at": "2026-11-28T07:30:33.564273+00:00",
-      "id": "01a22110-1bde-74d0-8b3e-e693e6c7291b",
+      "created_at": "2026-11-29T17:48:13.724595+00:00",
+      "id": "01a2286b-f624-7d96-a8ae-bbe1b79256fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:33.839885+00:00",
+      "updated_at": "2026-11-29T17:48:17.874223+00:00",
       "version": 2
     }
   ],
@@ -4831,7 +5035,7 @@ The contract record, its version and its approval.
 ```json
 {
   "category": "statement-of-architecture-work",
-  "count": 36,
+  "count": 37,
   "rows": [
     {
       "approval_id": null,
@@ -5166,12 +5370,12 @@ The contract record, its version and its approval.
       "phase_code": "a",
       "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "superseded",
+      "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:14.119814+00:00",
-      "version": 3
+      "updated_at": "2026-11-21T23:04:28.797665+00:00",
+      "version": 2
     },
     {
       "approval_id": "01a20061-d19f-7269-9f5c-113f3aeb0001",
@@ -5543,19 +5747,100 @@ The contract record, its version and its approval.
       "version": 2
     },
     {
-      "approval_id": "01a217fb-a503-7db9-b47b-55a111c1c8de",
-      "approved_at": "2026-11-26T13:11:37.614131+00:00",
+      "approval_id": "01a21af8-1b53-7d10-afcb-acf3edc8ad6a",
+      "approved_at": "2026-11-27T03:06:56.642341+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "1. Every \u00a710.5 destination and retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or write. 2. Every action in the frozen census is reachable and schema-rendered, and an expired exemption fails. 3. The named write flows round-trip with the standard envelope, If-Match, Idempotency-Key and approval, and a refusal is shown verbatim with no optimistic mutation. 4. Accessibility: keyboard path for every capability, focus return, contrast, 200% zoom and 390px without horizontal scroll. 5. Performance budgets in the spec \u00a79 met with a 5-minute soak, and the renderer protocol recorded for ADR 0023. 6. The owner's primacy decision is recorded; without it apps/web remains the default entry. 7. The closure review records the outcome against this assignment, and a deviation is a change request.",
+        "assignment": "Deliver the Gemba Walk \u2014 a separate, game-style client at /walk/ \u2014 to its P6 parity gate: the same reads, writes, gates and refusals as apps/web, reached through the existing contract, with the parity measured by a frozen census and per-destination specs.",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "documents": {
+          "architecture": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+          "ecs": "docs/design/GEMBA-WALK-ECS.md",
+          "soaw": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
+        },
+        "responsibilities": "The Architecture Board reviews this set and records one compliance level, and approves this contract when the repository is used; the SRO accepts the benefit and the P6 evidence; the owner makes the primacy decision; the programme architect owns the set and never signs its own contract; the programme manager owns the WBS, baseline, registers and instrument; the BCM owns the benefit and its measurement; the delivery sessions own their files and specs; platform and security own serving, identity and headers.",
+        "scope": "The static sub-site at /walk/ in the existing image and origin; route parity with every apps/web path; the seven wings and their rooms; DOM sheets as the only work surface; the schema-driven action sheet over actions.describe; the WorldView port with a bevy_ecs 0.20.1 simulation in crates/walk-world (ADR 0022) and a measured renderer (ADR 0023); the parity instrument and its census; Playwright specs per destination; the scoped /walk/* serving fallback; accessibility and performance budgets; the P6 primacy runbook. Out: any new table, action, event, port or decision store; a second backend or read model; SSR; native mobile; chat, audio or video; a fixture or embedded snapshot; apps/web retirement before the gate."
+      },
+      "created_at": "2026-11-27T03:06:28.966806+00:00",
+      "id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "superseded",
+      "superseded_by_id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (2026-11-27)",
+      "updated_at": "2026-11-27T07:46:04.845936+00:00",
+      "version": 3
+    },
+    {
+      "approval_id": "01a21bf8-0bd5-779e-9a2d-9824bb1e2b41",
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": [
+          "the host matrix (entry, deep link, asset 404, per-host config, no /mcp or /design, operator unchanged, 308)",
+          "the admin-API read-back of conveyor-game",
+          "a real conveyor-e2e sign-in landing on the Portfolio read",
+          "the P6 gate and the owner's primacy decision"
+        ],
+        "adr": "docs/decisions/0024-gemba-walk-host-and-identity.md",
+        "assignment": "Design and build the Gemba Walk at https://game.nonagentic.ai/ as a candidate primary UI, with its own public client conveyor-game, under ADR 0021 and ADR 0024.",
+        "change_request": "docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md",
+        "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+        "document": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
+        "scope": {
+          "in": [
+            "the game host at the root, one image and service",
+            "the operator /walk/* 308",
+            "route parity with the 52 apps/web patterns",
+            "the 598 registered actions",
+            "the dedicated public client conveyor-game and its realm-patch Job",
+            "the live conveyor-e2e sign-in proof",
+            "the P6 parity gate"
+          ],
+          "out": [
+            "a new realm, deployment, image, port or backend surface",
+            "primacy before P6",
+            "apps/web retirement"
+          ]
+        },
+        "supersedes_note": "v1 assigned the /walk/ sub-site with the deferred production sign-in; v2 replaces it under CR-WALK-001.",
+        "version": 2
+      },
+      "created_at": "2026-11-27T07:46:04.845936+00:00",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "statement_of_architecture_work",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a21af7-fb85-7945-bd5e-8dcb6da0113f",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)",
+      "updated_at": "2026-11-27T07:46:25.940077+00:00",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2222b-1386-7d23-b073-6b3dd4d7a2f7",
+      "approved_at": "2026-11-28T12:39:40.219521+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate in SPEC_V2 \u00a712 is executable: a PM runs a request end to end; the PM cannot approve its own gate; a baseline change requires a change request. The close gate reads the project's declared outputs \u2014 project-brief and evidence \u2014 plus the closure-review output, a live board-approved delivery contract, a Phase-G review citing the standing delegation, the approved scope baseline, the seven mandatory A\u2013D artefacts with their registers, WBS inputs 8, 8, 5, 3, a demo credit per accepted deliverable and at least one tranche lesson. This content pack is checked offline by scripts/rework-content-check.py --project T3 before the factory reads it, and the factory then records the contract, review, artefacts and closure against the snapshot.",
         "assignment": "Rework T3 by the reconstituted TOGAF/MSP lifecycle: author the charter, this Statement of Architecture Work, the seven mandatory Phase A\u2013D artefacts, the delivery contract, the WBS deliverable and the Phase-G review, and re-publish the project-brief and evidence outputs. The architecture work is the PM job itself \u2014 one project run from charter through WBS, scope baseline, staffing, gate routing and closure, with the approver kept distinct from the requester and every baseline change carried by a change request \u2014 recorded retrospectively and dated 2026-11-26.",
-        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9 decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
-        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
+        "contract": "This statement is authored retrospectively under the delegation and is approved through the same board gate it describes; its approval is recorded by the factory from this pack, not asserted here. It is complemented by the delivery contract whose commitments, compliance and approval fields this pack authors, on the approved scope baseline (kind scope, taken 2026-11-26, approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545), and by the Phase-G review the factory records from this pack. The tranche-3 review decided continue on 2026-11-26 and authorised tranche 4; the reopen this pack answers is dated 2026-11-26T07:44:41Z and its reason is the missing contract, review and baseline record.",
+        "responsibilities": "The programme architect authors the pack under the #526 rework delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Architecture Board reviews the seven A\u2013D artefacts, which this pack records as approved. The programme owner is the approver of the delivery contract and of the closure: the scope baseline is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, and the closure gate recorded for T3 was decided by an approver distinct from its requester, which is the gate's own rule. The PM runs the request and may not approve a gate it raised.",
         "retrospective": true,
-        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline 01a216d0-9c9b-7c8c-a6ef-0d9365632efa taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
+        "scope": "In scope: the charter and its approved gate; the WBS with the four typed WSJF inputs 8, 8, 5, 3; the scope baseline taken on 2026-11-26 and approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the staffing plan; the gate router that refuses self-approval and records every decision; the change request that must precede a baseline change; the closure record with its closure-review output; the seven A\u2013D artefacts and the project registers. Out of scope: the T2 decision ladder's policy engine, the T4 coach, the T5 kata, the T13 tool platform, the T1 plan spine's implementation and every V1 slice; the rework completes the record and adds no scope."
       },
-      "created_at": "2026-11-26T13:11:37.331166+00:00",
-      "id": "01a217fb-a475-7824-b01c-bfcfcb4680d3",
+      "created_at": "2026-11-28T12:39:35.970159+00:00",
+      "id": "01a2222b-0b2a-7638-a518-6f9bdce87ca6",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5566,42 +5851,39 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T3 PM job (retrospective, 2026-11-26)",
-      "updated_at": "2026-11-26T13:11:37.614131+00:00",
+      "updated_at": "2026-11-28T12:39:40.219521+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2180f-168b-79af-af7f-e4cc18948e7b",
-      "approved_at": "2026-11-26T13:32:51.863706+00:00",
+      "approval_id": "01a2239b-7489-78c6-9939-07b4263864a5",
+      "approved_at": "2026-11-28T19:22:03.600817+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T2 gate: one audit shape across a rule, a laya and a human decision; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya-config versions it read; and a generated draft cannot transition a card. The first three are proved by named tests in `crates/actions/tests/decision_ladder.rs`; the fourth is proved on the `ladder.apply_draft` and `documents.update` paths only, and is refuted on the `documents.compose` create path by v1-t2-1. The rework's acceptance instrument is `acceptance/programme/T2.toml`. The A\u2013D set and this contract are board-approved, and the Phase-G review cites the standing delegation and records the compliance level non_conformant.",
-        "assignment": "Rework the V2 slice T2 (SPEC_V2 \u00a77 and \u00a712, issue #73) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A\u2013D artefacts, the charter, this Statement of Architecture Work and the delivery contract, record the project's one WBS deliverable, take the Phase-G compliance review against the \u00a712 gate, and publish the project's expected outputs (`project-brief`, `evidence`). The project remains ACTIVE in this pass: v1-t2-1 (a generated draft can be attached by `documents.compose` with no gate) blocks the fourth gate clause, so no closure is attempted.",
-        "responsibilities": {
-          "approver": "conveyor-approver",
-          "architecture board": "conveyor-architecture-board",
-          "programme architect": "conveyor-e2e"
-        },
-        "retrospective": true,
-        "scope": "the decision ladder and generation split of SPEC_V2 \u00a77: the `decision` write shape and its three rungs; `decision_option`, `decision_policy`, `decision_policy_refinement` and `laya_inference_config`; the `ladder.*`, `decision_policies.*`, `refinements.*` and `laya_configs.*` actions; the human gate and the `draft.apply` gate; and the real-Postgres acceptance suites `decision_ladder.rs` and `ladder_human_gate.rs`. Out of scope: the PM job (T3), the tool platform (T13), metrics and metering (T11), T10 cadence work, the S15 judge's laya call, and the ADR board's `decisions.*` family."
+        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The 2026-11-24 snapshot carried no executed receipt for any of the four clauses; the live gate was executed on 2026-11-26 \u2014 six published toolkits with a probe and a live call each, the scientific_processor scale receipt, the zero-use report and the outage-unbind run \u2014 so the clauses now carry receipts in the evidence output and the level written is compliant.",
+        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
+        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
+        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
+        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
+        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
       },
-      "created_at": "2026-11-26T13:32:51.58027+00:00",
-      "id": "01a2180f-15fe-794d-aba4-395c2f06a32f",
+      "created_at": "2026-11-28T19:21:56.110834+00:00",
+      "id": "01a2239b-652b-76c8-bfbc-c75eed25c9fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
-      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)",
-      "updated_at": "2026-11-26T13:32:51.863706+00:00",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
+      "updated_at": "2026-11-28T19:22:03.600817+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d8-8c6d-715e-ad85-da38d5f3351c",
-      "approved_at": "2026-11-26T21:52:31.994413+00:00",
+      "approval_id": "01a223e6-c122-79d4-9a7a-0cd4c7ec4dff",
+      "approved_at": "2026-11-28T20:44:16.697611+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S05.toml` and plan \u00a77: (a) replay fidelity \u2014 1,000 cards/10 lists, `admin diff` prints zero deltas; (b) one winner \u2014 two clients with the same `If-Match` get one 200 and one 412 carrying the current representation, `version` +1; (c) 1k load \u2014 `GET /api/boards/{id}/cards?limit=200` p95 \u2264 120 ms at 20 rps, 1,000 cards in five pages \u2264 500 ms; (d) webhook shape \u2014 `{event,data,prevData,user}` exactly, `event` the internal register type and `data.list_id`/`prevData.list_id` the lanes; (e) SSE \u2014 a second client on `board:{id}` gets `card.moved` \u2264 200 ms live and on replay; (f) no second store \u2014 one `comment`, one `board_membership`, no `card_membership`, no `attachment`. The instrument is `acceptance/programme/S05.toml`; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.",
@@ -5614,8 +5896,8 @@ The contract record, its version and its approval.
         "retrospective": true,
         "scope": "the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics `board:{id}` and the resolved `card:{id}`, the webhook emitter and its `webhook.deliver` job, and the key-referenced `board-export/v1` CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12)."
       },
-      "created_at": "2026-11-26T21:52:31.682863+00:00",
-      "id": "01a219d8-8bc7-71a2-8dbe-33702699eac1",
+      "created_at": "2026-11-28T20:44:13.433262+00:00",
+      "id": "01a223e6-bafb-70e9-9704-b7f628b74b37",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5626,22 +5908,22 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:52:31.994413+00:00",
+      "updated_at": "2026-11-28T20:44:16.697611+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-303c-7fdc-b217-ec349e82329b",
-      "approved_at": "2026-11-26T21:53:13.933646+00:00",
+      "approval_id": "01a223ea-fac8-73da-85c8-04f4cfbb9d21",
+      "approved_at": "2026-11-28T20:48:53.389054+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "Acceptance criteria": "Phase A closes when this statement is approved, the seven A\u2013D artefacts are approved in standard order, and the seven artefacts each carry metadata, entries, links and a document section with authored prose. Delivery acceptance is the plan \u00a77 gate: (a) three revisions with max(seq)=3 and a compare showing the status change; (b) an idempotent seed returning {0,0,N}; (c) both GIN indexes used under enable_seqscan=off with rising idx_scan; (d) relevance where B meets \u00a75.6's recall@5 \u2265 0.75, MRR \u2265 0.60 and B \u2265 C; (e) traceability in both directions with zero cross-tenant rows; (f) quality scoring read-only; (g) no orphan over the 28 RM modules. The record-level acceptance is `acceptance/programme/S07.toml`, whose 17 checks are 15 P0 and two P1.",
         "Assignment": "The assignment is to give the conveyor one governed requirements surface: requirements, principles and decisions share a single `governed_asset` lifecycle carried by S03, every mutation writes one immutable `revision`, `requirements.compare` diffs two revisions in Rust, quality is scored adviserily on a revision, and search ranks assets, cards and catalogue entries through SQL. The work is asked for by the tranche-4 sponsoring group and accepted by the Architecture Board; this statement is authored retrospectively on 2026-11-24 under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 for project 01a1d039-0d2c-7322-b2f9-4dd041153894.",
-        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a216d0-d634-738e-985a-00a85cfd48d9. The close gate is decided by an approver other than the requester.",
+        "Contract": "The contract record is the delivery contract of project 01a1d039-0d2c-7322-b2f9-4dd041153894, version 1, approved by the Architecture Board on 2026-11-24 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Its compliance clause is plan \u00a77 and the acceptance instrument `acceptance/programme/S07.toml`; its manifest names that instrument; its acceptance date is the snapshot of 2026-11-24, when the project row is closed at version 7 and tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce) is authorised by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The close gate is decided by an approver other than the requester.",
         "Responsibilities": "The programme architect (conveyor-e2e) is responsible for the plan, the seven artefacts, this statement, the delivery contract and the retrospective pack. The Architecture Board (conveyor-architecture-board) reviews and approves the artefact set and the Phase-G review. The S03 and S04 owners are consulted because `governed_asset`, `revision`, `catalogue_entry`, `trace_link` and the action registry are their surfaces; S08 and S12 are informed as consumers. The approver of the closure gate is deliberately a different principal from the requester under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14.",
         "Scope": "The phase set is A to D: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept diagram, the business capability map, the data entity/data component catalog and the technology standards catalog. The boundary is the plan \u00a75 material: the five \u00a75.1 tables, the 32 actions, the `search` module, the catalogue seed, the quality rubric and job, the eval set and the traceability actions. The project does not build the TOC API, ArchiMate or UML renders, project CRUD, batch bulk operations, RM's promote/project-copy or any UI, and it does not recreate `outline`/`outline_node`, which migration 0011 dropped."
       },
-      "created_at": "2026-11-26T21:53:13.637379+00:00",
-      "id": "01a219d9-2fa8-703a-99f2-fb7e7572e467",
+      "created_at": "2026-11-28T20:48:50.417226+00:00",
+      "id": "01a223ea-f4f3-73ae-afcf-b133d703a08a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5652,12 +5934,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S07 Requirements and search (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:53:13.933646+00:00",
+      "updated_at": "2026-11-28T20:48:53.389054+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219d9-f717-73ba-9c86-18adeeecd4ef",
-      "approved_at": "2026-11-26T21:54:04.836362+00:00",
+      "approval_id": "01a223f0-ec18-7538-b2bc-a8aea43b281c",
+      "approved_at": "2026-11-28T20:55:22.871003+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The plan \u00a77 gate: (a) round-trip \u2014 a 1 MiB upload, list and download with sha256 equal to content_hash, then delete yields GET 404 and object_store::head NotFound, asserted in documents_roundtrip; (b) cap \u2014 10,485,760 bytes accepted and one byte more refused 413 application/problem+json with a stable type in documents_limits; (c) secret \u2014 rotate to version 2 and GET returns no plaintext, value key or ciphertext in secrets_never_revealed; (d) workers \u2014 the page renders live rows and a stopped service yields a banner with the breaker open after five failures; (e) reports \u2014 every number equals its SQL count on the same snapshot in reports_match_sql; (f) externals \u2014 GET /api/actions carries timeout_ms on every external and zero reqwest:: outside the executor in externals_declared; (g) billing \u2014 no write action and no metering event in the manifest. The same instrument also requires migration 0013 applied twice as a no-op, FORCE RLS on all four tables, and the nine declared event types. The snapshot records no run of these properties.",
@@ -5666,8 +5948,8 @@ The contract record, its version and its approval.
         "responsibilities": "The programme architect (conveyor-e2e) owns the slice plan and this retrospective set; the Architecture Board (conveyor-architecture-board) approves the Phase A\u2013D artefacts and the delivery contract; the approver (conveyor-approver) decides the Phase-G level; the S03 team supplies tenancy, trace_link and revision, and the S04 team supplies the action registry with its OpenAPI and MCP projection. Operators own the KEK source in the pod environment and the MinIO bucket policy.",
         "scope": "the four tables document, repository, project_repository and secret in migrations/0013_documents.sql; the integrations module (object_store, external, breaker, ingest); documents.create/get/list/download/update/delete/report, 26 of the front matter's 27 actions in all; the nine event types; MinIO bucket conveyor-documents with key t/<tenant>/<document>/<version>; the KEK/HKDF/XChaCha20-Poly1305 secret envelope; repositories as references; the read-only workers, billing and observability displays; report queries over local tables; and the strata handoff. Out of scope: billing logic and metering writes, worker scheduling, artifact objects, code analysis, licence issuance, ingestion and embeddings as services, screens (S12) and project_request.repository_url (S07)."
       },
-      "created_at": "2026-11-26T21:54:04.526424+00:00",
-      "id": "01a219d9-f671-708a-b28f-063e7e79e6ec",
+      "created_at": "2026-11-28T20:55:19.817822+00:00",
+      "id": "01a223f0-e60c-7937-a281-36923f2c95a4",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5678,49 +5960,22 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S09 Documents and integrations (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:54:04.836362+00:00",
+      "updated_at": "2026-11-28T20:55:22.871003+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219dd-4701-7342-9adf-f2c47331c4af",
-      "approved_at": "2026-11-26T21:57:41.900644+00:00",
+      "approval_id": "01a223fe-ee0b-77f3-85e8-afd7cdbe89f9",
+      "approved_at": "2026-11-28T21:10:40.681158+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
-        "acceptance_criteria": "The SPEC_V2 \u00a712 T14 gate, executed on the live estate through `acceptance/programme/T14.toml`: (a) each published toolkit has a probe and one live call; (b) `scientific_processor` is scaled up for its probe and one live call, then scaled back, with a receipt; (c) a zero-use report exists; (d) a backend outage unbinds new runs while in-flight runs finish. The snapshot carries no executed receipt for any of the four clauses, so this rework records them as the project's open verification item rather than a pass; the level written is consistent, never non_conformant without a waiver, and no waiver exists.",
-        "assignment": "Rework the V2 slice T14 (SPEC_V2 \u00a712) by the reconstituted TOGAF/MSP lifecycle: author and publish the seven mandatory Phase A\u2013D artefacts, the charter and the delivery contract, record the Phase-G compliance review at the level the record supports, publish the expected outputs (`project-brief`, `evidence`) and leave the project active with its gate recorded as open verification rather than closing it.",
-        "contract": "No live Statement of Architecture Work and no live delivery contract exist for T14 at the snapshot; this pair is supplied retrospectively by the 2026-11-24 rework and is the contract of record until a Board-approved one supersedes it. It binds the project to the four gate clauses above, to broker-only calls inherited from T13, to draft status for the named draft services, and to a receipt per claim; it does not authorise closure. The standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 is the authority under which the rework acts.",
-        "responsibilities": "the conveyor-approver approves the Phase A\u2013D set and the delivery contract; the conveyor-architecture-board governs the standards; the programme architect (conveyor-e2e) owns T14 and this retrospective pack; the T13 tool-platform team owns the tool family, the broker, the effect classes and the credential profiles; the estate service owners grant the live-call window and the outage drill; the SRO is accountable for the tranche outcome.",
-        "retrospective": "written by the 2026-11-24 tranche-4 rework; it reconstructs the record and does not attest contemporaneous intent.",
-        "scope": "the estate-toolkit import wave on T13's tool platform: the `tool`, `toolkit`, `tool_binding` and `tool_call` rows for the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and the ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services as `draft`; the probe and the one live call per published toolkit; the `scientific_processor` scale-up and scale-back receipt; the zero-use report; and the backend-outage unbind test. Out of scope: the broker itself (T13), tool authoring and BYO (T15), and the UI."
-      },
-      "created_at": "2026-11-26T21:57:41.6166+00:00",
-      "id": "01a219dd-4673-70da-b701-3f43675b4fa6",
-      "kind": "statement_of_architecture_work",
-      "links": {},
-      "meta": {},
-      "phase_code": "a",
-      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
-      "supersedes_id": null,
-      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:57:41.900644+00:00",
-      "version": 2
-    },
-    {
-      "approval_id": "01a219dd-edc0-7da7-a7fd-00eafabf0eae",
-      "approved_at": "2026-11-26T21:58:24.588139+00:00",
-      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "body": {
-        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
-        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.",
-        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a216d0-f529-7bcb-81a7-d429d008d638 (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project stays active for the tranche-4 review to decide continue.",
+        "acceptance_criteria": "The pack passes `python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/t16-live/data --wsjf 10,8,7,8 --closes true` with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.",
+        "assignment": "Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 \u00a712. The assignment is record completion, not rework of the built capability: author the charter, the Phase A\u2013D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and re-close the project once the record is complete under the standing delegation.",
+        "contract": "The record is delivered under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 against scope baseline 01a22212-4c27-7b38-bb6b-b49f6312ad9d (approved 2026-11-24T16:58:21Z) and tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce. The delivery contract below records compliance, acceptance, approval, manifest and retrospective limits. Any change to scope or gate returns to the Architecture Board; no waiver is claimed or required, and the project is re-closed by this retrospective once the contract and its review are recorded.",
         "responsibilities": "The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.",
         "scope": "In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope."
       },
-      "created_at": "2026-11-26T21:58:24.307416+00:00",
-      "id": "01a219dd-ed35-79eb-b898-3323854d5411",
+      "created_at": "2026-11-28T21:10:38.010077+00:00",
+      "id": "01a223fe-e8bb-7267-8a77-f1893db7af41",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5731,12 +5986,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:58:24.588139+00:00",
+      "updated_at": "2026-11-28T21:10:40.681158+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a219de-7e7e-72db-b751-a17bdd9b013d",
-      "approved_at": "2026-11-26T21:59:01.639909+00:00",
+      "approval_id": "01a22403-47b7-78fe-abec-387b12b2cd20",
+      "approved_at": "2026-11-28T21:15:26.003019+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The SPEC_V2 \u00a712 T18 gate, judged by the fifteen checks of acceptance/programme/T18.toml: every destination route exists with its spec, each spec asserts empty, error, happy and one refusal, the coverage record reports exists only from a real route and a present spec with a *Gate reported as extend naming its owner, no production screen renders a fixture, and a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem and the ADM phase rail from the app, with the T12 loop as the final spec.",
@@ -5746,8 +6001,8 @@ The contract record, its version and its approval.
         "retrospective": true,
         "scope": "the shell, route registry and navigation; the ten V2 destinations of SPEC_V2 \u00a710.5 and the execution room; the L1\u2013L4 delivery view; one Playwright spec per destination; the V2 coverage instrument measured from apps/web/src/app.rs and the named specs; and the T12 organisation loop as the final acceptance. Out of scope: new tables, actions, events or ports; SSR, a second router or frontend, or a mobile app; retiring or rebuilding the design pack; the V1 routes, which are linked rather than re-implemented; and any production fixture or live tenant write inside the retrospective."
       },
-      "created_at": "2026-11-26T21:59:01.357241+00:00",
-      "id": "01a219de-7def-7827-8a21-98428640f502",
+      "created_at": "2026-11-28T21:15:22.958467+00:00",
+      "id": "01a22403-41cf-7899-a472-27dfe63fea77",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5758,12 +6013,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-24)",
-      "updated_at": "2026-11-26T21:59:01.639909+00:00",
+      "updated_at": "2026-11-28T21:15:26.003019+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21a39-aae9-7d90-9069-b0576ed463d4",
-      "approved_at": "2026-11-26T23:38:36.773008+00:00",
+      "approval_id": "01a22829-fca0-77c7-b7d5-1d47ac95c7ac",
+      "approved_at": "2026-11-29T16:36:13.095045+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The slice gate in `acceptance/programme/S06.toml` and plan \u00a77: (a) golden path \u2014 card \u2192 claim \u2192 run \u2192 gate \u2192 decide \u2192 `cards.move(done)` yields `run.succeeded`, `approval.approved` and one audit, invocation and event row each; (b) dual control \u2014 `required_decisions=2`, one approve stays pending, the same approver again is 409, a second approver closes; (c) retry \u2014 `kill -9` mid-run leads to `run.reap`, a crashed run, then `attempt=2` with two rows and never two live runs; (d) andon \u2014 engaged gives 409 and a pending `run.execute` for 60 s, released resumes within one poll; (e) delivery retry \u2014 a stub 500 gives `attempts=5`, `state=failed`, one row; (f) no timers \u2014 `rg 'setInterval' crates apps` is empty and every cadence is a `schedule` row; (g) human vs agent \u2014 `decided_by_kind` is `human` for one decision and `agent` for the other. The instrument is `acceptance/programme/S06.toml`; the close gate is decided by an approver other than its requester. The snapshot records no run of these properties and no Phase-G review; this rework records the level `non_conformant` rather than claiming a pass.",
@@ -5776,8 +6031,8 @@ The contract record, its version and its approval.
         "retrospective": true,
         "scope": "the control-plane slice of the plan: the six tables of `02-DATA-ARCHITECTURE \u00a72.6` (`channel_binding`, `channel_preference`, `message`, `delivery`, `audience`, `audience_member` \u2014 the last two PENDING-S0), the 17 actions, the 17 events, the SSE topics `run:{id}`, `approval:{id}` and `tenant`, the Telegram in/out path with its sender-identity resolution, the andon gauge and poller pause, and the job kinds that replace 11 of fr's 14 timers (three deleted). Out of scope: the signed mcp_server channel (S06a), MCP tool surfacing (S10), `project_request.timeout` (S07), the UI (S12) and the audience screens (PENDING-S0)."
       },
-      "created_at": "2026-11-26T23:38:36.518039+00:00",
-      "id": "01a21a39-aa69-7167-8696-e615aa3b012f",
+      "created_at": "2026-11-29T16:36:06.591589+00:00",
+      "id": "01a22829-f01e-780e-96bf-666cc9f07f12",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5788,12 +6043,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-26T23:38:36.773008+00:00",
+      "updated_at": "2026-11-29T16:36:13.095045+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c16-879a-765f-9e1b-c788a9c1ef4a",
-      "approved_at": "2026-11-27T08:19:28.421371+00:00",
+      "approval_id": "01a22833-51f7-7192-a19f-63c65fe5bcc2",
+      "approved_at": "2026-11-29T16:46:24.342766+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S08 gate is the slice gate of SPEC \u00a78 S8: the Part A round-trip from principle to ADR to TOC to register to deliverable to capability to stakeholder, the TOC cycle refusal, the absence of a duplicate principles/decisions surface, three golden models in SVG/PNG/PDF, the profile's write-time 422, the XMI round-trip, the post-commit validation job, deterministic ids, the two retention producers and the render byte-route parity.",
@@ -5803,8 +6058,8 @@ The contract record, its version and its approval.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, the measured \u00a77.2 completion record and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-08, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the 68 actions, the seven S08 tables, the two retention producers, the two byte routes and the seven Phase A\u2013D artefacts. Out of scope are the UI, model search, project CRUD, principle-conflict verdicts, architecture containers, change-set/review/publication splits, graph layout and OCL/Profile/SysML; each exclusion is named in the slice plan's \u00a73 so a later reader cannot mistake absence for omission."
       },
-      "created_at": "2026-11-27T08:19:28.107129+00:00",
-      "id": "01a21c16-86ee-7106-8eab-4155e8b4b141",
+      "created_at": "2026-11-29T16:46:18.423145+00:00",
+      "id": "01a22833-4610-7849-bfcb-d1ec3ea105ae",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5815,12 +6070,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S08 Governance and Modelling (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:19:28.421371+00:00",
+      "updated_at": "2026-11-29T16:46:24.342766+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1b-b5de-788c-9918-d57c95016a17",
-      "approved_at": "2026-11-27T08:25:07.941014+00:00",
+      "approval_id": "01a2283e-e0de-799a-8404-9673b6be8176",
+      "approved_at": "2026-11-29T16:59:01.771488+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The S17 gate is the slice gate of SPEC \u00a78 S17: the banked parity oracle 555/555, gold 50/50 and empty 0/50, the golden eval scripts 50/50, the exact McNemar vectors, RLS on all four tables, the fail-closed sandbox, deterministic Job names and the 1 MiB ConfigMap cap, no answers to producers, no benchmark action in AGENT_TOOLS, and the live sandbox lifecycle recorded on compute-1.",
@@ -5830,8 +6085,8 @@ The contract record, its version and its approval.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the slice plan, docs/evidence/S17-CORE.md and the record's project row. It records the assignment and the acceptance the build was measured against; it does not claim that a contemporaneous board approved this text on 2026-11-09, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are the four benchmark tables, the seed artifact and its image lock, the standalone seed generator, the grader and 12 parsers, the exact McNemar, the sandbox adapter, the gold/empty/baseline arms, the eight actions, two scopes, two events, and the declared S12 screens. Out of scope are the conveyor arm (S18), model hosting, HF calls, the old CLI, a second service and Python; each exclusion is named in the slice plan's \u00a73."
       },
-      "created_at": "2026-11-27T08:25:07.66928+00:00",
-      "id": "01a21c1b-b557-7b0a-ba9d-bc9a2de9247d",
+      "created_at": "2026-11-29T16:58:55.973109+00:00",
+      "id": "01a2283e-d543-780e-adc9-2a4ed03c7ffe",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5842,12 +6097,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:25:07.941014+00:00",
+      "updated_at": "2026-11-29T16:59:01.771488+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c1d-aa55-7091-ae4b-93328e410035",
-      "approved_at": "2026-11-27T08:27:16.055256+00:00",
+      "approval_id": "01a22846-ed9a-79d6-8ec8-f1263718b513",
+      "approved_at": "2026-11-29T17:07:49.310196+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The T17 gate: a brief plus documents draft the catalogue; documents yield linked procedure and policy drafts; an unpublished dependency is refused; a reviewed catalogue publishes with its decisions; no asset publishes itself; a non-human decision cannot complete a gate; no asset widens a tool grant; and the real-app E2E creates a draft and sees the row render.",
@@ -5857,8 +6112,8 @@ The contract record, its version and its approval.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the inception set, the evidence and closure-review documents and the record's project row. It records the assignment and the acceptance the delivery was measured against; it does not claim that a contemporaneous board approved this text, and it carries that limitation into the Phase-G review.",
         "scope": "In scope are intake, drafting, review and publication of organisation/department/job/procedure/policy assets, the two authoring tables, the state machine, the review gate, the published-dependency refusal and the Authoring screen. Out of scope are writing the target tables, the SOP/RDF/BPMN converter (T16), tools and bindings (T13), a governed_asset fork and a new template table except asset_template; each exclusion is named in the inception brief's Boundary."
       },
-      "created_at": "2026-11-27T08:27:15.79094+00:00",
-      "id": "01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b",
+      "created_at": "2026-11-29T17:07:43.570835+00:00",
+      "id": "01a22846-e222-725e-97e1-f408f0869ff2",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5869,12 +6124,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:27:16.055256+00:00",
+      "updated_at": "2026-11-29T17:07:49.310196+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a21c26-afda-78c1-aea9-920275ed65c4",
-      "approved_at": "2026-11-27T08:37:07.301597+00:00",
+      "approval_id": "01a2284e-fe88-7162-bc3c-91bff071793f",
+      "approved_at": "2026-11-29T17:16:38.025361+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The \u00a712 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable. The executed suite maps each clause to a named test in T7-acceptance.md; the live cluster script is deploy-bound and is not claimed as run.",
@@ -5884,8 +6139,8 @@ The contract record, its version and its approval.
         "retrospective": "This Statement of Architecture Work is authored by the 2026-11-27 rework from the SPEC row, the issue #78 delivery, the acceptance evidence and the two fixes at ca155fada. It records the assignment and the acceptance the delivery was measured against; it does not claim a contemporaneous board approval, and it carries the live-proof limitation into the Phase-G review.",
         "scope": "In scope are the five incident actions, the four write verbs and their gate, the k8s read family, the incident meta lifecycle and the /operations screen. Out of scope are tools and bindings (T13), the agent tool surface (the ops writes are not agent-reachable) and a second ops service; each exclusion is deliberate."
       },
-      "created_at": "2026-11-27T08:37:06.989963+00:00",
-      "id": "01a21c26-af30-7c3e-ad6d-39f7ae1937ea",
+      "created_at": "2026-11-29T17:16:32.005267+00:00",
+      "id": "01a2284e-f262-75b3-9846-96708f16ab2c",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
@@ -5896,12 +6151,12 @@ The contract record, its version and its approval.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-27T08:37:07.301597+00:00",
+      "updated_at": "2026-11-29T17:16:38.025361+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210c-1cd2-7eb0-a3d2-c90c96b7d6e7",
-      "approved_at": "2026-11-28T07:26:11.809378+00:00",
+      "approval_id": "01a22862-821d-7b2d-88d8-f8187c3f7277",
+      "approved_at": "2026-11-29T17:37:55.937947+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is one real agent task over `/mcp`: create a project, read its progress, open and answer an approval, close the project, with `decided_by_kind='agent'` recorded, no `nonagenticai_mcp_server` component in the path, and no `X-MCP-Binding` header. The local proof is `crates/api/tests/mcp_agent.rs::one_licence_principal_task_creates_reads_decides_and_closes`; the deployed agent-app run is S14's gate and is recorded as deferred.",
@@ -5911,24 +6166,24 @@ The contract record, its version and its approval.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded only in the slice plan and the evidence file. The statement records what the tree and the suites prove today and names the deferred live step instead of implying it happened.",
         "scope": "In scope are `_meta.operation` on every registered tool, the licence introspection in `crates/auth/src/machine.rs` with its 60-second capped cache and fail-closed rule, `Principal.kind` across human, agent and service, `approvals.request` over `insert_approval_tx`, and the end-to-end `/mcp` session in `crates/api/tests/mcp_agent.rs`. Out of scope are the `fr` toolkit, MCP tasks (S06c), the copilot surface (S10) and any signed HMAC channel (S06a, superseded)."
       },
-      "created_at": "2026-11-28T07:26:11.487462+00:00",
-      "id": "01a2210c-1c22-792c-8f82-18dc219fba9c",
+      "created_at": "2026-11-29T17:37:52.435406+00:00",
+      "id": "01a22862-7b3a-7de0-a56b-6d2b5299f50a",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:26:11.809378+00:00",
+      "updated_at": "2026-11-29T17:37:55.937947+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a2210e-f7bb-70ff-8d4d-5d6f216ed585",
-      "approved_at": "2026-11-28T07:29:18.922843+00:00",
+      "approval_id": "01a22866-f72c-710c-a1c2-85c160e050d3",
+      "approved_at": "2026-11-29T17:42:48.147975+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is a scripted session: open a conversation, ask for a card move, receive a proposal and one pending approval with zero action invocations; approve as an authorized member and see exactly one invocation, the card moved and the turn completed citing that invocation; reconnect with `Last-Event-ID` and receive the turn once; see a low-scope principal's two surfaces omit the same tool; see an unavailable router fail the turn with zero invocations; and see the coverage gate fail an unmapped operation by name. The local proofs are `crates/api/tests/copilot_session.rs`, `copilot_proposal.rs`, `copilot_approve.rs`, `copilot_replay.rs`, `copilot_surface.rs`, `copilot_turn.rs` and `crates/actions/tests/copilot_coverage.rs`.",
@@ -5938,24 +6193,24 @@ The contract record, its version and its approval.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the S10 row was created on 2026-11-12 and the build was recorded in the slice plan and the receipt. The statement records what the tree and the suites prove today, names the pre-pack receipt as red on lifecycle checks, and leaves the deployed UI and router proof to S12 and S14 instead of implying it happened.",
         "scope": "In scope are the `conversation` and `conversation_turn` tables with forced row-level security, the turn runner and its eight-round cap, the `agent_surface` projection over the action registry, proposals carried as `approval(kind='copilot.action')` with sealed inputs, the conditional execution claim and sweep, the SSE topic `conversation:{id}` with `Last-Event-ID` replay, `completions.create` as an external action with a 60-second timeout and breaker, the AG-UI serializer, and the screens declared as data for S12. Out of scope are inference-router (D14), the `/mcp` transport and scope filtering (S04), the approval state machine (S06), fr's 34 AG-UI action modules, the agent's principal and tool contract (S06b), and chat UI rendering (S12)."
       },
-      "created_at": "2026-11-28T07:29:18.626402+00:00",
-      "id": "01a2210e-f724-7ebf-8b08-74d6c0f24f4c",
+      "created_at": "2026-11-29T17:42:44.106319+00:00",
+      "id": "01a22866-ee90-7686-87a3-79b0aa8aa685",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:29:18.922843+00:00",
+      "updated_at": "2026-11-29T17:42:48.147975+00:00",
       "version": 2
     },
     {
-      "approval_id": "01a22110-1c69-7458-a9be-c5550ac1ee8a",
-      "approved_at": "2026-11-28T07:30:33.839885+00:00",
+      "approval_id": "01a2286b-fdf1-78ab-9d03-9d205cd8178e",
+      "approved_at": "2026-11-29T17:48:17.874223+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_criteria": "The gate is author \u2192 publish \u2192 execute a process run: an SOP and a three-step process are created and published, a card starts the run, the second step parks on an approval, the approval resumes it, and the run finishes with three succeeded run_step rows, non-empty input and output, and one approval. The negative proofs are an unresolved template (422 refusal, never an empty string), an unknown action refused at publish, and a retry that appends a second attempt row. The local proof is the suite set in crates/actions/tests plus the domain unit tests; the plan's \u00a77 two-process rehearsal is the live gate and is recorded as not executed in this pack.",
@@ -5965,19 +6220,19 @@ The contract record, its version and its approval.
         "retrospective": "This statement of architecture work is authored on 2026-11-27 for the tranche-6 rework. No contemporaneous SoAW exists; the 2026-11-09 delivery was recorded in the slice plan and in the test tree. The statement records what the tree and the suites prove today and names the deferred live gate, the zero seed and the S15 seam instead of implying they happened.",
         "scope": "In scope are migrations 0015 (procedure, procedure_step, run_step), 0016 (the draft index), 0017 (lock_version), 0021 (the run capability seam), 0022 (the kata_executor role) and 0035 (the rename to process/process_step, the SOP table and process_map); the process, procedure (SOP) and process_map actions; publish validation and the frozen revision; the resolver in crates/domain/src/template.rs; and the executor in crates/actions/src/process/step.rs dispatched as the process.step job. Out of scope are matrix legality (S03), approval transport (S06), sub-processes and the engine (S13), screens (S12), PDL (never) and the deferred default seed."
       },
-      "created_at": "2026-11-28T07:30:33.564273+00:00",
-      "id": "01a22110-1bde-74d0-8b3e-e693e6c7291b",
+      "created_at": "2026-11-29T17:48:13.724595+00:00",
+      "id": "01a2286b-f624-7d96-a8ae-bbe1b79256fd",
       "kind": "statement_of_architecture_work",
       "links": {},
       "meta": {},
       "phase_code": "a",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:33.839885+00:00",
+      "updated_at": "2026-11-29T17:48:17.874223+00:00",
       "version": 2
     }
   ],

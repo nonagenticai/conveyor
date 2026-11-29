@@ -4821,6 +4821,11 @@
    ],
    "failure_scenario": "A long SOP exceeds the action timeout; the conversion fails before the source asset is written, nothing durable can be retried, no executor isolates the call, and no authoring run is measured.",
    "acceptance": "Conversion runs as a job driven by a published procedure with a run row per intake and a retry; a test proves a converter failure leaves the source recorded and retryable.",
+   "resolved_by": {
+    "commit": "2abde2108",
+    "test": "crates/actions/tests/sop_ingestion.rs::an_intake_is_a_run_of_the_published_authoring_process",
+    "evidence": "cargo nextest run -p conveyor-actions --test sop_ingestion: 23 passed, 0 failed. The test asserts the intake's one run row on the PUBLISHED procedure.author process, its run_step, the enqueued process.step job and the drafts landed by driving the step; a_converter_failure_leaves_the_source_recorded_and_retryable asserts the step job's retry on the same head."
+   },
    "owner_project": "T17"
   },
   {
@@ -5331,7 +5336,12 @@
    ],
    "failure_scenario": "A tenant-scoped caller invokes ops.pods with namespace kube-system and reads whatever the worker service account can reach; ops.scale is approval-gated but never effect-ceiling-gated or ledgered, so per-tool metrics and zero-use retirement cannot see cluster operations at all.",
    "acceptance": "Kubernetes verbs are toolkit operations bound per tenant and dispatched through the broker with one tool_call row each and the namespace taken from the binding; a test asserts the ledger row and the refusal of an out-of-binding namespace.",
-   "owner_project": "T7"
+   "owner_project": "T7",
+   "resolved_by": {
+    "commit": "646a9b54f",
+    "test": "crates/actions/tests/ops_toolkit.rs::the_binding_namespace_reaches_the_destination_and_one_ledger_row; crates/actions/tests/ops_toolkit.rs::an_out_of_binding_namespace_is_refused_before_anything",
+    "evidence": "cargo nextest run -p conveyor-actions --test ops_toolkit: 9 passed, 0 failed in the full-suite gate at ded8e1dda. The cluster verbs are published as the internal ops toolkit and dispatched through the broker: tools.call takes meta.namespace from the run's binding, injected before input validation; the destination receives /namespaces/<binding>/pods and exactly one tool_call row is written; a caller namespace outside the binding is refused 403 tool_namespace_forbidden with no ledger row; a binding without a namespace is refused 409 tool_not_ready; and a direct ops.pods call by a non-internal authority answers 403 internal_action, so the direct cluster path is closed."
+   }
   },
   {
    "id": "v1-p102-3",

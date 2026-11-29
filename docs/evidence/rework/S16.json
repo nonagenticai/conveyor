@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-11-29T21:11:02.808894+00:00",
+  "generated_at": "2026-11-29T21:11:24.198332+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
@@ -177,8 +177,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-11-29T21:02:43.907696+00:00",
-    "git_sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
-    "path": "retained-snapshot/cda09a8c6ea20ce44ced0b4a9795394df91a7c72"
+    "git_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
+    "path": "retained-snapshot/a131ccc25f7b068d064a9eb39bdc2cd213a1e739"
   },
   "verdict": "green",
   "warnings": []

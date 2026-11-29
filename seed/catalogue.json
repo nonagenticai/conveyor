@@ -1146,6 +1146,25 @@
       }
     },
     {
+      "code": "procedure_intake",
+      "label": "Procedure intake",
+      "definition": {
+        "rules": [],
+        "inputs": [
+          "source_asset_id"
+        ],
+        "outputs": [
+          "run_id",
+          "procedure_id",
+          "process_id"
+        ],
+        "acceptance": [
+          "DONE: conversion_landed"
+        ],
+        "human_task": false
+      }
+    },
+    {
       "code": "project_closure",
       "label": "Project closure",
       "definition": {

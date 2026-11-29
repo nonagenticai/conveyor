@@ -228,4 +228,96 @@ PY
   echo "FAIL: the docs index did not hash the installed conformance.md" >&2
   exit 1
 }
+# ── #1010: a closed entry is pruned at the publish; a stale baseline reds the pull request ──
+# The accepted ledger holds one entry per live P0/P1 gap plus one entry whose gap has closed.
+python3 - "$tmp" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+report = json.loads((root / "docs/design/data/conformance.json").read_text(encoding="utf-8"))
+entries = [
+    {
+        "rule": gap["rule"],
+        "subject": gap["subject"],
+        "severity": gap["severity"],
+        "disposition": "rework",
+        "owner": "fixture owner",
+        "expires": "2027-02-18",
+        "reason": "fixture acceptance",
+    }
+    for gap in report.get("gaps", [])
+    if gap.get("severity") in ("P0", "P1")
+]
+assert entries, "the fixture report carries no P0/P1 gap"
+stale = {
+    "rule": "mandatory_artefacts",
+    "subject": "Z9",
+    "severity": "P1",
+    "disposition": "rework",
+    "owner": "fixture owner",
+    "expires": "2027-02-18",
+    "reason": "a tolerance whose gap has closed",
+}
+baseline = {
+    "version": 1,
+    "status": "accepted",
+    "accepted_at": "2026-11-20T00:00:00Z",
+    "accepted_by": "fixture",
+    "approver": "fixture-approver",
+    "acceptance_ref": "fixture",
+    "delegation_ref": "fixture",
+    "snapshot": {
+        "git_sha": "test",
+        "generated_at": "2026-11-20T00:00:00Z",
+        "manifest_sha256": "x",
+        "outputs": 1,
+    },
+    "entries": entries + [stale],
+}
+(root / "fixture-baseline.json").write_text(
+    json.dumps(baseline, indent=2) + "\n", encoding="utf-8"
+)
+PY
+
+# P1 — the strict publish passes with the accepted ledger and prunes the closed entry.
+cp "$tmp/fixture-baseline.json" "$tmp/docs/evidence/conformance-baseline.json"
+CONFORMANCE_STRICT=1 "$tmp/docs/design/scripts/publish-data.sh" > "$tmp/prune.log" 2>&1 || {
+  echo "FAIL: strict publish refused after the closed entry should have been pruned" >&2
+  cat "$tmp/prune.log" >&2
+  exit 1
+}
+grep -q 'pruned mandatory_artefacts Z9' "$tmp/prune.log" || {
+  echo "FAIL: the publish did not report the pruned entry" >&2
+  cat "$tmp/prune.log" >&2
+  exit 1
+}
+python3 - "$tmp/docs/evidence/conformance-baseline.json" <<'PY' || {
+import json, sys
+baseline = json.load(open(sys.argv[1]))
+subjects = [(entry.get("rule"), entry.get("subject")) for entry in baseline.get("entries", [])]
+assert ("mandatory_artefacts", "Z9") not in subjects, subjects
+assert subjects, "the pruned ledger dropped every entry"
+PY
+  echo "FAIL: the pruned baseline still carries the closed entry" >&2
+  exit 1
+}
+
+# P2 — the pull-request check names the same stale entry and passes on the pruned ledger.
+if python3 "$tmp/scripts/audit-programme-conformance.py" --snapshot "$tmp/docs/design/data" \
+  --stale-baseline-check --baseline "$tmp/fixture-baseline.json" > "$tmp/stale.log" 2>&1; then
+  echo "FAIL: the stale-baseline check accepted a stale ledger" >&2
+  exit 1
+fi
+grep -q 'stale baseline entry: mandatory_artefacts Z9' "$tmp/stale.log" || {
+  echo "FAIL: the stale-baseline check did not name the stale entry" >&2
+  cat "$tmp/stale.log" >&2
+  exit 1
+}
+python3 "$tmp/scripts/audit-programme-conformance.py" --snapshot "$tmp/docs/design/data" \
+  --stale-baseline-check --baseline "$tmp/docs/evidence/conformance-baseline.json" \
+  > "$tmp/current.log" 2>&1 || {
+  echo "FAIL: the stale-baseline check refused the pruned ledger" >&2
+  cat "$tmp/current.log" >&2
+  exit 1
+}
+
 echo "publish_audit: OK"

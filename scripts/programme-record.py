@@ -75,6 +75,7 @@ import uuid
 
 DEFAULT_NAMESPACE = "conveyor"
 DEFAULT_DEPLOY = "deploy/conveyor"
+DEFAULT_CONTAINER = "conveyor"
 DEFAULT_TENANT = "nonagentic"
 DEFAULT_READ_ACTION = "programmes.list"
 
@@ -244,10 +245,15 @@ class Transport:
             fail("CONVEYOR_HOST is required for the real transport", 2)
         namespace = os.environ.get("CONVEYOR_NAMESPACE") or DEFAULT_NAMESPACE
         deploy = os.environ.get("CONVEYOR_DEPLOY") or DEFAULT_DEPLOY
+        # The deployment carries the app container plus a migrate init container; without `-c`
+        # kubectl prints "Defaulted container ... out of: ..." on every call, and a factory's
+        # first `rework:` line then carries that notice instead of the real refusal — which hid
+        # `closure_mandatory_artefacts_missing` from rework-batch's resumable path (2026-11-29).
+        container = os.environ.get("CONVEYOR_CONTAINER") or DEFAULT_CONTAINER
         return [
             "ssh", "-i", key, "-o", "ConnectTimeout=10", host,
             "sudo", "KUBECONFIG=/etc/rancher/k3s/k3s.yaml",
-            "kubectl", "-n", namespace, "exec", "-i", deploy, "--",
+            "kubectl", "-n", namespace, "exec", "-i", "-c", container, deploy, "--",
         ] + tail
 
 
