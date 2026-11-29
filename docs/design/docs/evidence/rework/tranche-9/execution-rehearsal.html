@@ -142,6 +142,76 @@
 <p>The independent audit found one defect: the canonical refinement slot was the <code>_correction</code> layer, whose S21 re-estimate still said 4 packages and <code>wbs_absent</code>. The <code>_v3</code> layer carries the measured <strong>5-package</strong> S21 (the two closure packages clear on the factory's reopen); the slot is now <code>_v3</code>, and step 0 was re-applied to the copy on its adopt path (a <code>cadences.update</code> with If-Match) and read back. The WSJF inputs are identical across the layers, which is why every gate stayed green; the correction removes superseded prose from what execution would write. A resumed run also re-invokes <code>cadences.approve_plan</code>; the engine kept one approval row (measured: 1).</p>
 <h3 id="what-this-rehearsal-proves--and-what-it-does-not">What this rehearsal proves — and what it does not</h3>
 <p>It proves the <strong>mechanism</strong> end to end from a production-shaped record that did <strong>not</strong> have the readiness rows: step 0 creates them, the snapshot carries them, the batch preflights, the factory publishes and verifies, and the tranche exit holds. It does <strong>not</strong> prove a live authorisation: tr5–tr8 are unexited, the fixture is labelled and exists only on the disposable copy, and the live exit remains the review chain's. The exit record for this rehearsal is <code>execution-rehearsal-exit-2026-11-29.json</code>; the 2026-11-28 record beside it remains history.</p>
+<h2 id="re-qualification-on-the-main-that-will-execute-it-2026-11-29-later-slice">Re-qualification on the main that will execute it (2026-11-29, later slice)</h2>
+<p>The 2026-11-29 rehearsal above ran at <code>180f8eb02</code> on the factory code <strong>before</strong> PR #986 and on migration 0111. Production now carries migration <strong>114</strong>, and <code>origin/main@47f0565c8</code> carries #986 (the tranche-4 exit) and #930 — both change the scripts this lane executes. This slice merged main (merge commit <code>cc5215257</code>, parents <code>b76564724</code> + <code>47f0565c8</code>) and re-ran the whole chain from a fresh production dump.</p>
+<h3 id="setup-2">Setup</h3>
+<ul>
+<li><strong>Copy.</strong> Read-only <code>pg_dump</code> of production at 2026-11-29T14:23Z (17.7 MB, schema <strong>114</strong>), restored into a fresh <code>postgres:18</code> <code>t9rq-pg</code> (<code>127.0.0.1:56872</code>); the identical dump restored into <code>t9rq-pristine</code> (<code>127.0.0.1:56914</code>) for the integrity diff. Roles: <code>conveyor_migrate</code> (superuser), <code>conveyor_runtime</code> and <code>process</code> <code>NOSUPERUSER NOBYPASSRLS</code> (the engine refuses a privileged runtime role, measured: <code>role conveyor_runtime must be NOSUPERUSER NOBYPASSRLS</code>).</li>
+<li><strong>Record before any act.</strong> tr0–4 <code>closed</code>, tr5 <code>authorised</code>, tr6–13 <code>planned</code>; <strong>0</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code>; S18 <code>active</code>, S20/S21 <code>closed</code>.</li>
+<li><strong>Binary.</strong> <code>cargo-guard.py build --locked --bin conveyor</code> from <code>cc5215257</code>, copied to <code>/tmp/t9-merged-bin/conveyor</code>; it embeds 0114 (the migration's <code>capability_agent_timeout_secs_check</code> SQL is in the binary) and re-applies its runtime grants.</li>
+<li><strong>Scratch worktree.</strong> <code>/tmp/t9-requal-wt</code> detached at <code>cc5215257</code>.</li>
+<li><strong>Inputs.</strong> <code>docs/evidence/record/inputs/tr9-exec/</code> (unchanged since <code>b76564724</code>).</li>
+</ul>
+<h3 id="result-2">Result</h3>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>planned-state refusal</td>
+<td>batch <code>--dry-run</code> on a fresh <strong>planned</strong> snapshot</td>
+<td><strong>exit 1</strong>, exactly <code>tranche 9 is 'planned'; only authorised/closed/in_review may be reworked</code></td>
+</tr>
+<tr>
+<td>gap proof</td>
+<td>the same dry run with only <code>tranches[9].state</code> flipped to <code>authorised</code> in the snapshot copy</td>
+<td><strong>exit 1</strong>, exactly <code>neither the tranche 9 refinement nor the WBS has a WSJF for project S18</code></td>
+</tr>
+<tr>
+<td>fixture</td>
+<td><code>continue</code> review of tr8 linked as tr9's <code>authorisation_review_id</code> (copy only, <code>evidence.fixture=true</code>)</td>
+<td>tr9 <code>authorised</code>, review <code>01a2278c-ebea-7f67-b970-a41491009d04</code></td>
+</tr>
+<tr>
+<td>step 0</td>
+<td><code>scripts/rework-readiness.py --tranche 9 --inputs …/tr9-exec --snapshot &lt;fresh&gt; --out … --bin …</code></td>
+<td><strong>exit 0</strong>, ten acts; four cadences read back</td>
+</tr>
+<tr>
+<td>dry run</td>
+<td>batch on a fresh snapshot after step 0</td>
+<td><strong>exit 0</strong>, <code>S18 DRY</code> / <code>S20 DRY</code> / <code>S21 DRY</code>, <code>{"blocked":0,"green":0,"red":0}</code></td>
+</tr>
+<tr>
+<td>factory</td>
+<td>batch <code>--publish</code> with both <code>PROGRAMME_RECORD_*</code> on the lane build</td>
+<td><strong>exit 0</strong>, S18 16 / S20 18 / S21 16 checks, all <code>RECEIPT_GREEN</code></td>
+</tr>
+<tr>
+<td>exit</td>
+<td><code>check-tranche-exit.py --tranche 9 --snapshot …</code></td>
+<td><strong>exit 0</strong>, <code>ready: true</code>, no blocking; record <code>execution-rehearsal-exit-2026-11-29-requal.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>Step-0 ids minted on the copy (execution mints its own): pi <code>01a2278c-f64c-7a63-abcd-00c23d67be84</code> · refinement <code>01a2278c-f66e-7a8f-90bf-7ee257ff93ac</code> · demo <code>01a2278c-f68a-7fbb-b082-d9f288154277</code> · retro <code>01a2278c-f6a8-7eca-b0cb-9f2de0212c61</code> · PI plan <code>01a2278c-f738-75be-9a51-63732f2ab58b</code> · PI objectives <code>01a2278c-f6ef-76ce-a7b3-591d9d519f70</code> · lesson <code>01a2278c-f7d5-78e4-a5a7-ae33a30ba942</code>. The PI cadence is <code>awaiting_approval</code> with the delegated plan approval under <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the receipts consume the rows by identity (<code>S21-pi-cadence</code> names the pi and refinement ids; <code>S21-lessons</code> names the lesson).</p>
+<h3 id="what-mains-new-factory-code-did--measured-not-assumed">What main's new factory code did — measured, not assumed</h3>
+<ul>
+<li><code>S18-contract</code> / <code>S20-contract</code> / <code>S21-contract</code> all <strong>PASS</strong> with a live <code>kind=delivery_contract</code> row: <code>verify-project.py</code>'s kind filter (main's #986) refuses an SoAW standing in for the contract, so the packs' delivery contracts are what the check read.</li>
+<li><code>closure outputs: not applicable (the project stays active)</code> printed for S18 and S21; the factory cleared the stale <code>closure_outputs</code> meta (main's #986) and both receipts stayed green.</li>
+<li>The publisher's dry run reported <strong>9 authored rows under <code>skipped</code></strong> and did not crash (main's authored-skip fix); every required category applied and the receipts are green.</li>
+<li><code>load_snapshot_sha</code> cited <code>cc5215257</code> (the manifest's own sha; main's <code>unknown</code> fallback was not needed).</li>
+<li><code>S20-contract</code> passed against S20's closed row with the closure-outputs/closure-gate checks intact; S20's receipt is 18 checks.</li>
+</ul>
+<h3 id="integrity-1">Integrity</h3>
+<p>177 tables compared count-for-row between the rehearsal copy and the pristine restore: <strong>23 changed, all in the rework domain</strong> (<code>action_invocation</code>, <code>approval</code>, <code>approval_decision</code>, <code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>architecture_compliance_review</code>, <code>architecture_contract</code>, <code>audit_event</code>, <code>comment</code>, <code>document</code>, <code>event</code>, <code>gate_refusal</code>, <code>governed_asset</code>, <code>lesson</code>, <code>programme_cadence</code>, <code>programme_demo_credit</code>, <code>programme_tranche_review</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>revision</code>, <code>trace_link</code>, <code>wbs_node</code>). <strong>No table was created or lost and no table lost a row.</strong> The fixture's tr9 state change and the review are the only changes outside those row counts.</p>
+<h3 id="what-this-proves--and-what-it-does-not">What this proves — and what it does not</h3>
+<p>It proves the mechanism end to end on a production dump at the schema and factory code execution will run. It does <strong>not</strong> prove a live authorisation: tr5–tr8 are unexited, the fixture is labelled and exists only on the disposable copy, and the live exit remains the review chain's (#958 → #959 → #755 → #952). The real record was only read.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-9/execution-rehearsal.md</code> at build time.</span>

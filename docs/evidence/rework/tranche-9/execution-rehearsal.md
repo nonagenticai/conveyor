@@ -146,3 +146,79 @@ publishes and verifies, and the tranche exit holds. It does **not** prove a live
 tr5–tr8 are unexited, the fixture is labelled and exists only on the disposable copy, and the live
 exit remains the review chain's. The exit record for this rehearsal is
 `execution-rehearsal-exit-2026-11-29.json`; the 2026-11-28 record beside it remains history.
+
+## Re-qualification on the main that will execute it (2026-11-29, later slice)
+
+The 2026-11-29 rehearsal above ran at `180f8eb02` on the factory code **before** PR #986 and on
+migration 0111. Production now carries migration **114**, and `origin/main@47f0565c8` carries
+#986 (the tranche-4 exit) and #930 — both change the scripts this lane executes. This slice merged
+main (merge commit `cc5215257`, parents `b76564724` + `47f0565c8`) and re-ran the whole chain from
+a fresh production dump.
+
+### Setup
+
+- **Copy.** Read-only `pg_dump` of production at 2026-11-29T14:23Z (17.7 MB, schema **114**),
+  restored into a fresh `postgres:18` `t9rq-pg` (`127.0.0.1:56872`); the identical dump restored
+  into `t9rq-pristine` (`127.0.0.1:56914`) for the integrity diff. Roles: `conveyor_migrate`
+  (superuser), `conveyor_runtime` and `process` `NOSUPERUSER NOBYPASSRLS` (the engine refuses a
+  privileged runtime role, measured: `role conveyor_runtime must be NOSUPERUSER NOBYPASSRLS`).
+- **Record before any act.** tr0–4 `closed`, tr5 `authorised`, tr6–13 `planned`; **0**
+  `programme_cadence` rows at `period='tranche-9'`; S18 `active`, S20/S21 `closed`.
+- **Binary.** `cargo-guard.py build --locked --bin conveyor` from `cc5215257`, copied to
+  `/tmp/t9-merged-bin/conveyor`; it embeds 0114 (the migration's
+  `capability_agent_timeout_secs_check` SQL is in the binary) and re-applies its runtime grants.
+- **Scratch worktree.** `/tmp/t9-requal-wt` detached at `cc5215257`.
+- **Inputs.** `docs/evidence/record/inputs/tr9-exec/` (unchanged since `b76564724`).
+
+### Result
+
+| step | command | result |
+|---|---|---|
+| planned-state refusal | batch `--dry-run` on a fresh **planned** snapshot | **exit 1**, exactly `tranche 9 is 'planned'; only authorised/closed/in_review may be reworked` |
+| gap proof | the same dry run with only `tranches[9].state` flipped to `authorised` in the snapshot copy | **exit 1**, exactly `neither the tranche 9 refinement nor the WBS has a WSJF for project S18` |
+| fixture | `continue` review of tr8 linked as tr9's `authorisation_review_id` (copy only, `evidence.fixture=true`) | tr9 `authorised`, review `01a2278c-ebea-7f67-b970-a41491009d04` |
+| step 0 | `scripts/rework-readiness.py --tranche 9 --inputs …/tr9-exec --snapshot <fresh> --out … --bin …` | **exit 0**, ten acts; four cadences read back |
+| dry run | batch on a fresh snapshot after step 0 | **exit 0**, `S18 DRY` / `S20 DRY` / `S21 DRY`, `{"blocked":0,"green":0,"red":0}` |
+| factory | batch `--publish` with both `PROGRAMME_RECORD_*` on the lane build | **exit 0**, S18 16 / S20 18 / S21 16 checks, all `RECEIPT_GREEN` |
+| exit | `check-tranche-exit.py --tranche 9 --snapshot …` | **exit 0**, `ready: true`, no blocking; record `execution-rehearsal-exit-2026-11-29-requal.json` |
+
+Step-0 ids minted on the copy (execution mints its own): pi `01a2278c-f64c-7a63-abcd-00c23d67be84`
+· refinement `01a2278c-f66e-7a8f-90bf-7ee257ff93ac` · demo
+`01a2278c-f68a-7fbb-b082-d9f288154277` · retro `01a2278c-f6a8-7eca-b0cb-9f2de0212c61` · PI plan
+`01a2278c-f738-75be-9a51-63732f2ab58b` · PI objectives `01a2278c-f6ef-76ce-a7b3-591d9d519f70` ·
+lesson `01a2278c-f7d5-78e4-a5a7-ae33a30ba942`. The PI cadence is `awaiting_approval` with the
+delegated plan approval under `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; the receipts consume the
+rows by identity (`S21-pi-cadence` names the pi and refinement ids; `S21-lessons` names the
+lesson).
+
+### What main's new factory code did — measured, not assumed
+
+- `S18-contract` / `S20-contract` / `S21-contract` all **PASS** with a live
+  `kind=delivery_contract` row: `verify-project.py`'s kind filter (main's #986) refuses an SoAW
+  standing in for the contract, so the packs' delivery contracts are what the check read.
+- `closure outputs: not applicable (the project stays active)` printed for S18 and S21; the
+  factory cleared the stale `closure_outputs` meta (main's #986) and both receipts stayed green.
+- The publisher's dry run reported **9 authored rows under `skipped`** and did not crash (main's
+  authored-skip fix); every required category applied and the receipts are green.
+- `load_snapshot_sha` cited `cc5215257` (the manifest's own sha; main's `unknown` fallback was not
+  needed).
+- `S20-contract` passed against S20's closed row with the closure-outputs/closure-gate checks
+  intact; S20's receipt is 18 checks.
+
+### Integrity
+
+177 tables compared count-for-row between the rehearsal copy and the pristine restore: **23
+changed, all in the rework domain** (`action_invocation`, `approval`, `approval_decision`,
+`architecture_artifact`, `architecture_artifact_entry`, `architecture_artifact_link`,
+`architecture_compliance_review`, `architecture_contract`, `audit_event`, `comment`, `document`,
+`event`, `gate_refusal`, `governed_asset`, `lesson`, `programme_cadence`,
+`programme_demo_credit`, `programme_tranche_review`, `project_baseline`, `project_register_item`,
+`revision`, `trace_link`, `wbs_node`). **No table was created or lost and no table lost a row.**
+The fixture's tr9 state change and the review are the only changes outside those row counts.
+
+### What this proves — and what it does not
+
+It proves the mechanism end to end on a production dump at the schema and factory code execution
+will run. It does **not** prove a live authorisation: tr5–tr8 are unexited, the fixture is labelled
+and exists only on the disposable copy, and the live exit remains the review chain's (#958 →
+#959 → #755 → #952). The real record was only read.

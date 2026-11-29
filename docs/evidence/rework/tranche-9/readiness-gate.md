@@ -7,6 +7,10 @@ cite, are superseded by this slice. **The live-chain, production-gap and step-0 
 corrected on 2026-11-29 by the production-shaped rehearsal in `execution-rehearsal.md`; the replay
 ids remain the provenance of the journals and the committed inputs.**
 
+**Re-qualified 2026-11-29 at `cc5215257` (merge of `origin/main@47f0565c8`, migration 0114); the
+section § Re-qualification at the end of this file supersedes the head, snapshot pin and gate
+counts below. The live chain is re-measured there, not assumed.**
+
 ## The replay rebuild — why this slice exists
 
 Measured at 19:11Z on the replay record `conveyor-restore` (`127.0.0.1:55458`, Postgres 18,
@@ -316,3 +320,31 @@ the readiness rows, step 0 → three `DRY` → three green receipts → `check-t
 - S18's live katas proof is issue #12's; the project stays active and its manifest pins it active.
 - The record can be rebuilt again; `restage.json` and this section are the re-staging recipe, and
   a rebuild requires re-running the ten acts before any snapshot is trusted.
+
+## Re-qualification (2026-11-29, merged main 47f0565c8)
+
+The head is `cc5215257` (merge of `b76564724` + `origin/main@47f0565c8`; the lane now embeds
+migration **0114**, matching production's 114). The rehearsal was re-run from a fresh production
+dump and the full chain is green at that head — `execution-rehearsal.md` § 2026-11-29
+(re-qualification) and `execution-rehearsal-exit-2026-11-29-requal.json`. The snapshot pin for the
+re-qualified gates is `/tmp/t9-requal/snap-post` (post-step-0); the planned-state refusal was
+measured on `/tmp/t9-requal/snap-pre`.
+
+Gates at `cc5215257`: build-docs 703 sources/0 · check-docs 12 · check-data 466 ·
+repin-manifest 444 entries/0 changed · check-evidence-ratchet 174→174 (base `origin/main`) ·
+promote-record 526 entries well formed · content checks 0 ×3 (S18/S20/S21 at snap-post) ·
+no-private-refs 9,109 files clean · `git diff --check origin/main...HEAD` clean · batch and
+project self-tests green · planned-state dry-run exit 1 (exact refusal) · exit check 0
+`ready: true`.
+
+The live chain is unchanged: tr0–4 closed, **tr5 authorised**, tr6–13 planned; #958 (tr5 exit) is
+claimed elsewhere, #959 (tr6) is blocked, then #755 and #952. Tranche 9 is four exits away and the
+record carries **0** tranche-9 readiness rows — step 0 remains the first execution act.
+
+What main's #986/#930 changed and the rehearsal exercised: the delivery contract is selected by
+`kind=delivery_contract` (all three contracts PASS); the active projects' stale `closure_outputs`
+meta was cleared (`closure outputs: not applicable (the project stays active)`); the publisher's
+dry run skipped 9 authored rows without crashing; the snapshot sha cited the lane head.
+
+The S20 manifest's two DoD-declared changes are unchanged at this head (`S20-project` pinned
+`closed`, `closure-outputs` + `closure-gate` added); no other acceptance check was edited.
