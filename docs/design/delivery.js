@@ -1950,7 +1950,9 @@ window.CONVEYOR_DELIVERY = (function () {
       recordVersion != null ? `v${recordVersion}` : "",
       summary.scope_through_tranche != null ? `scope 0–${summary.scope_through_tranche}` : "",
       Number.isFinite(recordAt) ? `record ${String(standards.generated_at).slice(0, 10)}` : "",
-      standards.git_sha ? `main ${String(standards.git_sha).slice(0, 12)}` : "",
+      // The sha is the tree that generated the pack. A squash merge rewrites the commit, so
+      // calling it "main" would name a sha main never carried (#997 review).
+      standards.git_sha ? `tree ${String(standards.git_sha).slice(0, 12)}` : "",
     ].filter(Boolean);
     const stamp = stampParts.length
       ? `<span class="std-stamp${versionMismatch || stale ? " stale" : ""}" title="${

@@ -202,16 +202,18 @@ function stampFindings(record, outputStandard, snapshot) {
 }
 
 function loadAssignment(directory, file, name) {
+  // Fail closed: a file that is present but is not the expected assignment, does not parse, or
+  // lacks the field the rule reads must be an error — a silent skip is how a mismatched record
+  // passes the gate (#997 review: a reformatted `window.X={...}` defeated the first version).
   const target = path.join(directory, file);
-  if (!fs.existsSync(target)) return null;
-  const text = fs.readFileSync(target, "utf8").replace(/^\s*window\./, "").trim();
-  const prefix = `${name} = `;
-  if (!text.startsWith(prefix)) return null;
-  const body = text.slice(prefix.length).replace(/;\s*$/, "");
+  if (!fs.existsSync(target)) return { present: false, value: null, error: null };
+  const text = fs.readFileSync(target, "utf8").trim();
+  const match = text.match(new RegExp(`^window\\.${name}\\s*=\\s*([\\s\\S]*?);?\\s*$`));
+  if (!match) return { present: true, value: null, error: `${file} is not a window.${name} assignment` };
   try {
-    return JSON.parse(body);
-  } catch {
-    return null;
+    return { present: true, value: JSON.parse(match[1]), error: null };
+  } catch (error) {
+    return { present: true, value: null, error: `${file} does not parse: ${error.message}` };
   }
 }
 
@@ -399,10 +401,36 @@ function selfTest() {
   } else {
     console.log("check-standards: self-test refused an end-to-end version mismatch");
   }
+  // A reformatted assignment must not defeat the rule (the review's proven input).
+  e2eRecord.summary.standard_version = 4;
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    'window.CONVEYOR_OUTPUT_STANDARD={"version":999};',
+  );
+  const reformatted = runPack();
+  if (reformatted.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse a reformatted version mismatch");
+  } else {
+    console.log("check-standards: self-test refused a reformatted version mismatch");
+  }
+  // A malformed assignment is an error, never a silent skip.
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    "window.CONVEYOR_OUTPUT_STANDARD = not-json;",
+  );
+  const malformed = runPack();
+  if (malformed.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse a malformed output-standard.js");
+  } else {
+    console.log("check-standards: self-test refused a malformed output-standard.js");
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   if (failures) return 1;
   console.log(
-    `check-standards: self-test ${cases.length + stampCases.length + 2}/${cases.length + stampCases.length + 2}`,
+    `check-standards: self-test ${cases.length + stampCases.length + 4}/${cases.length + stampCases.length + 4}`,
   );
   return 0;
 }
@@ -453,7 +481,14 @@ function main() {
   const errors = validate(record, root, registerKeys);
   const outputStandard = loadAssignment(dataDir, "output-standard.js", "CONVEYOR_OUTPUT_STANDARD");
   const snapshot = loadAssignment(dataDir, "snapshot.js", "CONVEYOR_SNAPSHOT");
-  const stamp = stampFindings(record, outputStandard, snapshot);
+  for (const loaded of [outputStandard, snapshot]) if (loaded.error) errors.push(loaded.error);
+  if (outputStandard.present && (outputStandard.value == null || outputStandard.value.version == null)) {
+    errors.push("output-standard.js carries no version");
+  }
+  if (snapshot.present && (snapshot.value == null || !snapshot.value.generated_at)) {
+    errors.push("snapshot.js carries no generated_at");
+  }
+  const stamp = stampFindings(record, outputStandard.value, snapshot.value);
   for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
   errors.push(...stamp.errors);
   if (errors.length) {
