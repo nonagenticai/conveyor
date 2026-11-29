@@ -1,0 +1,9 @@
+{"blocked": null, "content": "docs/evidence/rework/tranche-8/rework-content-S06d.json", "key": "S06d", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "PREFLIGHTED", "tranche": 8, "ts": "2026-11-29T21:18:38+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-8/rework-content-S13.json", "key": "S13", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "PREFLIGHTED", "tranche": 8, "ts": "2026-11-29T21:18:38+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-8/rework-content-S19.json", "key": "S19", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "PREFLIGHTED", "tranche": 8, "ts": "2026-11-29T21:18:38+00:00"}
+{"key": "S06d", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RUNNING", "tranche": 8, "ts": "2026-11-29T21:18:38+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S06d", "log": "docs/evidence/rework/batch/tranche-8/S06d.log", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RECEIPT_GREEN", "tranche": 8, "ts": "2026-11-29T21:28:50+00:00"}
+{"key": "S13", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RUNNING", "tranche": 8, "ts": "2026-11-29T21:28:50+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S13", "log": "docs/evidence/rework/batch/tranche-8/S13.log", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RECEIPT_GREEN", "tranche": 8, "ts": "2026-11-29T21:38:34+00:00"}
+{"key": "S19", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RUNNING", "tranche": 8, "ts": "2026-11-29T21:38:34+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S19", "log": "docs/evidence/rework/batch/tranche-8/S19.log", "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c", "state": "RECEIPT_GREEN", "tranche": 8, "ts": "2026-11-29T21:46:09+00:00"}
