@@ -12,3 +12,7 @@ S09: 193 acts in `transcript.jsonl`; the last run recorded 19.
 S09: 339 acts in `transcript.jsonl`; the last run recorded 10.
 
 S09: 354 acts in `transcript.jsonl`; the last run recorded 15.
+
+S09: 480 acts in `transcript.jsonl`; the last run recorded 10.
+
+S09: 606 acts in `transcript.jsonl`; the last run recorded 10.

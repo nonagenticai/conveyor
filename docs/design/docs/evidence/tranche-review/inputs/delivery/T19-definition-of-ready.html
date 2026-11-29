@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — T19 Decision forums (meetings) (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--t19-decision-forums-meetings-retrospective-2026-11-28">Definition of ready — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="independent">Independent</h2>
+<p>The slice's dependencies are T1, T2, T3, P0; no other unit's files are touched. The 2026-11-28 rework changes only T19's content pack, <code>acceptance/programme/T19.toml</code> and T19's record rows on the #854 lane.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed by the gate in <code>acceptance/programme/T19.toml</code> and <code>docs/SPEC_V2.md#12</code>; the pack's prose and the sequence of record acts were settled at delivery and are recorded rather than renegotiated here.</p>
+<h2 id="valuable">Valuable</h2>
+<p>The rework removes the 15 live v4 packages that name T19 Decision forums (meetings): std-delivery-acceptance-criteria-t19, std-delivery-definition-of-done-t19, std-delivery-definition-of-ready-t19, std-delivery-user-stories-t19, std-pmp-change-control-t19, std-pmp-project-baseline-t19, std-pmp-project-registers-t19, std-pmp-project-wbs-t19, std-togaf-architecture-artifact-instance-01a20cdd-e71f-7d06-8ca5-701ff6b7d69e, std-togaf-architecture-artifact-instance-01a20cde-0f97-7f74-afd8-7cd74e0990e3, std-togaf-architecture-artifact-instance-01a20cde-371c-7d85-ae2d-780453958bef, std-togaf-architecture-artifact-instance-01a20cde-5f86-7720-9a16-36a964ef255d, std-togaf-architecture-artifact-instance-01a20cde-86d7-7257-a45e-b4731ab423a4, std-togaf-architecture-artifact-instance-01a20cde-adbf-7626-9b2b-58faf7164755, std-togaf-architecture-artifact-instance-01a20cde-d6bd-7cfe-88ad-42a1e6db30a7. It makes the slice's claim auditable: every clause in the gate is carried by a named gate check, and the close or active state is decided by the instrument rather than by a status field.</p>
+<h2 id="estimable">Estimable</h2>
+<p>The baseline is <code>main@e9628d61a</code>; the acceptance instrument is <code>acceptance/programme/T19.toml</code>; the work is the 15 packages the live audit derives. The WSJF inputs are business value 10, time criticality 8, risk reduction 10, job size 13, recorded in the tranche-4 refinement cadence.</p>
+<h2 id="small">Small</h2>
+<p>One project, one content pack, one slice of the #854 lane. The other tranche-4 members, the two code findings and the tranche review remain outside this slice.</p>
+<h2 id="testable">Testable</h2>
+<p>Every criterion in the acceptance-criteria document carries a verify: the 17 checks of <code>verify-project.py --project T19</code>, the content checker, and the live snapshot. None is a prose assertion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>T19 depends on T1, T2 and T3 for the typed primitives the meeting references — the approval and its decision rows, the card, the governed asset and the dependency edge — and on P0 for the acceptance and ledger discipline. Its tranche-4 row 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce was authorised at 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. The T9 governance_body and T10 programme_cadence bindings are follow-up integration units, not dependencies of this slice.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T19-definition-of-ready.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
