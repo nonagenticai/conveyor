@@ -19,11 +19,16 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   06 architecture.artifacts_link ok
   07 architecture.artifacts_link ok
   document architecture-artifact: already present and published
-  08 architecture.contracts_supersede ok
-  09 architecture.contracts_request ok
-  10 architecture.board_decide ok
-  11 architecture.contracts_approve ok
-  delivery contract: revised to carry the authored body
+  08 documents.compose ok
+  09 documents.publish ok
+  document definition-of-done: published
+  10 documents.compose ok
+  11 documents.publish ok
+  document definition-of-ready: published
+  12 documents.compose ok
+  13 documents.publish ok
+  document user-stories: published
+  delivery contract: already live
   register risk: The live gate's approval lookup does not page, so a busy record can hide the sitting's row already present
   register risk: The live gate depends on the record the transport reaches, not on a hermetic fixture already present
   register issue: The record carried no lifecycle set for T19F; this pack supplies it retrospectively already present
@@ -43,19 +48,19 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   closure-review output: not applicable (the project stays active)
   project-brief output: current
   evidence output: current
-  12 architecture.reviews_record ok
-  13 cadences.credit_demo ok
+  Phase-G review: already recorded
+  14 cadences.credit_demo ok
   baseline approval: none pending
   change control: 1 change row(s) present
   record fixes: none in the content
   card discharge: no open rework card owned by the project
   closure: not applicable (the project stays active)
-T19F: 13 acts recorded
+T19F: 14 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/scripts/publish-artefact-bodies.py --apply --project T19F --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-refgbbet/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-refgbbet/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/docs/evidence/rework/batch/tranche-6/T19F-bodies --local-bin /tmp/conv-deliver/conveyor
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/scripts/publish-artefact-bodies.py --apply --project T19F --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-iycbfzvc/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-iycbfzvc/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/docs/evidence/rework/batch/tranche-6/T19F-bodies --local-bin /tmp/conv-deliver/conveyor
 
 {
   "schema": "artefact-publication/v1",
@@ -119,7 +124,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "definition-of-done",
       "mandatory": true,
       "trigger": null,
-      "state": "due",
+      "state": "authored",
       "authored": true
     },
     {
@@ -128,7 +133,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "definition-of-ready",
       "mandatory": true,
       "trigger": null,
-      "state": "due",
+      "state": "authored",
       "authored": true
     },
     {
@@ -195,7 +200,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "user-stories",
       "mandatory": true,
       "trigger": null,
-      "state": "due",
+      "state": "authored",
       "authored": true
     }
   ],
@@ -226,12 +231,12 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     }
   ],
   "counts": {
-    "due": 9,
+    "due": 6,
     "present": 5,
     "missing-edge": 0,
     "stale": 2,
     "ambiguous": 0,
-    "authored": 2
+    "authored": 5
   }
 }
 
