@@ -462,9 +462,13 @@ mod tests {
                 // it was published with (0110_tool_verify.sql, renumbered from 0081 because
                 // main's #859 took 81; SPEC_V2 §11.3).
                 (110, "tool verify".to_owned()),
+                // v1-p93-1 (#962): the instrument digest a run measured on the run itself
+                // (0111_eval_run_instrument_digest.sql; SPEC_V2 §9.3).
+                (111, "eval run instrument digest".to_owned()),
                 // #935 (SPEC_V2 §5.8, D69): the work-package spec — one per card, with the
-                // story, Gherkin feature and INVEST readiness (0111_work_package_spec.sql).
-                (111, "work package spec".to_owned()),
+                // story, Gherkin feature and INVEST readiness (0112_work_package_spec.sql,
+                // renumbered from 0111 because main's #962 took 111 at the merge).
+                (112, "work package spec".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

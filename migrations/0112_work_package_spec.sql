@@ -1,4 +1,4 @@
--- 0111_work_package_spec.sql — the delivery-item standard's one home on the card
+-- 0112_work_package_spec.sql — the delivery-item standard's one home on the card
 -- (SPEC_V2 §5.8, decision D69; conveyor#935).
 --
 -- A work package is a card of the `delivery` card type, or a card that a
