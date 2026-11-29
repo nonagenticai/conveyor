@@ -6423,8 +6423,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/spec/lean/README.html",
       "source": "docs/spec/lean/README.md",
       "section": "Spec",
-      "sha256": "5951646522b24d3a5096f1c1a089b47b8dffb341abbbd676e1197109073941bf",
-      "bytes": 6198,
+      "sha256": "c133cfe8a4f722110b3ec8b90f10d65f575366339a48b686392c2c281bcfc0b8",
+      "bytes": 6408,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/spec/lean/README.md"
     }
   ]
