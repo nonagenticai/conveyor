@@ -36,21 +36,23 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 56 routes, 576 attributes + 26 manual = 602.
+# 3. The frozen census reproduces the measured set: 56 routes, 609 attributes + 28 manual = 637.
+#    Re-frozen on the merged main (#846/#950/#962/#935 added actions); --freeze is the instrument's
+#    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 56, c
-assert c["actions"] == 602, c
-assert c["attrs"] == 576, c
-assert c["manual"] == 26, c
+assert c["actions"] == 637, c
+assert c["attrs"] == 609, c
+assert c["manual"] == 28, c
 assert len(d["routes"]) == 56, len(d["routes"])
-assert len(d["actions"]) == 602, len(d["actions"])
+assert len(d["actions"]) == 637, len(d["actions"])
 '; then
-  ok "counts are 56 routes / 602 actions (576 attrs + 26 manual)"
+  ok "counts are 56 routes / 637 actions (609 attrs + 28 manual)"
 else
-  bad "counts are not 56 / 602 (576 + 26)"
+  bad "counts are not 56 / 637 (609 + 28)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
