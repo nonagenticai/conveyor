@@ -6,10 +6,12 @@
 #   bash scripts/ci/gate-affected.sh --self-test
 #
 # It answers one question: would the PR's shard go red for a reason this diff caused?
-#   1. clippy --all-targets -D warnings on the crates the diff affects;
+#   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
+#      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
 #   2. a changed constant's OLD value, grepped across the tests that still expect it;
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
-#   4. a phantom compile error from another worktree's rlib (clean -p, retry once);
+#   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
+#      → clean -p, retry once;
 #   5. fmt, cargo metadata --locked, git diff --check, check-docs, collect_units.
 # Exit 0 = the PR may open. Anything else names the check and the file.
 #
@@ -69,6 +71,48 @@ stale_parts() {
   printf '%s %s\n' "$crate" "$sym"
 }
 
+# The crate named by a missing/foreign-artifact error — a corrupted or cross-worktree artifact,
+# not a source defect. `clean -p <crate>` then one retry is the documented recovery.
+artifact_parts() {
+  sed -nE 's/.*extern location for ([A-Za-z0-9_-]+) does not exist.*/\1/p' | head -1 || true
+}
+
+# Touch the Cargo-visible roots of a package directory, so the shared target cannot serve an
+# artifact built from ANOTHER worktree's source: every source root and the manifest become newer
+# than any artifact that predates this call, and cargo rebuilds from this tree (#1033).
+touch_roots() {
+  dir="$1"
+  n=0
+  for f in "$dir/Cargo.toml" "$dir/src/lib.rs" "$dir/src/main.rs"; do
+    if [ -f "$f" ]; then touch "$f"; n=$((n + 1)); fi
+  done
+  printf '%s\n' "$n"
+}
+
+# Touch each named package's roots (via cargo metadata) so the shared target cannot serve an
+# artifact built from another worktree. Prints the number of files touched (#1033).
+invalidate_packages() {
+  [ "$#" -gt 0 ] || { echo 0; return 0; }
+  meta="$(cargo metadata --format-version 1 --no-deps --locked 2>/dev/null || true)"
+  [ -n "$meta" ] || { echo 0; return 0; }
+  n=0
+  for p in "$@"; do
+    dir="$(printf '%s' "$meta" | python3 -c 'import sys,json,os
+d=json.load(sys.stdin)
+name=sys.argv[1]
+for pkg in d.get("packages",[]):
+    if pkg.get("name")==name:
+        print(os.path.dirname(pkg.get("manifest_path","")))
+        break
+' "$p" 2>/dev/null || true)"
+    [ -n "$dir" ] || continue
+    t="$(touch_roots "$dir")"
+    n=$((n + t))
+  done
+  echo "$n"
+  return 0
+}
+
 if [ "$MODE" = "self-test" ]; then
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
@@ -83,6 +127,30 @@ if [ "$MODE" = "self-test" ]; then
   check "stale parts" \
     "$(printf 'error[E0063]: missing field `threshold_text` in initializer of `X`\nerror: could not compile `conveyor-server` (test "events")\n' | stale_parts)" \
     "conveyor-server threshold_text"
+  check "artifact extractor" \
+    "$(printf 'error: extern location for scopeguard does not exist: /t/debug/build/scopeguard/x/out/libscopeguard-x.rmeta\n' | artifact_parts)" \
+    "scopeguard"
+  # #1033: after invalidation, a source root is NEWER than an artifact that predates it, so cargo
+  # rebuilds from this tree instead of reusing another worktree's build. The probe is the refusal
+  # condition: `artifact -nt source` must be false.
+  tmpd="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-touch.XXXXXX")"
+  mkdir -p "$tmpd/src"
+  printf 'pub fn f() {}\n' > "$tmpd/src/lib.rs"
+  printf 'stale-rlib' > "$tmpd/fake-artifact"
+  touch -t 202601010000 "$tmpd/src/lib.rs"        # the source was written earlier…
+  touch -t 202601020000 "$tmpd/fake-artifact"     # …the foreign build is NEWER than it
+  before=0; [ "$tmpd/fake-artifact" -nt "$tmpd/src/lib.rs" ] && before=1
+  check "stale artifact is newer before invalidation" "$before" "1"
+  touched="$(touch_roots "$tmpd")"
+  check "touch_roots touches manifest-or-sources" "$([ "$touched" -ge 1 ] && echo yes)" "yes"
+  after=0; [ "$tmpd/fake-artifact" -nt "$tmpd/src/lib.rs" ] && after=1
+  check "stale artifact is not newer after invalidation" "$after" "0"
+  rm -rf "$tmpd"
+  # The real mapping: a package name resolves through cargo metadata to its directory and its
+  # roots are touched (mtime only — no content change).
+  pkg_touched="$(invalidate_packages conveyor-actions 2>/dev/null || echo 0)"
+  if [ "${pkg_touched:-0}" -ge 1 ] 2>/dev/null; then pkg_ok=yes; else pkg_ok=no; fi
+  check "invalidate_packages resolves a workspace package to its roots" "$pkg_ok" "yes"
   echo "gate-affected self-test: passed=$pass failed=$failed"
   [ "$failed" -eq 0 ]
   exit $?
@@ -114,6 +182,18 @@ fi
 
 failed=0
 
+# ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
+# Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
+# (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
+# sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
+TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
+if [ -n "$TOUCH_FILES" ]; then
+  TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')" 2>/dev/null || true)"
+  if [ -n "$TOUCH_PKGS" ]; then
+    echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
+  fi
+fi
+
 run_guarded() {
   log="$(mktemp "${TMPDIR:-/tmp}/gate-affected.XXXXXX")"
   if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
@@ -123,9 +203,21 @@ run_guarded() {
   parts="$(stale_parts < "$log")"
   crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
   sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
+  # Capture this BEFORE any retry overwrites $log: a failed phantom retry must not hide the
+  # missing-artifact shape that a later attempt would recover from.
+  art="$(artifact_parts < "$log")"
   if [ -n "$crate" ] && [ -n "$sym" ] && ! git grep -qw -- "$sym"; then
     echo "STALE-ARTIFACT: '$sym' is absent from git grep; cleaning $crate and retrying once"
     "${CARGO_RUN[@]}" clean -p "$crate" >/dev/null 2>&1 || true
+    if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
+      echo "STALE-ARTIFACT: the retry passed"
+      tail -3 "$log"; rm -f "$log"; return 0
+    fi
+    cat "$log"
+  fi
+  if [ -n "$art" ]; then
+    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; cleaning it and retrying once"
+    "${CARGO_RUN[@]}" clean -p "$art" >/dev/null 2>&1 || true
     if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
       echo "STALE-ARTIFACT: the retry passed"
       tail -3 "$log"; rm -f "$log"; return 0
