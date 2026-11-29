@@ -42,6 +42,7 @@ export async function render(ctx) {
   /** @type {any[]} */
   let types = [];
   let typesError = "";
+  let moreError = "";
 
   function paint() {
     body.replaceChildren();
@@ -109,6 +110,9 @@ export async function render(ctx) {
       }
       node.append(tbody);
       body.append(node);
+      if (moreError) {
+        body.append(el("p", { class: "field-hint", text: moreError }));
+      }
       if (cursor) {
         body.append(
           el("button", { class: "button", type: "button", text: "Load more", onClick: () => more() }),
@@ -163,11 +167,17 @@ export async function render(ctx) {
 
   async function more() {
     if (!cursor) return;
-    const page = await ctx.api.request(
-      `/api/projects?limit=50&include=boards&cursor=${encodeURIComponent(cursor)}`,
-    );
-    views = views.concat(rows(page));
-    cursor = typeof page?.next_cursor === "string" ? page.next_cursor : null;
+    // #1031: a failed cursor page keeps the rows and says so; it was an unhandled rejection.
+    try {
+      const page = await ctx.api.request(
+        `/api/projects?limit=50&include=boards&cursor=${encodeURIComponent(cursor)}`,
+      );
+      views = views.concat(rows(page));
+      cursor = typeof page?.next_cursor === "string" ? page.next_cursor : null;
+      moreError = "";
+    } catch {
+      moreError = "The next page could not be read; the rows above are unchanged.";
+    }
     paint();
   }
 
