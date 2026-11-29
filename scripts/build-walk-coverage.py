@@ -312,6 +312,11 @@ def manual_name(body: str, text: str) -> str | None:
     m = re.search(r'name:\s*"([^"]+)"', body)
     if m:
         return m.group(1)
+    # A const behind a wrapper (`name: Cow::Borrowed(DISPATCH_ACTION)`, #846's tools_dispatch):
+    # resolve the const, never the wrapper's type name (`Cow` also starts uppercase).
+    m = re.search(r"name:\s*\w+::\w+\(\s*([A-Z][A-Z0-9_]*)\s*\)", body)
+    if m:
+        return resolve_const(text, m.group(1))
     m = re.search(r"name:\s*([A-Z][A-Z0-9_]+)", body)
     if m:
         return resolve_const(text, m.group(1))
@@ -854,6 +859,14 @@ def self_test() -> int:
        == "lean4.check", "manual helper name")
     ok(resolve_const('const TOOLS_CALL: &str = "tools.call";', "TOOLS_CALL") == "tools.call",
        "manual const name")
+    wrapped = """
+    fn tools_dispatch() -> ActionSpec {
+        ActionSpec { name: Cow::Borrowed(DISPATCH_ACTION), kind: ActionKind::Internal }
+    }
+    inventory::submit! { ActionRegistration::new(tools_dispatch) }
+    const DISPATCH_ACTION: &str = "tools.dispatch";
+    """
+    ok(manual_name(wrapped, wrapped) == "tools.dispatch", "manual wrapped const name")
 
     census = {
         "baseline": {"date": "2026-01-01", "git_sha": "0" * 40},
