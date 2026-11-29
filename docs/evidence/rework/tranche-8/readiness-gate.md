@@ -115,3 +115,21 @@ live ids above. What survived, and was used here: the three packs, the pinned sn
 Consequence, unchanged: tranche 8 is authorised only by a tranche-7 review, and tranche 7 cannot
 be reviewed until tranche 4 is reworked and reviewed on this record (**#854 → #958 → #959 →
 #755**).
+
+## 2026-11-29 re-measurement
+
+The live record has moved past this gate's snapshot: tranche 4 is `closed`, tranche 5 is
+`authorised` (review `01a2241f`), and tranches 6–13 are `planned`. Tranche 7's readiness rows are
+live now (#1020: four cadences, both PI documents, the rule approval and the lesson), so the chain
+is at tranche 5 → tranche 6 → tranche 7's factory and review → this tranche.
+
+- The three content checks were re-run against `/tmp/snap-8-live-post/data` at
+  `2026-11-29T13:56Z` — S06d 7,6,7,8 closes true; S13 9,7,9,13 closes true; S19 8,6,8,8 closes
+  false — all exit 0.
+- The batch dry run refuses exactly `tranche 8 is 'planned'; only authorised/closed/in_review may
+  be reworked` (exit 1) — the authorisation gate, not a pack failure.
+- The committed register (`docs/evidence/rework-register.json`, generated
+  `2026-11-29T09:37:40Z`) carries **50 open packages, 8 P0** on the three members (S06d 17, S13
+  18, S19 15). The issue body's earlier 38/13/14/11 is superseded.
+- The factory's pre-write snapshot must be taken at the act, after #755 slice 1 authorises tranche
+  8; this gate's snapshot predates #854 and is not a receipt source.

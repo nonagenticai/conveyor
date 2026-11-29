@@ -3390,8 +3390,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-8/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-8/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "a8ec81623262f0f18b8c387dd7e43b29dd9020a7b4a4d7830c06ee276faa299a",
-      "bytes": 7870,
+      "sha256": "65fe5a374326c7d2042f7fc392ea6d76ed00ef06de8f5e250e68183e70db4eab",
+      "bytes": 9048,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-8/readiness-gate.md"
     },
     {

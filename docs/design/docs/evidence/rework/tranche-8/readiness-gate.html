@@ -101,6 +101,14 @@ exit=1</code></pre>
 <h2 id="the-staging-record-the-first-cut-measured-historical">The staging record the first cut measured (historical)</h2>
 <p>The first cut measured <code>/tmp/snap-8</code> (<code>2026-11-28T15:09:49Z</code>, manifest <code>f8f428d8…</code>) on the <code>conveyor-restore</code> staging copy, which held tranches 0–6 <code>closed</code>, 7 <code>authorised</code>, 8 <code>planned</code>, four tranche-7 and four tranche-8 cadences, and the prepared PI documents. At <code>17:04:57Z</code> that database was recreated from a production dump; it now holds the promoted production record. The staging ids in the first cut (<code>01a2229e-…</code>) no longer exist anywhere and are superseded by the live ids above. What survived, and was used here: the three packs, the pinned snapshots <code>/tmp/snap-7</code> and <code>/tmp/snap-8</code>, and the journal's ten tranche-8 acts with their inputs under <code>docs/evidence/record/inputs/tr8/</code>.</p>
 <p>Consequence, unchanged: tranche 8 is authorised only by a tranche-7 review, and tranche 7 cannot be reviewed until tranche 4 is reworked and reviewed on this record (<strong>#854 → #958 → #959 → #755</strong>).</p>
+<h2 id="2026-11-29-re-measurement">2026-11-29 re-measurement</h2>
+<p>The live record has moved past this gate's snapshot: tranche 4 is <code>closed</code>, tranche 5 is <code>authorised</code> (review <code>01a2241f</code>), and tranches 6–13 are <code>planned</code>. Tranche 7's readiness rows are live now (#1020: four cadences, both PI documents, the rule approval and the lesson), so the chain is at tranche 5 → tranche 6 → tranche 7's factory and review → this tranche.</p>
+<ul>
+<li>The three content checks were re-run against <code>/tmp/snap-8-live-post/data</code> at <code>2026-11-29T13:56Z</code> — S06d 7,6,7,8 closes true; S13 9,7,9,13 closes true; S19 8,6,8,8 closes false — all exit 0.</li>
+<li>The batch dry run refuses exactly <code>tranche 8 is 'planned'; only authorised/closed/in_review may be reworked</code> (exit 1) — the authorisation gate, not a pack failure.</li>
+<li>The committed register (<code>docs/evidence/rework-register.json</code>, generated <code>2026-11-29T09:37:40Z</code>) carries <strong>50 open packages, 8 P0</strong> on the three members (S06d 17, S13 18, S19 15). The issue body's earlier 38/13/14/11 is superseded.</li>
+<li>The factory's pre-write snapshot must be taken at the act, after #755 slice 1 authorises tranche 8; this gate's snapshot predates #854 and is not a receipt source.</li>
+</ul>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-8/readiness-gate.md</code> at build time.</span>
