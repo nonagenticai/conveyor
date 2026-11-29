@@ -12,7 +12,8 @@
 //! (`apps/inference-router/src/contract/chunks.rs`): `content` is concatenated, `tool_calls` are
 //! folded by index (the id and type arrive once, the name and arguments arrive in pieces), the
 //! terminal `usage` is kept as-is. Nothing is invented: a stream that carried no content and no
-//! tool calls assembles to an empty assistant message, exactly as the non-streamed answer would.
+//! tool calls assembles to an empty assistant message — but a stream that served NOTHING at all
+//! (no content, no tool calls, no usage) is a FAILED call (`failure()`), never an empty answer.
 //!
 //! **A malformed chunk is skipped, never fatal.** The router relays upstream bytes; one chunk the
 //! fold cannot read must not discard a generation the tenant was billed for. The stream's own
@@ -32,6 +33,7 @@ pub struct CompletionAssembler {
     usage: Option<Value>,
     done: bool,
     malformed: usize,
+    error: Option<String>,
 }
 
 #[derive(Default, Debug)]
@@ -61,6 +63,46 @@ impl CompletionAssembler {
         self.malformed
     }
 
+    /// Why this stream is a FAILED call, when it is — measured against the router's wire contract
+    /// (2026-11-29, `apps/inference-router`):
+    ///
+    /// - a mid-stream upstream failure closes the stream with **no `data: [DONE]`**;
+    /// - an open failure after the headers sends a `data: {"error": …}` frame, then `[DONE]`;
+    /// - a `[DONE]` with zero deltas is a legitimate SERVED EMPTY answer and is not a failure.
+    ///
+    /// Without this distinction an abrupt close was folded into an empty answer, and the producer
+    /// wrote a terminal `no_attempt` for a call the model never served (#1017, measured: five
+    /// calls of ~1100 s each with zero prompt and completion tokens).
+    pub fn failure(&self) -> Option<String> {
+        // ⚠️ The terminator alone is NOT the signal: the router synthesises `data: [DONE]` when the
+        // upstream provider hits a clean EOF before any token (`completions.rs:1113-1117,
+        // provider/openai.rs:337-342`), so the measured zero-token failure arrives WITH `[DONE]`.
+        // The signal that survives that rewrite is what was SERVED: no content, no tool calls and
+        // no usage means the provider never ran, whatever terminator the router stamped on it.
+        let served = self
+            .choices
+            .values()
+            .any(|choice| !choice.content.is_empty() || !choice.tool_calls.is_empty());
+        let billed = self.usage.as_ref().is_some_and(|usage| {
+            ["prompt_tokens", "completion_tokens", "total_tokens"]
+                .iter()
+                .any(|field| usage.get(*field).and_then(Value::as_u64).unwrap_or(0) > 0)
+        });
+        // SERVED WINS over an error frame. The router's measured contract puts `{"error":…}` before
+        // any token, but if a stream ever delivered content and then failed, the caller has an
+        // answer and a retry would bill the same tokens twice
+        // (`an_error_after_served_content_is_still_a_served_answer`).
+        if served || billed {
+            return None;
+        }
+        if let Some(error) = &self.error {
+            return Some(error.clone());
+        }
+        Some(String::from(
+            "the stream carried no content, no tool calls and no usage",
+        ))
+    }
+
     /// Feed one complete SSE line (no trailing newline).
     ///
     /// Comments (`: keepalive`), blank lines and fields other than `data` are ignored, as the SSE
@@ -86,6 +128,15 @@ impl CompletionAssembler {
 
     /// Fold one parsed chunk into the completion.
     fn apply(&mut self, chunk: &Value) {
+        if let Some(error) = chunk.get("error").filter(|error| !error.is_null()) {
+            // The router's open-failure frame: `{"error":{"message":…,"type":"upstream_error"}}`.
+            let message = error
+                .get("message")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| error.to_string());
+            self.error.get_or_insert(message);
+        }
         if self.id.is_none() {
             self.id = chunk.get("id").and_then(Value::as_str).map(str::to_owned);
         }
@@ -316,5 +367,105 @@ mod tests {
                 .get("tool_calls")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn content_that_closes_without_done_is_still_a_served_answer() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[r#"data: {"choices":[{"index":0,"delta":{"content":"par"},"finish_reason":null}]}"#],
+        );
+        assert!(!assembler.done(), "an abrupt close carries no terminator");
+        assert_eq!(
+            assembler.failure(),
+            None,
+            "content was served; a missing terminator must not double-bill a retry"
+        );
+    }
+
+    #[test]
+    fn keepalives_alone_without_done_are_a_failure() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(&mut assembler, &[": keepalive", "", ": keepalive"]);
+        assert!(
+            assembler.failure().is_some(),
+            "a silent upstream is not an empty answer"
+        );
+    }
+
+    #[test]
+    fn done_with_no_content_and_no_usage_is_a_failure() {
+        // The router SYNTHESISES [DONE] for a provider that EOF'd before any token, so this is the
+        // measured zero-token failure's exact shape — it must not read as a served empty answer.
+        let mut assembler = CompletionAssembler::default();
+        feed_all(&mut assembler, &["data: [DONE]"]);
+        assert_eq!(
+            assembler.failure().as_deref(),
+            Some("the stream carried no content, no tool calls and no usage")
+        );
+    }
+
+    #[test]
+    fn an_error_frame_fails_the_call_and_a_later_done_does_not_hide_it() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"error":{"message":"upstream_error","type":"upstream_error","code":503}}"#,
+                "data: [DONE]",
+            ],
+        );
+        assert_eq!(assembler.failure().as_deref(), Some("upstream_error"));
+    }
+
+    #[test]
+    fn an_error_after_served_content_is_still_a_served_answer() {
+        // Not a shape the router produces — its error frames precede any token — but the
+        // precedence is deliberate: content already delivered is an answer, and a retry would
+        // bill the same tokens twice.
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"choices":[{"index":0,"delta":{"content":"par"},"finish_reason":null}]}"#,
+                r#"data: {"error":{"message":"upstream reset","type":"upstream_error"}}"#,
+            ],
+        );
+        assert_eq!(assembler.failure(), None);
+        assert_eq!(
+            assembler.finish()["choices"][0]["message"]["content"],
+            "par"
+        );
+    }
+
+    #[test]
+    fn usage_only_after_done_is_a_served_answer() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":12,"completion_tokens":0,"total_tokens":12}}"#,
+                "data: [DONE]",
+            ],
+        );
+        assert_eq!(
+            assembler.failure(),
+            None,
+            "the provider ran and billed; an empty answer is served"
+        );
+    }
+
+    #[test]
+    fn done_after_content_is_not_a_failure() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}"#,
+                "data: [DONE]",
+            ],
+        );
+        assert_eq!(assembler.failure(), None);
     }
 }
