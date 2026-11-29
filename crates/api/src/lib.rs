@@ -436,10 +436,11 @@ mod tests {
         // #859 (main) adds one internal action (`proofs.attest`): 634 -> 635.
         // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 635 -> 636 (internal).
         // #935 adds two internal actions (`cards.spec_get|spec_put`): 636 -> 638.
-        // The merged registry: 613 internal + 25 external.
+        // #976 adds one internal action (`tools.contract_check`): 638 -> 639.
+        // The merged registry: 614 internal + 25 external.
         assert_eq!(
             registry.len(),
-            638,
+            639,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
