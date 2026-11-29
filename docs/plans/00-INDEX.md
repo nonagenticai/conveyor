@@ -3,6 +3,11 @@
 **Read order for a new session:** this file → `03-DELIVERY.md` → `01-CONTRACT.md` → the slice you are
 building → its source-map anchor. Do not read all nineteen plans.
 
+**Historical build orders.** The `S##` plans record how the V1 slices were gated. `rbuild` lines in
+them are historical (CONTRACT §16, owner 2026-11-20); they are not a route to run now. The current
+route is the GitHub-hosted `preflight.yml` for the compile/lint verdict and
+`~/.claude/scripts/cargo-guard.py` on m4 for interactive feedback — never a local gate.
+
 **Work is claimed by a GitHub issue, not by a branch or a conversation.** The slice status table below is
 *inventory* — what has been built. The *queue* is the open issues: `gh issue list --label unit --state open`.
 Run the `issue-pickup` skill before creating any branch. One issue = one branch = exactly one PR; a slice
@@ -72,6 +77,15 @@ proof (PR #711); **#722** recorded the human review and took the live gate to 12
 is `active` at tranche 6 by the coverage graph (T19 tranche 4, T17 tranche 5); its closure review
 defers closure to the tranche-6 review rather than manufacturing an unledgered P0, and the strict
 conformance remediation is the follow-on unit.
+
+**BDD-WORK-PACKAGE added 2026-11-28.** The delivery-item standard is `docs/SPEC_V2.md` §5.8
+(D69) and its implementation plan is [`07-BDD-DELIVERY.md`](07-BDD-DELIVERY.md): one BDD user
+story, Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready
+and an acceptance-criteria-based Definition of Done, at the work package and below. The standard
+v4 catalogue and the unit contract landed in #920/#923; #928/#929 added the evidence ratchet;
+#933 carries the spec section, the plan and the four delivery units (the contract and skills, the
+app `work_package_spec`, the app screens, the public per-unit readiness). It is a cross-cutting
+plan under `SPEC-V2`, not a §12 `T##` slice.
 
 ## Programme `conveyor-buildout`
 

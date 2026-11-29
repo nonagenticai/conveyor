@@ -74,6 +74,53 @@ async fn second_card(db: &support::TestDb, seed: &support::Seeded) -> Uuid {
     .expect("seed second card")
 }
 
+/// P2.1: the structured metadata a caller writes is the metadata a reader gets back — both on the
+/// insert's own return and on a later hot-row read, with no reconstruction in between.
+#[tokio::test]
+async fn a_memory_round_trips_its_structured_metadata() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "s15-mem-meta").await;
+    let meta = json!({
+        "run": "r-1",
+        "strata": { "pack": "capability@3", "layer": "l1" },
+        "tags": ["provenance", "strata"],
+    });
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&a)).await.expect("scope");
+    let inserted = insert_memory_tx(
+        &mut tx,
+        tenant(&a),
+        &NewMemory {
+            card_id: a.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "written with provenance",
+            supersedes_id: None,
+            meta: meta.clone(),
+        },
+    )
+    .await
+    .expect("insert memory");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        inserted.meta, meta,
+        "the insert returns the metadata it wrote"
+    );
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&a)).await.expect("scope");
+    let hot = hot_for_card_tx(&mut tx, tenant(&a), a.card, 50)
+        .await
+        .expect("hot rows");
+    tx.commit().await.expect("commit");
+    assert_eq!(hot.len(), 1);
+    assert_eq!(
+        hot[0].meta, meta,
+        "the read returns the structured metadata"
+    );
+}
+
 #[tokio::test]
 async fn memory_is_tenant_scoped_and_newest_first() {
     let db = support::TestDb::fresh().await;
@@ -343,5 +390,76 @@ async fn a_digest_covers_the_unconsolidated_rows_once() {
     assert!(
         last.body
             .starts_with(&format!("work-package: {}", seed.card))
+    );
+}
+
+/// v1-s15-1 property (d), the half no shipped test carried: the write shares its caller's
+/// transaction. Inside one transaction the row is visible to the hot recall, and a rollback
+/// removes it with the run — that is what "a run records its memory in the run's transaction"
+/// means at this seam. Nothing here opens a second connection.
+#[tokio::test]
+async fn a_memory_write_shares_the_run_transaction() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "s15-mem-tx").await;
+    // `uq_run_live` allows one live run per card, and the fixture already seeds one: use it
+    // rather than inventing a second, so the memory row names the run the card actually has.
+    let run: Uuid = sqlx::query_scalar(
+        "SELECT id FROM run WHERE tenant_id = $1 AND card_id = $2 AND status = 'queued'",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the fixture's live run");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: Some(run),
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "the run wrote this inside its transaction",
+            supersedes_id: None,
+            meta: json!({"run": run}),
+        },
+    )
+    .await
+    .expect("insert memory in the run's transaction");
+    let hot = hot_for_card_tx(&mut tx, tenant(&seed), seed.card, 10)
+        .await
+        .expect("hot rows");
+    assert_eq!(
+        hot.len(),
+        1,
+        "the run's memory is visible inside the transaction"
+    );
+    assert_eq!(hot[0].run_id, Some(run));
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let hot = hot_for_card_tx(&mut tx, tenant(&seed), seed.card, 10)
+        .await
+        .expect("hot rows");
+    tx.commit().await.expect("commit");
+    assert!(
+        hot.is_empty(),
+        "the rollback removed the memory with its run"
+    );
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1")
+        .bind(seed.tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count runs");
+    assert_eq!(
+        runs, 1,
+        "the run row itself was seeded outside the transaction"
     );
 }

@@ -17,6 +17,8 @@
 
 mod support;
 
+use std::sync::{Arc, Mutex};
+
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -734,6 +736,198 @@ async fn seeded_tenant(pg: &support::Pg) -> Uuid {
         .expect("the fixture tenant")
 }
 
+// ── SPEC_V2 §5.8 (D69): the work-package gate on the ROOT start path ────────────────────────
+
+/// The two-scenario feature the work-package fixtures author; the keys are the stable ids
+/// evidence names.
+const WP_FEATURE: &str = r#"Feature: the work package
+
+  @verify=V1
+  Scenario: the first part
+    Given a work package
+    When the first part is executed
+    Then the first scenario passes
+
+  @verify=V2
+  Scenario: the second part
+    Given a work package
+    When the second part is executed
+    Then the second scenario passes
+"#;
+
+/// The six INVEST criteria, each met with evidence — an INVEST-ready definition of ready.
+fn ready_dor() -> Value {
+    json!({
+        "independent": {"met": true, "evidence": "no blocked-by link"},
+        "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+        "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+        "estimable": {"met": true, "evidence": "baseline and every file are named"},
+        "small": {"met": true, "evidence": "one work package, one run"},
+        "testable": {"met": true, "evidence": "every scenario carries @verify"},
+    })
+}
+
+/// A structurally valid definition of ready with one criterion unmet: `cards.spec_put` stores
+/// it, and the run-start gate is where the unmet criterion refuses.
+fn unready_dor() -> Value {
+    let mut dor = ready_dor();
+    dor["small"] = json!({"met": false, "evidence": "two runs are planned"});
+    dor
+}
+
+/// A `delivery` card type, plus the matrix row that lets it move between lanes.
+///
+/// The dev catalogue seeds only `feature`/`bug`; both §5.8's scope predicate and the lane matrix
+/// key on the card type's code, so the fixture owns both.
+async fn seed_delivery_card_type(pg: &support::Pg, tenant: conveyor_store::TenantId) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("the delivery card type");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix,delivery}',
+                                 '{\"intake\": [\"active\"], \"active\": [\"done\"]}'::jsonb)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("the delivery matrix");
+    tx.commit().await.expect("commit");
+    conveyor_actions::board::matrix::clear_cache_for(tenant);
+}
+
+/// Author the card's work-package spec through the real writer, `cards.spec_put`.
+///
+/// `if_match` is the spec's own version: omit it for the card's first spec, pass the value
+/// `cards.spec_get` returns to rewrite an existing one.
+async fn put_spec(running: &support::Running, card: &str, dor: Value, if_match: Option<&str>) {
+    let (status, body) = running
+        .invoke(
+            "cards.spec_put",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "the work package to carry its acceptance",
+                "story_benefit": "done is judged per scenario, not by a checkbox",
+                "feature": WP_FEATURE,
+                "dor": dor,
+            }),
+            if_match,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// SPEC_V2 §5.8 (D69): every ROOT start path reads the work-package spec, not only
+/// `runs.create` and `cards.assign`. A published process on a `delivery` card with no spec is
+/// refused exactly as `runs.create` refuses it — before any run row, step or job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_root_process_start_on_a_work_package_with_no_spec_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, seeded.tenant).await;
+    let sop = support::publish_sop(&running, "process-start-wp-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane, "delivery").await;
+    let (_, process, _) = create_process(&running, "dev-wp-nospec", &sop, None, two_steps()).await;
+    publish(&running, &process).await;
+
+    let (status, _, body) = start(
+        &running,
+        json!({"card_id": card, "process_key": "dev-wp-nospec"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(slug(&body), "work_package_dor_unmet", "{body}");
+
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("run count");
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("job count");
+    assert_eq!((runs, jobs), (0, 0), "a refused start writes no run state");
+}
+
+/// The §5.8 gate is a ROOT-run gate: a child run is a step already executing inside a started
+/// process. The work package's spec moves to unmet AFTER its root process started — the child
+/// must still start, exactly as a capability or pack change must not break a live run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_child_process_run_on_a_work_package_is_not_re_gated() {
+    let (pg, running, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, seeded.tenant).await;
+    let sop = support::publish_sop(&running, "process-start-wp-child-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane, "delivery").await;
+
+    // The ready spec lets the ROOT start through the same gate `runs.create` uses.
+    put_spec(&running, &card, ready_dor(), None).await;
+    let (_, parent_process, _) =
+        create_process(&running, "dev-wp-parent", &sop, None, two_steps()).await;
+    publish(&running, &parent_process).await;
+    let (status, _, body) = start(
+        &running,
+        json!({"card_id": card, "process_key": "dev-wp-parent"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    let parent_run = text(output(&body), "id");
+
+    // The parent's first `process_step` is the child's edge.
+    let step: Uuid = sqlx::query_scalar(
+        "SELECT process_step_id FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&parent_run).expect("parent run id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the parent's first step");
+
+    // The spec is now unmet; the child is inside the already-started process.
+    put_spec(&running, &card, unready_dor(), Some("1")).await;
+    let (_, child_process, _) =
+        create_process(&running, "dev-wp-child", &sop, None, two_steps()).await;
+    publish(&running, &child_process).await;
+    let (status, _, body) = start(
+        &running,
+        json!({
+            "card_id": card,
+            "process_key": "dev-wp-child",
+            "parent_run_id": parent_run,
+            "step_id": step,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    // The child carries the parent's step as its edge — it really is a child run, not a second
+    // root that happened to be allowed.
+    assert_eq!(
+        output(&body)["process_step_id"],
+        json!(step.to_string()),
+        "{body}"
+    );
+}
+
 /// The programme's order is enforced at the card start: a card on a project whose
 /// `meta.depends_on` names an open project is refused `409 blocked_by`, and closing the
 /// dependency lets the same start through. The dependency is named **P0** — the programme's
@@ -810,4 +1004,353 @@ async fn start_refuses_a_card_on_a_blocked_project() {
     )
     .await;
     assert!(status == 200 || status == 201, "{body}");
+}
+
+/// One active capability with the named process agents active under it. Each agent pins the
+/// catalogue's seeded `agent@1` prompt, so a positive start can actually execute its step.
+async fn seed_capability_agents(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    code: &str,
+    keys: &[&str],
+) -> (Uuid, Vec<Uuid>) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope");
+    let (capability_id,): (Uuid,) = sqlx::query_as(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Binding executor', 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(code)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("capability");
+    let mut agents = Vec::new();
+    for &key in keys {
+        let (id,): (Uuid,) = sqlx::query_as(
+            "INSERT INTO capability_agent
+                 (tenant_id, capability_id, key, role, process_key, status, model_ref, prompt_ref,
+                  allowed_actions, max_iterations, timeout_secs)
+             VALUES ($1, $2, $3, 'process_agent', $3, 'active', 'test-model', 'agent@1',
+                     ARRAY['cards.claim'], 1, 30)
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(capability_id)
+        .bind(key)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("agent");
+        agents.push(id);
+    }
+    tx.commit().await.expect("commit");
+    (capability_id, agents)
+}
+
+/// An `internal_agent` job binding pinning `agent` for `process`, with the minimal catalogue rows
+/// the run store's pin resolver reads. Raw SQL: this test is about the run's executor resolution,
+/// not `job_bindings.create`'s own validation.
+async fn seed_internal_agent_binding(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    capability_id: Uuid,
+    process: &str,
+    agent: Uuid,
+) -> Uuid {
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name)
+         VALUES ($1, 'software', 'Software')
+         ON CONFLICT (tenant_id, key) DO UPDATE SET name = excluded.name
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title)
+         VALUES ($1, $2, $3, 'Binding executor job') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("binding_job_{}", Uuid::now_v7().simple()))
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("job");
+    let release_hash = "a".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("release");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              capability_id, process_id, capability_agent_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, $6, $7, 'internal_agent', 'active')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(capability_id)
+    .bind(Uuid::parse_str(process).expect("process id"))
+    .bind(agent)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("binding")
+}
+
+/// A stub that records every request body and answers text (the process executor's inference URL).
+async fn stub_router() -> (String, Arc<Mutex<Vec<Value>>>) {
+    let bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = bodies.clone();
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let state = state.clone();
+            async move {
+                state.lock().expect("bodies").push(body);
+                axum::Json(json!({
+                    "id": "chatcmpl-binding",
+                    "choices": [{
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "binding answer"},
+                        "finish_reason": "stop"
+                    }],
+                    "usage": {"total_tokens": 9}
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, bodies)
+}
+
+/// v1-p44-1 (SPEC_V2 §4.4): a job binding pins the run's executor. The binding names agent A and
+/// the process resolves B — from its step's `process_agent_id`, or from the capability's single
+/// active agent — so the start is refused `409 job_binding_executor_mismatch` and no run row is
+/// written. Recording A's binding while executing B is exactly what this closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_binding_whose_executor_differs_from_the_process_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-binding-mismatch-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+
+    // The step path: the binding pins agent A, the step names agent B.
+    let (capability, agents) = seed_capability_agents(
+        &pg,
+        seeded.tenant,
+        "cap.binding.step",
+        &["binding-agent-a", "binding-agent-b"],
+    )
+    .await;
+    let (agent_a, agent_b) = (agents[0], agents[1]);
+
+    let card = create_card(&running, &board, &lane, "feature").await;
+    let (status, process, body) = create_process(
+        &running,
+        "dev-binding-step",
+        &sop,
+        None,
+        json!([{
+            "kind": "agent",
+            "actor": "process_agent",
+            "process_agent_id": agent_b,
+            "input_template": {"messages": [{"role": "user", "content": "go"}]},
+        }]),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    bind_capability(&pg, seeded.tenant, capability, &process).await;
+    publish(&running, &process).await;
+    let binding =
+        seed_internal_agent_binding(&pg, seeded.tenant, capability, &process, agent_a).await;
+
+    let (status, _, refusal) = start(
+        &running,
+        json!({
+            "card_id": card,
+            "process_key": "dev-binding-step",
+            "job_binding_id": binding,
+            "inputs": {"limits": {"cost_budget_usd": 5.0}},
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "{refusal}");
+    assert_eq!(slug(&refusal), "job_binding_executor_mismatch", "{refusal}");
+    assert!(
+        refusal["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&agent_b.to_string()),
+        "the refusal names the agent the process resolves: {refusal}"
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM run WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("run count"),
+        0,
+        "a refused binding start writes no run"
+    );
+
+    // The capability path: a computed-only process whose capability has one active agent, B2,
+    // while the binding pins A.
+    let (capability2, agents2) = seed_capability_agents(
+        &pg,
+        seeded.tenant,
+        "cap.binding.capability",
+        &["binding-agent-b2"],
+    )
+    .await;
+    let agent_b2 = agents2[0];
+    let card2 = create_card(&running, &board, &lane, "feature").await;
+    let (status, process2, body) =
+        create_process(&running, "dev-binding-capability", &sop, None, two_steps()).await;
+    assert_eq!(status, 201, "{body}");
+    bind_capability(&pg, seeded.tenant, capability2, &process2).await;
+    publish(&running, &process2).await;
+    let binding2 =
+        seed_internal_agent_binding(&pg, seeded.tenant, capability2, &process2, agent_a).await;
+
+    let (status, _, refusal) = start(
+        &running,
+        json!({
+            "card_id": card2,
+            "process_key": "dev-binding-capability",
+            "job_binding_id": binding2,
+            "inputs": {"limits": {"cost_budget_usd": 5.0}},
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "{refusal}");
+    assert_eq!(slug(&refusal), "job_binding_executor_mismatch", "{refusal}");
+    assert!(
+        refusal["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&agent_b2.to_string()),
+        "the refusal names the capability's active agent: {refusal}"
+    );
+}
+
+/// v1-p44-1 (SPEC_V2 §4.4): a matching pin is not merely recorded — the agent the binding names
+/// is the agent that dispatches the step. The run row carries the binding's executor, and the
+/// model receives the prompt compiled for that agent (its key is in the executor section).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_bindings_pinned_agent_is_the_agent_that_dispatches() {
+    let (pg, running, seeded) = fixture().await;
+    let (base, bodies) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let sop = support::publish_sop(&running, "process-binding-dispatch-sop").await;
+    let (board, lane) = board_and_lane(&running).await;
+
+    let (capability, agents) = seed_capability_agents(
+        &pg,
+        seeded.tenant,
+        "cap.binding.dispatch",
+        &["binding-agent-a"],
+    )
+    .await;
+    let agent = agents[0];
+    let card = create_card(&running, &board, &lane, "feature").await;
+    let (status, process, body) = create_process(
+        &running,
+        "dev-binding-dispatch",
+        &sop,
+        None,
+        json!([{
+            "kind": "agent",
+            "actor": "process_agent",
+            "process_agent_id": agent,
+            "input_template": {"messages": [{"role": "user", "content": "go"}]},
+        }]),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    bind_capability(&pg, seeded.tenant, capability, &process).await;
+    publish(&running, &process).await;
+    let binding =
+        seed_internal_agent_binding(&pg, seeded.tenant, capability, &process, agent).await;
+
+    let (status, _, started) = start(
+        &running,
+        json!({
+            "card_id": card,
+            "process_key": "dev-binding-dispatch",
+            "job_binding_id": binding,
+            "inputs": {"limits": {"cost_budget_usd": 5.0}},
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "{started}");
+    let run_id = Uuid::parse_str(&text(output(&started), "id")).expect("run id");
+    let (recorded_agent, recorded_binding): (Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+        "SELECT capability_agent_id, job_binding_id FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the run row");
+    assert_eq!(
+        recorded_agent,
+        Some(agent),
+        "the run records the binding's executor, not a second resolution"
+    );
+    assert_eq!(recorded_binding, Some(binding));
+
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("step failed: {}", failure.message));
+
+    let (status, error): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("step row");
+    assert_eq!(status, "succeeded", "{error:?}");
+
+    let sent = bodies.lock().expect("bodies").clone();
+    assert_eq!(sent.len(), 1, "one model call: {sent:?}");
+    let system = sent[0]["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .find(|message| message["role"] == "system")
+        .and_then(|message| message["content"].as_str())
+        .unwrap_or_default();
+    assert!(
+        system.contains("executor: binding-agent-a"),
+        "the model ran under the binding's agent: {system}"
+    );
 }

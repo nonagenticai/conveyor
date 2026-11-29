@@ -86,7 +86,26 @@ async fn recorded_target(
     target
 }
 
-/// P1.1 — the proposal records the target its gate will compare against.
+/// The quorum recorded on a gate.
+async fn recorded_quorum(
+    pg: &copilot::support::Pg,
+    tenant: conveyor_domain::TenantId,
+    id: Uuid,
+) -> i64 {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the read");
+    let quorum: i64 =
+        sqlx::query_scalar("SELECT required_decisions::bigint FROM approval WHERE id = $1")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the quorum");
+    tx.commit().await.expect("commit");
+    quorum
+}
+
+/// P1.1 — the proposal records the target its gate will compare against, at the §6.5 quorum.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_proposal_records_the_target_it_authorises() {
     let (_running, pg, tenant, approval_id, _turn, _model) = propose_scale(3).await;
@@ -94,6 +113,11 @@ async fn a_proposal_records_the_target_it_authorises() {
         recorded_target(&pg, tenant, approval_id).await.as_deref(),
         Some(scale_target(3).as_str()),
         "the proposal must carry the target the invoke boundary will compute"
+    );
+    assert_eq!(
+        recorded_quorum(&pg, tenant, approval_id).await,
+        2,
+        "an ops-controlled proposal opens the §6.5 dual-control quorum"
     );
 }
 
@@ -139,17 +163,21 @@ async fn a_proposal_without_a_target_is_refused() {
 async fn an_approved_proposal_executes_its_destructive_action() {
     let (running, pg, tenant, approval_id, turn_id, _model) = propose_scale(3).await;
 
-    let (status, decided) = running
-        .invoke(
-            "approvals.decide",
-            copilot::support::REVIEWER,
-            json!({"approval_id": approval_id, "decision": "approve"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "approvals.decide: {decided}");
+    // SPEC_V2 §6.5: ops.scale carries dual control, so the proposal opened a two-decision gate
+    // and two distinct humans approve it before anything executes.
+    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
+        let (status, decided) = running
+            .invoke(
+                "approvals.decide",
+                bearer,
+                json!({"approval_id": approval_id, "decision": "approve"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "approvals.decide: {decided}");
+    }
 
     let outcome = execute(
         &running.state.pool,
@@ -211,17 +239,19 @@ async fn a_rejected_proposal_executes_nothing() {
 async fn an_approval_for_another_object_cannot_execute() {
     let (running, pg, tenant, approval_id, _turn, _model) = propose_scale(3).await;
 
-    let (status, decided) = running
-        .invoke(
-            "approvals.decide",
-            copilot::support::REVIEWER,
-            json!({"approval_id": approval_id, "decision": "approve"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "approvals.decide: {decided}");
+    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
+        let (status, decided) = running
+            .invoke(
+                "approvals.decide",
+                bearer,
+                json!({"approval_id": approval_id, "decision": "approve"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "approvals.decide: {decided}");
+    }
 
     // The approval is now APPROVED, and it names replicas 9 while the sealed input asks for 3.
     // That is what a gate that only checked "is it approved?" would miss.
@@ -267,4 +297,102 @@ async fn an_approval_for_another_object_cannot_execute() {
         outcome, "refused",
         "the gate's refusal is what was recorded"
     );
+}
+
+/// v1-u5-copilot-gate-quorum — the tenant's policy quorum reaches both doors.
+///
+/// The proposal is the gate-opening door a copilot tool call uses; the invoke boundary is the
+/// door that authorises the destructive call. The policy row sets THREE decisions for
+/// `ops.scale`, while §6.5's dual-control floor is two — so a three-decision gate proves the
+/// policy was read, and an approval opened at two must authorise nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
+    let pg = copilot::support::Pg::fresh().await;
+    let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
+    copilot::catalogue(&pg).await;
+    copilot::member(&pg, seeded.tenant_id, "ada", "admin").await;
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              required_decisions, updated_by)
+         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the tenant's policy raises the quorum");
+
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+    model.tool_call("ops_scale", scale_input(3));
+    let conversation = copilot::conversation(&running, "dev:ada").await;
+    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "scale it").await;
+    assert_eq!(status, 201, "{body}");
+    let approval_id =
+        Uuid::parse_str(body["proposal_id"].as_str().expect("a proposal id")).expect("uuid");
+
+    // The proposal opens at the POLICY's three decisions: the dual-control floor alone is two.
+    assert_eq!(
+        recorded_quorum(&pg, seeded.tenant, approval_id).await,
+        3,
+        "a copilot proposal must open at the tenant policy's quorum"
+    );
+
+    // One decision leaves the gate pending and executes nothing.
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            copilot::support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let outcome = execute(
+        &running.state.pool,
+        &running.state.config.app_key,
+        seeded.tenant,
+        approval_id,
+    )
+    .await
+    .expect("execute the proposal");
+    assert!(
+        matches!(outcome, Execution::Skipped),
+        "one decision must not authorise a three-decision gate: {outcome:?}"
+    );
+
+    // An approval opened below the policy is refused at the call even when the gate is approved:
+    // the invoke boundary re-reads the floor rather than trusting whoever opened the gate.
+    sqlx::query("UPDATE approval SET required_decisions = 2 WHERE id = $1")
+        .bind(approval_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("open the gate below the policy");
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            copilot::support::REVIEWER_TWO,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let error = execute(
+        &running.state.pool,
+        &running.state.config.app_key,
+        seeded.tenant,
+        approval_id,
+    )
+    .await
+    .expect_err("an approval below the policy must refuse the execution");
+    let conveyor_api::copilot::proposal::ExecutionError::Action(action) = &error else {
+        panic!("the refusal must come from the gate, not the store: {error:?}");
+    };
+    assert_eq!(action.status, 403, "{}", action.detail);
+    assert_eq!(action.code, "approval_below_policy");
 }

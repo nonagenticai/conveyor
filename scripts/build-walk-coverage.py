@@ -101,6 +101,8 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/copilot": ("governance", "S2", "e2e/procedures-governance/copilot.spec.ts"),
     # S3 — Knowledge + Measure & improve + Operations + Utilities.
     "/knowledge": ("knowledge", "S3", "e2e/measure-operations-utilities/knowledge.spec.ts"),
+    "/knowledge/memory": ("knowledge", "S3", "e2e/measure-operations-utilities/memory.spec.ts"),
+    "/knowledge/sources": ("knowledge", "S3", "e2e/measure-operations-utilities/sources.spec.ts"),
     "/improve": ("measure", "S3", "e2e/measure-operations-utilities/improve.spec.ts"),
     "/evals": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
     "/evals/:eval_id": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
@@ -108,6 +110,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/evals/improvement": ("measure", "S3", "e2e/measure-operations-utilities/improve.spec.ts"),
     "/evals/benchmarks": ("measure", "S3", "e2e/measure-operations-utilities/benchmarks.spec.ts"),
     "/evals/benchmarks/run/:run_id": ("measure", "S3", "e2e/measure-operations-utilities/benchmarks.spec.ts"),
+    "/measure": ("measure", "S3", "e2e/measure-operations-utilities/measure.spec.ts"),
     "/measure/usage": ("measure", "S3", "e2e/measure-operations-utilities/usage.spec.ts"),
     "/measure/prompt-audit": ("measure", "S3", "e2e/measure-operations-utilities/prompt-audit.spec.ts"),
     "/metering": ("measure", "S3", "e2e/measure-operations-utilities/metering.spec.ts"),
@@ -119,6 +122,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/settings/members": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/settings/roles": ("utilities", "S3", "e2e/measure-operations-utilities/settings.spec.ts"),
     "/approvals": ("utilities", "S3", "e2e/measure-operations-utilities/approvals.spec.ts"),
+    "/feedback": ("utilities", "S3", "e2e/measure-operations-utilities/feedback.spec.ts"),
     # S4 — retained V1 surfaces with no owning destination module.
     "/boards": ("portfolio", "S4", "e2e/v1/board.spec.ts"),
     "/card/:card_id": ("portfolio", "S4", "e2e/v1/cockpit.spec.ts"),
@@ -308,6 +312,11 @@ def manual_name(body: str, text: str) -> str | None:
     m = re.search(r'name:\s*"([^"]+)"', body)
     if m:
         return m.group(1)
+    # A const behind a wrapper (`name: Cow::Borrowed(DISPATCH_ACTION)`, #846's tools_dispatch):
+    # resolve the const, never the wrapper's type name (`Cow` also starts uppercase).
+    m = re.search(r"name:\s*\w+::\w+\(\s*([A-Z][A-Z0-9_]*)\s*\)", body)
+    if m:
+        return resolve_const(text, m.group(1))
     m = re.search(r"name:\s*([A-Z][A-Z0-9_]+)", body)
     if m:
         return resolve_const(text, m.group(1))
@@ -850,6 +859,14 @@ def self_test() -> int:
        == "lean4.check", "manual helper name")
     ok(resolve_const('const TOOLS_CALL: &str = "tools.call";', "TOOLS_CALL") == "tools.call",
        "manual const name")
+    wrapped = """
+    fn tools_dispatch() -> ActionSpec {
+        ActionSpec { name: Cow::Borrowed(DISPATCH_ACTION), kind: ActionKind::Internal }
+    }
+    inventory::submit! { ActionRegistration::new(tools_dispatch) }
+    const DISPATCH_ACTION: &str = "tools.dispatch";
+    """
+    ok(manual_name(wrapped, wrapped) == "tools.dispatch", "manual wrapped const name")
 
     census = {
         "baseline": {"date": "2026-01-01", "git_sha": "0" * 40},

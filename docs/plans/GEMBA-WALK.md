@@ -287,29 +287,36 @@ plan states both paths so no session has to improvise.
 
 ## 9. Parity matrix (initial state at the baseline)
 
-Every row starts `absent`. A row reaches `verified` only through §6.
+Every row started `absent` at the baseline. A row reaches `verified` only through §6; the W3/W4
+rows were recorded on 2026-11-27 (#814/#877, #815/#874, #816/#880), and S4's two V1 routes remain.
 
 | Surface | Walk route | Read | Write | Spec | Status |
 |---|---|---|---|---|---|
-| Organisation | `/organisation` (+ `/jobs`, `/agents`, `/tools`, `/project-types`) | §10.5 | §10.5 | `organisation.spec.ts` | absent |
-| Procedures | `/procedures` (+ `/build/processes`, `/build/process-map`) | §10.5 | §10.5 | `procedures.spec.ts` | absent |
-| Authoring | `/authoring` | §10.5 | §10.5 | `authoring.spec.ts` | absent |
-| Portfolio | `/portfolio`, `/portfolio/:programme_id` | §10.5 | §10.5 | `portfolio.spec.ts` | absent |
-| Meetings | `/meetings`, `/meetings/:id` | T19 | T19 | `meetings.spec.ts` | absent |
-| Programme | `/programme` | §10.5 | §10.5 | `programme.spec.ts` | absent |
-| Architecture (ADM) | `/design/adm` | §10.5 | §10.5 | `adm.spec.ts` | absent |
-| Plan | `/plan` (+ `/board/:board_id`) | §10.5 | §10.5 | `plan.spec.ts` | absent |
-| Improve | `/improve`, `/evals/*` | §10.5 | §10.5 | `improve.spec.ts` | absent |
-| Operations | `/operations` | §10.5 | §10.5 | `operations.spec.ts` | absent |
-| Tools | `/tools` | §10.5 | §10.5 | `tools.spec.ts` | absent |
-| V1 retained (Today, boards, cards, runs, approvals, requirements, models, system architecture, processes, map, search, usage, prompt audit, evals, benchmarks, settings, copilot, platform) | the app path | the app's read contract | actions | the matching `apps/web` spec | absent |
-| Utilities (palette, sign-in, tenant switch, theme) | `/` | `/api/me`, config | none | `shell`/`shell-login` | absent |
+| Organisation | `/organisation` (+ `/jobs`, `/agents`, `/tools`, `/project-types`) | §10.5 | §10.5 | `organisation.spec.ts` | verified |
+| Procedures | `/procedures` (+ `/build/processes`, `/build/process-map`) | §10.5 | §10.5 | `procedures.spec.ts` | verified |
+| Authoring | `/authoring` | §10.5 | §10.5 | `authoring.spec.ts` | verified |
+| Portfolio | `/portfolio`, `/portfolio/:programme_id` | §10.5 | §10.5 | `portfolio.spec.ts` | verified |
+| Meetings | `/meetings`, `/meetings/:id` | T19 | T19 | `meetings.spec.ts` | verified |
+| Programme | `/programme` | §10.5 | §10.5 | `programme.spec.ts` | verified |
+| Architecture (ADM) | `/design/adm` | §10.5 | §10.5 | `adm.spec.ts` | verified |
+| Plan | `/plan` (+ `/board/:board_id`) | §10.5 | §10.5 | `plan.spec.ts` | verified |
+| Improve | `/improve`, `/evals/*` | §10.5 | §10.5 | `improve.spec.ts` | verified |
+| Operations | `/operations` | §10.5 | §10.5 | `operations.spec.ts` | verified |
+| Tools | `/tools` | §10.5 | §10.5 | `tools.spec.ts` | verified |
+| V1 retained (Today, boards, cards, runs, approvals, requirements, models, system architecture, processes, map, search, usage, prompt audit, evals, benchmarks, settings, copilot, platform) | the app path | the app's read contract | actions | the matching `apps/web` spec; S4: `e2e/v1/board.spec.ts`, `e2e/v1/cockpit.spec.ts` | verified except `/boards`, `/card/:card_id` (S4) |
+| Utilities (palette, sign-in, tenant switch, theme) | `/` | `/api/me`, config | none | `shell`/`shell-login` | verified |
+
+**Post-freeze surfaces (2026-11-27, #888).** Four `apps/web` routes landed after the census freeze
+and are part of the parity target: `/feedback` (`feedback.spec.ts`), `/knowledge/sources`
+(`sources.spec.ts`), `/knowledge/memory` (`memory.spec.ts`) and `/measure` (`measure.spec.ts`).
+The census is re-frozen to 56 routes / 602 actions; `--gate=P6` still waits on S4's `/boards` and
+`/card/:card_id`.
 
 ## 10. Risks
 
 | Risk | Mitigation |
 |---|---|
-| 598 actions and 52 routes is a multi-tranche build | schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible |
+| 602 actions and 56 routes is a multi-tranche build | schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible |
 | A second shell/auth/test harness drifts from the app | one contract, one census, behavioural trace parity on named flows, per-destination specs; a change to a contract updates both |
 | The world engine: wasm bundle and startup; the canvas renderer's density limit | the P0 spike measured canvas-2D (60 fps, 24 KB, 1.27 s cold load, stable heap); ADR 0023 selects it; the port keeps WebGL2 and the engine replaceable; the baseline is never deleted |
 | No local Rust builds (owner rule) slows the Bevy loop | all wasm builds on GitHub-hosted CI; the baseline needs no Rust; the spike is CI-first |
@@ -397,3 +404,62 @@ A second backend or decision store; SSR; a native mobile app; chat/AV; customer 
 design pack; a public unauthenticated v1; pixel parity with the mock; retiring `apps/web` before the
 P6 gate; adding a SPEC_V2 §12 `T##` row. The only seed change is the sanctioned GEMBA-WALK
 registration in the inception unit (#792); no other project's row moves.
+
+## 14. The P6 primacy runbook
+
+Primacy is the owner's decision, not the delivery team's. This section is what must be true before
+the question is put, and what follows either answer. It was written at S4 (#817); nothing in it
+executes before the owner decides.
+
+### 14.1 The gate
+
+```bash
+cd apps/walk
+npx playwright test                      # the suite writes test-results/walk-report.json
+python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+  --report test-results/walk-report.json
+```
+
+Exit 0 requires all of: no absent census row, every registered route verified **by that run's
+report**, every action `schema-rendered`, an empty drift, and no expired exemption. The PR and the
+merge run both execute this step (`.github/workflows/walk.yml`), so a regression fails CI rather
+than a later audit.
+
+### 14.2 The evidence pack
+
+| Record | What it proves |
+|---|---|
+| `docs/evidence/walk-coverage.json` + the run's report | every route has a passing spec; every action renders |
+| `docs/evidence/walk-gate-audit.md` | every non-live state matches `apps/web` or is a recorded, sanctioned divergence |
+| `docs/evidence/walk-a11y.md` | keyboard path, contrast, 390 px and 200 % zoom, 44 px controls |
+| `docs/evidence/walk-perf.md` | shell bytes, frame budget, soak |
+| the deployed full matrix (`e2e/deployed/full-matrix.spec.ts`) | the live host serves every top-level route after a real sign-in |
+
+### 14.3 If the owner says yes
+
+1. **Freeze.** Announce the freeze date; `apps/web` becomes read-only for feature work; bug fixes
+   continue on both clients until retirement.
+2. **Redirect map.** The operator host keeps `/walk/*` → `308` to the game host (already live), and
+   every internal link to `apps/web` destinations is repointed to the game host path. The map is a
+   table of `apps/web path → game path`; the walk is served at the root, so the map is the identity
+   on the destination set and a `308` for `/walk/*`.
+3. **Stabilisation.** Four weeks with the walk as the default entry point. Exit criteria: no P1
+   defect open, the P6 gate green on every release, and no fallback use of `apps/web` beyond the
+   documented rollback.
+4. **Retirement.** After stabilisation, `apps/web`'s server-side routes are removed behind a flag,
+   its image stops publishing, and the deployment is deleted. The decision is reversible until the
+   deployment is deleted.
+5. **Rollback.** Re-point the entry URL to `apps/web` and lift the freeze. The walk has no separate
+   data store, so rollback is a routing change, not a migration.
+
+### 14.4 If the owner says no
+
+The walk remains an alternative client: the gate stays wired in CI, the parity matrix is kept
+current, and the result is recorded with the date and the reason. A later review re-asks the
+question against a fresh gate run; it does not reopen the architecture.
+
+### 14.5 Roles
+
+The **quality-manager** role certifies the gate run and the evidence pack; the **release-manager**
+proves the deployed identity and the live matrix; the **owner** decides. No session records the
+owner's decision on their behalf.
