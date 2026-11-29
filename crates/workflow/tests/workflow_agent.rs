@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 use conveyor_workflow::agent::{
-    Agent, AgentConfig, AgentError, Message, ModelReply, Plan, Reply, ToolCall, ToolReply,
+    Agent, AgentConfig, AgentError, MAX_TIMEOUT_MS, Message, ModelReply, Plan, Reply, ToolCall,
+    ToolReply,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -184,7 +185,7 @@ fn a_config_outside_the_ceiling_is_refused_never_clamped() {
         ),
         (
             AgentConfig {
-                timeout_ms: Some(300_001),
+                timeout_ms: Some(MAX_TIMEOUT_MS + 1),
                 ..config()
             },
             "timeout_ms",

@@ -34,7 +34,7 @@ const CRITERIA = [
 ];
 
 type BoardView = {
-  lists: { list: { id: string; name: string; kind: string } }[];
+  lists: { list: { id: string; name: string; kind: string; version: number } }[];
 };
 
 type CardRead = { card: { id: string; list_id: string; version: number } };
@@ -149,6 +149,16 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   const done = board.lists.find((lane) => lane.list.kind === "done");
   expect(done, "the standard board carries a done lane").toBeTruthy();
 
+  // The screen path to `done` is the keyboard move, the gesture `board.spec.ts` proves. It moves
+  // to the NEXT lane in board order, so the Done lane is placed immediately after Active; a
+  // pointer drag is not used (it never fired its move under the full suite — #1003).
+  await invoke(
+    request,
+    "lists.move",
+    { id: done!.list.id, after_id: fixture.active.id },
+    done!.list.version,
+  );
+
   // The card enters the active lane as setup, then the SCREEN tries the done move.
   const before = await getJson<CardRead>(request, `/api/cards/${fixture.card.id}`);
   await invoke(
@@ -159,8 +169,11 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   );
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title }).first();
-  await expect(card).toBeVisible();
-  await card.dragTo(page.locator(".lane", { hasText: "Done" }).first());
+  await expect(
+    page.locator(".lane", { hasText: "Active" }).locator(".card", { hasText: title }),
+  ).toBeVisible();
+  await card.focus();
+  await card.press("ArrowRight");
 
   // The screen shows the server's refusal, naming the uncovered scenario.
   await expect(page.locator(".toast")).toContainText("the-second-delivery");

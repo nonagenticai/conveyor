@@ -314,9 +314,9 @@ async fn an_in_flight_key_is_not_a_replay_and_an_expired_key_is_a_miss() {
 #[test]
 fn an_in_flight_ttl_is_the_calls_deadline_plus_a_margin() {
     assert_eq!(
-        idempotency::in_flight_ttl(300_000).num_seconds(),
-        300 + idempotency::IN_FLIGHT_MARGIN_SECS,
-        "inference.chat declares a 300 s deadline; its claim may not outlive it by more than the \
+        idempotency::in_flight_ttl(1_200_000).num_seconds(),
+        1200 + idempotency::IN_FLIGHT_MARGIN_SECS,
+        "inference.chat declares a 1200 s deadline; its claim may not outlive it by more than the \
          bookkeeping margin"
     );
     assert_eq!(

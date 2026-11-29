@@ -222,7 +222,7 @@ async fn invoke_call(
     pool: &PgPool,
     ctx: HandlerCtx,
     request: &InvokeRequest,
-    call: ToolCallIn,
+    mut call: ToolCallIn,
 ) -> Result<InvokeOutcome, ActionError> {
     let Some((toolkit_key, tool_key)) = call.tool.split_once('.') else {
         return Err(invalid_tool_input(
@@ -375,6 +375,46 @@ async fn invoke_call(
         ));
     }
 
+    // #958 (T7): a cluster-destination tool takes its namespace from the binding, never from the
+    // caller. The binding's value is injected BEFORE the schema is validated, so the binding
+    // supplies the namespace a cluster tool requires: a caller may omit it, a call that names a
+    // different namespace is refused here (before any destination call and any ledger row), and
+    // the destination's approval target is computed from the binding-scoped input.
+    if tool.toolkit_key == crate::ops::SERVICE
+        && crate::ops::is_cluster_destination(&tool.handler_action)
+    {
+        let Some(namespace) = tool.namespace.as_deref() else {
+            return Err(not_ready(format!(
+                "{} is a cluster operation and this binding names no namespace; set \
+                 tool_binding.meta.namespace with tool_bindings.create",
+                call.tool
+            )));
+        };
+        match call.input.get("namespace") {
+            None => {}
+            Some(Value::String(caller)) if caller == namespace => {}
+            Some(Value::String(caller)) => {
+                return Err(ActionError::new(
+                    403,
+                    "tool_namespace_forbidden",
+                    format!(
+                        "{} is bound to namespace {namespace:?}; a call may not name {caller:?}",
+                        call.tool
+                    ),
+                ));
+            }
+            Some(_) => {
+                return Err(invalid_tool_input(
+                    format!("{} names a namespace that is not a string", call.tool),
+                    vec![field("namespace", "type")],
+                ));
+            }
+        }
+        if let Value::Object(input) = &mut call.input {
+            input.insert("namespace".to_owned(), Value::String(namespace.to_owned()));
+        }
+    }
+
     let errors = validate_input(&tool.input_schema, &call.input);
     if !errors.is_empty() {
         return Err(invalid_tool_input(
@@ -386,7 +426,14 @@ async fn invoke_call(
         ));
     }
 
-    if effect == Effect::Destructive {
+    // #958: a cluster-destination tool is gated by its own action, not a second time here. The
+    // destination's gate computes its approval target from the binding-scoped input (the
+    // namespace has already been overwritten above), and it carries the §6.5 dual-control and
+    // dry-run rules the `ops.*` writes declare — the broker forwards the caller's approval and
+    // the destination compares it. Any other destructive tool keeps the `tools.call` gate.
+    let gated_by_destination = tool.toolkit_key == crate::ops::SERVICE
+        && crate::ops::is_cluster_destination(&tool.handler_action);
+    if effect == Effect::Destructive && !gated_by_destination {
         let waived = store::approval_policy::waives(&mut tx, ctx.tenant, "tools.call")
             .await
             .map_err(|error| {
@@ -425,10 +472,15 @@ async fn invoke_call(
             format!("{} names no registered destination", call.tool),
         )
     })?;
-    // A destination is a declared external action (the estate toolkits) or the one registered-
-    // destination dispatch (T15's authored/BYO tools). Anything else would be a second call path.
+    // A destination is a declared external action (the estate toolkits), the one registered-
+    // destination dispatch (T15's authored/BYO tools), or — #958 — one of the `ops` toolkit's
+    // cluster actions, which the broker dispatches in-process as an internal destination.
+    // Anything else would be a second call path.
     let registered = matches!(target.handler, crate::spec::HandlerRef::ToolDestination);
-    if target.kind != ActionKind::External && !registered {
+    let internal_cluster = target.kind == ActionKind::Internal
+        && tool.toolkit_key == crate::ops::SERVICE
+        && crate::ops::is_cluster_destination(&tool.handler_action);
+    if target.kind != ActionKind::External && !registered && !internal_cluster {
         tracing::error!(
             tool = %call.tool,
             action = %tool.handler_action,

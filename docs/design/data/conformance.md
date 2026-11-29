@@ -1,11 +1,11 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46:42.497739+00:00` from `docs/design/data`.
+Snapshot: `288a596c544b5f7458a9cf403241768e5d6db67d` generated `2026-11-29T13:30:03.061140+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 16 |
-| P1 | 117 |
+| P1 | 98 |
 | P2 | 10 |
 | P3 | 0 |
 
@@ -48,11 +48,6 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | `closed_without_closure_review` | `S17` | P1 | project is closed but its closure review is not published |
 | `closed_without_closure_review` | `S20` | P1 | project is closed but its closure review is not published |
 | `closed_without_closure_review` | `S21` | P1 | project is closed but its closure review is not published |
-| `closure_outputs_undeclared` | `P0` | P1 | project is closed but declares no closure_outputs |
-| `closure_outputs_undeclared` | `S00` | P1 | project is closed but declares no closure_outputs |
-| `closure_outputs_undeclared` | `S01` | P1 | project is closed but declares no closure_outputs |
-| `closure_outputs_undeclared` | `S02` | P1 | project is closed but declares no closure_outputs |
-| `closure_outputs_undeclared` | `S03` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `S06b` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `S06c` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `S06d` | P1 | project is closed but declares no closure_outputs |
@@ -65,7 +60,6 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | `closure_outputs_undeclared` | `S17` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `S20` | P1 | project is closed but declares no closure_outputs |
 | `closure_outputs_undeclared` | `S21` | P1 | project is closed but declares no closure_outputs |
-| `closure_outputs_undeclared` | `SPEC-V2` | P1 | project is closed but declares no closure_outputs |
 | `contract_missing` | `T12` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T15` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T17` | P1 | delivery project has no live architecture contract |
@@ -73,7 +67,6 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | `contract_missing` | `T6` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T7` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T8` | P1 | delivery project has no live architecture contract |
-| `mandatory_artefacts` | `S00` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S01` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S02` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S06` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
@@ -111,23 +104,11 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | `pi_cadence_missing` | `tranche 6` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 7` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 9` | P1 | the tranche carries projects but has no PI cadence for its period |
-| `programme_outputs` | `P0:architecture-artifact` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:architecture-design` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:change-control` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:compliance-review` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:delivery-contract` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:inception-analysis` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:project-baseline` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:project-brief` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:project-registers` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:project-wbs` | P1 | declared programme output is not published |
-| `programme_outputs` | `P0:statement-of-architecture-work` | P1 | declared programme output is not published |
 | `project_in_unauthorised_tranche` | `S14` | P1 | project is active in tranche 11 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S15` | P1 | project is active in tranche 7 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S18` | P1 | project is active in tranche 9 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S19` | P1 | project is active in tranche 8 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `T19F` | P1 | project is active in tranche 6 whose state is 'planned' |
-| `unpublished_declared_output` | `GEMBA-WALK` | P1 | declared outputs are not published: evidence |
 | `unpublished_declared_output` | `S06` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `S06b` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `S06c` | P1 | declared outputs are not published: project-brief |
@@ -152,13 +133,13 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | Project | Status | Tranche | P0 | P1 | P2 | P3 |
 |---|---|---:|---:|---:|---:|---:|
 | DESIGN-PUBLISH | closed | 0 | 0 | 0 | 0 | 0 |
-| GEMBA-WALK | active | 0 | 0 | 1 | 0 | 0 |
-| P0 | closed | 0 | 0 | 12 | 0 | 0 |
+| GEMBA-WALK | active | 0 | 0 | 0 | 0 | 0 |
+| P0 | closed | 0 | 0 | 0 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
-| S00 | closed | 0 | 0 | 2 | 0 | 0 |
-| S01 | closed | 0 | 0 | 2 | 0 | 0 |
-| S02 | closed | 1 | 0 | 2 | 0 | 0 |
-| S03 | closed | 2 | 0 | 1 | 0 | 0 |
+| S00 | closed | 0 | 0 | 0 | 0 | 0 |
+| S01 | closed | 0 | 0 | 1 | 0 | 0 |
+| S02 | closed | 1 | 0 | 1 | 0 | 0 |
+| S03 | closed | 2 | 0 | 0 | 0 | 0 |
 | S04 | closed | 3 | 0 | 0 | 0 | 0 |
 | S05 | active | 4 | 0 | 0 | 0 | 0 |
 | S06 | active | 5 | 0 | 2 | 1 | 0 |
@@ -181,7 +162,7 @@ Snapshot: `3812976ed328c873e811db17ed54e6b4b46d780d` generated `2026-11-28T21:46
 | S19 | active | 8 | 0 | 3 | 1 | 0 |
 | S20 | closed | 9 | 1 | 4 | 0 | 0 |
 | S21 | closed | 9 | 1 | 4 | 0 | 0 |
-| SPEC-V2 | closed | 0 | 0 | 1 | 0 | 0 |
+| SPEC-V2 | closed | 0 | 0 | 0 | 0 | 0 |
 | T0 | closed | 0 | 0 | 1 | 0 | 0 |
 | T1 | closed | 1 | 0 | 1 | 0 | 0 |
 | T10 | closed | 4 | 0 | 0 | 0 | 0 |

@@ -5082,9 +5082,126 @@
       "purpose": "The driver and the objectives the inventory serves.",
       "scope": "D2/R5: zero-usage surface is dropped, not ported.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Driver/goal/objective — usage inventory",
+      "updated_at": "2026-11-29T13:20:06.197765+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:06.197765+00:00",
+      "document_id": "01a22776-6d9c-71a6-b9fd-089bb8c92ea0",
+      "entries": [
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D1 the rebuild would carry surface that nobody uses",
+          "axis_b": "G1 measure before porting and drop zero-usage surface",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bb-746a-8e57-04ce5dc00011",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "1,300 surfaces classified on 2026-11-07 and 2026-11-08, with 244 dropped",
+            "objective": "zero-usage features are dropped, not ported (D2/R5); the inventory is the gate that decides what the rebuild owes"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D2 the starting tree holds only docs/ — 25 files, no Cargo.toml, no parity/, no .git",
+          "axis_b": "G2 publish one signed contract instead of an implicit surface",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bb-7f03-9f20-a45d4789c79f",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "parity/parity.yaml, parity/schema.json and the signed SUMMARY exist at sign-off",
+            "objective": "the first artefact of the programme is the inventory, so every later slice reads parity_ids from one signed list rather than from unwritten assumptions"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D3 counting declarations overstates fr about sixfold — 88 defineCapability against 548 paths and 1,376 declarations, while the lock holds 785 operations and 616 paths",
+          "axis_b": "G3 measure the served spec plus handlers absent from it",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bc-7625-90bc-26b18582e69c",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "785 served operations across 616 paths form the fr manifest",
+            "objective": "the fr surface is the served operation set union the handlers that the served spec omits, never the declaration count"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D4 a 24-hour Loki window cannot prove absence",
+          "axis_b": "G4 take two samples and keep a positive control",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bd-7f4c-a156-abb4edd5ffb1",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "two samples at least 24 hours apart, each with a positive control above zero",
+            "objective": "a zero is read as no traffic in that window, never as disuse; query_failed is carried as a third state beside zero"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D5 idle looks like unused — approvals is 0 while conveyor_flow_runs is 693",
+          "axis_b": "G5 rank the evidence and let call sites alone make used",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bf-719a-8b0d-e0000487fdcf",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "the classification rules in the plan's §9 were applied row by row",
+            "objective": "the precedence A > B > C > D > E decides every row; A alone makes used, B needs repetition, and C, D and E never stand alone"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+          "axis_a": "D6 n8n would flood the inventory with flows as features — 348 workflows, 332 active, and 280 card-type by list flows are one feature",
+          "axis_b": "G6 measure operation tuples and carry flows as a named set",
+          "created_at": "2026-11-29T13:20:07.857451+00:00",
+          "id": "01a22776-82bf-7f83-9a03-b9c88061c673",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:07.857451+00:00",
+          "value": {
+            "measure": "the distinct active tuples plus conveyor.start, wip.pull, ask_fr and err.card",
+            "objective": "the n8n unit is (package, resource, operation); flows are not features, and S13 re-authors them from the same evidence"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "The driver and the objectives the inventory serves.",
+      "scope": "D2/R5: zero-usage surface is dropped, not ported.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Driver/goal/objective — usage inventory",
-      "updated_at": "2026-11-22T07:01:42.553974+00:00",
+      "updated_at": "2026-11-29T13:20:09.529591+00:00",
       "version": 3
     },
     {
@@ -12451,9 +12568,186 @@
       "purpose": "What the inventory must record per surface.",
       "scope": "One row per surface with evidence class and status.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Requirements catalog — usage inventory",
+      "updated_at": "2026-11-29T13:20:14.948982+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:14.948982+00:00",
+      "document_id": "01a22776-91d0-723b-9f28-cb3e3f19c495",
+      "entries": [
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R1",
+          "axis_b": "enumerate every fr served operation plus the handlers absent from the served spec",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57c-7668-bf38-c19779ff1846",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "parity/surfaces/fr.txt reconciles into parity/parity.yaml under gate G4 and G5",
+            "requirement": "the fr manifest is served-spec.lock.json (785 operations, 616 paths) union the routes handlers that the lock omits"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R2",
+          "axis_b": "pair all 314 RM route decorators with their mount prefix",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57d-7097-8f59-8667f4643953",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the RM manifest carries 314 surfaces and appears exactly once each in parity.yaml",
+            "requirement": "each method is paired with its path plus the mount prefix from src/routers/__init__.py and emitted as rm<TAB>METHOD /path"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R3",
+          "axis_b": "enumerate all 67 Planka openapi paths",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57d-7891-a9f9-48d9d73a3ed2",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the Planka manifest appears exactly once each in parity.yaml",
+            "requirement": "the Planka manifest is the openapi path set at the pinned commit kanban@aafb771cea4c"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R4",
+          "axis_b": "enumerate the active n8n operation tuples and the four named flows",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57d-7f32-8fea-818a9a14c656",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the n8n manifest appears exactly once each in parity.yaml; the 280 card-type by list flows are one feature and are not rows",
+            "requirement": "the n8n unit is the distinct (package, resource, operation) tuple over active workflows (348 workflows, 332 active), plus conveyor.start, wip.pull, ask_fr and err.card"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R5",
+          "axis_b": "hold one row schema with no extra keys",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57e-76ee-9373-7159cbae111e",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "check-jsonschema --schemafile parity/schema.json parity/parity.yaml exits 0",
+            "requirement": "parity/schema.json sets additionalProperties false and requires the nine keys id, app, area, surface, source, evidence, evidence_class, acceptance and status, with app in fr, rm, planka and n8n, evidence_class in A to E, and status in used, rare, unused and dropped"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R6",
+          "axis_b": "pass the executable gate G1 to G7",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57e-7c43-8d01-774dcec1f928",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the plan's §7 script exits 0 under bash with set -euo pipefail",
+            "requirement": "ids are unique and match ^P-[0-9]{4}$; every used row carries an acceptance string; every surface appears exactly once; the count reconciles; two samples exist for B-class used; every dropped row starts decision: or replacement:"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R7",
+          "axis_b": "measure read-only, directly on the master",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57f-7117-9513-6115af468b26",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the preflight in parity/evidence/00-preflight.txt records the disk and tool checks and the run reached the end",
+            "requirement": "SQL runs on master as postgres, never through PgBouncer, never with a session SET; there is no prune and no state deletion; below 10 % disk the run stops and reports"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R8",
+          "axis_b": "sign the contract and update the ledger",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57f-73d3-bd8c-8009308329ba",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the SUMMARY carries the sign block; the rework note records the reconstituted lifecycle read back act by act",
+            "requirement": "parity/SUMMARY.md carries signed_off with the reviewer, the date and the sha256 of parity.yaml, and the programme ledger row is updated"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R9",
+          "axis_b": "give every used id an acceptance string and only used ids",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57f-781e-b2e4-a436fa20ec48",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "gate G3 finds no used row without an acceptance string",
+            "requirement": "acceptance is test:<crate>::<name>, e2e:<spec>::<name> or probe:<METHOD> <path>; no rare, unused or dropped row carries one"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+          "axis_a": "R10",
+          "axis_b": "record the measurement as dated and not re-measurable",
+          "created_at": "2026-11-29T13:20:16.758346+00:00",
+          "id": "01a22776-a57f-7c4a-a325-f9601298d395",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:16.758346+00:00",
+          "value": {
+            "acceptance": "the rework note records the residual and this pack repeats it without softening",
+            "requirement": "the samples are dated 2026-11-07 and 2026-11-08; the live sources have moved on and no re-measurement is claimed"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "What the inventory must record per surface.",
+      "scope": "One row per surface with evidence class and status.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Requirements catalog — usage inventory",
-      "updated_at": "2026-11-22T07:11:20.194474+00:00",
+      "updated_at": "2026-11-29T13:20:18.471404+00:00",
       "version": 3
     },
     {
@@ -21815,9 +22109,216 @@
       "purpose": "How usage was measured and reconciled.",
       "scope": "Durable logs, sampled exports and the source manifest, reconciled per surface.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Solution concept — usage inventory",
+      "updated_at": "2026-11-29T13:20:24.123505+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:24.123505+00:00",
+      "document_id": "01a22776-b2e0-7727-a963-2579adcac854",
+      "entries": [
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "the four surface manifests",
+          "axis_b": "parity/surfaces/{fr,rm,planka,n8n}.txt",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca54-7c74-82e9-31281d21379e",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "one app<TAB>surface line per surface, the union of which the gate reconciles against parity.yaml"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "the evidence sources",
+          "axis_b": "S1 and S2 manifests, A1 and A2 call sites, B1 Loki, C1 executions, D1 to D3 counts, E1 Keycloak",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca55-761c-a923-9bcf26f78108",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "ranked A > B > C > D > E; the highest class wins and is stored in evidence_class"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "the normaliser",
+          "axis_b": "step 6 of the plan",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca55-7c97-b6de-c73abe099b49",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "UUID and number segments become :id, query strings are stripped, methods are uppercased, rows are deduped and sorted by (app, surface), and P-0001 onward is assigned"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "parity/inventory.tsv",
+          "axis_b": "the normalised working set",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca56-73ca-8551-afc832f05952",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "the sort-unique output of the awk pipeline that the classifier consumes before the contract is written"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "the classifier",
+          "axis_b": "step 12 and the plan's §9",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca56-7c68-82ef-2b5953662086",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "precedence decision-drop then A then B then C then D; first match wins; a rare row survives only if it folds into a used action or enum"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "parity/parity.yaml",
+          "axis_b": "the contract artefact",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca57-7369-93f3-8b0ab9c6c96a",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "1,300 rows carrying id, app, area, surface, source, evidence, evidence_class, acceptance and status"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "parity/schema.json",
+          "axis_b": "the contract's shape",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca57-7cd4-b9a8-806c8e756c72",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "additionalProperties false with nine required keys, so a row with an extra field fails before a reader can rely on it"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "parity/SUMMARY.md",
+          "axis_b": "counts, gate output and the sign block",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca58-7136-8bd6-59f2af913ae7",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "component",
+            "note": "counts per area and status, the used id list, the evidence classes, the gate G1 to G7 output and signed_off with the sha256 of parity.yaml"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "manifest to normaliser",
+          "axis_b": "the identity edge",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca58-74a9-be12-11f222491541",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "the four manifests are unioned, normalised and deduped so one surface cannot enter twice under two spellings"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "evidence to classifier",
+          "axis_b": "the classification edge",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca58-789d-9cff-8efc904aff1b",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "the ranked evidence decides the status; a Loki zero never downgrades an A used, and a missing second sample caps the row at rare"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "contract to gate",
+          "axis_b": "the verification edge",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca58-7ce3-bfe1-0ad595ab83f1",
+          "position": 11,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "the gate reads parity.yaml against the schema and the manifests; a mismatch is a refusal, not a warning"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+          "axis_a": "gate to sign-off",
+          "axis_b": "the authority edge",
+          "created_at": "2026-11-29T13:20:26.190749+00:00",
+          "id": "01a22776-ca59-74bd-a659-a54e13fbe3e2",
+          "position": 12,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:26.190749+00:00",
+          "value": {
+            "kind": "edge",
+            "note": "the reviewer signs the SUMMARY against the hash, and that signature binds every used and every dropped id"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "How usage was measured and reconciled.",
+      "scope": "Durable logs, sampled exports and the source manifest, reconciled per surface.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Solution concept — usage inventory",
-      "updated_at": "2026-11-22T07:40:57.983756+00:00",
+      "updated_at": "2026-11-29T13:20:28.398189+00:00",
       "version": 3
     },
     {
@@ -27880,9 +28381,132 @@
       "purpose": "Who consumes the inventory and what each needs from it.",
       "scope": "The programme, the slices that consume parity_ids, and the delivery lead.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Stakeholder map — usage inventory",
+      "updated_at": "2026-11-29T13:19:56.904238+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:19:56.904238+00:00",
+      "document_id": "01a22776-499d-778b-942e-56ebf602178f",
+      "entries": [
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "the sponsoring group",
+          "axis_b": "tranche-0 authorisation and the exit criteria that consume the inventory",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f04-775c-8a32-7ac6b2ecbf04",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "decide",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "the programme owner",
+          "axis_b": "reviews and signs the SUMMARY: every used id will be built, every dropped id will not",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f05-7122-9920-8a27716b4c40",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "approve",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "the programme architect",
+          "axis_b": "authors the seven A–D artefacts and the retrospective record under the #526 rework",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f05-76ec-a933-f6781ff419bc",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "responsible",
+            "influence": "high",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "the S0 executor",
+          "axis_b": "performs steps 0–14 read-only as a fresh session running the plan verbatim",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f05-7cdc-a879-dab58d594e3c",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "manage closely",
+            "influence": "high",
+            "interest": "medium"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "later slices",
+          "axis_b": "consume parity_ids; S14 gates on 100 % of used",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f06-7238-9ac1-cb405e6f70d2",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "keep informed",
+            "influence": "medium",
+            "interest": "high"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+          "axis_a": "the estate operator",
+          "axis_b": "supplies read-only access to the master Postgres and Loki that the measurement reads",
+          "created_at": "2026-11-29T13:19:58.718851+00:00",
+          "id": "01a22776-5f06-7804-9323-f00d9a68cadb",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:19:58.718851+00:00",
+          "value": {
+            "engagement": "consult",
+            "influence": "medium",
+            "interest": "medium"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "Who consumes the inventory and what each needs from it.",
+      "scope": "The programme, the slices that consume parity_ids, and the delivery lead.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Stakeholder map — usage inventory",
-      "updated_at": "2026-11-22T07:48:02.215958+00:00",
+      "updated_at": "2026-11-29T13:20:00.595614+00:00",
       "version": 3
     },
     {
@@ -36647,9 +37271,141 @@
       "purpose": "The capabilities the inventory covers.",
       "scope": "The four source applications and their surfaces.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Business capability map — usage inventory",
+      "updated_at": "2026-11-29T13:20:34.906076+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:34.906076+00:00",
+      "document_id": "01a22776-db68-7435-8ece-ff92aae72d82",
+      "entries": [
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Surface enumeration",
+          "axis_b": "four application sets become one manifest union",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f497-7c18-a169-4ae90af3d1f5",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "785 fr operations over 616 paths, 314 RM decorators, 67 Planka paths and the active n8n tuples; parity/surfaces/",
+            "maturity": "delivered and signed on 2026-11-08"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Call-site attribution",
+          "axis_b": "a reachable caller makes a surface used without any traffic",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f498-77e3-8853-cdabd233a497",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "A1 active n8n workflows and A2 call sites through the MCP channel, webhooks, workers and cron",
+            "maturity": "delivered"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Traffic measurement",
+          "axis_b": "two 24-hour Loki samples with a positive control",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f498-7cbb-95db-c5ed36cad181",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "sample 1 on 2026-11-07 and sample 2 on 2026-11-08, each with a positive control above zero",
+            "maturity": "delivered, with the class limit recorded"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Identity and normalisation",
+          "axis_b": "one id per surface, allocated once and never reused",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f499-7154-bafd-5d2b550c204f",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "UUID and numeric segments become :id, methods are uppercased, rows are deduplicated and P-0001 to P-1300 are assigned once",
+            "maturity": "delivered"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Classification",
+          "axis_b": "used, rare, unused and dropped under one precedence",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f499-75a7-92da-66e26cf3bfc8",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "218 used, 295 rare, 543 unused and 244 dropped in parity/parity.yaml",
+            "maturity": "delivered"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Gate and sign-off",
+          "axis_b": "G1 to G7 plus schema validation, then a signed hash",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f499-7bc7-a1c8-aeee198c09be",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "parity/SUMMARY.md records the gate output and the signature over the sha256 of parity.yaml",
+            "maturity": "delivered"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+          "axis_a": "Residual honesty",
+          "axis_b": "the dated samples are recorded as not re-measurable",
+          "created_at": "2026-11-29T13:20:37.009775+00:00",
+          "id": "01a22776-f49a-702f-8e25-154d01f1d205",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:37.009775+00:00",
+          "value": {
+            "evidence": "the rework note's residuals; this pack repeats them without softening",
+            "maturity": "recorded"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "The capabilities the inventory covers.",
+      "scope": "The four source applications and their surfaces.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Business capability map — usage inventory",
-      "updated_at": "2026-11-22T07:55:57.241351+00:00",
+      "updated_at": "2026-11-29T13:20:38.893953+00:00",
       "version": 3
     },
     {
@@ -45239,9 +45995,180 @@
       "purpose": "The entities the inventory records.",
       "scope": "Parity rows, evidence samples and dropped-surface decisions.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Data entity catalog — usage inventory",
+      "updated_at": "2026-11-29T13:20:44.637544+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:44.637544+00:00",
+      "document_id": "01a22777-02dd-7694-90c3-713300d3abad",
+      "entries": [
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "parity row",
+          "axis_b": "one classified surface in the contract",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0a-76c6-99cc-df5613bdb8f8",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "nine fields: id, app, area, surface, source, evidence, evidence_class, acceptance and status; no other field is admitted",
+            "key": "id, shaped P-NNNN, allocated once in (app, surface) order",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "surface manifest line",
+          "axis_b": "one raw surface per application",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0b-70ef-ace8-adfdabee8fac",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "app<TAB>surface, produced per application before normalisation and unioned by the gate",
+            "key": "app + surface",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "matched.tsv",
+          "axis_b": "the operation-to-endpoint join",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0b-781a-8bed-ee710e0d7f93",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "the cross-match from an n8n operation to an fr, RM or Planka endpoint; evidence only, never identity",
+            "key": "operation + endpoint",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "Loki sample",
+          "axis_b": "the raw traffic record",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0b-7ed6-950f-d33cf23b6554",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "raw JSON from the istio-proxy logs filtered by the quoted host field over a 24-hour window, saved twice",
+            "key": "sample instant plus host",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "execution census",
+          "axis_b": "the n8n execution record",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0c-7552-8f61-c6876c1f52ed",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "execution_entity grouped by workflowId over at most 72 hours and 470 rows, with camelCase columns quoted",
+            "key": "workflowId",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "fr table counts",
+          "axis_b": "the row-count evidence",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0c-7ada-abfe-d7bbee93fdb3",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "all 88 fr base tables through pg_stat_user_tables plus count(*) on the six conveyor tables; estimates are never quoted",
+            "key": "table name",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "RM and Planka counts",
+          "axis_b": "the catalogue evidence",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0c-7f17-b72b-0b5795a05e67",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "RM count(*) over 57 domain tables, 58 with alembic_version, and the Planka per-table census, 33 domain tables and 35 with migration and migration_lock",
+            "key": "table name",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "Keycloak client row",
+          "axis_b": "the client evidence",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0d-7242-9198-de249965f6e2",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "the client table in the keycloak database with realm_id, client_id and enabled; clients only, never tokens",
+            "key": "realm_id + client_id",
+            "kind": "entity"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+          "axis_a": "SUMMARY counts and hash",
+          "axis_b": "the sign-off record",
+          "created_at": "2026-11-29T13:20:47.620796+00:00",
+          "id": "01a22777-1e0d-7584-9536-7c88a12b8f7a",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:47.620796+00:00",
+          "value": {
+            "definition": "counts per area and status, the used id list, the gate output, the sign block and the sha256 of parity.yaml",
+            "key": "sha256 of parity.yaml",
+            "kind": "entity"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22777-1262-76ed-a465-cf6711822b05",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "The entities the inventory records.",
+      "scope": "Parity rows, evidence samples and dropped-surface decisions.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Data entity catalog — usage inventory",
-      "updated_at": "2026-11-22T08:01:12.350327+00:00",
+      "updated_at": "2026-11-29T13:20:49.870784+00:00",
       "version": 3
     },
     {
@@ -52593,9 +53520,148 @@
       "purpose": "The sources and their standards.",
       "scope": "Loki, the served-spec lock, Planka's openapi and the n8n workflow export.",
       "stakeholders": [],
+      "status": "superseded",
+      "title": "Technology standards — usage inventory",
+      "updated_at": "2026-11-29T13:20:55.541231+00:00",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+      "artifact_version": 4,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-11-29T13:20:55.541231+00:00",
+      "document_id": "01a22777-2e25-70ba-88ca-e1c975143fb5",
+      "entries": [
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "JSON schema",
+          "axis_b": "parity/schema.json",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43dd-70f1-b127-1e795cac3222",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "additionalProperties false with nine required keys, app limited to fr, rm, planka and n8n, evidence_class to A to E and status to used, rare, unused and dropped"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "JSON array contract",
+          "axis_b": "parity/parity.yaml",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43dd-7bce-8c89-4c8ae9aec9ad",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "a JSON array despite the extension; one documented row per surface, machine-checkable against the schema"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "Read-only SQL",
+          "axis_b": "master Postgres as postgres",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43de-7307-9bb6-df1c345ab767",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "queries run directly on master, never through PgBouncer and never with a session SET, which would poison the next client; no prune and no state deletion"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "LogQL sampling",
+          "axis_b": "istio-proxy logs with a positive control",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43de-7cf3-9302-824e7af0068e",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "the host is a quoted field rather than a label; every zero needs a positive control with the host filter removed, and query_failed is carried as a third state"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "Identity standard",
+          "axis_b": "P-NNNN and a normalised surface",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43df-72fd-b43e-3f76a46f8d77",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "UUID and numeric segments become :id, query strings are stripped, methods are uppercased, and an id is allocated once in (app, surface) order and never reused"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "Classification standard",
+          "axis_b": "precedence decision-drop then A then B then C then D",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43df-7aed-941a-06bdec433f3b",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "first match wins; a Loki zero never downgrades an A used; a missing second sample caps at rare; an A hit on a decision-dropped surface is a contradiction that stops the run"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "Acceptance-string standard",
+          "axis_b": "test:, e2e: or probe:",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43e0-70b5-a6b2-0c6c899f97dc",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "only used rows carry an acceptance string, and the gate refuses a used row whose string starts otherwise"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+          "axis_a": "Evidence standard",
+          "axis_b": "two samples, raw files and a hash",
+          "created_at": "2026-11-29T13:20:57.302992+00:00",
+          "id": "01a22777-43e0-73bb-b425-ac0940ff4977",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-11-29T13:20:57.302992+00:00",
+          "value": {
+            "usage": "raw Loki JSON is retained per sample, the counts are written per surface, and the SUMMARY binds the signed inventory to its sha256"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "purpose": "The sources and their standards.",
+      "scope": "Loki, the served-spec lock, Planka's openapi and the n8n workflow export.",
+      "stakeholders": [],
       "status": "approved",
       "title": "Technology standards — usage inventory",
-      "updated_at": "2026-11-22T08:06:08.734868+00:00",
+      "updated_at": "2026-11-29T13:20:59.525214+00:00",
       "version": 3
     },
     {
@@ -54236,6 +55302,30 @@
     }
   ],
   "compliance_reviews": [
+    {
+      "contract_id": "01a22778-0093-7dad-90db-b62ca6f69c0c",
+      "created_at": "2026-11-29T13:23:02.329695+00:00",
+      "evidence": {
+        "acceptance_manifest": "acceptance/programme/S00.toml",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "delivery_contract": "01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738",
+        "live_review": "01a1ff3a-6a97-7c12-841c-1c4f803cffb6",
+        "manifest": "acceptance/programme/S00.toml",
+        "rework_note": "docs/evidence/rework/S00.md",
+        "scope_baseline": "01a1ff39-8d6e-7270-b2ba-9d235eb28b83",
+        "sha": "178fadd1c33a87d1d95936a7079529988bacce90"
+      },
+      "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live Phase-G review 01a1ff3a-6a97-7c12-841c-1c4f803cffb6 is compliant against the delivery contract 01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738, the contract is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d, and the scope baseline 01a1ff39-8d6e-7270-b2ba-9d235eb28b83 is approved. The project is closed and the rework note records the reconstituted lifecycle completed through the same gate, with the 38 acts in transcript.jsonl read back one write at a time by programme-record.py. The inventory itself is the signed contract: parity/parity.yaml carries 1,300 rows — 218 used, 295 rare, 543 unused and 244 dropped — sampled on 2026-11-07 and 2026-11-08, every used row carries a test:, e2e: or probe: acceptance string, every dropped row carries a decision: or replacement: reason, and the gate G1 to G7 plus check-jsonschema passed at sign-off. scripts/verify-project.py --project S00 --snapshot <fresh> is green with 11 checks and 0 failures at d7293f96, and the strict audit on the same snapshot carries no P0/P1 entry. Against that, one limit is stated rather than waived: the samples are dated and a re-measurement is not recoverable, so the counts describe those two windows and nothing later. That limit is a residual of the measurement, not a non-compliance of the delivery.",
+      "id": "01a22779-2c40-7d2b-a4ae-c860bb5e8472",
+      "level": "compliant",
+      "outcome": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "reviewed_at": "2026-11-29T13:23:02.329695+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewed_by_name": "conveyor-approver",
+      "updated_at": "2026-11-29T13:23:02.329695+00:00",
+      "version": 1
+    },
     {
       "contract_id": "01a22416-fca8-7425-8b6f-999740f08a9d",
       "created_at": "2026-11-28T21:38:36.717116+00:00",
@@ -56554,12 +57644,12 @@
       "phase_code": "f",
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "status": "live",
-      "superseded_by_id": null,
+      "status": "superseded",
+      "superseded_by_id": "01a22778-0093-7dad-90db-b62ca6f69c0c",
       "supersedes_id": null,
       "title": "Delivery contract — S00 (retrospective, 2026-11-21)",
-      "updated_at": "2026-11-21T17:48:38.442733+00:00",
-      "version": 2
+      "updated_at": "2026-11-29T13:21:45.616474+00:00",
+      "version": 3
     },
     {
       "approval_id": "01a1ff3e-26d6-7491-b341-73c0ffa3a683",
@@ -57437,6 +58527,36 @@
       "version": 2
     },
     {
+      "approval_id": "01a22778-0b70-7bab-9f3c-4b6b4ab12688",
+      "approved_at": "2026-11-29T13:21:50.691475+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance": "Acceptance is executable: the plan's §7 gate under bash with set -euo pipefail asserts unique P-NNNN ids, an acceptance string on every used row, each surface exactly once against the manifest union, a reconciled count of 1,300, two Loki samples for B-class used, a decision: or replacement: reason on every dropped row, and a clean check-jsonschema against parity/schema.json. The rework note records scripts/verify-project.py --project S00 --snapshot <fresh> green with 11 checks and 0 failures at d7293f96.",
+        "approval": "The delivery contract 01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738 is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 under approval 01a1ff39-637a-7a73-b91f-f95a02e804da; the approver is distinct from the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d. The Phase-G review 01a1ff3a-6a97-7c12-841c-1c4f803cffb6 cites this contract, and the scope baseline 01a1ff39-8d6e-7270-b2ba-9d235eb28b83 (kind scope, taken 2026-11-21) was approved by the same approver. The Statement of Architecture Work 01a1ff37-e240-779b-aab5-74a3fa86ecad sits under its own approval 01a1ff37-f693-7336-8c6d-fe98f6f5c7b7.",
+        "capacity": "The unit is one WBS deliverable, 'The usage inventory and its evidence record', accepted with WSJF inputs business value 5, time criticality 5, risk reduction 3 and job size 12. The work runs as steps 0–14 of the plan, each at most one day and read-only, over the four application surface sets, two Loki samples, the execution census, the table counts and the Keycloak clients.",
+        "commitments": "Deliver one signed parity/parity.yaml of 1,300 surfaces — 218 used, 295 rare, 543 unused and 244 dropped — sampled on 2026-11-07 and 2026-11-08, so every later slice consumes parity_ids from one list and S14 gates on 100 % of used. Zero-usage surface is dropped rather than ported, the four named n8n flows are carried as a named set, and procedure_management's 54 endpoints are carried as one SUMMARY line.",
+        "compliance": "The Phase-G review 01a1ff3a-6a97-7c12-841c-1c4f803cffb6 records the level compliant against this contract, and the rework note records that the strict audit on the same snapshot carries no P0/P1 entry for the project. The contract's own terms are the plan's §7 gate: G1 to G7 plus check-jsonschema. No waiver is recorded, and the contract does not claim a re-measurement of the dated samples.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "evidence": "The evidence route is parity/parity.yaml (the contract), parity/schema.json, the four files under parity/surfaces/, the files under parity/evidence/ (the two Loki samples, the execution census, the row counts and matched.tsv), parity/SUMMARY.md with the gate output and the signed sha256, and the rework note docs/evidence/rework/S00.md with the residual. The published outputs are the evidence 01a1e686-9769-7793-93fb-d9fcee2f578d, the project brief 01a1ff39-ec59-70c2-91a0-45f2e9de1086 and the closure review 01a1ff39-b527-7056-a57f-300ed217f58d.",
+        "manifest": "acceptance/programme/S00.toml",
+        "retrospective": true
+      },
+      "created_at": "2026-11-29T13:21:45.616474+00:00",
+      "id": "01a22778-0093-7dad-90db-b62ca6f69c0c",
+      "kind": "delivery_contract",
+      "links": {},
+      "meta": {},
+      "phase_code": "f",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738",
+      "title": "Delivery contract — S00 usage inventory (retrospective, 2026-11-26)",
+      "updated_at": "2026-11-29T13:21:50.691475+00:00",
+      "version": 2
+    },
+    {
       "approval_id": "01a2221c-687a-72b4-83af-85eeeff5685a",
       "approved_at": "2026-11-28T12:23:38.84314+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
@@ -57481,7 +58601,7 @@
       "version": 2
     }
   ],
-  "generated_at": "2026-11-28T21:46:42.497739+00:00",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
   "links": [
     {
       "from_artifact_id": "01a20233-abbe-7e25-9206-6f3c8bcba167",
@@ -57702,16 +58822,16 @@
     },
     {
       "from_artifact_id": "01a22407-6fe9-7d50-b3bc-f9ac3fb55bb2",
-      "id": "01a22408-2954-79dc-897f-5555f568dc8e",
+      "id": "01a22408-e155-734d-88c0-c45ae3c73b08",
       "kind": "dependency",
-      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "to_artifact_id": "01a22407-dcac-798d-9c0c-523c22db9b57",
       "version": 1
     },
     {
       "from_artifact_id": "01a22407-6fe9-7d50-b3bc-f9ac3fb55bb2",
-      "id": "01a22408-e155-734d-88c0-c45ae3c73b08",
+      "id": "01a22408-2954-79dc-897f-5555f568dc8e",
       "kind": "dependency",
-      "to_artifact_id": "01a22407-dcac-798d-9c0c-523c22db9b57",
+      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
       "version": 1
     },
     {
@@ -57733,6 +58853,13 @@
       "id": "01a22416-757f-79d8-83c5-66b336f2891e",
       "kind": "dependency",
       "to_artifact_id": "01a22416-1f20-7295-80c8-e54941e6ff34",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+      "id": "01a22777-536e-7636-b706-e114146173b8",
+      "kind": "dependency",
+      "to_artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
       "version": 1
     },
     {
@@ -58234,14 +59361,21 @@
     },
     {
       "from_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
+      "id": "01a22225-24f0-7338-a410-957bcdad6f37",
+      "kind": "derivation",
+      "to_artifact_id": "01a22224-708a-7441-8500-02fd62093f69",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
       "id": "01a22225-2ccc-7d77-854a-8cfd0c55dca4",
       "kind": "derivation",
       "to_artifact_id": "01a22224-48c9-7486-a9f0-1c81688fe8d1",
       "version": 1
     },
     {
-      "from_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
-      "id": "01a22225-24f0-7338-a410-957bcdad6f37",
+      "from_artifact_id": "01a22224-c169-7fae-b4e1-375813bc8c74",
+      "id": "01a22225-3c38-7346-b001-ce071ccf8565",
       "kind": "derivation",
       "to_artifact_id": "01a22224-708a-7441-8500-02fd62093f69",
       "version": 1
@@ -58251,13 +59385,6 @@
       "id": "01a22225-342c-7a34-ab1e-3e32aea18624",
       "kind": "derivation",
       "to_artifact_id": "01a22224-9929-75c1-aad6-3fc48456d1d7",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a22224-c169-7fae-b4e1-375813bc8c74",
-      "id": "01a22225-3c38-7346-b001-ce071ccf8565",
-      "kind": "derivation",
-      "to_artifact_id": "01a22224-708a-7441-8500-02fd62093f69",
       "version": 1
     },
     {
@@ -58297,16 +59424,16 @@
     },
     {
       "from_artifact_id": "01a2222b-f58b-7cf5-b61f-48aec5e19f94",
-      "id": "01a2222c-53a5-7c0e-8df3-907a21d3c85f",
+      "id": "01a2222c-5aff-7fd7-9ba0-cd3022fdcb56",
       "kind": "derivation",
-      "to_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
+      "to_artifact_id": "01a2222b-abe8-778e-9a70-ce5144430d6c",
       "version": 1
     },
     {
       "from_artifact_id": "01a2222b-f58b-7cf5-b61f-48aec5e19f94",
-      "id": "01a2222c-5aff-7fd7-9ba0-cd3022fdcb56",
+      "id": "01a2222c-53a5-7c0e-8df3-907a21d3c85f",
       "kind": "derivation",
-      "to_artifact_id": "01a2222b-abe8-778e-9a70-ce5144430d6c",
+      "to_artifact_id": "01a2222b-cf64-7c6d-95cf-0ff637e4d94e",
       "version": 1
     },
     {
@@ -58346,16 +59473,16 @@
     },
     {
       "from_artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
-      "id": "01a2239d-be61-7452-a717-04f03a28eb96",
+      "id": "01a2239d-aebf-79da-a063-dd06bf4156ce",
       "kind": "derivation",
-      "to_artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
+      "to_artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
       "version": 1
     },
     {
       "from_artifact_id": "01a2239c-f747-796e-83ad-5201f7c1ffd3",
-      "id": "01a2239d-aebf-79da-a063-dd06bf4156ce",
+      "id": "01a2239d-be61-7452-a717-04f03a28eb96",
       "kind": "derivation",
-      "to_artifact_id": "01a2239c-b7c3-7c47-bfcc-865d6c12bcf7",
+      "to_artifact_id": "01a2239c-77e4-7960-a35c-7f9b3bd4c04d",
       "version": 1
     },
     {
@@ -58500,16 +59627,16 @@
     },
     {
       "from_artifact_id": "01a22403-8a21-737b-93d8-9e72100890ca",
-      "id": "01a22404-0795-7dc8-93c2-486495909296",
+      "id": "01a22404-011a-7853-9665-f30f3c425223",
       "kind": "derivation",
-      "to_artifact_id": "01a22403-b9e8-77b8-aff2-c631935bf830",
+      "to_artifact_id": "01a22403-a27d-76eb-95b0-55bbcb089624",
       "version": 1
     },
     {
       "from_artifact_id": "01a22403-8a21-737b-93d8-9e72100890ca",
-      "id": "01a22404-011a-7853-9665-f30f3c425223",
+      "id": "01a22404-0795-7dc8-93c2-486495909296",
       "kind": "derivation",
-      "to_artifact_id": "01a22403-a27d-76eb-95b0-55bbcb089624",
+      "to_artifact_id": "01a22403-b9e8-77b8-aff2-c631935bf830",
       "version": 1
     },
     {
@@ -58528,23 +59655,16 @@
     },
     {
       "from_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
-      "id": "01a22408-edae-7ea4-816c-288ebcd4ead6",
-      "kind": "derivation",
-      "to_artifact_id": "01a22407-c0dc-7c34-8e13-de9a5035ab4f",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
       "id": "01a22408-3501-7511-8297-5d847589f8f0",
       "kind": "derivation",
       "to_artifact_id": "01a22407-8b21-7cf1-81b6-9a8285ed9682",
       "version": 1
     },
     {
-      "from_artifact_id": "01a22407-dcac-798d-9c0c-523c22db9b57",
-      "id": "01a22408-4714-74c3-b0c6-ebcf575c302a",
+      "from_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "id": "01a22408-edae-7ea4-816c-288ebcd4ead6",
       "kind": "derivation",
-      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "to_artifact_id": "01a22407-c0dc-7c34-8e13-de9a5035ab4f",
       "version": 1
     },
     {
@@ -58552,6 +59672,13 @@
       "id": "01a22408-40ea-7e31-99be-65d98528d209",
       "kind": "derivation",
       "to_artifact_id": "01a22407-c0dc-7c34-8e13-de9a5035ab4f",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22407-dcac-798d-9c0c-523c22db9b57",
+      "id": "01a22408-4714-74c3-b0c6-ebcf575c302a",
+      "kind": "derivation",
+      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
       "version": 1
     },
     {
@@ -58591,21 +59718,14 @@
     },
     {
       "from_artifact_id": "01a2240e-bc02-77eb-94d2-e8ebf381621b",
-      "id": "01a2240f-219d-79d2-872b-8823cb5f0f63",
-      "kind": "derivation",
-      "to_artifact_id": "01a2240e-9d1f-7e7d-ae11-aefd93f885cf",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a2240e-bc02-77eb-94d2-e8ebf381621b",
       "id": "01a2240f-27c5-7231-8e57-2a7dfe30f67d",
       "kind": "derivation",
       "to_artifact_id": "01a2240e-7f10-7f7a-acea-2f845c65857e",
       "version": 1
     },
     {
-      "from_artifact_id": "01a2240e-da0d-71e3-92f5-683280bfb0b9",
-      "id": "01a2240f-33cb-70ce-b3c2-ef5dcb04dd46",
+      "from_artifact_id": "01a2240e-bc02-77eb-94d2-e8ebf381621b",
+      "id": "01a2240f-219d-79d2-872b-8823cb5f0f63",
       "kind": "derivation",
       "to_artifact_id": "01a2240e-9d1f-7e7d-ae11-aefd93f885cf",
       "version": 1
@@ -58615,6 +59735,13 @@
       "id": "01a2240f-2d85-7377-9a32-32b39df63c26",
       "kind": "derivation",
       "to_artifact_id": "01a2240e-bc02-77eb-94d2-e8ebf381621b",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a2240e-da0d-71e3-92f5-683280bfb0b9",
+      "id": "01a2240f-33cb-70ce-b3c2-ef5dcb04dd46",
+      "kind": "derivation",
+      "to_artifact_id": "01a2240e-9d1f-7e7d-ae11-aefd93f885cf",
       "version": 1
     },
     {
@@ -58636,6 +59763,55 @@
       "id": "01a22416-591c-7d13-a0be-203d012eaf85",
       "kind": "derivation",
       "to_artifact_id": "01a22415-e714-7d0e-b75a-782e59a020d3",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+      "id": "01a22777-59f5-70f2-b921-578d63f30d98",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-57ec-7aa2-a23e-4d5a31b510ad",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+      "id": "01a22777-62f7-7352-8b4e-b31ad857a6de",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-7c3a-7261-ad2c-0aa7f18d7a3e",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+      "id": "01a22777-7399-70a4-9a0a-29d0e4511574",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+      "id": "01a22777-7d0b-7c7e-bea6-183b853f1f69",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+      "id": "01a22777-8e42-719a-90bb-5da3f81db439",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
+      "id": "01a22777-865a-7ca8-9edb-72600aa55e62",
+      "kind": "derivation",
+      "to_artifact_id": "01a22776-ec5d-776f-bc84-5347b9ad12d2",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22777-3cf9-72f1-b003-8c1d6a096873",
+      "id": "01a22777-955d-7cbb-bb84-8414f9cb885c",
+      "kind": "derivation",
+      "to_artifact_id": "01a22777-1262-76ed-a465-cf6711822b05",
       "version": 1
     },
     {
@@ -58682,16 +59858,16 @@
     },
     {
       "from_artifact_id": "01a210bc-465a-7d83-b9c6-7c7b089d8b02",
-      "id": "01a210bd-56bf-7cac-b247-ca534b179239",
+      "id": "01a210bd-6a41-7642-a2b5-fa70f7cf444c",
       "kind": "realization",
-      "to_artifact_id": "01a210bc-92bd-71d7-964f-8d9761e78baa",
+      "to_artifact_id": "01a210bc-6b09-7785-ab85-5e72fc64997a",
       "version": 1
     },
     {
       "from_artifact_id": "01a210bc-465a-7d83-b9c6-7c7b089d8b02",
-      "id": "01a210bd-6a41-7642-a2b5-fa70f7cf444c",
+      "id": "01a210bd-56bf-7cac-b247-ca534b179239",
       "kind": "realization",
-      "to_artifact_id": "01a210bc-6b09-7785-ab85-5e72fc64997a",
+      "to_artifact_id": "01a210bc-92bd-71d7-964f-8d9761e78baa",
       "version": 1
     },
     {
@@ -58843,16 +60019,16 @@
     },
     {
       "from_artifact_id": "01a22407-c0dc-7c34-8e13-de9a5035ab4f",
-      "id": "01a22408-f9bc-7446-a4c5-ed822ba2eacb",
+      "id": "01a22408-3b33-70dd-b308-4a219c9911ee",
       "kind": "realization",
-      "to_artifact_id": "01a22407-faa1-7051-94c3-50918e0e0773",
+      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
       "version": 1
     },
     {
       "from_artifact_id": "01a22407-c0dc-7c34-8e13-de9a5035ab4f",
-      "id": "01a22408-3b33-70dd-b308-4a219c9911ee",
+      "id": "01a22408-f9bc-7446-a4c5-ed822ba2eacb",
       "kind": "realization",
-      "to_artifact_id": "01a22407-a652-72df-b425-6e28be1061d6",
+      "to_artifact_id": "01a22407-faa1-7051-94c3-50918e0e0773",
       "version": 1
     },
     {
@@ -58878,16 +60054,16 @@
     },
     {
       "from_artifact_id": "01a22415-e714-7d0e-b75a-782e59a020d3",
-      "id": "01a22416-5eda-7b44-bc85-4cdaf3d3dfd8",
+      "id": "01a22416-647b-73b5-9078-962972278812",
       "kind": "realization",
-      "to_artifact_id": "01a22416-1f20-7295-80c8-e54941e6ff34",
+      "to_artifact_id": "01a22416-03e1-76f3-894b-31efcfeb16ce",
       "version": 1
     },
     {
       "from_artifact_id": "01a22415-e714-7d0e-b75a-782e59a020d3",
-      "id": "01a22416-647b-73b5-9078-962972278812",
+      "id": "01a22416-5eda-7b44-bc85-4cdaf3d3dfd8",
       "kind": "realization",
-      "to_artifact_id": "01a22416-03e1-76f3-894b-31efcfeb16ce",
+      "to_artifact_id": "01a22416-1f20-7295-80c8-e54941e6ff34",
       "version": 1
     },
     {
@@ -58902,6 +60078,13 @@
       "id": "01a22416-6f4d-79a2-9c1b-8bb69a8e2f7a",
       "kind": "realization",
       "to_artifact_id": "01a22416-3b76-7340-a710-8e0a71945049",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22776-c23f-7e1c-9404-5a92e72730e1",
+      "id": "01a22777-6be0-7cc6-8746-a5de6914bed7",
+      "kind": "realization",
+      "to_artifact_id": "01a22776-9e68-7a8a-8370-9b9aedef7f82",
       "version": 1
     },
     {
@@ -58927,16 +60110,16 @@
     },
     {
       "from_artifact_id": "01a223ff-b778-781a-8743-1b4c893932d3",
-      "id": "01a22400-05c4-7f5b-970c-a6286fde8b4c",
+      "id": "01a223ff-ff70-7054-bea5-4d33a6fda089",
       "kind": "reuse",
-      "to_artifact_id": "01a223ff-7a9e-77bd-aa1c-902def92f1d2",
+      "to_artifact_id": "01a223ff-996d-78d6-88c9-c565ac9d45e6",
       "version": 1
     },
     {
       "from_artifact_id": "01a223ff-b778-781a-8743-1b4c893932d3",
-      "id": "01a223ff-ff70-7054-bea5-4d33a6fda089",
+      "id": "01a22400-05c4-7f5b-970c-a6286fde8b4c",
       "kind": "reuse",
-      "to_artifact_id": "01a223ff-996d-78d6-88c9-c565ac9d45e6",
+      "to_artifact_id": "01a223ff-7a9e-77bd-aa1c-902def92f1d2",
       "version": 1
     }
   ],
@@ -59706,10 +60889,10 @@
         {
           "compliance": {
             "outcome": null,
-            "reviewed_at": "2026-11-21T17:49:40.576704+00:00"
+            "reviewed_at": "2026-11-29T13:23:02.329695+00:00"
           },
           "contract": {
-            "id": "01a1ff39-4ee0-7ecc-93cc-eeaf21fb9738",
+            "id": "01a22778-0093-7dad-90db-b62ca6f69c0c",
             "kind": "delivery_contract",
             "status": "live"
           },

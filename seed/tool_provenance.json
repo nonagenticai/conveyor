@@ -50,6 +50,12 @@
       "status": "live",
       "services": ["webscraper", "media_discovery", "lean4", "scientific"],
       "evidence": "docs/SPEC_V2.md §11.2; apps/research/contract/*/openapi.lock.json; apps/lean4-prover/contract/openapi.lock.json"
+    },
+    {
+      "label": "conveyor-operations",
+      "status": "live",
+      "services": ["ops"],
+      "evidence": "docs/SPEC_V2.md §10.2, §10.4; crates/actions/src/ops (T7, #170, #171)"
     }
   ],
   "rows": [
@@ -409,6 +415,34 @@
       "disposition": "ALREADY-PRESENT", "target": "tool:scientific.translate" },
     { "source": "research-and-lean-services", "operation": "scientific.verify", "method": "POST", "path": "/api/formal/verify",
       "consumer": "apps/scientific", "sample": "apps/scientific/contract/openapi.lock.json",
-      "disposition": "ALREADY-PRESENT", "target": "tool:scientific.verify" }
+      "disposition": "ALREADY-PRESENT", "target": "tool:scientific.verify" },
+
+    { "source": "conveyor-operations", "operation": "ops.pods", "method": "GET", "path": "/api/v1/namespaces/{namespace}/pods",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.pods" },
+    { "source": "conveyor-operations", "operation": "ops.deployments", "method": "GET", "path": "/apis/apps/v1/namespaces/{namespace}/deployments",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.deployments" },
+    { "source": "conveyor-operations", "operation": "ops.events", "method": "GET", "path": "/api/v1/namespaces/{namespace}/events",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.events" },
+    { "source": "conveyor-operations", "operation": "ops.logs", "method": "GET", "path": "/api/v1/namespaces/{namespace}/pods/{pod}/log",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.logs" },
+    { "source": "conveyor-operations", "operation": "ops.flux_status", "method": "GET", "path": "/apis/kustomize.toolkit.fluxcd.io/v1/namespaces/{namespace}/kustomizations",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.flux_status" },
+    { "source": "conveyor-operations", "operation": "ops.restart", "method": "PATCH", "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.restart" },
+    { "source": "conveyor-operations", "operation": "ops.scale", "method": "PATCH", "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.scale" },
+    { "source": "conveyor-operations", "operation": "ops.rollback", "method": "PATCH", "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.rollback" },
+    { "source": "conveyor-operations", "operation": "ops.flag_flip", "method": "PATCH", "path": "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+      "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:ops.flag_flip" }
   ]
 }

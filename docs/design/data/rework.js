@@ -1,6 +1,6 @@
 window.CONVEYOR_REWORK = {
-  "generated_at": "2026-11-28T21:46:42.497739+00:00",
-  "git_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
+  "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:T12",
@@ -5717,3142 +5717,6 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "PMP artefact absent: project-baseline"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-gemba-walk:GEMBA-WALK",
-      "apply_to": "GEMBA-WALK",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-gemba-walk: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-gemba-walk",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-gemba-walk:GEMBA-WALK",
-      "kind": "RECORD",
-      "owner_project": "GEMBA-WALK",
-      "rule": "std-delivery-acceptance-criteria-gemba-walk",
-      "scope": "GEMBA-WALK",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-gemba-walk",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "GEMBA-WALK"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06:S06",
-      "apply_to": "S06",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s06: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s06",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s06:S06",
-      "kind": "RECORD",
-      "owner_project": "S06",
-      "rule": "std-delivery-acceptance-criteria-s06",
-      "scope": "S06",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06-control-plane.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s06",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S06"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06b:S06b",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s06b: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06b",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s06b",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s06b:S06b",
-      "kind": "RECORD",
-      "owner_project": "S06b",
-      "rule": "std-delivery-acceptance-criteria-s06b",
-      "scope": "S06b",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06b",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s06b",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S06b"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06c:S06c",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s06c: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06c",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s06c",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s06c:S06c",
-      "kind": "RECORD",
-      "owner_project": "S06c",
-      "rule": "std-delivery-acceptance-criteria-s06c",
-      "scope": "S06c",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06c",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s06c",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S06c"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06d:S06d",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s06d: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s06d",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s06d",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s06d:S06d",
-      "kind": "RECORD",
-      "owner_project": "S06d",
-      "rule": "std-delivery-acceptance-criteria-s06d",
-      "scope": "S06d",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06d-connector-standard.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s06d",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s06d",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S06d"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s08:S08",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s08: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s08",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s08",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s08:S08",
-      "kind": "RECORD",
-      "owner_project": "S08",
-      "rule": "std-delivery-acceptance-criteria-s08",
-      "scope": "S08",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S08-governance-modelling.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s08",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s08",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S08"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s10:S10",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s10: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s10",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s10",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s10:S10",
-      "kind": "RECORD",
-      "owner_project": "S10",
-      "rule": "std-delivery-acceptance-criteria-s10",
-      "scope": "S10",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s10",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s10",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S10"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s11:S11",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s11: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s11",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s11",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s11:S11",
-      "kind": "RECORD",
-      "owner_project": "S11",
-      "rule": "std-delivery-acceptance-criteria-s11",
-      "scope": "S11",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S11-procedures.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s11",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s11",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S11"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s13:S13",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s13: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s13",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s13",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s13:S13",
-      "kind": "RECORD",
-      "owner_project": "S13",
-      "rule": "std-delivery-acceptance-criteria-s13",
-      "scope": "S13",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S13-n8n-engine.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s13",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s13",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S13"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s15:S15",
-      "apply_to": "S15",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s15: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s15",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s15",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s15:S15",
-      "kind": "RECORD",
-      "owner_project": "S15",
-      "rule": "std-delivery-acceptance-criteria-s15",
-      "scope": "S15",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s15",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s15",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S15"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s16:S16",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s16: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s16",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s16",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s16:S16",
-      "kind": "RECORD",
-      "owner_project": "S16",
-      "rule": "std-delivery-acceptance-criteria-s16",
-      "scope": "S16",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S16-inference-audit.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s16",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s16",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S16"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s17:S17",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s17",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s17",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s17:S17",
-      "kind": "RECORD",
-      "owner_project": "S17",
-      "rule": "std-delivery-acceptance-criteria-s17",
-      "scope": "S17",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s17",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s17",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S17"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s19:S19",
-      "apply_to": "S19",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-s19: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-s19",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-s19",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-s19:S19",
-      "kind": "RECORD",
-      "owner_project": "S19",
-      "rule": "std-delivery-acceptance-criteria-s19",
-      "scope": "S19",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S19-eval-builder.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-s19",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-s19",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "S19"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t17:T17",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-t17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t17",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-t17",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-t17:T17",
-      "kind": "RECORD",
-      "owner_project": "T17",
-      "rule": "std-delivery-acceptance-criteria-t17",
-      "scope": "T17",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t17",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-t17",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "T17"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t19f:T19F",
-      "apply_to": "T19F",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-t19f: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t19f",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-t19f",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-t19f:T19F",
-      "kind": "RECORD",
-      "owner_project": "T19F",
-      "rule": "std-delivery-acceptance-criteria-t19f",
-      "scope": "T19F",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t19f",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-t19f",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "T19F"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t7:T7",
-      "apply_to": "PLATFORM",
-      "artefact": "acceptance-criteria",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-delivery-acceptance-criteria-t7: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Scenarios",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Verify commands",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Results",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Status",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Links",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-delivery-acceptance-criteria-t7",
-              "section": "Waivers",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-delivery-acceptance-criteria-t7",
-          "source": "audit"
-        }
-      ],
-      "key": "std-delivery-acceptance-criteria-t7:T7",
-      "kind": "RECORD",
-      "owner_project": "T7",
-      "rule": "std-delivery-acceptance-criteria-t7",
-      "scope": "T7",
-      "severity": "P1",
-      "spec": "§8.5",
-      "standard": "Delivery",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The acceptance-criteria artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is absent; missing required sections: Scenarios, Verify commands, Results, Status.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Scenarios",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Verify commands",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Results",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Status",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Links",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-delivery-acceptance-criteria-t7",
-                  "section": "Waivers",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-delivery-acceptance-criteria-t7",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "T7"
-        }
-      ],
-      "title": "Delivery artefact absent: acceptance-criteria"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-definition-of-done-gemba-walk:GEMBA-WALK",
@@ -19343,296 +16207,6 @@ window.CONVEYOR_REWORK = {
       "title": "Publish the project's closure review"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:P0",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "P0"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:P0",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "P0",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:S00",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "S00"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:S00",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "S00",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S00"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:S01",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "S01"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:S01",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "S01",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S01"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:S02",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "S02"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:S02",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "S02",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S02"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:S03",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "S03"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:S03",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "S03",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S03"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:S06b",
       "apply_to": "PLATFORM",
       "artefact": "closure_outputs",
@@ -20327,232 +16901,6 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closure_outputs_undeclared:SPEC-V2",
-      "apply_to": "PLATFORM",
-      "artefact": "closure_outputs",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "meta.closure_outputs names the closure categories and each is published",
-          "met": false
-        },
-        {
-          "item": "The audit reports no closure_outputs_undeclared gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "closure_outputs_undeclared",
-          "source": "snapshot",
-          "subjects": [
-            "SPEC-V2"
-          ]
-        }
-      ],
-      "key": "closure_outputs_undeclared:SPEC-V2",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "closure_outputs_undeclared",
-      "scope": "SPEC-V2",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "project is closed but declares no closure_outputs",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "SPEC-V2"
-        }
-      ],
-      "title": "Declare and publish the project's closure outputs"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check programme_outputs:P0",
-      "apply_to": "PLATFORM",
-      "artefact": "programme_brief",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 11,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "All 21 p0 output categories are published under the programme project",
-          "met": false
-        },
-        {
-          "item": "The audit reports zero programme_outputs gaps",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "programme_outputs",
-          "source": "snapshot",
-          "subjects": [
-            "P0:architecture-artifact",
-            "P0:architecture-design",
-            "P0:change-control",
-            "P0:compliance-review",
-            "P0:delivery-contract",
-            "P0:inception-analysis",
-            "P0:project-baseline",
-            "P0:project-brief",
-            "P0:project-registers",
-            "P0:project-wbs",
-            "P0:statement-of-architecture-work"
-          ]
-        }
-      ],
-      "key": "programme_outputs:P0",
-      "kind": "RECORD",
-      "owner_project": "P0",
-      "rule": "programme_outputs",
-      "scope": "P0",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 11,
-      "subjects": [
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:architecture-artifact"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:architecture-design"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:change-control"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:compliance-review"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:delivery-contract"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:inception-analysis"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:project-baseline"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:project-brief"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:project-registers"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:project-wbs"
-        },
-        {
-          "detail": "declared programme output is not published",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "P0:statement-of-architecture-work"
-        }
-      ],
-      "title": "Publish the complete programme-definition output set"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check project_in_unauthorised_tranche:S14",
@@ -22399,64 +18747,6 @@ window.CONVEYOR_REWORK = {
       "title": "MSP artefact absent: benefit-transition"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check unpublished_declared_output:GEMBA-WALK",
-      "apply_to": "PLATFORM",
-      "artefact": "published_output",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "Every category in expected_outputs and closure_outputs resolves to a published output",
-          "met": false
-        },
-        {
-          "item": "The audit reports no unpublished_declared_output gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "unpublished_declared_output",
-          "source": "snapshot",
-          "subjects": [
-            "GEMBA-WALK"
-          ]
-        }
-      ],
-      "key": "unpublished_declared_output:GEMBA-WALK",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "unpublished_declared_output",
-      "scope": "GEMBA-WALK",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "declared outputs are not published: evidence",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "GEMBA-WALK"
-        }
-      ],
-      "title": "Publish every output the project declares"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check unpublished_declared_output:S06",
       "apply_to": "PLATFORM",
       "artefact": "published_output",
@@ -23499,398 +19789,6 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "Publish every output the project declares"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-closure-review-gemba-walk:GEMBA-WALK",
-      "apply_to": "GEMBA-WALK",
-      "artefact": "closure-review",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-closure-review-gemba-walk: evidence the missing section(s) Outcome vs acceptance, Evidence, Open items, Decision of Closure Review — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-closure-review-gemba-walk",
-              "section": "Outcome vs acceptance",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-closure-review-gemba-walk",
-              "section": "Evidence",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-closure-review-gemba-walk",
-              "section": "Open items",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-closure-review-gemba-walk",
-              "section": "Decision",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-closure-review-gemba-walk",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-closure-review-gemba-walk:GEMBA-WALK",
-      "kind": "RECORD",
-      "owner_project": "GEMBA-WALK",
-      "rule": "std-pmp-closure-review-gemba-walk",
-      "scope": "GEMBA-WALK",
-      "severity": "P1",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The closure-review artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is absent; missing required sections: Outcome vs acceptance, Evidence, Open items, Decision.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-closure-review-gemba-walk",
-                  "section": "Outcome vs acceptance",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-closure-review-gemba-walk",
-                  "section": "Evidence",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-closure-review-gemba-walk",
-                  "section": "Open items",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-closure-review-gemba-walk",
-                  "section": "Decision",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-closure-review-gemba-walk",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "GEMBA-WALK"
-        }
-      ],
-      "title": "PMP artefact absent: closure-review"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-brief-p0:P0",
-      "apply_to": "PLATFORM",
-      "artefact": "project-brief",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-brief-p0: evidence the missing section(s) Outcome, Boundary, Reuse sources, Inception units, Dependencies, Acceptance, Capabilities, Plan of Project Brief — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Outcome",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Boundary",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Reuse sources",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Inception units",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Acceptance",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Capabilities",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-brief-p0",
-              "section": "Plan",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-brief-p0",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-brief-p0:P0",
-      "kind": "RECORD",
-      "owner_project": "P0",
-      "rule": "std-pmp-project-brief-p0",
-      "scope": "P0",
-      "severity": "P1",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-brief artefact for Programme-level unit (plan: docs/plans/P0-programme-definition.md) is absent; missing required sections: Outcome, Boundary, Reuse sources, Inception units, Dependencies, Acceptance, Capabilities, Plan.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Outcome",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Boundary",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Reuse sources",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Inception units",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Acceptance",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Capabilities",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-brief-p0",
-                  "section": "Plan",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-brief-p0",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "P0"
-        }
-      ],
-      "title": "PMP artefact absent: project-brief"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-brief-spec-v2:SPEC-V2",
@@ -28853,64 +24751,6 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "Put the project under an approved architecture contract"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check mandatory_artefacts:S00",
-      "apply_to": "PLATFORM",
-      "artefact": "phase_artefacts",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "Every phase the projects claim has its mandatory artefact set present",
-          "met": false
-        },
-        {
-          "item": "The audit reports no mandatory_artefacts gap for those projects",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "architecture.json",
-          "rule": "mandatory_artefacts",
-          "source": "snapshot",
-          "subjects": [
-            "S00"
-          ]
-        }
-      ],
-      "key": "mandatory_artefacts:S00",
-      "kind": "RECORD",
-      "owner_project": "T9",
-      "rule": "mandatory_artefacts",
-      "scope": "S00",
-      "severity": "P1",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S00"
-        }
-      ],
-      "title": "Complete the mandatory phase artefact sets"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check mandatory_artefacts:S01",
@@ -34775,6 +30615,2758 @@ window.CONVEYOR_REWORK = {
       "title": "TOGAF artefact absent: project-context-diagram"
     },
     {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-gemba-walk:GEMBA-WALK",
+      "apply_to": "GEMBA-WALK",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-gemba-walk: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-gemba-walk",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-gemba-walk:GEMBA-WALK",
+      "kind": "RECORD",
+      "owner_project": "GEMBA-WALK",
+      "rule": "std-delivery-acceptance-criteria-gemba-walk",
+      "scope": "GEMBA-WALK",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-gemba-walk",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-gemba-walk",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "GEMBA-WALK"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06:S06",
+      "apply_to": "S06",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s06: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s06",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s06:S06",
+      "kind": "RECORD",
+      "owner_project": "S06",
+      "rule": "std-delivery-acceptance-criteria-s06",
+      "scope": "S06",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06-control-plane.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s06",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S06"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06b:S06b",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s06b: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06b",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06b",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06b",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06b",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06b",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s06b",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s06b:S06b",
+      "kind": "RECORD",
+      "owner_project": "S06b",
+      "rule": "std-delivery-acceptance-criteria-s06b",
+      "scope": "S06b",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06b",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06b",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06b",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06b",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06b",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s06b",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S06b"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06c:S06c",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s06c: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06c",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06c",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06c",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06c",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06c",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s06c",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s06c:S06c",
+      "kind": "RECORD",
+      "owner_project": "S06c",
+      "rule": "std-delivery-acceptance-criteria-s06c",
+      "scope": "S06c",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06c",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06c",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06c",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06c",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06c",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s06c",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S06c"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s06d:S06d",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s06d: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06d",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06d",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06d",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06d",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s06d",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s06d",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s06d:S06d",
+      "kind": "RECORD",
+      "owner_project": "S06d",
+      "rule": "std-delivery-acceptance-criteria-s06d",
+      "scope": "S06d",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06d-connector-standard.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06d",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06d",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06d",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06d",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s06d",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s06d",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S06d"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s08:S08",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s08: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s08",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s08",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s08",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s08",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s08",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s08",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s08:S08",
+      "kind": "RECORD",
+      "owner_project": "S08",
+      "rule": "std-delivery-acceptance-criteria-s08",
+      "scope": "S08",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S08-governance-modelling.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s08",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s08",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s08",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s08",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s08",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s08",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S08"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s10:S10",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s10: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s10",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s10",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s10",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s10",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s10",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s10",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s10:S10",
+      "kind": "RECORD",
+      "owner_project": "S10",
+      "rule": "std-delivery-acceptance-criteria-s10",
+      "scope": "S10",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s10",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s10",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s10",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s10",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s10",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s10",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S10"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s11:S11",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s11: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s11",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s11",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s11",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s11",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s11",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s11",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s11:S11",
+      "kind": "RECORD",
+      "owner_project": "S11",
+      "rule": "std-delivery-acceptance-criteria-s11",
+      "scope": "S11",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S11-procedures.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s11",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s11",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s11",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s11",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s11",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s11",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S11"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s13:S13",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s13: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s13",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s13",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s13",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s13",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s13",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s13",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s13:S13",
+      "kind": "RECORD",
+      "owner_project": "S13",
+      "rule": "std-delivery-acceptance-criteria-s13",
+      "scope": "S13",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S13-n8n-engine.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s13",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s13",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s13",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s13",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s13",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s13",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S13"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s15:S15",
+      "apply_to": "S15",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s15: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s15",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s15",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s15",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s15",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s15",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s15",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s15:S15",
+      "kind": "RECORD",
+      "owner_project": "S15",
+      "rule": "std-delivery-acceptance-criteria-s15",
+      "scope": "S15",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s15",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s15",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s15",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s15",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s15",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s15",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S15"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s16:S16",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s16: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s16",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s16",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s16",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s16",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s16",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s16",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s16:S16",
+      "kind": "RECORD",
+      "owner_project": "S16",
+      "rule": "std-delivery-acceptance-criteria-s16",
+      "scope": "S16",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S16-inference-audit.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s16",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s16",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s16",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s16",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s16",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s16",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S16"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s17:S17",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s17",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s17",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s17",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s17",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s17",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s17",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s17:S17",
+      "kind": "RECORD",
+      "owner_project": "S17",
+      "rule": "std-delivery-acceptance-criteria-s17",
+      "scope": "S17",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s17",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s17",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s17",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s17",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s17",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s17",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S17"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-s19:S19",
+      "apply_to": "S19",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-s19: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-s19",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s19",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s19",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s19",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-s19",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-s19",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-s19:S19",
+      "kind": "RECORD",
+      "owner_project": "S19",
+      "rule": "std-delivery-acceptance-criteria-s19",
+      "scope": "S19",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Plan: docs/plans/slices/S19-eval-builder.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s19",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s19",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s19",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s19",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-s19",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-s19",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S19"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t17:T17",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-t17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-t17",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t17",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t17",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t17",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t17",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-t17",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-t17:T17",
+      "kind": "RECORD",
+      "owner_project": "T17",
+      "rule": "std-delivery-acceptance-criteria-t17",
+      "scope": "T17",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t17",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t17",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t17",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t17",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t17",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-t17",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T17"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t19f:T19F",
+      "apply_to": "T19F",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-t19f: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-t19f",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t19f",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t19f",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t19f",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t19f",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-t19f",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-t19f:T19F",
+      "kind": "RECORD",
+      "owner_project": "T19F",
+      "rule": "std-delivery-acceptance-criteria-t19f",
+      "scope": "T19F",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t19f",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t19f",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t19f",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t19f",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t19f",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-t19f",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T19F"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-delivery-acceptance-criteria-t7:T7",
+      "apply_to": "PLATFORM",
+      "artefact": "acceptance-criteria",
+      "baseline": null,
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-delivery-acceptance-criteria-t7: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-delivery-acceptance-criteria-t7",
+              "section": "Scenarios",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t7",
+              "section": "Verify commands",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t7",
+              "section": "Results",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t7",
+              "section": "Status",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-delivery-acceptance-criteria-t7",
+              "section": "Links",
+              "snapshot": [
+                [
+                  "artefacts.json",
+                  "/documents",
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-delivery-acceptance-criteria-t7",
+          "source": "audit"
+        }
+      ],
+      "key": "std-delivery-acceptance-criteria-t7:T7",
+      "kind": "RECORD",
+      "owner_project": "T7",
+      "rule": "std-delivery-acceptance-criteria-t7",
+      "scope": "T7",
+      "severity": "P2",
+      "spec": "§8.5",
+      "standard": "Delivery",
+      "status": "open",
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The acceptance-criteria artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t7",
+                  "section": "Scenarios",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t7",
+                  "section": "Verify commands",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t7",
+                  "section": "Results",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t7",
+                  "section": "Status",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-delivery-acceptance-criteria-t7",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      "artefacts.json",
+                      "/documents",
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-delivery-acceptance-criteria-t7",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T7"
+        }
+      ],
+      "title": "Delivery artefact partial: acceptance-criteria"
+    },
+    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check project_in_unauthorised_tranche:S06a",
       "apply_to": "PLATFORM",
       "artefact": "tranche_review",
@@ -36067,178 +34659,6 @@ window.CONVEYOR_REWORK = {
       "title": "PMP artefact partial: closure-review"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-design-publish:DESIGN-PUBLISH",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-design-publish: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-design-publish",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-design-publish",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-design-publish",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-design-publish",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-design-publish",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-design-publish",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-design-publish:DESIGN-PUBLISH",
-      "kind": "RECORD",
-      "owner_project": "DESIGN-PUBLISH",
-      "rule": "std-pmp-project-registers-design-publish",
-      "scope": "DESIGN-PUBLISH",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Programme-level unit (plan: docs/design/STUDIO-SPEC.md) is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-design-publish",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-design-publish",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-design-publish",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-design-publish",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-design-publish",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-design-publish",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "DESIGN-PUBLISH"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-gemba-walk:GEMBA-WALK",
       "apply_to": "GEMBA-WALK",
       "artefact": "project-registers",
@@ -36382,942 +34802,6 @@ window.CONVEYOR_REWORK = {
           "reason": null,
           "severity": "P2",
           "subject": "GEMBA-WALK"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-p0:P0",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-p0: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-p0",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-p0",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-p0",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-p0",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-p0",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-p0:P0",
-      "kind": "RECORD",
-      "owner_project": "P0",
-      "rule": "std-pmp-project-registers-p0",
-      "scope": "P0",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Programme-level unit (plan: docs/plans/P0-programme-definition.md) is partial; missing required sections: Risks, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-p0",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-p0",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-p0",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-p0",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-p0",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "P0"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-platform:PLATFORM",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-platform: evidence the missing section(s) Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/plans/development-process-speed.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-platform",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-platform",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-platform",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-platform",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-platform:PLATFORM",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "std-pmp-project-registers-platform",
-      "scope": "PLATFORM",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Programme-level unit (plan: docs/plans/development-process-speed.md) is partial; missing required sections: Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-platform",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-platform",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-platform",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-platform",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "PLATFORM"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-s00:S00",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-s00: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S00-usage-inventory.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-s00",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s00",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s00",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s00",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s00",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-s00",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-s00:S00",
-      "kind": "RECORD",
-      "owner_project": "S00",
-      "rule": "std-pmp-project-registers-s00",
-      "scope": "S00",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Plan: docs/plans/slices/S00-usage-inventory.md is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-s00",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s00",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s00",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s00",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s00",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-s00",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S00"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-s01:S01",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-s01: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S01-ui-spike.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-s01",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s01",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s01",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s01",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s01",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-s01",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-s01:S01",
-      "kind": "RECORD",
-      "owner_project": "S01",
-      "rule": "std-pmp-project-registers-s01",
-      "scope": "S01",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Plan: docs/plans/slices/S01-ui-spike.md is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-s01",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s01",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s01",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s01",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s01",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-s01",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S01"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-s02:S02",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-s02: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S02-skeleton.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-s02",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s02",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s02",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s02",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s02",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-s02",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-s02:S02",
-      "kind": "RECORD",
-      "owner_project": "S02",
-      "rule": "std-pmp-project-registers-s02",
-      "scope": "S02",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Plan: docs/plans/slices/S02-skeleton.md is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-s02",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s02",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s02",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s02",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s02",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-s02",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S02"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-s03:S03",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-s03: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S03-domain-schema.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-s03",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s03",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s03",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-s03",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-s03",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-s03:S03",
-      "kind": "RECORD",
-      "owner_project": "S03",
-      "rule": "std-pmp-project-registers-s03",
-      "scope": "S03",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Plan: docs/plans/slices/S03-domain-schema.md is partial; missing required sections: Risks, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-s03",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s03",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s03",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-s03",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-s03",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S03"
         }
       ],
       "title": "PMP artefact partial: project-registers"
@@ -38527,818 +36011,6 @@ window.CONVEYOR_REWORK = {
       "title": "PMP artefact partial: project-registers"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-spec-v2:SPEC-V2",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-spec-v2: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/SPEC_V2.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-spec-v2",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-spec-v2",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-spec-v2",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-spec-v2",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-spec-v2",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-spec-v2",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-spec-v2:SPEC-V2",
-      "kind": "RECORD",
-      "owner_project": "SPEC-V2",
-      "rule": "std-pmp-project-registers-spec-v2",
-      "scope": "SPEC-V2",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for Programme-level unit (plan: docs/SPEC_V2.md) is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-spec-v2",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-spec-v2",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-spec-v2",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-spec-v2",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-spec-v2",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-spec-v2",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "SPEC-V2"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-t0:T0",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-t0: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T0 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-t0",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t0",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t0",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t0",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t0",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-t0",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-t0:T0",
-      "kind": "RECORD",
-      "owner_project": "T0",
-      "rule": "std-pmp-project-registers-t0",
-      "scope": "T0",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for SPEC_V2 slice T0 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-t0",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t0",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t0",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t0",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t0",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-t0",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T0"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-t11:T11",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-t11: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T11 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-t11",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t11",
-              "section": "Issues",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t11",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t11",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t11",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-t11",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-t11:T11",
-      "kind": "RECORD",
-      "owner_project": "T11",
-      "rule": "std-pmp-project-registers-t11",
-      "scope": "T11",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for SPEC_V2 slice T11 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks, Issues, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-t11",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t11",
-                  "section": "Issues",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t11",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t11",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t11",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-t11",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T11"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-t1:T1",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-t1: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T1 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-t1",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t1",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t1",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t1",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-t1",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-t1:T1",
-      "kind": "RECORD",
-      "owner_project": "T1",
-      "rule": "std-pmp-project-registers-t1",
-      "scope": "T1",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for SPEC_V2 slice T1 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-t1",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t1",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t1",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t1",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-t1",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T1"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-t2:T2",
-      "apply_to": "PLATFORM",
-      "artefact": "project-registers",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-pmp-project-registers-t2: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T2 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-pmp-project-registers-t2",
-              "section": "Risks",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t2",
-              "section": "Assumptions",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t2",
-              "section": "Dependencies",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-pmp-project-registers-t2",
-              "section": "Benefits",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/register_items",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-pmp-project-registers-t2",
-          "source": "audit"
-        }
-      ],
-      "key": "std-pmp-project-registers-t2:T2",
-      "kind": "RECORD",
-      "owner_project": "T2",
-      "rule": "std-pmp-project-registers-t2",
-      "scope": "T2",
-      "severity": "P2",
-      "spec": "§8.4",
-      "standard": "PMP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The project-registers artefact for SPEC_V2 slice T2 (docs/SPEC_V2.md §12) is partial; missing required sections: Risks, Assumptions, Dependencies, Benefits.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-pmp-project-registers-t2",
-                  "section": "Risks",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t2",
-                  "section": "Assumptions",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t2",
-                  "section": "Dependencies",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-pmp-project-registers-t2",
-                  "section": "Benefits",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/register_items",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-pmp-project-registers-t2",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T2"
-        }
-      ],
-      "title": "PMP artefact partial: project-registers"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-t7:T7",
       "apply_to": "PLATFORM",
       "artefact": "project-registers",
@@ -40153,92 +36825,6 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "Plan the project's WBS"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-design-publish: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-design-publish",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-design-publish",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH",
-      "kind": "RECORD",
-      "owner_project": "DESIGN-PUBLISH",
-      "rule": "std-togaf-architecture-artifact-design-publish",
-      "scope": "DESIGN-PUBLISH",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Programme-level unit (plan: docs/design/STUDIO-SPEC.md) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-design-publish",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-design-publish",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "DESIGN-PUBLISH"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2021c-e7c2-7673-a38d-2a5914feb82a:T2",
@@ -41873,92 +38459,6 @@ window.CONVEYOR_REWORK = {
       "title": "TOGAF artefact partial: architecture-artifact-instance"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-p0:P0",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-p0: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-p0",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-p0",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-p0:P0",
-      "kind": "RECORD",
-      "owner_project": "P0",
-      "rule": "std-togaf-architecture-artifact-p0",
-      "scope": "P0",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Programme-level unit (plan: docs/plans/P0-programme-definition.md) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-p0",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-p0",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "P0"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-platform:PLATFORM",
       "apply_to": "PLATFORM",
       "artefact": "architecture-artifact",
@@ -41967,7 +38467,7 @@ window.CONVEYOR_REWORK = {
       "disposition": "rework",
       "dod": [
         {
-          "item": "std-togaf-architecture-artifact-platform: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Programme-level unit (plan: docs/plans/development-process-speed.md) from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "item": "std-togaf-architecture-artifact-platform: evidence the missing section(s) Metadata, Entries of Architecture Artifact — Programme-level unit (plan: docs/plans/development-process-speed.md) from architecture.json#/artifacts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
           "met": false
         }
       ],
@@ -41997,23 +38497,6 @@ window.CONVEYOR_REWORK = {
                 ]
               ],
               "source": "artefact"
-            },
-            {
-              "artefact": "std-togaf-architecture-artifact-platform",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
             }
           ],
           "rule": "std-togaf-architecture-artifact-platform",
@@ -42032,7 +38515,7 @@ window.CONVEYOR_REWORK = {
       "subject_count": 1,
       "subjects": [
         {
-          "detail": "The architecture-artifact artefact for Programme-level unit (plan: docs/plans/development-process-speed.md) is partial; missing required sections: Metadata, Entries, Document.",
+          "detail": "The architecture-artifact artefact for Programme-level unit (plan: docs/plans/development-process-speed.md) is partial; missing required sections: Metadata, Entries.",
           "disposition": "rework",
           "evidence": [
             {
@@ -42060,23 +38543,6 @@ window.CONVEYOR_REWORK = {
                     ]
                   ],
                   "source": "artefact"
-                },
-                {
-                  "artefact": "std-togaf-architecture-artifact-platform",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
                 }
               ],
               "rule": "std-togaf-architecture-artifact-platform",
@@ -42088,350 +38554,6 @@ window.CONVEYOR_REWORK = {
           "reason": null,
           "severity": "P2",
           "subject": "PLATFORM"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-s00:S00",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-s00: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S00-usage-inventory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-s00",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-s00",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-s00:S00",
-      "kind": "RECORD",
-      "owner_project": "S00",
-      "rule": "std-togaf-architecture-artifact-s00",
-      "scope": "S00",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Plan: docs/plans/slices/S00-usage-inventory.md is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-s00",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-s00",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S00"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-s01:S01",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-s01: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S01-ui-spike.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-s01",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-s01",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-s01:S01",
-      "kind": "RECORD",
-      "owner_project": "S01",
-      "rule": "std-togaf-architecture-artifact-s01",
-      "scope": "S01",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Plan: docs/plans/slices/S01-ui-spike.md is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-s01",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-s01",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S01"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-s02:S02",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-s02: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S02-skeleton.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-s02",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-s02",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-s02:S02",
-      "kind": "RECORD",
-      "owner_project": "S02",
-      "rule": "std-togaf-architecture-artifact-s02",
-      "scope": "S02",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Plan: docs/plans/slices/S02-skeleton.md is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-s02",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-s02",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S02"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-s03:S03",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-s03: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S03-domain-schema.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-s03",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-s03",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-s03:S03",
-      "kind": "RECORD",
-      "owner_project": "S03",
-      "rule": "std-togaf-architecture-artifact-s03",
-      "scope": "S03",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Plan: docs/plans/slices/S03-domain-schema.md is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-s03",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-s03",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "S03"
         }
       ],
       "title": "TOGAF artefact partial: architecture-artifact"
@@ -44045,264 +40167,6 @@ window.CONVEYOR_REWORK = {
       "title": "TOGAF artefact partial: architecture-artifact"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-spec-v2:SPEC-V2",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-spec-v2: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-spec-v2",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-spec-v2",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-spec-v2:SPEC-V2",
-      "kind": "RECORD",
-      "owner_project": "SPEC-V2",
-      "rule": "std-togaf-architecture-artifact-spec-v2",
-      "scope": "SPEC-V2",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for Programme-level unit (plan: docs/SPEC_V2.md) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-spec-v2",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-spec-v2",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "SPEC-V2"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-t0:T0",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-t0: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T0 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-t0",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-t0",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-t0:T0",
-      "kind": "RECORD",
-      "owner_project": "T0",
-      "rule": "std-togaf-architecture-artifact-t0",
-      "scope": "T0",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for SPEC_V2 slice T0 (docs/SPEC_V2.md §12) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-t0",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-t0",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T0"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-t11:T11",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-t11: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T11 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-t11",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-t11",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-t11:T11",
-      "kind": "RECORD",
-      "owner_project": "T11",
-      "rule": "std-togaf-architecture-artifact-t11",
-      "scope": "T11",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for SPEC_V2 slice T11 (docs/SPEC_V2.md §12) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-t11",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-t11",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T11"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-t17:T17",
       "apply_to": "PLATFORM",
       "artefact": "architecture-artifact",
@@ -44432,178 +40296,6 @@ window.CONVEYOR_REWORK = {
           "reason": null,
           "severity": "P2",
           "subject": "T17"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-t1:T1",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-t1: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T1 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-t1",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-t1",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-t1:T1",
-      "kind": "RECORD",
-      "owner_project": "T1",
-      "rule": "std-togaf-architecture-artifact-t1",
-      "scope": "T1",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for SPEC_V2 slice T1 (docs/SPEC_V2.md §12) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-t1",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-t1",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T1"
-        }
-      ],
-      "title": "TOGAF artefact partial: architecture-artifact"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-t2:T2",
-      "apply_to": "PLATFORM",
-      "artefact": "architecture-artifact",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-togaf-architecture-artifact-t2: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T2 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-togaf-architecture-artifact-t2",
-              "section": "Document",
-              "snapshot": [
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ],
-                [
-                  "artefacts.json",
-                  "/documents",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-togaf-architecture-artifact-t2",
-          "source": "audit"
-        }
-      ],
-      "key": "std-togaf-architecture-artifact-t2:T2",
-      "kind": "RECORD",
-      "owner_project": "T2",
-      "rule": "std-togaf-architecture-artifact-t2",
-      "scope": "T2",
-      "severity": "P2",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The architecture-artifact artefact for SPEC_V2 slice T2 (docs/SPEC_V2.md §12) is partial; missing required sections: Document.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-togaf-architecture-artifact-t2",
-                  "section": "Document",
-                  "snapshot": [
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ],
-                    [
-                      "artefacts.json",
-                      "/documents",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-togaf-architecture-artifact-t2",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "T2"
         }
       ],
       "title": "TOGAF artefact partial: architecture-artifact"
@@ -51445,14 +47137,14 @@ window.CONVEYOR_REWORK = {
   "scorecard": {
     "MSP": {
       "findings": 0,
-      "gaps": 84,
+      "gaps": 66,
       "p0": 16,
-      "p1": 65,
+      "p1": 47,
       "p2": 3,
-      "packages": 91,
+      "packages": 83,
       "rules": 13,
-      "rules_clean": 7,
-      "rules_with_gaps": 6,
+      "rules_clean": 8,
+      "rules_with_gaps": 5,
       "suppressed": 0
     },
     "PMP": {
@@ -51461,7 +47153,7 @@ window.CONVEYOR_REWORK = {
       "p0": 0,
       "p1": 0,
       "p2": 0,
-      "packages": 70,
+      "packages": 56,
       "rules": 0,
       "rules_clean": 0,
       "rules_with_gaps": 0,
@@ -51493,11 +47185,11 @@ window.CONVEYOR_REWORK = {
     },
     "TOGAF": {
       "findings": 0,
-      "gaps": 38,
+      "gaps": 37,
       "p0": 0,
-      "p1": 38,
+      "p1": 37,
       "p2": 0,
-      "packages": 164,
+      "packages": 152,
       "rules": 9,
       "rules_clean": 7,
       "rules_with_gaps": 2,
@@ -51508,29 +47200,29 @@ window.CONVEYOR_REWORK = {
   "summary": {
     "by_kind": {
       "CODE": 11,
-      "RECORD": 412
+      "RECORD": 378
     },
     "by_severity": {
       "P0": 44,
-      "P1": 236,
-      "P2": 143
+      "P1": 209,
+      "P2": 136
     },
     "by_standard": {
       "Delivery": 64,
-      "MSP": 91,
-      "PMP": 70,
+      "MSP": 83,
+      "PMP": 56,
       "SAFe": 16,
       "SPEC": 18,
-      "TOGAF": 164
+      "TOGAF": 152
     },
     "by_status": {
-      "open": 423
+      "open": 389
     },
     "duplicates": 0,
-    "open": 423,
-    "packages": 423,
+    "open": 389,
+    "packages": 389,
     "resolved": 217,
-    "subjects": 433,
+    "subjects": 389,
     "suppressed": 0
   }
 };

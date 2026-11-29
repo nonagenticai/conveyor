@@ -1118,6 +1118,28 @@ pub async fn precheck(
     if request.depth > MAX_DEPTH {
         return Err(ActionError::recursion(request.depth));
     }
+    // T7 (#958): the nine cluster verbs are the `ops` toolkit's operations. They reach the
+    // cluster only through the broker, under a run's binding — the binding supplies the
+    // namespace and the broker writes the one `tool_call` ledger row. A direct HTTP/MCP caller,
+    // and a copilot proposal executor (which carries the proposer's own authority), is refused
+    // here, BEFORE the scope check and with the same typed code the broker's own dispatch action
+    // uses, so no transport and no caller-supplied namespace is a second call path — and no
+    // caller learns from a scope error that the lane might otherwise be open. Engine lanes
+    // construct `Authority::Internal` and keep their authority; they are the broker itself and
+    // the operator CLI.
+    if crate::ops::is_cluster_destination(spec.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a cluster operation dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                spec.name
+            ),
+        ));
+    }
     // The authority, not the credential's role, decides what a machine may call (S06d).
     // `actor_kind` is derived by each transport from the authenticated principal's
     // `app_user.kind`, so it cannot be self-asserted by an input document; the role lane
@@ -1723,6 +1745,129 @@ async fn send_metered(
     }
 }
 
+/// Send a METERED request whose body is an SSE stream, and fold the stream into the response
+/// document the caller expects.
+///
+/// Same detached-drain contract as [`send_metered`]: an elapsed action timeout or a dropped caller
+/// future still drains the stream, so the router books the usage of a generation it served. The
+/// fold itself is [`read_stream`].
+async fn send_metered_stream(
+    builder: reqwest::RequestBuilder,
+    timeout: Duration,
+) -> Result<ExternalResponse, ()> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let out = read_stream(builder, timeout).await;
+        let _ = tx.send(out);
+    });
+    match tokio::time::timeout(timeout, rx).await {
+        // The receiver is dropped and the task drains; the action still reports its timeout.
+        Err(_) | Ok(Err(_)) => Err(()),
+        Ok(Ok(out)) => Ok(out),
+    }
+}
+
+/// Read an SSE body to its terminator — plus one short grace read for a usage chunk a provider
+/// may send after it — and return the assembled `chat.completion` document.
+///
+/// A non-2xx answer is returned as-is: the caller's error mapping needs the upstream body. A
+/// stream that closes without `data: [DONE]` is assembled from what arrived, and the call's own
+/// deadline ends the fold the same way — a generation already served is never discarded.
+async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> ExternalResponse {
+    let deadline = tokio::time::Instant::now() + timeout;
+    let mut response = builder.send().await?;
+    let status = response.status();
+    if !status.is_success() {
+        return response.bytes().await.map(|body| (status, body));
+    }
+    // A service that answers the streamed request with an ordinary document (a stub, or a router
+    // that honours the body but not the media type) is passed through untouched: the transport
+    // streams only what is actually SSE.
+    let event_stream = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/event-stream"));
+    if !event_stream {
+        return response.bytes().await.map(|body| (status, body));
+    }
+    let mut assembler = crate::invoke_stream::CompletionAssembler::default();
+    let mut pending: Vec<u8> = Vec::new();
+    // `[DONE]` normally ends the stream, but a provider may append the usage chunk AFTER the
+    // terminator. One bounded grace read after it keeps that chunk from being dropped (a
+    // usage-bearing empty answer would otherwise read as "served nothing" and be re-billed on
+    // retry); EOF returns at once, and a silent-but-open stream costs at most this much.
+    const POST_DONE_GRACE: Duration = Duration::from_millis(250);
+    let mut post_done: Option<tokio::time::Instant> = None;
+    loop {
+        let now = tokio::time::Instant::now();
+        let remaining = deadline.saturating_duration_since(now);
+        if remaining.is_zero() {
+            break;
+        }
+        let budget = match post_done {
+            Some(at) => remaining.min((at + POST_DONE_GRACE).saturating_duration_since(now)),
+            None => remaining,
+        };
+        if budget.is_zero() {
+            break;
+        }
+        match tokio::time::timeout(budget, response.chunk()).await {
+            Err(_) => break,
+            // After the terminator the answer is already complete. A transport error on the
+            // grace read is an EOF, never a failed call: a provider that resets the connection
+            // after `[DONE]` must not turn a served answer into a retry and a second bill.
+            Ok(Err(_)) if post_done.is_some() => break,
+            Ok(Err(error)) => return Err(error),
+            Ok(Ok(None)) => break,
+            Ok(Ok(Some(chunk))) => {
+                pending.extend_from_slice(&chunk);
+                drain_sse_lines(&mut pending, &mut assembler);
+                if assembler.done() && post_done.is_none() {
+                    post_done = Some(tokio::time::Instant::now());
+                }
+            }
+        }
+    }
+    // A last line the stream did not terminate with a newline still folds.
+    if !pending.is_empty() {
+        let text = String::from_utf8_lossy(&pending);
+        assembler.feed_line(text.as_ref());
+    }
+    if assembler.malformed() > 0 {
+        tracing::warn!(
+            malformed = assembler.malformed(),
+            "a streamed model answer carried chunks the fold could not read"
+        );
+    }
+    if let Some(reason) = assembler.failure() {
+        // THE FAILED SHAPE IS "NOTHING SERVED" (#1017), not the terminator: the router rewrites a
+        // provider EOF before any token into `data: [DONE]`, so a zero-content, zero-usage stream
+        // arrives WITH a terminator. Answering as the engine's own 502 makes the call retryable
+        // through the existing status mapping, as the pre-streaming client saw the same fault. A
+        // stream that served content or usage is never failed here — a retry would double-bill
+        // tokens the router already booked.
+        tracing::warn!(reason = %reason, "a streamed model answer ended as a failed call");
+        let body = serde_json::json!({ "detail": reason }).to_string();
+        return Ok((reqwest::StatusCode::BAD_GATEWAY, bytes::Bytes::from(body)));
+    }
+    let document = assembler.finish();
+    let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
+    Ok((status, bytes::Bytes::from(body)))
+}
+
+/// Feed every complete line in `pending` to the fold, keeping an incomplete tail for the next read.
+fn drain_sse_lines(
+    pending: &mut Vec<u8>,
+    assembler: &mut crate::invoke_stream::CompletionAssembler,
+) {
+    while let Some(position) = pending.iter().position(|byte| *byte == b'\n') {
+        let line: Vec<u8> = pending.drain(..=position).collect();
+        let text = String::from_utf8_lossy(&line);
+        assembler.feed_line(text.trim_end_matches('\n'));
+    }
+}
+
 /// Send an UNMETERED request under the action timeout. A timeout abandons the call: there is no
 /// provider work already paid for, and a background spend is not wanted.
 async fn send_once(
@@ -2060,6 +2205,11 @@ async fn invoke_external(
     // The transcription host answers only text, so the uploaded WAV's own duration is the only
     // length the ledger can price. Measured before the bytes are moved into the multipart part.
     let mut upload_units: Option<Decimal> = None;
+    // A streamed model completion: the inference service's only declared action family. The body
+    // asks for SSE and the response is folded back into the non-streamed document (#972).
+    let streams_completion = call.service == crate::integrations::inference::SERVICE
+        && call.method == "POST"
+        && call.captures_usage;
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -2101,7 +2251,15 @@ async fn invoke_external(
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let body = external_body(call, &input);
+            let mut body = external_body(call, &input);
+            if streams_completion {
+                // A model call asks for SSE: the public path's CDN answers 524 to an origin that
+                // stays silent for ~100 s, and the largest generations take longer (#972). The
+                // fold in `invoke_stream` returns the same non-streamed document.
+                if let Some(object) = body.as_mut().and_then(Value::as_object_mut) {
+                    object.insert("stream".to_owned(), Value::Bool(true));
+                }
+            }
             match (method, body) {
                 ("POST", Some(body)) => client.post(url.as_str()).json(&body),
                 ("POST", None) => client.post(url.as_str()),
@@ -2173,7 +2331,11 @@ async fn invoke_external(
     // `LocalLlmMeteringCoverageLow` at 0.75. Unmetered actions keep the old behaviour.
     let timeout = Duration::from_millis(u64::from(timeout_ms));
     let result = if call.captures_usage {
-        send_metered(builder, timeout).await
+        if streams_completion {
+            send_metered_stream(builder, timeout).await
+        } else {
+            send_metered(builder, timeout).await
+        }
     } else {
         send_once(builder, timeout).await
     };
@@ -2973,6 +3135,11 @@ mod tests {
     struct Tail {
         finished: std::sync::atomic::AtomicBool,
         dropped: std::sync::atomic::AtomicBool,
+        /// Chunks the fake upstream has produced into the body channel (buffered, capacity 8) —
+        /// a test that must abort MID-BODY waits for the first one, so a slow scheduler cannot
+        /// let the body finish first; `!finished` with 20 chunks then proves the abort was mid-body
+        /// (#1008).
+        sent: std::sync::atomic::AtomicUsize,
     }
 
     /// A fake upstream whose body arrives one chunk per `gap`, recording whether the last chunk
@@ -2997,6 +3164,7 @@ mod tests {
                                 seen.dropped.store(true, Ordering::SeqCst);
                                 return;
                             }
+                            seen.sent.fetch_add(1, Ordering::SeqCst);
                             if i + 1 == chunks {
                                 seen.finished.store(true, Ordering::SeqCst);
                             }
@@ -3042,16 +3210,227 @@ mod tests {
     #[tokio::test]
     async fn an_unmetered_call_is_abandoned_when_its_caller_leaves() {
         use std::sync::atomic::Ordering;
-        let (base, tail) = slow_upstream(Duration::from_millis(60), 5).await;
+        // A LONG body (20 chunks) so the abort below is always mid-body on a loaded runner, and
+        // the abort waits for the first chunk to have been produced (#1008: a fixed 90 ms sleep
+        // could expire before the request even started).
+        let (base, tail) = slow_upstream(Duration::from_millis(60), 20).await;
         let builder = reqwest::Client::new().get(format!("{base}/slow"));
         let handle = tokio::spawn(send_once(builder, Duration::from_secs(30)));
-        tokio::time::sleep(Duration::from_millis(90)).await;
+        let first_chunk_deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while tail.sent.load(Ordering::SeqCst) == 0
+            && std::time::Instant::now() < first_chunk_deadline
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            tail.sent.load(Ordering::SeqCst) > 0,
+            "the upstream must have produced its first chunk before the caller leaves"
+        );
         handle.abort();
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        // Poll to a deadline instead of a fixed sleep: the abort's teardown is scheduled by the
+        // runtime and a loaded runner can take far longer than 500 ms to drop the body (#1008) —
+        // the property is WHETHER it is abandoned, never how fast.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !tail.dropped.load(Ordering::SeqCst) && std::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
         assert!(
             tail.dropped.load(Ordering::SeqCst),
-            "the body must be abandoned"
+            "the body must be abandoned within 5 s of its caller leaving"
         );
         assert!(!tail.finished.load(Ordering::SeqCst));
+    }
+
+    /// An upstream that answers one SSE stream and closes the connection.
+    async fn sse_upstream(frames: Vec<&'static str>) -> String {
+        sse_upstream_body(frames, false).await
+    }
+
+    /// The same fake upstream, but its body FAILS after the frames — a connection reset, the
+    /// shape a provider can produce after `[DONE]`.
+    async fn sse_upstream_then_reset(frames: Vec<&'static str>) -> String {
+        sse_upstream_body(frames, true).await
+    }
+
+    async fn sse_upstream_body(frames: Vec<&'static str>, reset_after: bool) -> String {
+        let app = axum::Router::new().route(
+            "/sse",
+            axum::routing::get(move || {
+                let frames = frames.clone();
+                async move {
+                    let (tx, rx) =
+                        tokio::sync::mpsc::channel::<Result<bytes::Bytes, std::io::Error>>(8);
+                    tokio::spawn(async move {
+                        for frame in frames {
+                            if tx.send(Ok(bytes::Bytes::from(frame))).await.is_err() {
+                                return;
+                            }
+                            if reset_after {
+                                // Let hyper flush this frame as its own HTTP chunk BEFORE the
+                                // error exists: a body stream that errors immediately can be
+                                // aborted before anything is written, which is not the shape a
+                                // real provider produces after `[DONE]`. 100 ms is a 5x flush
+                                // margin that still lands well inside the 250 ms grace read.
+                                tokio::time::sleep(Duration::from_millis(100)).await;
+                            }
+                        }
+                        if reset_after {
+                            let _ = tx
+                                .send(Err(std::io::Error::new(
+                                    std::io::ErrorKind::ConnectionReset,
+                                    "the provider reset the connection",
+                                )))
+                                .await;
+                        }
+                    });
+                    (
+                        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+                        axum::body::Body::from_stream(tokio_stream::wrappers::ReceiverStream::new(
+                            rx,
+                        )),
+                    )
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        format!("http://{addr}")
+    }
+
+    /// #1017 — the router's mid-stream failure shape (an abrupt close with no [DONE]) must be a
+    /// retryable 502, never an empty answer the producer records as a terminal no_attempt.
+    #[tokio::test]
+    async fn an_abrupt_stream_close_is_a_retryable_502() {
+        let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("no content"),
+            "the body must name the failure: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — an open-failure error frame is a 502 that names the upstream's message.
+    #[tokio::test]
+    async fn an_error_frame_is_a_502_naming_it() {
+        let base = sse_upstream(vec![
+            "data: {\"error\":{\"message\":\"upstream_error\",\"type\":\"upstream_error\",\"code\":503}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("upstream_error"),
+            "the body must carry the upstream's message: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — a `[DONE]` with NO content and NO usage is the measured failure's exact shape (the
+    /// router synthesises the terminator over a provider EOF) and must be a retryable 502.
+    #[tokio::test]
+    async fn a_done_with_nothing_served_is_a_502() {
+        let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
+        assert!(
+            String::from_utf8_lossy(&body).contains("no content"),
+            "the body must name the failure: {:?}",
+            String::from_utf8_lossy(&body)
+        );
+    }
+
+    /// #1017 — an empty answer WITH usage is SERVED (the provider ran and billed): still a 200.
+    #[tokio::test]
+    async fn an_empty_answer_with_usage_stays_a_200() {
+        let base = sse_upstream(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":0,\"total_tokens\":12}}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["object"], "chat.completion");
+        assert_eq!(document["usage"]["prompt_tokens"], 12);
+    }
+
+    /// #1017 — content that closes WITHOUT a terminator is still served: a 200, never a retry
+    /// that would double-bill tokens the router already booked.
+    #[tokio::test]
+    async fn content_then_an_abrupt_close_stays_a_200() {
+        let base = sse_upstream(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"par\"},\"finish_reason\":null}]}\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["choices"][0]["message"]["content"], "par");
+    }
+
+    /// #1017 audit finding — the measured router puts usage BEFORE `[DONE]`, but a provider that
+    /// appends the usage chunk after it must not have that chunk dropped: the answer ran and
+    /// billed, and reading it as "served nothing" would retry and double-bill.
+    #[tokio::test]
+    async fn a_usage_chunk_after_done_is_not_dropped() {
+        let base = sse_upstream(vec![
+            "data: [DONE]\n\n",
+            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":0,\"total_tokens\":7}}\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("the transport answered");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(
+            document["usage"]["total_tokens"], 7,
+            "usage sent after [DONE] is kept"
+        );
+    }
+
+    /// #1017 audit finding — a provider that resets the connection AFTER `[DONE]` must not turn
+    /// a served answer into an error: the grace read treats a post-terminator transport error as
+    /// EOF, or a retry would bill the same tokens twice.
+    #[tokio::test]
+    async fn a_reset_after_done_keeps_the_served_answer() {
+        let base = sse_upstream_then_reset(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"par\"},\"finish_reason\":null}]}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("a served answer survives a reset after [DONE]");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["choices"][0]["message"]["content"], "par");
     }
 }

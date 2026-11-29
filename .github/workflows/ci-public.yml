@@ -292,6 +292,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
+      # so a missed mirror fails here — in the required lint context — instead of consuming a
+      # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
+      # `registry.len()` literal. The self-test replays both reds as fixtures.
+      - name: registry invariants (a new action must touch its mirrors)
+        run: |
+          python3 scripts/check-registry-invariants.py --self-test
+          python3 scripts/check-registry-invariants.py
+
       - name: actionlint (pinned release tarball, checksum verified)
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -356,6 +365,9 @@ jobs:
           python3 scripts/audit-programme-conformance.py --self-test
           python3 scripts/audit-programme-conformance.py --check-standard
           python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out "$RUNNER_TEMP/conformance"
+          # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale;
+          # it is caught here, on the pull request, naming the entry — never at the live publish.
+          python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json
           python3 scripts/check-output-standard.py --self-test
           python3 scripts/check-output-standard.py
           python3 scripts/generate-standards.py --self-test
@@ -365,6 +377,8 @@ jobs:
           bash scripts/ci/tests/publish_audit.sh
           bash scripts/ci/tests/build_docs_preserve.sh
           bash scripts/ci/tests/walk_coverage.sh
+          bash scripts/ci/tests/gate_affected.sh
+          bash scripts/ci/tests/evidence_ratchet_base.sh
           python3 scripts/ci/board.py --self-test
           python3 scripts/proof/collect_units.py --self-test
           node docs/design/scripts/check-coverage.cjs --self-test
@@ -375,6 +389,8 @@ jobs:
           node docs/design/scripts/check-outputs.cjs --self-test
           node docs/design/scripts/check-outputs.cjs
           node docs/design/scripts/check-docs.cjs
+          node docs/design/scripts/check-vocabulary.cjs --self-test
+          node docs/design/scripts/check-vocabulary.cjs
           python3 docs/design/scripts/build-docs.py --check
       - name: the pack's surfaces
         run: |
@@ -580,7 +596,10 @@ jobs:
           # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
           git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
             main:refs/remotes/base/main
-          python3 scripts/check-evidence-ratchet.py --base base/main
+          # The base is where this branch diverged from main, not main's moving tip: a branch cut
+          # before main resolved rows must not be charged with main's later progress.
+          BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          python3 scripts/check-evidence-ratchet.py --base "$BASE"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many

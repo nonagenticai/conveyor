@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "9d2ce21fbbfd70ffa00e34b644ba5fc3e566138e",
+    "git_sha": "b423665ac003896e86fab51348a3d4140ff179cb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 637,
-    "attrs": 609,
+    "actions": 640,
+    "attrs": 612,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "4e007e1109d19d55bd276270a812b11533abd2b3450e49d34f0ca74c5a2206ef",
-    "actions_json_sha256": "58b91524c918480f51b4d2bfb0d3a6997234da39718d8fe2f4ca43a143344850",
+    "actions_sha256": "af11a24e72788629c420fccb5525703957432a4174a341201d611efb10409e45",
+    "actions_json_sha256": "796546e72c4cd85e42190dc93135beb924218cba2906059eb6b1ec9327b14bba",
     "scope_map_entries": 76
   },
   "routes": [
@@ -6772,6 +6772,21 @@
       "status": "absent"
     },
     {
+      "name": "procedures.convert_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 300000,
+      "scopes": [
+        "processes:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "procedures.create",
       "source": "attr",
       "kind": "internal",
@@ -6797,6 +6812,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "procedures.ingest_batch",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 600000,
+      "scopes": [
+        "processes:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9215,6 +9245,21 @@
       "timeout_ms": 300000,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "tools.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

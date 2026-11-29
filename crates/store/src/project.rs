@@ -233,6 +233,43 @@ pub async fn insert_project_tx(
     Ok(row.into())
 }
 
+/// Find or create a tenant-unique project by key, race-safe.
+///
+/// `ON CONFLICT DO NOTHING` makes two concurrent creators converge: one inserts, the other's
+/// statement does nothing and both read the same row. It exists as its own helper because a failed
+/// `INSERT` would abort the caller's transaction — a `match` around [`insert_project_tx`] cannot
+/// recover by re-reading.
+pub async fn ensure_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewProject,
+) -> Result<Project, ProjectStoreError> {
+    ensure_optional_parent_tx(conn, tenant, Parent::Programme, input.programme_id).await?;
+    ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    sqlx::query(
+        "INSERT INTO project (tenant_id, key, name, description, status, programme_id,
+                              project_type_code, phase_code, owner_user_id, repo_url, meta)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11)
+         ON CONFLICT (tenant_id, key) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&input.key)
+    .bind(&input.name)
+    .bind(&input.description)
+    .bind(&input.status)
+    .bind(input.programme_id)
+    .bind(&input.project_type_code)
+    .bind(&input.phase_code)
+    .bind(input.owner_user_id)
+    .bind(&input.repo_url)
+    .bind(&input.meta)
+    .execute(&mut *conn)
+    .await?;
+    get_project_by_key_tx(conn, tenant, &input.key)
+        .await?
+        .ok_or(ProjectStoreError::NotFound)
+}
+
 /// Read one project inside the caller's scoped transaction.
 pub async fn get_project_tx(
     conn: &mut PgConnection,

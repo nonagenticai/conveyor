@@ -474,6 +474,19 @@ mod tests {
                 // Renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is
                 // unchanged.
                 (113, "kata tenant".to_owned()),
+                // #972 (CONTRACT §17, owner ruling 2026-11-29): the agent loop's wall-clock
+                // ceiling is 1200 s, and the table's CHECK is the database's copy of it
+                // (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113).
+                (114, "agent timeout bound".to_owned()),
+                // v1-tr6 (#959): the composed-output body cap raised to 1 MiB. Adopted at 115 with
+                // the EXACT bytes production's ledger applied (0115_document_body_size_1m.sql,
+                // checksum-matched) — that lane's image applied it before the lane merged, and an
+                // applied migration is never edited (migrations/README.md; #1037).
+                (115, "document body size 1m".to_owned()),
+                // v1-p119-1 (#976): the contract-test instrument class and its textual threshold
+                // (0116_kata_contract_instrument.sql, renumbered from 0115 at the #1037 collision;
+                // SPEC_V2 §11.9).
+                (116, "kata contract instrument".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
