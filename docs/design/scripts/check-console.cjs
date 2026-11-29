@@ -1770,6 +1770,11 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
     }
     if (pathname.startsWith("/api/")) {
       state.requests.push({ method: req.method, path: `${pathname}${url.search}`, headers: req.headers });
+      if (pathname === "/api/issues" && req.method === "GET") {
+        // U1 (#998): the signed-in console reads the live registry; the same rows the pack's
+        // signed-out path serves.
+        return json(res, 200, { issues: state.issues });
+      }
       if (pathname === "/api/me" && req.method === "GET") {
         return json(res, 200, {
           principal: { id: "u-1", subject: "test:operator", display_name: "Test Operator", email: null },

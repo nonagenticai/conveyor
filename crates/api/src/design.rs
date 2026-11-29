@@ -81,6 +81,8 @@ enum LivePath {
     Programme,
     /// `/design/data/programme.csv` — the same rows as CSV.
     ProgrammeCsv,
+    /// `/design/data/issues.json` — the live issue registry (U1, #998), from the shared cache.
+    Issues,
     /// `/design/docs/outputs.js`
     Outputs,
     /// `/design/docs/output-<uuid>.html`
@@ -97,6 +99,7 @@ fn live_path(path: &str) -> Option<LivePath> {
         "/design/data/snapshot.js" => return Some(LivePath::Snapshot),
         "/design/data/programme.json" => return Some(LivePath::Programme),
         "/design/data/programme.csv" => return Some(LivePath::ProgrammeCsv),
+        "/design/data/issues.json" => return Some(LivePath::Issues),
         "/design/docs/outputs.js" => return Some(LivePath::Outputs),
         _ => {}
     }
@@ -139,6 +142,23 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if let LivePath::Attachment(id) = live {
         return answer_attachment(state, slug, id, head, headers).await;
     }
+    // U1 (#998): the issue registry is GitHub behind the shared 30 s cache; the committed file
+    // is its stale fallback. It needs neither the tenant lookup nor a database read.
+    if matches!(live, LivePath::Issues) {
+        let (body, stale, _age) = crate::issues::registry(state).await;
+        let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
+        let etag = format!("\"{}\"", sha256_hex(&bytes));
+        if let Some(response) = not_modified(headers, &etag) {
+            return response;
+        }
+        return hit(
+            &bytes,
+            "application/json; charset=utf-8",
+            &etag,
+            head,
+            stale,
+        );
+    }
 
     let (view, stale) = match build_or_cached(state, slug).await {
         Ok(value) => value,
@@ -171,8 +191,8 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
             Some(page) => (page.as_bytes(), "text/html; charset=utf-8"),
             None => return miss(StatusCode::NOT_FOUND, "no such output"),
         },
-        LivePath::Attachment(_) | LivePath::Malformed => {
-            unreachable!("attachment and malformed paths answer before the build")
+        LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
+            unreachable!("attachment, malformed and issues paths answer before the build")
         }
     };
 
