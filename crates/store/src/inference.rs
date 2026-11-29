@@ -16,6 +16,8 @@ use rust_decimal::Decimal;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::metrics::TOOL_CALL_PRICE;
+
 /// Why an inference-ledger operation failed.
 #[derive(Debug, thiserror::Error)]
 pub enum InferenceStoreError {
@@ -280,6 +282,8 @@ struct UsageAggregateRow {
     unpriced_calls: i64,
     latency_ms: i64,
     cost_usd: Decimal,
+    tool_calls: i64,
+    tool_cost_usd: Decimal,
     unit: Option<String>,
     units: Option<Decimal>,
 }
@@ -289,7 +293,11 @@ struct UsageAggregateRow {
 /// The bucket expression is chosen from the closed [`UsageGroup`] enum — never from input text —
 /// so the dynamic SQL has no writable surface. `model` groups on the served model with the
 /// requested one as the fallback (owner decision, 2026-11-09). `project` joins the run the call
-/// belongs to; a call with no run is the empty bucket, visible rather than dropped.
+/// belongs to; a `caller_kind = 'other'` call is the explicit `unattributed` bucket even when it
+/// carries a run, and a call with no project is `unattributed` too. `department`, `programme`,
+/// `job`, `run` and `step` follow the same joins `metrics.usage` uses (the run's project and
+/// programme, its primary job department, the binding, the run and the step), and a call missing
+/// the join value is the `unattributed` bucket — a row is never dropped.
 ///
 /// Cost is derived from the ledger and `commercial_price` at read time (SPEC_V2 D52) and is
 /// never stored. A model with no price contributes zero to `cost_usd` and is counted in
@@ -299,6 +307,11 @@ struct UsageAggregateRow {
 /// `unit`/`units` are reported only when every call in it was priced and they share one kind. A
 /// mixed or partially priced bucket keeps an exact USD sum and a NULL unit total — a partial unit
 /// count would be a lie.
+///
+/// Tool spend joins the same bucket from the `tool_call` ledger at read time
+/// ([`TOOL_CALL_PRICE`]). It reaches every dimension the ledger can attribute — day, project,
+/// department, programme, job, run and step — and is zero on the model/caller/cache/prompt
+/// dimensions, which a tool call does not carry. It never changes the inference columns.
 pub async fn usage_rows_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -306,17 +319,42 @@ pub async fn usage_rows_tx(
     since: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<Vec<UsageRow>, InferenceStoreError> {
-    let bucket = match group {
-        UsageGroup::Day => {
-            "to_char(date_trunc('day', c.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')"
-        }
-        UsageGroup::Model => "coalesce(c.served_model, c.model)",
-        UsageGroup::CallerKind => "c.caller_kind",
-        UsageGroup::CacheStatus => "c.cache_status",
-        UsageGroup::PromptSha => "coalesce(c.prompt_sha256, '')",
-        UsageGroup::Project => "coalesce(c.project_id::text, '')",
+    let (bucket, tool_bucket) = match group {
+        UsageGroup::Day => (
+            "to_char(date_trunc('day', c.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')",
+            Some("to_char(date_trunc('day', tc.created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')"),
+        ),
+        UsageGroup::Model => ("coalesce(c.served_model, c.model)", None),
+        UsageGroup::CallerKind => ("c.caller_kind", None),
+        UsageGroup::CacheStatus => ("c.cache_status", None),
+        UsageGroup::PromptSha => ("coalesce(c.prompt_sha256, '')", None),
+        UsageGroup::Project => (
+            "CASE WHEN c.caller_kind = 'other' THEN 'unattributed' \
+             ELSE coalesce(c.project_id::text, 'unattributed') END",
+            Some("coalesce(r.project_id::text, 'unattributed')"),
+        ),
+        UsageGroup::Department => (
+            "coalesce(c.department, 'unattributed')",
+            Some("coalesce(dep.name, 'unattributed')"),
+        ),
+        UsageGroup::Programme => (
+            "coalesce(c.programme_id::text, 'unattributed')",
+            Some("coalesce(p.programme_id::text, 'unattributed')"),
+        ),
+        UsageGroup::Job => (
+            "coalesce(c.job_binding_id::text, 'unattributed')",
+            Some("coalesce(r.job_binding_id::text, 'unattributed')"),
+        ),
+        UsageGroup::Run => (
+            "coalesce(c.run_id::text, 'unattributed')",
+            Some("coalesce(tc.run_id::text, 'unattributed')"),
+        ),
+        UsageGroup::Step => (
+            "coalesce(c.run_step_id::text, 'unattributed')",
+            Some("coalesce(tc.run_step_id::text, 'unattributed')"),
+        ),
     };
-    usage_rows_for_bucket_tx(conn, tenant, bucket, since, until).await
+    usage_rows_for_bucket_tx(conn, tenant, bucket, tool_bucket, since, until).await
 }
 
 /// The same priced bucket grouped by the run's **card**.
@@ -330,23 +368,61 @@ pub async fn usage_by_card_tx(
     since: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<Vec<UsageRow>, InferenceStoreError> {
-    usage_rows_for_bucket_tx(conn, tenant, "coalesce(c.card_id::text, '')", since, until).await
+    usage_rows_for_bucket_tx(
+        conn,
+        tenant,
+        "coalesce(c.card_id::text, '')",
+        Some("coalesce(tc.card_id::text, '')"),
+        since,
+        until,
+    )
+    .await
 }
 
-/// The one aggregate behind every bucket. `bucket` is a closed expression chosen by an internal
-/// caller — never input text — so the dynamic SQL has no writable surface.
+/// The one aggregate behind every bucket. `bucket` and `tool_bucket` are closed expressions
+/// chosen by an internal caller — never input text — so the dynamic SQL has no writable surface.
+/// `tool_bucket` is `None` on a dimension the tool ledger cannot attribute; that bucket's tool
+/// columns are then zero rather than a guessed attribution.
 async fn usage_rows_for_bucket_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     bucket: &str,
+    tool_bucket: Option<&str>,
     since: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<Vec<UsageRow>, InferenceStoreError> {
+    let tool_cte = match tool_bucket {
+        Some(tool_bucket) => format!(
+            ", tools AS (
+                 SELECT {tool_bucket} AS bucket,
+                        count(*)::bigint AS tool_calls,
+                        coalesce(round(sum({TOOL_CALL_PRICE}), 6), 0)::numeric(18,6)
+                            AS tool_cost_usd
+                   FROM tool_call tc
+                   LEFT JOIN run r ON r.id = tc.run_id
+                   LEFT JOIN project p ON p.id = r.project_id
+                   LEFT JOIN job_binding jb ON jb.id = r.job_binding_id
+                   LEFT JOIN job_department jd ON jd.job_id = jb.job_id AND jd.is_primary
+                   LEFT JOIN department dep ON dep.id = jd.department_id
+                  WHERE tc.tenant_id = $1 AND tc.created_at >= $2 AND tc.created_at < $3
+                  GROUP BY 1
+             )"
+        ),
+        None => ", tools AS (
+                 SELECT NULL::text AS bucket, 0::bigint AS tool_calls,
+                        0::numeric(18,6) AS tool_cost_usd
+                  WHERE false
+             )"
+        .to_owned(),
+    };
     let sql = format!(
         "WITH priced AS (
              SELECT ic.*,
                     r.project_id,
                     r.card_id,
+                    r.job_binding_id,
+                    pj.programme_id,
+                    coalesce(dep.name, 'unattributed') AS department,
                     CASE
                         WHEN p.model IS NULL THEN NULL
                         WHEN p.unit = 'token' THEN
@@ -362,30 +438,53 @@ async fn usage_rows_for_bucket_tx(
                       ON p.model = coalesce(ic.served_model, ic.model)
                      AND ((p.unit = 'token' AND ic.usage_unit IS NULL) OR p.unit = ic.usage_unit)
                LEFT JOIN run r ON r.id = ic.run_id
+               LEFT JOIN project pj ON pj.id = r.project_id
+               LEFT JOIN job_binding jb ON jb.id = r.job_binding_id
+               LEFT JOIN job_department jd ON jd.job_id = jb.job_id AND jd.is_primary
+               LEFT JOIN department dep ON dep.id = jd.department_id
               WHERE ic.tenant_id = $1 AND ic.created_at >= $2 AND ic.created_at < $3
-         )
-         SELECT {bucket} AS bucket,
-                count(*)::bigint AS calls,
-                coalesce(sum(c.prompt_tokens), 0)::bigint AS prompt_tokens,
-                coalesce(sum(c.completion_tokens), 0)::bigint AS completion_tokens,
-                count(*) FILTER (WHERE c.cache_status = 'hit')::bigint AS hits,
-                count(*) FILTER (WHERE c.cache_status = 'write')::bigint AS writes,
-                count(*) FILTER (WHERE c.cache_status = 'miss')::bigint AS misses,
-                count(*) FILTER (WHERE c.cache_status = 'unknown')::bigint AS unknown,
-                count(row_cost)::bigint AS priced_calls,
-                (count(*) - count(row_cost))::bigint AS unpriced_calls,
-                coalesce(sum(c.latency_ms), 0)::bigint AS latency_ms,
-                coalesce(round(sum(row_cost), 6), 0)::numeric(18,6) AS cost_usd,
-                CASE WHEN count(row_cost) = count(*)
-                          AND count(DISTINCT price_unit) = 1
-                          AND max(price_unit) <> 'token'
-                     THEN max(price_unit) END AS unit,
-                CASE WHEN count(row_cost) = count(*)
-                          AND count(DISTINCT price_unit) = 1
-                          AND max(price_unit) <> 'token'
-                     THEN sum(non_token_units) END AS units
-           FROM priced c
-          GROUP BY 1
+         ), inference AS (
+             SELECT {bucket} AS bucket,
+                    count(*)::bigint AS calls,
+                    coalesce(sum(c.prompt_tokens), 0)::bigint AS prompt_tokens,
+                    coalesce(sum(c.completion_tokens), 0)::bigint AS completion_tokens,
+                    count(*) FILTER (WHERE c.cache_status = 'hit')::bigint AS hits,
+                    count(*) FILTER (WHERE c.cache_status = 'write')::bigint AS writes,
+                    count(*) FILTER (WHERE c.cache_status = 'miss')::bigint AS misses,
+                    count(*) FILTER (WHERE c.cache_status = 'unknown')::bigint AS unknown,
+                    count(row_cost)::bigint AS priced_calls,
+                    (count(*) - count(row_cost))::bigint AS unpriced_calls,
+                    coalesce(sum(c.latency_ms), 0)::bigint AS latency_ms,
+                    coalesce(round(sum(row_cost), 6), 0)::numeric(18,6) AS cost_usd,
+                    CASE WHEN count(row_cost) = count(*)
+                              AND count(DISTINCT price_unit) = 1
+                              AND max(price_unit) <> 'token'
+                         THEN max(price_unit) END AS unit,
+                    CASE WHEN count(row_cost) = count(*)
+                              AND count(DISTINCT price_unit) = 1
+                              AND max(price_unit) <> 'token'
+                         THEN sum(non_token_units) END AS units
+               FROM priced c
+              GROUP BY 1
+         ){tool_cte}
+         SELECT coalesce(i.bucket, t.bucket) AS bucket,
+                coalesce(i.calls, 0)::bigint AS calls,
+                coalesce(i.prompt_tokens, 0)::bigint AS prompt_tokens,
+                coalesce(i.completion_tokens, 0)::bigint AS completion_tokens,
+                coalesce(i.hits, 0)::bigint AS hits,
+                coalesce(i.writes, 0)::bigint AS writes,
+                coalesce(i.misses, 0)::bigint AS misses,
+                coalesce(i.unknown, 0)::bigint AS unknown,
+                coalesce(i.priced_calls, 0)::bigint AS priced_calls,
+                coalesce(i.unpriced_calls, 0)::bigint AS unpriced_calls,
+                coalesce(i.latency_ms, 0)::bigint AS latency_ms,
+                coalesce(i.cost_usd, 0)::numeric(18,6) AS cost_usd,
+                coalesce(t.tool_calls, 0)::bigint AS tool_calls,
+                coalesce(t.tool_cost_usd, 0)::numeric(18,6) AS tool_cost_usd,
+                i.unit,
+                i.units
+           FROM inference i
+           FULL OUTER JOIN tools t ON t.bucket = i.bucket
           ORDER BY 1"
     );
     let rows: Vec<UsageAggregateRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -410,6 +509,8 @@ async fn usage_rows_for_bucket_tx(
             priced_calls: row.priced_calls,
             unpriced_calls: row.unpriced_calls,
             latency_ms: row.latency_ms,
+            tool_calls: row.tool_calls,
+            tool_cost_usd: row.tool_cost_usd,
             unit: row.unit,
             units: row.units,
         })
@@ -581,4 +682,224 @@ async fn emit_recorded_event(
     crate::outbox::append(conn, tenant, &event)
         .await
         .map(|_| ())
+}
+
+/// One run's spend budget and what it has already spent (SPEC_V2 §7.5, §11.3 step 2).
+///
+/// **Where a budget is declared.** The job's release carries `anatomy.limits` (§4.2: "max
+/// iterations, timeout, token and cost budget"), and the binding carries the documented limits
+/// override in `job_binding.meta->'limits'`; a run may lower the ceiling in
+/// `run.inputs->'limits'`. The key is `cost_budget_usd`, a JSON number of US dollars. This is the
+/// shape SPEC_V2 §4.2 already gives the two rows — a second typed column would be a second place
+/// to look, and the release is immutable, so the binding's snapshot is the stable default.
+///
+/// **What counts as spend.** Two ledgers, each call counted once:
+///
+/// * the outcome price of every `inference_call` the run made — derived at read time from
+///   `commercial_price`, exactly as every report derives it (D52), including calls a tool
+///   handler made, because those carry the run id the broker forwarded;
+/// * `tool_call.cost` for every tool whose handler does **not** capture usage. A capturing
+///   handler's money is already the inference rows above, so counting its `tool_call.cost` as
+///   well would charge the same call twice.
+///
+/// An unpriced call contributes nothing: "no price" is not "$0", and the ledger cannot invent a
+/// number. `limit_usd = None` means neither row declares a budget, which is the legacy state —
+/// the broker treats that as no spend authority, never as unlimited (D45: spend calls need a
+/// budget).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RunBudget {
+    /// The effective ceiling in USD (`min` of the run override and the binding default).
+    pub limit_usd: Option<Decimal>,
+    /// Tool spend plus derived inference spend already committed against the run.
+    pub spent_usd: Decimal,
+}
+
+/// Read the run's declared ceiling and its spend to date.
+///
+/// `captured_handlers` names the registered actions that write an `inference_call` row; their
+/// tools' `tool_call.cost` is the same money, so it is not added a second time.
+pub async fn run_budget_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    captured_handlers: &[String],
+) -> Result<RunBudget, InferenceStoreError> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        limit_usd: Option<Decimal>,
+        spent_usd: Decimal,
+    }
+    let row: Row = sqlx::query_as(
+        "WITH declared AS (
+             SELECT r.id,
+                    CASE WHEN jsonb_typeof(r.inputs->'limits'->'cost_budget_usd') = 'number'
+                         THEN CASE WHEN (r.inputs->'limits'->>'cost_budget_usd')::numeric >= 0
+                                   THEN (r.inputs->'limits'->>'cost_budget_usd')::numeric END
+                    END AS run_budget,
+                    coalesce(
+                        CASE WHEN jsonb_typeof(b.meta->'limits'->'cost_budget_usd') = 'number'
+                             THEN CASE WHEN (b.meta->'limits'->>'cost_budget_usd')::numeric >= 0
+                                       THEN (b.meta->'limits'->>'cost_budget_usd')::numeric END
+                        END,
+                        CASE WHEN jsonb_typeof(
+                                      b.release_snapshot->'anatomy'->'limits'->'cost_budget_usd'
+                                  ) = 'number'
+                             THEN CASE WHEN (b.release_snapshot->'anatomy'->'limits'
+                                             ->>'cost_budget_usd')::numeric >= 0
+                                       THEN (b.release_snapshot->'anatomy'->'limits'
+                                             ->>'cost_budget_usd')::numeric END
+                        END
+                    ) AS binding_budget
+               FROM run r
+               LEFT JOIN job_binding b
+                      ON b.id = r.job_binding_id AND b.tenant_id = r.tenant_id
+              WHERE r.tenant_id = $1 AND r.id = $2
+         )
+         SELECT least(d.run_budget, d.binding_budget) AS limit_usd,
+                coalesce((
+                    SELECT round(sum(cost), 6)
+                      FROM (
+                          SELECT CASE
+                                     WHEN p.model IS NULL THEN NULL
+                                     WHEN p.unit = 'token' THEN
+                                         (ic.prompt_tokens::numeric * p.input_usd_per_1m
+                                          + ic.completion_tokens::numeric * p.output_usd_per_1m)
+                                         / 1000000
+                                     WHEN ic.usage_units IS NOT NULL
+                                         THEN ic.usage_units * p.unit_usd
+                                     ELSE NULL
+                                 END AS cost
+                            FROM inference_call ic
+                            LEFT JOIN commercial_price p
+                                   ON p.model = coalesce(ic.served_model, ic.model)
+                                  AND ((p.unit = 'token' AND ic.usage_unit IS NULL)
+                                       OR p.unit = ic.usage_unit)
+                           WHERE ic.tenant_id = $1 AND ic.run_id = $2
+                          UNION ALL
+                          SELECT tc.cost
+                            FROM tool_call tc
+                            JOIN tool t
+                              ON t.id = tc.tool_id AND t.tenant_id = tc.tenant_id
+                           WHERE tc.tenant_id = $1 AND tc.run_id = $2
+                             AND NOT (t.handler_action = ANY($3::text[]))
+                      ) spend
+                ), 0)::numeric(18,6) AS spent_usd
+           FROM declared d",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(captured_handlers.to_vec())
+    .fetch_one(conn)
+    .await?;
+    Ok(RunBudget {
+        limit_usd: row.limit_usd,
+        spent_usd: row.spent_usd,
+    })
+}
+
+/// A job binding's declared spend authority: what may spend, and up to how much.
+///
+/// The ceiling is the same pair [`run_budget_tx`] resolves — the binding's `meta.limits` override
+/// first, then the pinned release's `anatomy.limits` — with the same guard that only a
+/// non-negative JSON number is a declaration. `executor_kind` decides whether the absence matters:
+/// a procedure binding that never calls a model needs no spend authority, while an
+/// `internal_agent` binding cannot honestly start a run without one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BindingBudget {
+    /// The binding's executor kind (`procedure | internal_agent | external_agent`).
+    pub executor_kind: String,
+    /// The declared ceiling in USD, when one is declared.
+    pub limit_usd: Option<Decimal>,
+}
+
+/// Read one binding's declared ceiling. `None` when the binding does not exist in the tenant;
+/// the caller's own binding resolution produces the typed not-found.
+pub async fn binding_budget_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    binding_id: Uuid,
+) -> Result<Option<BindingBudget>, InferenceStoreError> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        executor_kind: String,
+        limit_usd: Option<Decimal>,
+    }
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT executor_kind,
+                coalesce(
+                    CASE WHEN jsonb_typeof(meta->'limits'->'cost_budget_usd') = 'number'
+                         THEN CASE WHEN (meta->'limits'->>'cost_budget_usd')::numeric >= 0
+                                   THEN (meta->'limits'->>'cost_budget_usd')::numeric END
+                    END,
+                    CASE WHEN jsonb_typeof(
+                                  release_snapshot->'anatomy'->'limits'->'cost_budget_usd'
+                              ) = 'number'
+                         THEN CASE WHEN (release_snapshot->'anatomy'->'limits'
+                                         ->>'cost_budget_usd')::numeric >= 0
+                                   THEN (release_snapshot->'anatomy'->'limits'
+                                         ->>'cost_budget_usd')::numeric END
+                    END
+                ) AS limit_usd
+           FROM job_binding
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(binding_id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row.map(|row| BindingBudget {
+        executor_kind: row.executor_kind,
+        limit_usd: row.limit_usd,
+    }))
+}
+
+/// The derived price of the `inference_call` rows one action invocation wrote, or `None` when
+/// none of them is priced.
+///
+/// This is the broker's "actual cost" for a tool call: the handler's own ledger rows, at the
+/// same read-time formula every report uses (D52). A row with no `commercial_price` match is
+/// unpriced — `None`, never `$0`.
+///
+/// `since` is an index aid, not the match: the invocation id is exact, and the ledger row is
+/// written when the call completes, seconds before the broker reads it. The window keeps the
+/// query on `inference_call_run_idx` instead of scanning a tenant's whole ledger per call.
+pub async fn cost_of_invocation_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    invocation_id: Uuid,
+    since: DateTime<Utc>,
+) -> Result<Option<Decimal>, InferenceStoreError> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        priced: i64,
+        cost: Option<Decimal>,
+    }
+    let row: Row = sqlx::query_as(
+        "WITH priced AS (
+             SELECT CASE
+                        WHEN p.model IS NULL THEN NULL
+                        WHEN p.unit = 'token' THEN
+                            (ic.prompt_tokens::numeric * p.input_usd_per_1m
+                             + ic.completion_tokens::numeric * p.output_usd_per_1m) / 1000000
+                        WHEN ic.usage_units IS NOT NULL THEN ic.usage_units * p.unit_usd
+                        ELSE NULL
+                    END AS cost
+               FROM inference_call ic
+               LEFT JOIN commercial_price p
+                      ON p.model = coalesce(ic.served_model, ic.model)
+                     AND ((p.unit = 'token' AND ic.usage_unit IS NULL)
+                          OR p.unit = ic.usage_unit)
+              WHERE ic.tenant_id = $1 AND ic.run_id = $2 AND ic.created_at >= $3
+                AND ic.action_invocation_id = $4
+         )
+         SELECT count(cost)::bigint AS priced, sum(cost) AS cost FROM priced",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(since)
+    .bind(invocation_id)
+    .fetch_one(conn)
+    .await?;
+    Ok((row.priced > 0).then(|| row.cost.unwrap_or_default()))
 }

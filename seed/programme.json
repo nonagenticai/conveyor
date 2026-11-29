@@ -22,9 +22,26 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -46,9 +63,26 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -74,9 +108,26 @@
         "tranche": 1,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -100,9 +151,26 @@
         "tranche": 2,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -111,13 +179,14 @@
       "key": "S04",
       "name": "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest",
       "description": "Plan: docs/plans/slices/S04-action-registry.md",
-      "status": "closed",
+      "status": "active",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S04-action-registry.md",
         "track": "v1",
         "issues": [
-          3
+          3,
+          812
         ],
         "depends_on": [
           "S02",
@@ -129,9 +198,26 @@
         "tranche": 3,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -156,9 +242,26 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -187,9 +290,26 @@
         "tranche": 5,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -242,9 +362,26 @@
         "tranche": 6,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -271,9 +408,26 @@
         "tranche": 7,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -302,9 +456,26 @@
         "tranche": 8,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -329,9 +500,26 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -357,9 +545,26 @@
         "tranche": 5,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -394,9 +599,26 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -423,9 +645,26 @@
         "tranche": 6,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -454,9 +693,26 @@
         "tranche": 6,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -507,9 +763,26 @@
         "tranche": 10,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -543,9 +816,26 @@
         "tranche": 8,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -575,7 +865,22 @@
         "tranche": 11,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -608,9 +913,26 @@
         "tranche": 7,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -640,9 +962,26 @@
         "tranche": 7,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -672,9 +1011,26 @@
         "tranche": 5,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -703,9 +1059,26 @@
         "tranche": 9,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -739,9 +1112,26 @@
         "tranche": 8,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -767,9 +1157,26 @@
         "tranche": 9,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -810,9 +1217,26 @@
         "tranche": 9,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "closure-review"
+        ],
         "adm_phase": "G",
         "plateau": "delivery"
       }
@@ -836,7 +1260,22 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -871,7 +1310,22 @@
         "tranche": 1,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -903,7 +1357,22 @@
         "tranche": 2,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -936,7 +1405,22 @@
         "tranche": 3,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -968,7 +1452,22 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1006,7 +1505,22 @@
         "tranche": 10,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1039,7 +1553,22 @@
         "tranche": 11,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1076,7 +1605,22 @@
         "tranche": 5,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1108,7 +1652,22 @@
         "tranche": 11,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1152,7 +1711,17 @@
           "compliance-review",
           "waiver",
           "maturity-assessment",
-          "skills-assessment"
+          "skills-assessment",
+          "architecture-analysis",
+          "delivery-contract",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "evidence",
@@ -1187,7 +1756,22 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1219,7 +1803,22 @@
         "tranche": 1,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1267,7 +1866,22 @@
         "tranche": 13,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1281,7 +1895,7 @@
       "key": "T13",
       "name": "Tool platform",
       "description": "SPEC_V2 slice T13 (docs/SPEC_V2.md §12)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/SPEC_V2.md#12",
@@ -1303,7 +1917,22 @@
         "tranche": 3,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1340,7 +1969,22 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1373,7 +2017,22 @@
         "tranche": 12,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1407,7 +2066,22 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1442,7 +2116,22 @@
         "tranche": 5,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1467,7 +2156,8 @@
           563,
           564,
           565,
-          566
+          566,
+          848
         ],
         "depends_on": [
           "T0",
@@ -1483,7 +2173,20 @@
         "expected_outputs": [
           "project-brief",
           "inception-analysis",
-          "architecture-design"
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "evidence",
@@ -1520,7 +2223,22 @@
         "tranche": 4,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1558,7 +2276,22 @@
         "tranche": 6,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1595,7 +2328,22 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1615,7 +2363,12 @@
         "track": "programme",
         "issues": [
           792,
-          806
+          806,
+          813,
+          814,
+          815,
+          816,
+          817
         ],
         "depends_on": [],
         "plan_status": "active",
@@ -1624,7 +2377,22 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1673,9 +2441,27 @@
           "adm-profile",
           "artifact-standard",
           "maturity-assessment",
-          "skills-assessment"
+          "skills-assessment",
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
         "adm_phase": "Preliminary",
         "plateau": "definition"
       }
@@ -1712,11 +2498,11 @@
           669,
           733,
           755,
-          781,
           782,
           783,
           784,
-          803
+          803,
+          819
         ],
         "depends_on": [],
         "plan_status": "active",
@@ -1725,7 +2511,22 @@
         "tranche": 0,
         "expected_outputs": [
           "project-brief",
-          "evidence"
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
         "closure_outputs": [
           "closure-review"
@@ -1752,9 +2553,28 @@
         "measured_status": "built",
         "tranche": 0,
         "expected_outputs": [
-          "spec"
+          "spec",
+          "project-brief",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
         ],
-        "closure_outputs": [],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
         "adm_phase": "Preliminary",
         "plateau": "definition"
       }

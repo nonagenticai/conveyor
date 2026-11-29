@@ -146,7 +146,7 @@ pub struct ReleaseGrant {
 pub struct ReleaseLimits {
     /// Turns per generation (`1..=20`).
     pub max_iterations: Option<u32>,
-    /// Wall clock per generation (`1..=300`).
+    /// Wall clock per generation (`1..=1200`).
     pub timeout_secs: Option<u32>,
     /// Tool calls per generation (`1..=50`).
     pub max_tool_calls: Option<u32>,
@@ -263,12 +263,18 @@ fn parse_limits(value: &Value, errors: &mut Vec<AnatomyFieldError>) -> ReleaseLi
                     "max_iterations must be an integer in 1..=20",
                 )),
             },
-            "timeout_secs" => match value.as_u64().filter(|value| (1..=300).contains(value)) {
+            "timeout_secs" => match value.as_u64().filter(|value| {
+                (1..=u64::try_from(crate::capability::MAX_TIMEOUT_SECS).unwrap_or(1200))
+                    .contains(value)
+            }) {
                 Some(number) => limits.timeout_secs = Some(number as u32),
                 None => errors.push(field_error(
                     "limits.timeout_secs",
                     "out_of_range",
-                    "timeout_secs must be an integer in 1..=300",
+                    format!(
+                        "timeout_secs must be an integer in 1..={}",
+                        crate::capability::MAX_TIMEOUT_SECS
+                    ),
                 )),
             },
             "max_tool_calls" => match value.as_u64().filter(|value| (1..=50).contains(value)) {
@@ -287,19 +293,25 @@ fn parse_limits(value: &Value, errors: &mut Vec<AnatomyFieldError>) -> ReleaseLi
                     "max_tokens must be a positive integer",
                 )),
             },
-            "budget_usd" => match value.as_f64().filter(|value| *value >= 0.0) {
-                Some(number) => limits.budget_usd = Some(number),
-                None => errors.push(field_error(
-                    "limits.budget_usd",
-                    "out_of_range",
-                    "budget_usd must be a non-negative number",
-                )),
-            },
+            // The spend ceiling is the ONE budget the store resolver, the broker and the run
+            // admission gate read, and all three read it as `limits.cost_budget_usd` (the
+            // seeded jobs' name). `budget_usd` is accepted as the historical spelling so an
+            // already-published release snapshot stays parseable; both set the same field.
+            "cost_budget_usd" | "budget_usd" => {
+                match value.as_f64().filter(|value| *value >= 0.0) {
+                    Some(number) => limits.budget_usd = Some(number),
+                    None => errors.push(field_error(
+                        format!("limits.{key}"),
+                        "out_of_range",
+                        format!("{key} must be a non-negative number"),
+                    )),
+                }
+            }
             other => errors.push(field_error(
                 format!("limits.{other}"),
                 "unknown_field",
                 "unknown limit; the loop caps are max_iterations, timeout_secs, max_tool_calls, \
-                 max_tokens and budget_usd",
+                 max_tokens and cost_budget_usd",
             )),
         }
     }
@@ -505,8 +517,9 @@ impl ReleaseAnatomy {
 
     /// The wall-clock cap in milliseconds: the lower of the release, the row and the platform max.
     pub fn effective_timeout_ms(&self, row_secs: i32) -> i64 {
-        let row = u32::try_from(row_secs).unwrap_or(1).clamp(1, 300);
-        let release = self.limits.timeout_secs.unwrap_or(300).clamp(1, 300);
+        let max = u32::try_from(crate::capability::MAX_TIMEOUT_SECS).unwrap_or(1200);
+        let row = u32::try_from(row_secs).unwrap_or(1).clamp(1, max);
+        let release = self.limits.timeout_secs.unwrap_or(max).clamp(1, max);
         i64::from(release.min(row)) * 1000
     }
 

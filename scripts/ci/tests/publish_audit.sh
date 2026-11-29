@@ -14,14 +14,14 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/docs/design/scripts" "$tmp/docs/design/docs" "$tmp/docs/design/data" \
-  "$tmp/docs/evidence" "$tmp/scripts" "$tmp/governance" "$tmp/seed" "$tmp/homepage/design" \
-  "$tmp/fixture" "$tmp/fixture-docs" "$tmp/bin"
+  "$tmp/docs/evidence" "$tmp/docs/evidence/record-w3" "$tmp/docs/evidence/record-w4" \
+  "$tmp/docs/evidence/record-w5" "$tmp/scripts" "$tmp/governance" "$tmp/seed" \
+  "$tmp/homepage/design" "$tmp/fixture" "$tmp/fixture-docs" "$tmp/bin"
 
 cp "$repo/docs/design/scripts/publish-data.sh" "$tmp/docs/design/scripts/publish-data.sh"
 # Order-proving stand-ins: the real generators read the whole tree, so the test proves the
-# ORDER — the docs index hashes the INSTALLED conformance.md, and the seed follows the INSTALLED
-# registry — with stubs that record the hashes they see. A stub that cannot find its input fails
-# the publish, which is the assertion.
+# ORDER — the docs index hashes the INSTALLED conformance.md — with a stub that records the
+# hash it sees. A stub that cannot find its input fails the publish, which is the assertion.
 cat > "$tmp/docs/design/scripts/build-docs.py" <<'PY'
 #!/usr/bin/env python3
 import hashlib, json, pathlib
@@ -35,14 +35,6 @@ document = {"conformance_sha256": digest}
 (out / "documents.js").write_text(
     "window.CONVEYOR_DOCUMENTS = " + json.dumps(document, sort_keys=True) + ";\n"
 )
-PY
-cat > "$tmp/scripts/build-programme-seed.py" <<'PY'
-#!/usr/bin/env python3
-import hashlib, json, pathlib
-root = pathlib.Path(__file__).resolve().parents[1]
-registry = (root / "docs/design/data/issues.json").read_bytes()
-document = {"projects": [], "registry_sha256": hashlib.sha256(registry).hexdigest()}
-(root / "seed/programme.json").write_text(json.dumps(document, sort_keys=True) + "\n")
 PY
 cat > "$tmp/scripts/build-coverage.py" <<'PY'
 #!/usr/bin/env python3
@@ -65,10 +57,21 @@ printf '%s' '{"issues": [{"number": 9001, "title": "fetched registry", "state": 
 SH
 cp "$repo/scripts/audit-programme-conformance.py" "$tmp/scripts/audit-programme-conformance.py"
 cp "$repo/scripts/generate-standards.py" "$tmp/scripts/generate-standards.py"
+cp "$repo/scripts/redact-public-register.py" "$tmp/scripts/redact-public-register.py"
+# The register redactor and the docs renderer both import the shared redaction rules.
+cp "$repo/scripts/private_refs.py" "$tmp/scripts/private_refs.py"
 cp "$repo/governance/conformance.json" "$tmp/governance/conformance.json"
 cp "$repo/seed/programme.json" "$tmp/seed/programme.json"
 cp "$repo/seed/programme-definition.json" "$tmp/seed/programme-definition.json"
 cp "$repo/seed/output-standard.json" "$tmp/seed/output-standard.json"
+cp "$repo/docs/evidence/record-w3/deep-review-findings.json" \
+  "$tmp/docs/evidence/record-w3/deep-review-findings.json"
+# publish-data.sh merges all three deep-review sidecars into the register; any one missing fails
+# the audit before it can report.
+cp "$repo/docs/evidence/record-w4/deep-review-findings.json" \
+  "$tmp/docs/evidence/record-w4/deep-review-findings.json"
+cp "$repo/docs/evidence/record-w5/deep-review-findings.json" \
+  "$tmp/docs/evidence/record-w5/deep-review-findings.json"
 chmod +x "$tmp/scripts/fetch-issues.sh" "$tmp/docs/design/scripts/build-docs.py"
 
 cat > "$tmp/fixture/programme.json" <<'JSON'
@@ -122,14 +125,18 @@ set -euo pipefail
 out=""
 docs=""
 conf=""
+manifest_only=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) out="$2"; shift 2 ;;
     --outputs-dir) docs="$2"; shift 2 ;;
     --conformance) conf="$2"; shift 2 ;;
+    --manifest-only) manifest_only=1; shift ;;
     *) shift ;;
   esac
 done
+# The finalise pass only rehashes the pack; it writes no snapshot and needs no outputs dir.
+[ "$manifest_only" = 1 ] && exit 0
 mkdir -p "$out" "$docs"
 cp "$FIXTURE"/*.json "$out/"
 cp "$FIXTURE_DOCS/outputs.js" "$docs/"
@@ -219,19 +226,6 @@ installed = (root / "docs/design/data/conformance.md").read_bytes()
 assert index.get("conformance_sha256") == hashlib.sha256(installed).hexdigest(), index
 PY
   echo "FAIL: the docs index did not hash the installed conformance.md" >&2
-  exit 1
-}
-# P2 — the programme seed is derived from the INSTALLED (fetched) registry, not the committed
-# fixture: the stub records the hash of the registry it saw, and the fetched one is distinctive.
-python3 - "$tmp" <<'PY' || {
-import hashlib, json, pathlib, sys
-root = pathlib.Path(sys.argv[1])
-installed = (root / "docs/design/data/issues.json").read_bytes()
-assert b"9001" in installed, installed[:120]
-seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
-assert seed.get("registry_sha256") == hashlib.sha256(installed).hexdigest(), seed
-PY
-  echo "FAIL: the programme seed was not derived from the installed registry" >&2
   exit 1
 }
 echo "publish_audit: OK"

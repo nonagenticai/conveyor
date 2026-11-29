@@ -72,6 +72,12 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
         .await;
     assert_eq!(status, 200, "{view}");
     let board_id = text(&output(&view)["boards"][0], "id");
+    let lane = lane_of_kind(running, &board_id, "active").await;
+    (board_id, lane)
+}
+
+/// One lane of a board, by kind.
+async fn lane_of_kind(running: &support::Running, board_id: &str, kind: &str) -> String {
     let (status, board) = running
         .invoke(
             "boards.get",
@@ -87,9 +93,9 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
         .as_array()
         .expect("lists")
         .iter()
-        .find(|row| row["list"]["kind"] == "active")
-        .unwrap_or_else(|| panic!("no active lane in {board}"));
-    (board_id, text(&lane["list"], "id"))
+        .find(|row| row["list"]["kind"] == kind)
+        .unwrap_or_else(|| panic!("no {kind} lane in {board}"));
+    text(&lane["list"], "id")
 }
 
 /// One binding on a fresh job/release, as the product creates it.
@@ -181,7 +187,9 @@ async fn seed_binding(
             process_id: None,
             capability_agent_id: Some(agent),
             capability_id: Some(capability),
-            meta: json!({}),
+            // An internal-agent run requires a declared spend ceiling (§7.5, D45); the handoff
+            // starts one, so the fixture's binding declares it.
+            meta: json!({"limits": {"cost_budget_usd": 1.0}}),
             status,
         },
         &Registry::builtin(),
@@ -190,6 +198,52 @@ async fn seed_binding(
     .expect("binding");
     tx.commit().await.expect("commit");
     (binding.id, binding.release_hash)
+}
+
+/// One architecture artefact in the tenant: an input a handoff can name.
+async fn seed_artifact(pg: &support::Pg, tenant: TenantId) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, 'a', 'psa', 'catalog', $2)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("Handoff artefact {}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("artefact");
+    tx.commit().await.expect("commit");
+    id
+}
+
+/// A `delivery` card type, plus the matrix row that lets it move `intake → active`.
+///
+/// The dev catalogue seeds only `feature`/`bug`; the lane guard keys on the card type's code,
+/// so the fixture owns both the type and the project-type row that permits the move.
+async fn seed_delivery_card_type(pg: &support::Pg, tenant: TenantId) {
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("delivery card type");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix,delivery}',
+                                 '{\"intake\": [\"active\"], \"active\": [\"done\"]}'::jsonb)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await
+    .expect("delivery matrix");
+    tx.commit().await.expect("commit");
 }
 
 async fn create_card(
@@ -295,6 +349,7 @@ async fn a_handoff_binds_the_card_records_the_note_and_starts_the_run() {
     let (pg, seeded, running) = fixture().await;
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) = seed_binding(&pg, seeded.tenant, "handoff-ok", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -305,7 +360,13 @@ async fn a_handoff_binds_the_card_records_the_note_and_starts_the_run() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": note}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": note,
+                "acceptance": ["the receiver can tell what done means"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -316,6 +377,16 @@ async fn a_handoff_binds_the_card_records_the_note_and_starts_the_run() {
         output(&body)["card"]["job_binding_id"],
         json!(binding.to_string()),
         "the card names the binding"
+    );
+    assert_eq!(
+        output(&body)["card"]["meta"]["handoff"]["acceptance"],
+        json!(["the receiver can tell what done means"]),
+        "the card names what done means"
+    );
+    assert_eq!(
+        output(&body)["card"]["meta"]["handoff"]["artifact_ids"],
+        json!([artifact.to_string()]),
+        "the card names the artefacts it was handed"
     );
     assert_eq!(output(&body)["memory"]["kind"], "fact");
     assert_eq!(output(&body)["memory"]["source"], "human");
@@ -361,6 +432,7 @@ async fn a_second_handoff_is_refused_and_writes_nothing() {
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) =
         seed_binding(&pg, seeded.tenant, "handoff-live", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -370,7 +442,13 @@ async fn a_second_handoff_is_refused_and_writes_nothing() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "first"}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "first",
+                "acceptance": ["the first handoff is complete"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -384,7 +462,13 @@ async fn a_second_handoff_is_refused_and_writes_nothing() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "second"}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "second",
+                "acceptance": ["the second handoff is complete"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -406,6 +490,7 @@ async fn concurrent_handoffs_start_one_run() {
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) =
         seed_binding(&pg, seeded.tenant, "handoff-race", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -414,7 +499,13 @@ async fn concurrent_handoffs_start_one_run() {
     let one = running.invoke(
         "cards.assign",
         TOKEN,
-        json!({"card_id": card_id, "job_binding_id": binding, "note": "one"}),
+        json!({
+            "card_id": card_id,
+            "job_binding_id": binding,
+            "note": "one",
+            "acceptance": ["the race handoff is complete"],
+            "artifact_ids": [artifact],
+        }),
         Some(&etag),
         None,
         None,
@@ -422,7 +513,13 @@ async fn concurrent_handoffs_start_one_run() {
     let two = running.invoke(
         "cards.assign",
         TOKEN,
-        json!({"card_id": card_id, "job_binding_id": binding, "note": "two"}),
+        json!({
+            "card_id": card_id,
+            "job_binding_id": binding,
+            "note": "two",
+            "acceptance": ["the race handoff is complete"],
+            "artifact_ids": [artifact],
+        }),
         Some(&etag),
         None,
         None,
@@ -525,6 +622,7 @@ async fn an_empty_note_is_refused() {
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) =
         seed_binding(&pg, seeded.tenant, "handoff-empty", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -534,7 +632,13 @@ async fn an_empty_note_is_refused() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "   "}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "   ",
+                "acceptance": ["a complete package, an empty note"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -548,11 +652,132 @@ async fn an_empty_note_is_refused() {
 }
 
 #[tokio::test]
+async fn a_handoff_without_acceptance_is_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let (binding, _) = seed_binding(
+        &pg,
+        seeded.tenant,
+        "handoff-no-acceptance",
+        BindingStatus::Active,
+    )
+    .await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
+    let (status, card) = create_card(&running, &board, &lane, None).await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
+    let etag = etag_of_card(&running, card_id).await;
+
+    let (status, body) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "the package is incomplete",
+                "artifact_ids": [artifact],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "handoff_incomplete", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("acceptance"),
+        "the refusal names the missing field: {body}"
+    );
+    let (stored_binding, runs, jobs, memories) = stored(&pg, seeded.tenant, card_id).await;
+    assert_eq!(stored_binding, None, "the card is not bound");
+    assert_eq!((runs, jobs, memories), (0, 0, 0), "nothing was written");
+}
+
+#[tokio::test]
+async fn a_handoff_without_artefacts_is_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let (binding, _) = seed_binding(
+        &pg,
+        seeded.tenant,
+        "handoff-no-artefacts",
+        BindingStatus::Active,
+    )
+    .await;
+    let (status, card) = create_card(&running, &board, &lane, None).await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
+    let etag = etag_of_card(&running, card_id).await;
+
+    let (status, body) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "the package is incomplete",
+                "acceptance": ["what done means, with nothing to hand over"],
+                "artifact_ids": [],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "handoff_incomplete", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("artifact_ids"),
+        "the refusal names the missing field: {body}"
+    );
+
+    // An id that names no artefact in this tenant is equally incomplete, and writes nothing.
+    let unknown = Uuid::now_v7();
+    let (status, body) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "the package names a foreign artefact",
+                "acceptance": ["what done means, with an artefact that is not there"],
+                "artifact_ids": [unknown],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "handoff_incomplete", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("artifact_ids"),
+        "the refusal names the missing field: {body}"
+    );
+    let (stored_binding, runs, jobs, memories) = stored(&pg, seeded.tenant, card_id).await;
+    assert_eq!(stored_binding, None, "the card is not bound");
+    assert_eq!((runs, jobs, memories), (0, 0, 0), "nothing was written");
+}
+
+#[tokio::test]
 async fn the_andon_refuses_a_handoff() {
     let (pg, seeded, running) = fixture().await;
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) =
         seed_binding(&pg, seeded.tenant, "handoff-andon", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -574,7 +799,13 @@ async fn the_andon_refuses_a_handoff() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "while the cord is on"}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "while the cord is on",
+                "acceptance": ["a complete package, refused by the andon"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -623,6 +854,7 @@ async fn the_handoff_writes_one_memory_row() {
     let (pg, seeded, running) = fixture().await;
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) = seed_binding(&pg, seeded.tenant, "handoff-row", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -632,7 +864,13 @@ async fn the_handoff_writes_one_memory_row() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "what the receiver must know"}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "what the receiver must know",
+                "acceptance": ["the memory row is the whole note"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -668,6 +906,7 @@ async fn the_note_reaches_the_next_compiled_prompt() {
     let (board, lane) = board_and_lane(&running).await;
     let (binding, _) =
         seed_binding(&pg, seeded.tenant, "handoff-prompt", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, card) = create_card(&running, &board, &lane, None).await;
     assert_eq!(status, 201, "{card}");
     let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
@@ -678,7 +917,13 @@ async fn the_note_reaches_the_next_compiled_prompt() {
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": note}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": note,
+                "acceptance": ["the note reaches the next prompt"],
+                "artifact_ids": [artifact],
+            }),
             Some(&etag),
             None,
             None,
@@ -779,11 +1024,19 @@ async fn a_stale_card_is_refused() {
         .await;
     assert_eq!(status, 200, "{updated}");
 
+    // The handoff is complete; the stale version is the only thing under test.
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
     let (status, body) = running
         .invoke(
             "cards.assign",
             TOKEN,
-            json!({"card_id": card_id, "job_binding_id": binding, "note": "stale"}),
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "stale",
+                "acceptance": ["the handoff is accepted"],
+                "artifact_ids": [artifact],
+            }),
             Some(&stale),
             None,
             None,
@@ -795,4 +1048,197 @@ async fn a_stale_card_is_refused() {
     let (stored_binding, runs, jobs, memories) = stored(&pg, seeded.tenant, card_id).await;
     assert_eq!(stored_binding, None, "the card is not bound");
     assert_eq!((runs, jobs, memories), (0, 0, 0), "nothing was written");
+}
+
+#[tokio::test]
+async fn moving_an_unbound_delivery_card_into_active_is_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (board, active) = board_and_lane(&running).await;
+    seed_delivery_card_type(&pg, seeded.tenant).await;
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+    let intake = lane_of_kind(&running, &board, "intake").await;
+
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": intake,
+                "name": format!("Delivery card {}", Uuid::now_v7().simple()),
+                "card_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
+    let etag = etag_of_card(&running, card_id).await;
+
+    let (status, body) = running
+        .invoke(
+            "cards.move",
+            TOKEN,
+            json!({"id": card_id, "list_id": active}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "card_unassigned", "{body}");
+
+    // The refusal precedes the write: the card is still in intake at its first version.
+    let (status, view) = running
+        .invoke("cards.get", TOKEN, json!({"id": card_id}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{view}");
+    assert_eq!(output(&view)["card"]["list_id"], intake.as_str(), "{view}");
+    assert_eq!(output(&view)["card"]["version"], 1, "{view}");
+}
+
+// ── SPEC_V2 §5.8 (D69): a handoff cannot bypass the work-package DoR ─────────────────────────
+
+/// The two-scenario feature the handoff tests author; the keys are the stable ids evidence names.
+const WP_FEATURE: &str = r#"Feature: the work package
+
+  @verify=V1
+  Scenario: the first part
+    Given a work package
+    When the first part is executed
+    Then the first scenario passes
+
+  @verify=V2
+  Scenario: the second part
+    Given a work package
+    When the second part is executed
+    Then the second scenario passes
+"#;
+
+/// The six INVEST criteria, each met with evidence — an INVEST-ready definition of ready.
+fn ready_dor() -> Value {
+    json!({
+        "independent": {"met": true, "evidence": "no blocked-by link"},
+        "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+        "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+        "estimable": {"met": true, "evidence": "baseline and every file are named"},
+        "small": {"met": true, "evidence": "one work package, one run"},
+        "testable": {"met": true, "evidence": "every scenario carries @verify"},
+    })
+}
+
+/// A `delivery` card in the active lane, created through the real writer.
+async fn create_delivery_card(running: &support::Running, board: &str, lane: &str) -> Uuid {
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": format!("Work package {}", Uuid::now_v7().simple()),
+                "card_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    Uuid::parse_str(&text(output(&card), "id")).expect("card id")
+}
+
+#[tokio::test]
+async fn assigning_a_work_package_with_no_spec_is_refused_by_the_shared_run_gate() {
+    let (pg, seeded, running) = fixture().await;
+    seed_delivery_card_type(&pg, seeded.tenant).await;
+    let (board, active) = board_and_lane(&running).await;
+    let (binding, _) = seed_binding(&pg, seeded.tenant, "wp-nospec", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
+    let card_id = create_delivery_card(&running, &board, &active).await;
+    let etag = etag_of_card(&running, card_id).await;
+
+    // No spec has been authored: the handoff must refuse exactly as `runs.create` would, even
+    // though it enters through a different action.
+    let (status, body) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "run the work package",
+                "acceptance": ["done is judged per scenario"],
+                "artifact_ids": [artifact],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "work_package_dor_unmet", "{body}");
+
+    // The refusal precedes every write in the handoff's transaction: no binding, no run, no job
+    // and no memory row survive.
+    let (stored_binding, runs, jobs, memory) = stored(&pg, seeded.tenant, card_id).await;
+    assert!(stored_binding.is_none(), "the card names no binding");
+    assert_eq!(runs, 0, "no run row was written");
+    assert_eq!(jobs, 0, "no run.execute job was enqueued");
+    assert_eq!(memory, 0, "no handoff memory row was written");
+}
+
+#[tokio::test]
+async fn assigning_a_ready_work_package_starts_the_run() {
+    let (pg, seeded, running) = fixture().await;
+    seed_delivery_card_type(&pg, seeded.tenant).await;
+    let (board, active) = board_and_lane(&running).await;
+    let (binding, _) = seed_binding(&pg, seeded.tenant, "wp-ready", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
+    let card_id = create_delivery_card(&running, &board, &active).await;
+
+    // Author the spec through the real writer, then hand the card off.
+    let (status, spec) = running
+        .invoke(
+            "cards.spec_put",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "story_persona": "a delivery team",
+                "story_action": "the work package to carry its acceptance",
+                "story_benefit": "done is judged per scenario, not by a checkbox",
+                "feature": WP_FEATURE,
+                "dor": ready_dor(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{spec}");
+
+    let etag = etag_of_card(&running, card_id).await;
+    let (status, body) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "run the ready work package",
+                "acceptance": ["done is judged per scenario"],
+                "artifact_ids": [artifact],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["run"]["status"], "queued", "{body}");
+    let (stored_binding, runs, _jobs, _memory) = stored(&pg, seeded.tenant, card_id).await;
+    assert_eq!(stored_binding, Some(binding), "the card names the binding");
+    assert_eq!(runs, 1, "exactly one run was started");
 }

@@ -49,10 +49,13 @@ pub struct CoachInterruption {
     pub id: Uuid,
     /// The coach card carrying this interruption.
     pub coach_card_id: Uuid,
-    /// The card whose run failed.
+    /// The card the interruption is about.
     pub interrupted_card_id: Uuid,
-    /// The failed run.
-    pub failed_run_id: Uuid,
+    /// The failed run, present exactly when `trigger_kind` is `failed_run`.
+    pub failed_run_id: Option<Uuid>,
+    /// Which §6.2 input opened it: `failed_run`, `wip_breach`, `stale_lease`, `gate_timeout`
+    /// or `board_event`.
+    pub trigger_kind: String,
     /// The repeat key: `card|error class|process|step`.
     pub signature: String,
     /// The rendered parts of the signature.
@@ -99,10 +102,12 @@ pub struct CoachRemedy {
 pub struct NewInterruption {
     /// The coach card carrying it.
     pub coach_card_id: Uuid,
-    /// The card whose run failed.
+    /// The card whose run failed, or the card a flow input is about.
     pub interrupted_card_id: Uuid,
-    /// The failed run.
-    pub failed_run_id: Uuid,
+    /// The failed run, when the input is a failed run (§6.2).
+    pub failed_run_id: Option<Uuid>,
+    /// Which §6.2 input opened the interruption.
+    pub trigger_kind: String,
     /// The rendered signature.
     pub signature: String,
     /// The signature's parts.
@@ -134,10 +139,13 @@ pub enum CoachStoreError {
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
+    /// A remedy the consumer cannot apply (a `move` with no lane on the card's board).
+    #[error("the remedy cannot be applied: {0}")]
+    RemedyInvalid(String),
 }
 
-const COLUMNS: &str = "id, coach_card_id, interrupted_card_id, failed_run_id, signature, \
-                       signature_parts, triage_class, confidence, narrative, state, \
+const COLUMNS: &str = "id, coach_card_id, interrupted_card_id, failed_run_id, trigger_kind, \
+                       signature, signature_parts, triage_class, confidence, narrative, state, \
                        window_ends_at, escalated_at, approval_id, kata_candidate_id, closed_at, \
                        created_at";
 
@@ -146,7 +154,8 @@ struct InterruptionRow {
     id: Uuid,
     coach_card_id: Uuid,
     interrupted_card_id: Uuid,
-    failed_run_id: Uuid,
+    failed_run_id: Option<Uuid>,
+    trigger_kind: String,
     signature: String,
     signature_parts: serde_json::Value,
     triage_class: Option<String>,
@@ -180,6 +189,7 @@ impl TryFrom<InterruptionRow> for CoachInterruption {
             coach_card_id: row.coach_card_id,
             interrupted_card_id: row.interrupted_card_id,
             failed_run_id: row.failed_run_id,
+            trigger_kind: row.trigger_kind,
             signature: row.signature,
             signature_parts: row.signature_parts,
             triage_class: row.triage_class,
@@ -204,9 +214,9 @@ pub async fn insert_interruption_tx(
 ) -> Result<CoachInterruption, CoachStoreError> {
     let sql = format!(
         "INSERT INTO coach_interruption
-             (tenant_id, coach_card_id, interrupted_card_id, failed_run_id, signature,
-              signature_parts, window_ends_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+             (tenant_id, coach_card_id, interrupted_card_id, failed_run_id, trigger_kind,
+              signature, signature_parts, window_ends_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING {COLUMNS}"
     );
     let row: InterruptionRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -214,6 +224,7 @@ pub async fn insert_interruption_tx(
         .bind(new.coach_card_id)
         .bind(new.interrupted_card_id)
         .bind(new.failed_run_id)
+        .bind(&new.trigger_kind)
         .bind(&new.signature)
         .bind(&new.signature_parts)
         .bind(new.window_ends_at)
@@ -396,6 +407,255 @@ pub async fn mark_remedied_tx(
     Ok(())
 }
 
+/// What applying a recorded remedy did to the interrupted card.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RemedyEffect {
+    /// The card is blocked; the next dispatch must refuse it.
+    Blocked,
+    /// The card was moved to the named lane.
+    Moved {
+        /// The lane the remedy named.
+        list_id: Uuid,
+    },
+    /// The card may run again.
+    Retry,
+    /// The card is re-pullable; its inputs resolve fresh on the next dispatch.
+    Repulled,
+    /// The remedy is `ask` and its human gate is still pending.
+    AskPending,
+    /// The remedy is `note`; it carries information, not an action.
+    Noted,
+}
+
+impl RemedyEffect {
+    /// The stored/wire spelling.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Blocked => "blocked",
+            Self::Moved { .. } => "moved",
+            Self::Retry => "retry",
+            Self::Repulled => "repulled",
+            Self::AskPending => "ask_pending",
+            Self::Noted => "noted",
+        }
+    }
+}
+
+/// A remedy the consumer applied, with the effect it had.
+#[derive(Clone, Debug)]
+pub struct AppliedRemedy {
+    /// The interruption the remedy belongs to.
+    pub interruption_id: Uuid,
+    /// The remedy row.
+    pub remedy_id: Uuid,
+    /// The closed-set class.
+    pub remedy_class: String,
+    /// What it did.
+    pub effect: RemedyEffect,
+}
+
+/// Apply one recorded remedy's bounded effect to the interrupted card (v1-p6-1).
+///
+/// `coach.remedy` calls this in the same transaction that records the remedy, so the effect
+/// commits with the remedy and a later dispatch refusal cannot roll it back. Exactly one
+/// remedy per interruption is written, and the card records the applied remedy id, so a replay
+/// applies nothing twice. The bounded effects are the SPEC's: `block` sets
+/// `meta.coach_blocked`, `move` places the card in the named lane on its own board,
+/// `retry`/`repull` clear a block, and `note` records itself without changing the card. `ask`
+/// is the human gate; the dispatch enforces it (`dispatch_refusal_tx`).
+pub async fn apply_remedy_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    remedy_id: Uuid,
+) -> Result<Option<AppliedRemedy>, CoachStoreError> {
+    let row: Option<(Uuid, Uuid, Uuid, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT i.id, i.interrupted_card_id, r.id, r.remedy_class, r.detail
+           FROM coach_remedy r
+           JOIN coach_interruption i
+             ON i.tenant_id = r.tenant_id AND i.id = r.interruption_id
+          WHERE r.tenant_id = $1 AND r.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(remedy_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((interruption_id, card_id, remedy_id, remedy_class, detail)) = row else {
+        return Ok(None);
+    };
+    // `ask` is a human gate, not a card effect; the dispatch enforces the pending gate.
+    if remedy_class == "ask" {
+        return Ok(None);
+    }
+    let applied: Option<String> = sqlx::query_scalar(
+        "SELECT meta->>'coach_remedy_applied_id' FROM card
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    if applied.as_deref() == Some(remedy_id.to_string().as_str()) {
+        return Ok(None);
+    }
+
+    let record = |effect: &str| {
+        serde_json::json!({
+            "coach_remedy_applied_id": remedy_id.to_string(),
+            "coach_remedy_effect": effect,
+        })
+    };
+    let effect = match remedy_class.as_str() {
+        "block" => {
+            sqlx::query(
+                "UPDATE card
+                    SET meta = meta || $3::jsonb || jsonb_build_object('coach_blocked', true),
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .bind(record("blocked"))
+            .execute(&mut *conn)
+            .await?;
+            RemedyEffect::Blocked
+        }
+        "move" => {
+            let list_id = detail
+                .get("list_id")
+                .and_then(serde_json::Value::as_str)
+                .and_then(|value| Uuid::parse_str(value).ok())
+                .ok_or_else(|| {
+                    CoachStoreError::RemedyInvalid(
+                        "a move remedy must name the destination lane in detail.list_id".to_owned(),
+                    )
+                })?;
+            // The lane must be on the card's own board, and it must be a lane a move may
+            // enter: `done` and `archive` are gate outcomes, not remedy destinations. A card
+            // reaches `done` only through its `card_done` gate, so placing it there with a raw
+            // UPDATE would bypass the gate the coach exists to protect.
+            let lane_kind: Option<String> = sqlx::query_scalar(
+                "SELECT l.kind FROM list l
+                   JOIN card c ON c.tenant_id = l.tenant_id AND c.board_id = l.board_id
+                  WHERE l.tenant_id = $1 AND l.id = $2 AND c.id = $3",
+            )
+            .bind(tenant.as_uuid())
+            .bind(list_id)
+            .bind(card_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some(lane_kind) = lane_kind else {
+                return Err(CoachStoreError::RemedyInvalid(
+                    "a move remedy must name a lane on the card's own board".to_owned(),
+                ));
+            };
+            if lane_kind == "done" || lane_kind == "archive" {
+                return Err(CoachStoreError::RemedyInvalid(
+                    "a move remedy cannot target a done or archive lane; use the card_done gate"
+                        .to_owned(),
+                ));
+            }
+            sqlx::query(
+                "UPDATE card
+                    SET list_id = $3, meta = meta || $4::jsonb,
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .bind(list_id)
+            .bind(record("moved"))
+            .execute(&mut *conn)
+            .await?;
+            RemedyEffect::Moved { list_id }
+        }
+        "retry" | "repull" => {
+            sqlx::query(
+                "UPDATE card
+                    SET meta = (meta - 'coach_blocked') || $3::jsonb,
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .bind(record(if remedy_class == "retry" {
+                "retry"
+            } else {
+                "repulled"
+            }))
+            .execute(&mut *conn)
+            .await?;
+            if remedy_class == "retry" {
+                RemedyEffect::Retry
+            } else {
+                RemedyEffect::Repulled
+            }
+        }
+        _ => {
+            sqlx::query(
+                "UPDATE card
+                    SET meta = meta || $3::jsonb, version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .bind(record("noted"))
+            .execute(&mut *conn)
+            .await?;
+            RemedyEffect::Noted
+        }
+    };
+    Ok(Some(AppliedRemedy {
+        interruption_id,
+        remedy_id,
+        remedy_class,
+        effect,
+    }))
+}
+
+/// What the next dispatch must refuse for this card (v1-p6-1).
+///
+/// The effect itself was applied when the remedy was recorded (`apply_remedy_tx`); this read
+/// enforces it. A blocked card refuses; an `ask` whose human gate is still pending refuses;
+/// everything else dispatches. No write here, so a refusal never rolls a remedy back.
+pub async fn dispatch_refusal_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<RemedyEffect>, CoachStoreError> {
+    let blocked: Option<bool> = sqlx::query_scalar(
+        "SELECT coalesce(meta->>'coach_blocked' = 'true', false) FROM card
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if blocked.unwrap_or(false) {
+        return Ok(Some(RemedyEffect::Blocked));
+    }
+    let pending_ask: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM coach_interruption i
+              JOIN coach_remedy r
+                ON r.tenant_id = i.tenant_id AND r.interruption_id = i.id
+              JOIN approval a
+                ON a.tenant_id = i.tenant_id AND a.id = i.approval_id
+             WHERE i.tenant_id = $1 AND i.interrupted_card_id = $2
+               AND r.remedy_class = 'ask' AND a.status = 'pending'
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if pending_ask {
+        return Ok(Some(RemedyEffect::AskPending));
+    }
+    Ok(None)
+}
+
 /// Mark the interruption escalated, naming the approval that carries the decision.
 pub async fn mark_escalated_tx(
     conn: &mut PgConnection,
@@ -421,12 +681,12 @@ pub async fn mark_escalated_tx(
     }
 }
 
-/// Record the kata run a systemic class opened.
+/// Record the measured kata a systemic class opened.
 pub async fn set_kata_candidate_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
-    kata_run_id: Uuid,
+    kata_id: Uuid,
 ) -> Result<(), CoachStoreError> {
     sqlx::query(
         "UPDATE coach_interruption
@@ -435,7 +695,7 @@ pub async fn set_kata_candidate_tx(
     )
     .bind(tenant.as_uuid())
     .bind(id)
-    .bind(kata_run_id)
+    .bind(kata_id)
     .execute(&mut *conn)
     .await?;
     Ok(())
@@ -480,26 +740,6 @@ pub async fn failing_step_position_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(position)
-}
-
-/// How many interruptions a card has ever had, of every signature.
-///
-/// The per-card depth cap (SPEC_V2 §1.4 · §12 T4): three interruptions are enough to show the
-/// coach is not converging, and a fourth would only repeat the first three.
-pub async fn count_interruptions_for_card_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    card_id: Uuid,
-) -> Result<i64, CoachStoreError> {
-    let count: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM coach_interruption
-          WHERE tenant_id = $1 AND interrupted_card_id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(card_id)
-    .fetch_one(&mut *conn)
-    .await?;
-    Ok(count)
 }
 
 /// Is this card a coach card?

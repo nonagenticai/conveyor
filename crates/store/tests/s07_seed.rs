@@ -26,11 +26,13 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     let capabilities = capability_export().expect("the embedded capability seed parses");
     // T9 (#81) adds one hand-authored `project_type` row: `architecture`, whose ADM phase
     // nodes are `wbs_node` rows, not catalogue phases (so it declares none and derives no map).
+    // v1-p52-1 (#526) adds the six SPEC 5.2 project types the seed lacked — delivery,
+    // improvement, development, operations, setup and media: 40 -> 46.
     // T4 (#75) adds the `coach` card type: 74 -> 75. T11 (#84) adds `incident`: 75 -> 76.
     // S18 P3a (#12) adds `benchmark`: 76 -> 77. T19 (#606) adds `meeting` and
-    // `meeting_action`: 77 -> 79.
-    assert_eq!(export.entries.len(), 40, "the export's catalogue entries");
-    assert_eq!(export.card_types.len(), 79, "the export's card types");
+    // `meeting_action`: 77 -> 79. T13 (#778) adds `tool_request`: 79 -> 80.
+    assert_eq!(export.entries.len(), 46, "the export's catalogue entries");
+    assert_eq!(export.card_types.len(), 80, "the export's card types");
     assert_eq!(
         capabilities.capabilities.len(),
         18,
@@ -79,23 +81,32 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
 
     // The CLI's default (no `--tenant`) resolves every active tenant: dev-a is already
     // imported and skips, dev-b is fresh and creates — the counts are per tenant, not global.
+    // The sweep is ordered by id, and the kata tenant 0113 seeds at migration time sorts
+    // before the dev seed's tenants, so compare the SET and look a tenant up by slug.
     let all = seed_catalogue(&db.runtime, None)
         .await
         .expect("the no-slug run covers every active tenant");
     println!("all-active run: {all:?}");
-    let slugs: Vec<&str> = all.iter().map(|(slug, _)| slug.as_str()).collect();
+    let mut slugs: Vec<&str> = all.iter().map(|(slug, _)| slug.as_str()).collect();
+    slugs.sort_unstable();
     assert_eq!(
         slugs,
-        vec!["dev-a", "dev-b", "kata", "execution"],
+        vec!["dev-a", "dev-b", "execution", "kata"],
         "every active tenant is seeded"
     );
-    let dev_a = all[0].1;
+    let counts = |slug: &str| {
+        all.iter()
+            .find(|(name, _)| name == slug)
+            .map(|(_, counts)| *counts)
+            .unwrap_or_else(|| panic!("{slug} is seeded: {all:?}"))
+    };
+    let dev_a = counts("dev-a");
     assert_eq!(
         (dev_a.created, dev_a.updated, dev_a.skipped),
         (0, 0, exported),
         "dev-a was already imported"
     );
-    let dev_b = all[1].1;
+    let dev_b = counts("dev-b");
     // dev-b's first run accounts for every exported row. The DEV seed already wrote
     // `board_template/standard`; the import brings that one row to the export's hand-authored
     // content (an UPDATE when they differ, a SKIP when they do not), so the invariant is that

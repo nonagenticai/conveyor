@@ -3,6 +3,11 @@
 **Read order for a new session:** this file → `03-DELIVERY.md` → `01-CONTRACT.md` → the slice you are
 building → its source-map anchor. Do not read all nineteen plans.
 
+**Historical build orders.** The `S##` plans record how the V1 slices were gated. `rbuild` lines in
+them are historical (CONTRACT §16, owner 2026-11-20); they are not a route to run now. The current
+route is the GitHub-hosted `preflight.yml` for the compile/lint verdict and
+`~/.claude/scripts/cargo-guard.py` on m4 for interactive feedback — never a local gate.
+
 **Work is claimed by a GitHub issue, not by a branch or a conversation.** The slice status table below is
 *inventory* — what has been built. The *queue* is the open issues: `gh issue list --label unit --state open`.
 Run the `issue-pickup` skill before creating any branch. One issue = one branch = exactly one PR; a slice
@@ -11,7 +16,7 @@ plan's remaining work is **one issue** (owner rule 2026-11-11), unless an explic
 
 **Queue status 2026-11-17.** The V1 `S##` plans, the V2 `T0–T17` slices and the three
 cross-cutting projects are registered. The V2 units are #34 (T0) and #72–#88 (T1–T17);
-`seed/programme.json` links them and `scripts/build-programme-seed.py` regenerates that mapping.
+`seed/programme.json` is the frozen mapping of record — a change is a reviewable data PR.
 Measured 2026-11-17: T0, T1 (`e3d7c4e`) and T2 (`39363ba`) are merged; **#74 (T3) is claimed** and
 #76 (T13) is the other ready unit; #74 is the T-chain's remaining construction blocker and it
 unblocks T9 (#81), T10 (#82), T11 (#84) and T12 (#88). The programme's own state was measured the
@@ -48,8 +53,9 @@ D64–D65 are the real-UI rulings.
 **GEMBA-WALK added 2026-11-26, accepted 2026-11-26.** The owner has directed that a separate,
 game-style client may become the primary UI. `docs/plans/GEMBA-WALK.md` is its project plan and
 `docs/design/GEMBA-WALK-SPEC.md` its architecture; ADR 0021 — accepted as a delegated rule decision
-— authorises a candidate client at `/walk/` with full read/write parity through the existing
-registry, and §10.5.11 + D67 record the boundary. It is **not** a §12 `T##` slice. Its
+— authorises a candidate client with full read/write parity through the existing
+registry; ADR 0024 and D68 (2026-11-27, CR-WALK-001) move it to `https://game.nonagentic.ai/` at the
+root with its own public client `conveyor-game`; §10.5.11 + D67/D68 record the boundary. It is **not** a §12 `T##` slice. Its
 MSP/TOGAF/SAFe inception set is [`inception/GEMBA-WALK/`](inception/GEMBA-WALK/README.md);
 programme registration and the live publication are the inception unit (#792), and the build issues
 G0/S1–S4 are created after that publication gate. `apps/web` stays normative until the measured P6
@@ -57,9 +63,9 @@ parity gate.
 
 **The walk's world layer, added 2026-11-27.** `docs/design/GEMBA-WALK-ECS.md` is the architecture of
 the simulation: `bevy_ecs 0.20.1` in `crates/walk-world`, compiled to wasm, behind the `WorldView`
-port. ADR 0022 accepts it as a delegated rule decision; the *renderer* (canvas-2D against WebGL2) is
-still the P0 spike's, recorded in ADR 0023. The unit is #806; the four affected typed artefact rows
-move to v2.
+port. ADR 0022 accepts it as a delegated rule decision; the renderer is canvas-2D (ADR 0023),
+measured against WebGL2 in the P0 spike; the record is
+`docs/evidence/walk-spike.md`. The unit is #806; the four affected typed artefact rows move to v2.
 
 **T19F added 2026-11-24, built 2026-11-25.** Decision-forum governance is the follow-on T19's
 closure review named (`docs/SPEC_V2.md` §12 T19F; `docs/plans/T19F-meeting-bindings.md`): a policy
@@ -72,11 +78,20 @@ is `active` at tranche 6 by the coverage graph (T19 tranche 4, T17 tranche 5); i
 defers closure to the tranche-6 review rather than manufacturing an unledgered P0, and the strict
 conformance remediation is the follow-on unit.
 
+**BDD-WORK-PACKAGE added 2026-11-28.** The delivery-item standard is `docs/SPEC_V2.md` §5.8
+(D69) and its implementation plan is [`07-BDD-DELIVERY.md`](07-BDD-DELIVERY.md): one BDD user
+story, Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready
+and an acceptance-criteria-based Definition of Done, at the work package and below. The standard
+v4 catalogue and the unit contract landed in #920/#923; #928/#929 added the evidence ratchet;
+#933 carries the spec section, the plan and the four delivery units (the contract and skills, the
+app `work_package_spec`, the app screens, the public per-unit readiness). It is a cross-cutting
+plan under `SPEC-V2`, not a §12 `T##` slice.
+
 ## Programme `conveyor-buildout`
 
 The whole SPEC_V2 buildout is **one programme**. Every current plan is a **project** in it and the
-registered GitHub issues are its units. `seed/programme.json` is the mapping of record;
-`scripts/build-programme-seed.py` regenerates it from these plans and `gh issue list`:
+registered GitHub issues are its units. `seed/programme.json` is the frozen mapping of record,
+reviewed and changed by data PR; the live rows are the record after install:
 
 - `S00`–`S21` — the V1 slice plans in `slices/` (including the `S06a`–`S06d` variants);
 - `T0`–`T19` — the SPEC_V2 slices (`docs/SPEC_V2.md` §12); the `T9` row's implementation plan is
@@ -88,6 +103,12 @@ registered GitHub issues are its units. `seed/programme.json` is the mapping of 
 - `P0` — the programme definition (`docs/plans/P0-programme-definition.md`), the first project
   and the gate T1–T19 depend on (issues #120–#122);
 - `SPEC-V2`, `DESIGN-PUBLISH`, `PLATFORM`, `GEMBA-WALK` — the cross-cutting units.
+- `PLATFORM` — conformance as rows: `docs/plans/conformance-rows.md` (#783) is a **design note, not
+  a slice plan**. It inventories the 5,450 lines of `scripts/audit-programme-conformance.py`,
+  `scripts/generate-standards.py` and `scripts/governance-chain.py`, names one owner per invariant
+  and stages the replacement (a `conformance`/`standards`/`rework` snapshot section plus
+  `snapshot --strict`, then the deletions). Its stages become separate units only after the
+  owner's decision on #783.
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four
@@ -545,10 +566,9 @@ output grade; S06d is 0037 in the merged lane.
 ## Slices
 
 > ⚠️ **This table is the build record of the 2026-11-07/08 planning passes, not live status.**
-> Live delivery status is derived once — GitHub issue state, then the design pack's coverage,
-> then the plan frontmatter (`scripts/programme_state.py`) — and published as the tracked
-> programme issue (#435, label `programme`), `https://conveyor.nonagentic.ai/design/data/programme.json`
-> and `…/programme.csv`. A "remaining" note here may be stale; the issue is not.
+> Live delivery status is the delivery unit rows (`development_project`), published as
+> `https://conveyor.nonagentic.ai/design/data/programme.json`, `…/delivery.json` and
+> `…/programme.csv`. A "remaining" note here may be stale; the snapshot is the live record.
 
 | # | Plan | Slice | Depends on | Closes with | Status |
 |---|---|---|---|---|---|

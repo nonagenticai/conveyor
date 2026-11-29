@@ -1,6 +1,12 @@
 ---
 name: programme-manager
 description: Use when a tranche boundary, end-of-tranche review, programme register or baseline update, declared-vs-authorised-vs-delivered reconciliation, or closure/retirement gate (#302/#303) is in scope; or when tranches 4–13's retrospective reviews must be prepared. Prepares evidence; the sponsoring group decides.
+allowed-actions:
+  - tranches.review
+  - tranches.review_list
+  - tranches.list
+  - documents.compose
+  - documents.get
 ---
 
 # programme-manager
@@ -24,7 +30,7 @@ control. Never sign the decision.
 | Tranche rows, baselines, reviews | `docs/SPEC_V2.md` §8.3 |
 | Issue programme fields | `docs/plans/03-DELIVERY.md` § "Issue content contract" |
 | Live register | `seed/programme-definition.json`, `docs/design/data/programme.json` |
-| Instruments | `scripts/programme_state.py`, `check-programme-definition.py`, `check-programme-export.py`, `audit-programme-conformance.py`, `ci/board.py` |
+| Instruments | `scripts/build-coverage.py --check`, `scripts/audit-programme-conformance.py`, `scripts/ci/board.py` |
 | Queue truth | `issue-sweep` (read it; do not duplicate it) |
 | Owner decision | 2026-11-25 — tranches 4–13 are authorised by retrospective reviews: **nine reviews now (4–12), tranche 13 when T12 delivers**, each recording continue/pause/stop and authorising the next. **No consolidated review, no re-plan.** |
 
@@ -71,7 +77,7 @@ control. Never sign the decision.
 | Review decision | `tranches.review` with `{id, decision, evidence:{baselines, benefit_status, risk_register}, delegation_ref}` by the sponsoring group |
 | Tranche state | `programme_tranche` row; `programme.json` |
 | Reconciliation | issue comment with the three-column table and the date |
-| Live act | `scripts/programme-record.py` |
+| Live act | `tranches.review` (the sponsoring group's decision) read back by `tranches.review_list`; the review document by `documents.compose`, read back by `documents.get` |
 
 ## Refusals
 
@@ -99,7 +105,9 @@ control. Never sign the decision.
 ## Verify
 
 ```bash
-python3 scripts/programme_state.py --check
-python3 scripts/check-programme-definition.py
-python3 scripts/programme-record.py --check --action tranches.list --input '{"programme_id":"<programme-id>"}'
+python3 scripts/build-coverage.py --check
+node docs/design/scripts/check-coverage.cjs
+TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/<tenant>.token)
+curl -fsS -X POST "$CONVEYOR_URL/api/actions/tranches.list/invocations" \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"input":{"programme_id":"<programme-id>"}}'
 ```

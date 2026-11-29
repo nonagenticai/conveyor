@@ -21,7 +21,7 @@ use crate::board::events::{RawEvent, append_raw_event};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
-use super::run_create::create_bound_run_tx;
+use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
     IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunListIn, RunOut,
     RunProcessRef, RunStepOut, RunTreeChildOut, RunTreeOut,
@@ -191,6 +191,11 @@ pub(crate) async fn void_run_approvals(
 
 /// Create a queued run for a card and enqueue its driving job.
 ///
+/// The run's kind comes from its claim (SPEC_V2 §4.4, v1-w1a-5): a request that names or
+/// inherits a binding, or claims a release pin, is a job run; a plain request is the typed
+/// project run and keeps the plain-run path. An unbound card cannot mint a job run by claiming
+/// a release — the store refuses `422 binding_required` before the INSERT.
+///
 /// Order matters: the card resolves in-tenant first (a foreign id is a `404`, never an FK
 /// acceptance — CONTRACT §2), its board supplies `project_id`, and only then is the andon
 /// consulted, because the refusal is about *this* tenant's work existing at all. The attempt
@@ -236,13 +241,19 @@ async fn runs_create(
         (Some(requested), _) => Some(requested),
         (None, on_card) => on_card,
     };
+    // SPEC_V2 §5.8 (D69): the work-package Definition-of-Ready gate lives in
+    // `create_bound_run_tx`, the one path this action and `cards.assign` share, so a handoff
+    // cannot start a run this explicit entry point would refuse.
     let (run, out) = create_bound_run_tx(
         &mut *tx,
         &ctx,
         &card,
-        job_binding_id,
-        input.correlation_id,
-        input.release_hash.clone(),
+        BoundRun {
+            job_binding_id,
+            correlation_id: input.correlation_id,
+            release_hash: input.release_hash.clone(),
+            inputs: input.inputs,
+        },
         action,
     )
     .await?;

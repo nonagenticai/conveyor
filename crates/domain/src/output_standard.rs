@@ -62,6 +62,15 @@ pub fn standard_version() -> u64 {
     standard()["version"].as_u64().unwrap_or(0)
 }
 
+/// The last tranche whose work is due (`scope.through_tranche`).
+///
+/// A project in a later tranche is `scheduled`: its artefacts are recorded honestly but produce
+/// no finding until the programme reaches it. The audit and the published register read this one
+/// number; changing it is a programme decision, not a code change.
+pub fn through_tranche() -> u64 {
+    standard()["scope"]["through_tranche"].as_u64().unwrap_or(8)
+}
+
 /// The canonical vocabulary, in the standard's order.
 pub fn categories() -> Vec<String> {
     standard()["categories"]
@@ -346,6 +355,57 @@ mod tests {
                 canonical_category(category).expect("rigour category"),
                 category,
                 "a rigour category canonicalises to itself"
+            );
+        }
+    }
+
+    /// The TOGAF/SAFe artefact vocabulary the live document set uses (#819) is part of the closed
+    /// set: a phase template may require it and a document may carry it. Removing one is a
+    /// standard change, never a silent rename.
+    #[test]
+    fn the_togaf_artefact_categories_are_in_the_vocabulary() {
+        let vocabulary = categories();
+        for category in [
+            "candidate-solutions",
+            "gap-analysis",
+            "project-context-diagram",
+            "benefits-diagram",
+            "mandate",
+            "pi-plan",
+            "pi-objectives",
+            "adr-register",
+            "architecture-artifact-instance",
+            "benefit-evaluation",
+            "benefits-registry",
+            "inspect-adapt",
+            "programme-risk-register",
+            "system-demo",
+        ] {
+            assert!(
+                vocabulary.iter().any(|value| value == category),
+                "{category} is missing from seed/output-standard.json"
+            );
+            assert_eq!(
+                canonical_category(category).expect("TOGAF/SAFe category"),
+                category,
+                "a TOGAF/SAFe category canonicalises to itself"
+            );
+        }
+    }
+
+    /// The SAFe epic category (GW-A4, #886) is part of the closed set: the project's epic
+    /// document is published under it. Removing it is a standard change, never a silent rename.
+    #[test]
+    fn the_safe_epic_category_is_in_the_vocabulary() {
+        assert_eq!(canonical_category("epic").expect("epic category"), "epic");
+        let template = template("epic").expect("the epic template");
+        for heading in ["Epic", "Features", "Enablers", "WSJF"] {
+            assert!(
+                template
+                    .required
+                    .iter()
+                    .any(|value| value.as_str() == heading),
+                "the epic template must require {heading}"
             );
         }
     }

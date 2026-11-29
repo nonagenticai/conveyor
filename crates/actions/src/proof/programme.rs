@@ -28,7 +28,14 @@ use super::render;
 ///
 /// Pinned so a certificate says which spec it was proven against; the test
 /// `the_pinned_spec_digest_matches_the_spec` is what keeps it true.
-pub const SPEC_V2_SHA256: &str = "599d49d9ffa18388c02feacc2e00f0e2b62a2e9fd7e1dcca5b4d93b1c558ef7e";
+///
+/// Drift record: re-pinned for D68 (the Gemba Walk host and its own keycloak client,
+/// CR-WALK-001 / ADR 0024), again at the #526 merge, where the lane's SPEC V2 edits and
+/// D68's met in `docs/SPEC_V2.md`, and again for D69 (§5.8, the delivery-item standard). The
+/// Lean model (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin, not a model edit:
+/// certificates stored under the previous digest remain valid against the model they were proven
+/// on and are never re-rendered.
+pub const SPEC_V2_SHA256: &str = "277afacc67d79c98c248880e86d9bc5ce3d72bd5a4980625f88552b784fc44e5";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

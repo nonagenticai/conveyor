@@ -8,12 +8,14 @@
 //! cord, the binding's pin or the event.
 
 use conveyor_domain::Card;
+use conveyor_domain::work_package_spec::readiness;
 use conveyor_store as store;
 use conveyor_store::run::{NewRun, RunRecord};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::invoke::{ActionError, HandlerCtx};
+use crate::capability::readiness::ensure_run_start_ready_tx;
+use crate::invoke::{ActionError, HandlerCtx, ensure_binding_budget};
 
 use super::runs::{emit_run_event, read_record, run_out};
 use super::views::RunOut;
@@ -44,20 +46,94 @@ pub(crate) async fn ensure_andon_tx(
     Ok(())
 }
 
+/// Refuse a root run on a work package whose §5.8 definition of ready is unmet.
+///
+/// SPEC_V2 §5.8 (D69): a work package starts only from an INVEST-ready spec. This is the one
+/// gate: [`create_bound_run_tx`] takes it for `runs.create` and `cards.assign`, and every other
+/// entry point that creates a ROOT run on a card (`process_runs.start`, `workflow_runs.start`)
+/// calls it before its first write, so no seam can start what the explicit entry point refuses.
+/// An absent spec and an unmet criterion are the same refusal — the work is not ready to start —
+/// and a card that is not a work package is untouched. A refusal here adds no run row, no job and
+/// no event, because every caller runs it ahead of its writes.
+pub(crate) async fn assert_work_package_ready_tx(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    card_id: Uuid,
+) -> Result<(), ActionError> {
+    let action = "work_package_dor";
+    if !store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Ok(());
+    }
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| spec_store_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_dor_unmet",
+                "the work package has no spec; a run starts only from its INVEST-ready \
+                 definition of ready",
+            )
+        })?;
+    let ready = readiness(&spec.dor)
+        .map_err(|error| ActionError::new(422, "work_package_dor_unmet", error.to_string()))?;
+    if !ready {
+        return Err(ActionError::new(
+            422,
+            "work_package_dor_unmet",
+            "the work package's definition of ready is unmet; every INVEST criterion must \
+             be met with evidence before a run starts",
+        ));
+    }
+    Ok(())
+}
+
 /// Insert the card's next root run, enqueue its driving job and announce it.
 ///
 /// `job_binding_id` is already resolved by the caller: `runs.create` applies the card-binding
 /// mismatch rule, and `cards.assign` validated the assignment. The store still refuses a retired
 /// binding or a stale pin (`409`) before the INSERT, and `uq_run_live` refuses a second live run.
+/// The run-specific fields the two creation paths (`runs.create`, `cards.assign`) pass to
+/// [`create_bound_run_tx`].
+pub(crate) struct BoundRun {
+    /// The organisation binding the run executes under.
+    pub job_binding_id: Option<Uuid>,
+    /// Links the run to the trigger that created it.
+    pub correlation_id: Option<Uuid>,
+    /// The release pin the caller expects.
+    pub release_hash: Option<String>,
+    /// The run's own inputs; `limits.cost_budget_usd` is the spend ceiling (D45).
+    pub inputs: serde_json::Value,
+}
+
 pub(crate) async fn create_bound_run_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     card: &Card,
-    job_binding_id: Option<Uuid>,
-    correlation_id: Option<Uuid>,
-    release_hash: Option<String>,
+    run: BoundRun,
     action: &str,
 ) -> Result<(RunRecord, RunOut), ActionError> {
+    // SPEC_V2 §5.8 (D69): a work package starts only from an INVEST-ready spec. The gate lives
+    // here, not in `runs.create`, because this is the one path both it and `cards.assign` take:
+    // a handoff must not be able to start a run the explicit entry point would refuse. It sits
+    // ahead of every write below, so a refusal adds no run row, no job and no event.
+    assert_work_package_ready_tx(&mut *tx, ctx.tenant, card.id).await?;
+    let BoundRun {
+        job_binding_id,
+        correlation_id,
+        release_hash,
+        inputs,
+    } = run;
+    // An absent `inputs` is an empty object, never a SQL NULL: the column is jsonb and the
+    // budget guard reads `inputs.limits`.
+    let inputs = if inputs.is_null() {
+        serde_json::json!({})
+    } else {
+        inputs
+    };
     let board = store::board::get_board_tx(&mut *tx, ctx.tenant, card.board_id)
         .await
         .map_err(|error| store_error(error, action))?
@@ -65,9 +141,63 @@ pub(crate) async fn create_bound_run_tx(
 
     ensure_andon_tx(&mut *tx, ctx.tenant, action).await?;
 
+    // S15's run wiring: a plain run executes under the capability its card's type binds — the
+    // same resolution `process_runs.start` uses. A card type that binds nothing is the
+    // explicit-input path. The shared readiness guard runs before the run row, so a required
+    // pack nobody published refuses `409 capability_not_ready` with zero run rows.
+    let capability =
+        store::capability::capability_for_card_type_tx(&mut *tx, ctx.tenant, card.card_type_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "resolve the card type's capability");
+                ActionError::internal()
+            })?;
+    let (capability_id, mut capability_agent_id) = match capability {
+        Some(capability) => {
+            let agents =
+                store::capability::list_agents_tx(&mut *tx, ctx.tenant, Some(capability.id), 100)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, action, "list the capability's executors");
+                        ActionError::internal()
+                    })?;
+            let active: Vec<_> = agents
+                .into_iter()
+                .filter(|agent| agent.status == "active")
+                .collect();
+            let agent_id = (active.len() == 1).then(|| active[0].id);
+            (Some(capability.id), agent_id)
+        }
+        None => (None, None),
+    };
+    let bound_agents: Vec<Uuid> = capability_agent_id.into_iter().collect();
+    ensure_run_start_ready_tx(&mut *tx, ctx.tenant, capability_id, &bound_agents, action).await?;
+
     let attempt = store::run::next_attempt_for_card_tx(&mut *tx, ctx.tenant, card.id)
         .await
         .map_err(|error| store_error(error, action))?;
+
+    // v1-w1a-5 (SPEC_V2 §4.4): the kind comes from the run's claim. A request that names (or
+    // inherits) a binding, or claims a release pin, is a job run; a plain request with neither is
+    // the typed project run and keeps the plain-run path. A release claim with no binding is a
+    // job run with no pin, which the store refuses `422 binding_required` before the INSERT.
+    let kind = if job_binding_id.is_some() || release_hash.is_some() {
+        store::run::RunKind::Job
+    } else {
+        store::run::RunKind::Project
+    };
+
+    // v1-p44-1 (SPEC_V2 §4.4): a ROOT run's executor is the agent its binding pins.
+    if let Some(binding_id) = job_binding_id {
+        let binding = store::organisation::job_binding_get_tx(&mut *tx, ctx.tenant, binding_id)
+            .await
+            .map_err(|error| run_error(store::RunStoreError::from(error), action))?;
+        capability_agent_id = binding.capability_agent_id;
+        // #526 / D45: an internal-agent binding must itself declare the ceiling, or the run
+        // must declare one; the run's declaration is the `inputs` this caller passed, never
+        // `Null` (which made every run look undeclared).
+        ensure_binding_budget(&mut *tx, ctx.tenant, binding_id, &inputs).await?;
+    }
 
     let run = store::run::insert_run_tx(
         &mut *tx,
@@ -78,15 +208,16 @@ pub(crate) async fn create_bound_run_tx(
             attempt,
             correlation_id,
             process_id: None,
-            inputs: serde_json::Value::Object(serde_json::Map::new()),
-            capability_id: None,
-            capability_agent_id: None,
+            inputs,
+            capability_id,
+            capability_agent_id,
             // A root run has no parent, no step and pins no process.
             parent_run_id: None,
             step_id: None,
             workflow_step_id: None,
             depth: 0,
             process_version: 1,
+            kind,
             job_binding_id,
             release_hash,
         },
@@ -115,4 +246,26 @@ pub(crate) async fn create_bound_run_tx(
     .await?;
 
     Ok((record, out))
+}
+
+/// A work-package-spec read failure as the run-start refusal.
+///
+/// The card was resolved in this tenant before the spec read, so a parent refusal can only be a
+/// race; it still maps through the shared parent rule rather than inventing a `500`.
+fn spec_store_error(
+    error: store::work_package_spec::WorkPackageSpecStoreError,
+    action: &str,
+) -> ActionError {
+    match error {
+        store::work_package_spec::WorkPackageSpecStoreError::Parent(parent) => {
+            crate::board::parent_error(parent, action)
+        }
+        store::work_package_spec::WorkPackageSpecStoreError::Id(error) => {
+            tracing::error!(%error, action, "a stored work-package spec carries an undecodable id");
+            ActionError::internal()
+        }
+        store::work_package_spec::WorkPackageSpecStoreError::Database(error) => {
+            store_error(error, action)
+        }
+    }
 }

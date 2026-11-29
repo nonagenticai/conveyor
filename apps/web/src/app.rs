@@ -23,12 +23,16 @@ use crate::screens::copilot::CopilotScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
+use crate::screens::feedback::FeedbackScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
 use crate::screens::inference::InferenceEndpoint;
 use crate::screens::jobs::JobsScreen;
+use crate::screens::knowledge::KnowledgeScreen;
+use crate::screens::measure::MeasureScreen;
 use crate::screens::meetings::{MeetingRoomScreen, MeetingsScreen};
 use crate::screens::members::Members;
+use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::operations::Operations;
@@ -46,10 +50,12 @@ use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::sign_in::SignIn;
+use crate::screens::sources::SourcesScreen;
+use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
 use crate::screens::usage::Usage;
-use crate::screens::v2::{AdmGate, KnowledgeGate, PortfolioScreen, ProgrammeScreen};
+use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
 
@@ -162,7 +168,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/design/requirements") view=RequirementsScreen/>
                             <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
                             <Route path=path!("/design/models") view=ModelsScreen/>
-                            <Route path=path!("/architecture") view=ArchitectureScreen/>
+                            <Route path=path!("/architecture") view=SystemArchitectureScreen/>
                             <Route path=path!("/design/models/:model_id") view=ModelDetail/>
                             <Route path=path!("/build/processes") view=ProcessesScreen/>
                             <Route path=path!("/build/processes/:process_id") view=ProcessDetail/>
@@ -182,6 +188,10 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/settings/inference") view=InferenceEndpoint/>
                             <Route path=path!("/settings/admin") view=AdminScreen/>
                             <Route path=path!("/copilot") view=CopilotScreen/>
+                            <Route path=path!("/procedures") view=ProceduresScreen/>
+                            <Route path=path!("/authoring") view=Authoring/>
+                            <Route path=path!("/improve") view=Improve/>
+                            <Route path=path!("/operations") view=Operations/>
                             <Route path=path!("/platform") view=Platform/>
                             <Route path=path!("/portfolio") view=PortfolioScreen/>
                             <Route path=path!("/portfolio/:programme_id") view=PortfolioScreen/>
@@ -191,9 +201,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/agents") view=AgentsScreen/>
                             <Route path=path!("/decisions") view=DecisionInboxScreen/>
                             <Route path=path!("/project-types") view=ProjectTypesScreen/>
-                            <Route path=path!("/procedures") view=ProceduresScreen/>
                             <Route path=path!("/execution") view=ExecutionScreen/>
-                            <Route path=path!("/authoring") view=Authoring/>
                             <Route path=path!("/plan") view=PlanScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
@@ -202,8 +210,12 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/operations") view=Operations/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
-                            <Route path=path!("/design/adm") view=AdmGate/>
-                            <Route path=path!("/knowledge") view=KnowledgeGate/>
+                            <Route path=path!("/design/adm") view=ArchitectureScreen/>
+                            <Route path=path!("/knowledge") view=KnowledgeScreen/>
+                            <Route path=path!("/knowledge/sources") view=SourcesScreen/>
+                            <Route path=path!("/knowledge/memory") view=MemoryScreen/>
+                            <Route path=path!("/measure") view=MeasureScreen/>
+                            <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>
                     </main>
                 </div>
@@ -311,6 +323,21 @@ fn Sidebar() -> impl IntoView {
                 })}
                 <li><A href="/boards"><span class="nav-item">"Board"</span></A></li>
                 <li><A href="/runs"><span class="nav-item">"Runs"</span></A></li>
+                {move || ctx.has_action("industries.list").then(|| view! {
+                    <li><A href="/organisation"><span class="nav-item">"Organisation"</span></A></li>
+                })}
+                {move || ctx.has_action("procedures.list").then(|| view! {
+                    <li><A href="/procedures"><span class="nav-item">"Procedures"</span></A></li>
+                })}
+                {move || ctx.has_action("authoring.assets").then(|| view! {
+                    <li><A href="/authoring"><span class="nav-item">"Authoring"</span></A></li>
+                })}
+                {move || ctx.has_action("metrics.flow").then(|| view! {
+                    <li><A href="/improve"><span class="nav-item">"Improve"</span></A></li>
+                })}
+                {move || ctx.has_action("workers.list").then(|| view! {
+                    <li><A href="/operations"><span class="nav-item">"Operations"</span></A></li>
+                })}
                 {move || ctx.has_action("runs.list").then(|| view! {
                     <li><A href="/execution"><span class="nav-item">"Execution room"</span></A></li>
                 })}
@@ -368,7 +395,7 @@ fn Sidebar() -> impl IntoView {
                 {move || ctx.has_action("architecture.profile_get").then(|| view! {
                     <li><A href="/design/adm"><span class="nav-item">"Architecture capability"</span></A></li>
                 })}
-                {move || ctx.has_action("architecture.profile_get").then(|| view! {
+                {move || ctx.has_action("models.list").then(|| view! {
                     <li><A href="/architecture"><span class="nav-item">"System architecture"</span></A></li>
                 })}
                 {move || ctx.has_action("actions.list").then(|| view! {
@@ -378,12 +405,23 @@ fn Sidebar() -> impl IntoView {
             <div class="grp">"Knowledge & memory"</div>
             <ul class="rail-list">
                 <li><A href="/search"><span class="nav-item">"Search"</span></A></li>
-                {move || ctx.has_action("lessons.list").then(|| view! {
-                    <li><A href="/knowledge"><span class="nav-item">"Knowledge"</span></A></li>
+                {move || ctx.has_action("job_catalogue.list").then(|| view! {
+                    <li><A href="/knowledge"><span class="nav-item">"Knowledge design"</span></A></li>
+                })}
+                {move || ctx.has_action("knowledge.query").then(|| view! {
+                    <li><A href="/knowledge/sources"><span class="nav-item">"Sources & retrieval"</span></A></li>
+                })}
+                {move || ctx.has_action("memory.recall").then(|| view! {
+                    <li><A href="/knowledge/memory"><span class="nav-item">"Memory"</span></A></li>
                 })}
             </ul>
             <div class="grp">"Measure & improve"</div>
             <ul class="rail-list">
+                {move || (ctx.has_action("metrics.usage")
+                    || ctx.has_action("evals.list")
+                    || ctx.has_action("inference_calls.list")).then(|| view! {
+                    <li><A href="/measure"><span class="nav-item">"Measure"</span></A></li>
+                })}
                 {move || (ctx.has_action("coach.triage") || ctx.has_action("kata.open")).then(|| view! {
                     <li><A href="/improve"><span class="nav-item">"Improve"</span></A></li>
                 })}
@@ -415,6 +453,9 @@ fn Sidebar() -> impl IntoView {
                 })}
                 {move || ctx.is_super_admin().then(|| view! {
                     <li><A href="/platform"><span class="nav-item">"Platform"</span></A></li>
+                })}
+                {move || ctx.has_action("feedback.list").then(|| view! {
+                    <li><A href="/feedback"><span class="nav-item">"Feedback"</span></A></li>
                 })}
             </ul>
             <div class="rail-foot">

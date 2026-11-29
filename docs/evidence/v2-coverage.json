@@ -14,8 +14,8 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 63,
-    "extend": 3,
+    "exists": 65,
+    "extend": 2,
     "new": 3
   },
   "rows": [
@@ -418,14 +418,25 @@
       "verdict": "extend",
       "evidence": [
         "actions: baselines.* found (baselines.get, baselines.list, baselines.take)",
-        "actions: cadences.* found (cadences.create, cadences.delete, cadences.list…)",
-        "actions: governed_assets.* absent",
+        "actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)",
+        "actions: governed_assets.* found (governed_assets.approve, governed_assets.compose, governed_assets.get…)",
         "actions: programme_config.* absent",
         "actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)",
         "actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)",
         "actions: registers.* found (registers.create, registers.delete, registers.get…)",
         "actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)",
         "actions: wbs.* found (wbs.create, wbs.delete, wbs.get…)"
+      ]
+    },
+    {
+      "id": "actions:board",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "board",
+      "verdict": "exists",
+      "evidence": [
+        "actions: boards.* found (boards.get, boards.set_member)",
+        "actions: cards.* found (cards.add_label, cards.archive, cards.assign…)"
       ]
     },
     {
@@ -470,7 +481,7 @@
       "verdict": "exists",
       "evidence": [
         "actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)",
-        "actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_process…)"
+        "actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_batch…)"
       ]
     },
     {
@@ -513,10 +524,10 @@
       "verdict": "new",
       "evidence": [
         "actions: approvals.* found (approvals.decide, approvals.list, approvals.request)",
-        "actions: decision_options.* absent",
+        "actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)",
         "actions: decision_policies.* found (decision_policies.create, decision_policies.list, decision_policies.update)",
         "actions: decisions.* found (decisions.create, decisions.get, decisions.list…)",
-        "actions: ladder.* found (ladder.apply_draft, ladder.case, ladder.evaluate…)",
+        "actions: ladder.* found (ladder.apply_draft, ladder.evaluate, ladder.list…)",
         "actions: laya_configs.* found (laya_configs.create, laya_configs.list)",
         "actions: refinements.* found (refinements.list, refinements.publish)"
       ],
@@ -549,7 +560,7 @@
       "concept": "kata",
       "verdict": "new",
       "evidence": [
-        "actions: kata.* found (kata.adopt, kata.analyse, kata.get…)"
+        "actions: kata.* found (kata.adopt, kata.analyse, kata.close…)"
       ],
       "note": "V1 ships the kata instruments (eval/benchmark/kata-arm tables, S17-S20) but no kata.* action family; the V2 kata workflow is T5."
     },
@@ -711,12 +722,11 @@
       "spec_ref": "§10.5",
       "kind": "destination",
       "concept": "Architecture",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
         "apps/web/src/app.rs: route '/design/adm' found",
-        "apps/web/e2e/adm.spec.ts: absent",
-        "docs/design/v2.js: page 'adm' — design reference, not implementation",
-        "apps/web/src/app.rs: route '/design/adm' renders AdmGate (a gate; owner: T9)"
+        "apps/web/e2e/adm.spec.ts: present",
+        "docs/design/v2.js: page 'adm' — design reference, not implementation"
       ],
       "note": "V1 /architecture is the system map; the ADM capability at /design/adm and its actions are T9."
     },

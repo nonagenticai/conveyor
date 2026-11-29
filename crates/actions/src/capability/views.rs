@@ -3,7 +3,7 @@
 //!
 //! `capability_agent` is configuration, not a loop (CONTRACT §17): the documents here describe a
 //! persisted executor spec, and the executor that consumes it is S13's `agent.run` step (S15 step
-//! 11 wires the run to it). Caps are the contract's hard ceiling (`1..=20` turns, `1..=300` s);
+//! 11 wires the run to it). Caps are the contract's hard ceiling (`1..=20` turns, `1..=1200` s);
 //! `allowed_actions` is checked for grammar here and for registration at readiness, so a spec may
 //! name `agent.run` before S13 registers it.
 
@@ -96,7 +96,7 @@ pub struct AgentOut {
     pub allowed_actions: Vec<String>,
     /// The loop's iteration ceiling (`1..=20`).
     pub max_iterations: i32,
-    /// The loop's wall-clock ceiling (`1..=300`).
+    /// The loop's wall-clock ceiling (`1..=1200`).
     pub timeout_secs: i32,
     /// The optimistic-concurrency version the `ETag` carries.
     pub version: i64,
@@ -169,7 +169,7 @@ pub struct AgentCreateIn {
     /// The loop's iteration ceiling (`1..=20`, default 8 — CONTRACT §17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_iterations: Option<i32>,
-    /// The loop's wall-clock ceiling (`1..=300`, default 300).
+    /// The loop's wall-clock ceiling (`1..=1200`, default 1200).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<i32>,
 }
@@ -227,7 +227,7 @@ pub struct AgentGetIn {
 ///
 /// Plain `Option<Option<T>>` cannot do it: serde maps JSON `null` to the OUTER `None`, so a patch
 /// that means "clear it" would read as "leave it". This wrapper keeps `null` as `Some(None)`.
-fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+pub(crate) fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
 where
     T: Deserialize<'de>,
     D: serde::Deserializer<'de>,

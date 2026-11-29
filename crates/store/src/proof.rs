@@ -25,7 +25,20 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 /// The subject kinds a certificate can be about (`proof.subject_type`).
-pub const SUBJECT_TYPES: [&str; 6] = ["card", "run", "wbs_node", "release", "programme", "package"];
+///
+/// `unit` is the engine's own recorded delivery unit (#837): its facts are derived from the
+/// development rows, unlike `unit_ledger`, whose facts are GitHub observations collected outside
+/// the engine (#836).
+pub const SUBJECT_TYPES: [&str; 8] = [
+    "card",
+    "run",
+    "wbs_node",
+    "release",
+    "programme",
+    "package",
+    "unit_ledger",
+    "unit",
+];
 
 /// The reduction a proof closed under. `kernel` is `by decide`; `native` is `native_decide`,
 /// which trusts the compiler and is a different claim, so it is recorded and never flattened.

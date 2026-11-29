@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from "./fixture";
 
-import { allowSelfApproval, approvedInvoke, invoke } from "./helpers";
+import { approvedInvoke, invoke } from "./helpers";
 
 async function firstEval(
   request: APIRequestContext,
@@ -16,10 +16,10 @@ async function firstEval(
 
 /** The spec mutates the shared seed fixture; put the version back to six cases. */
 async function removeImported(request: APIRequestContext, versionId: string) {
-  // #285: a case delete is destructive, so it needs a gate. The dev seed has one principal per
-  // tenant, so the cleanup asks the tenant to let the requester decide — then goes through the
-  // real request → decide → invoke path rather than around it.
-  await allowSelfApproval(request, "eval_cases.delete");
+  // #285 / §5.4: a case delete is destructive, so it needs a gate, its requester can never
+  // decide it, and the gate names evidence. `approvedInvoke` records the fixture waiver reason
+  // and has the seed's second principal decide — the same request → decide → invoke path, not
+  // around it.
   const cases = await invoke<{ items: { id: string; input: string }[] }>(
     request,
     "eval_cases.list",
@@ -75,6 +75,21 @@ test("an invalid bundle is refused before it reaches the action", async ({ page,
   await page.getByLabel("Cases (JSON)").fill("not json");
   await page.getByRole("button", { name: "Import", exact: true }).click();
   await expect(page.getByText("The bundle is not JSON")).toBeVisible();
+});
+
+test("an eval with no run says there is nothing to export", async ({ page, request }) => {
+  // A fresh eval has no version and no run: the export panel is the screen's own Empty, and the
+  // import form is still the real control. Created through `evals.create`, never a mock.
+  const created = await invoke<{ id: string }>(request, "evals.create", {
+    name: `e2e interop empty ${Date.now()}`,
+    subject_kind: "completions",
+    entry_action: "inference.chat",
+  });
+  await page.goto(`/evals/${created.id}/interop`);
+  await expect(page.getByText("This eval has no run to export yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Cases (JSON)")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
 });
 
 test("the eval interop tab has no horizontal page scroll at 1280 and 390", async ({

@@ -20,19 +20,24 @@ the reviewed design reference: a page here is evidence of intent, never of imple
 V2 coverage record (`docs/evidence/v2-coverage.json`) measures the app's routes and specs.
 
 **A separate client, specified here.** [GEMBA-WALK-SPEC.md](GEMBA-WALK-SPEC.md) specifies the Gemba
-Walk at `/walk/` — a candidate primary UI (ADR 0021, D67) that is **not** a page in this pack and is
-never served at `/design/`. The pack remains the public site; the app remains normative until the
+Walk at `https://game.nonagentic.ai/` — a candidate primary UI (ADR 0021/0024, D67/D68) that is
+**not** a page in this pack and is never served at `/design/`. The pack remains the public site; the app remains normative until the
 walk's measured parity gate. Its world layer is
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) — a `bevy_ecs 0.20.1` simulation in `crates/walk-world`
-behind the `WorldView` port (ADR 0022, decision 0023 for the renderer). Its MSP/TOGAF/SAFe inception
-set is [`docs/plans/inception/GEMBA-WALK/`](../plans/inception/GEMBA-WALK/README.md).
+behind the `WorldView` port (ADR 0022); the renderer is canvas-2D (ADR 0023), with WebGL2 behind the
+port. Its MSP/TOGAF/SAFe inception
+set is [`docs/plans/inception/GEMBA-WALK/`](../plans/inception/GEMBA-WALK/README.md); CR-WALK-001
+records the 2026-11-27 host and identity change.
 
 **Two surfaces, one pack.** Served by the app at **https://conveyor.nonagentic.ai/design/** the pack
 is the **operating site**: the unauthenticated routes `/design/data/snapshot.js`,
 `/design/docs/outputs.js`, `/design/docs/output-<id>.html` and
 `/design/docs/attachment-<id>` are read from Postgres for the tenant named by
 `CONVEYOR_PUBLIC_TENANT`, so the public reads the real programme and every output marked
-publishable. `console.js` finds the same-origin `/config.json`, signs in against the realm the server
+publishable. The snapshot header also carries the serving image's commit (`git_sha`) and its build
+time (`deployed_at`); the data panel marks the published data `STALE` when `generated_at` predates
+that build, and claims nothing when the build carries no stamp (#867 / #782 P3.2).
+`console.js` finds the same-origin `/config.json`, signs in against the realm the server
 already trusts (auth-code + PKCE S256, token in memory), and turns the same pack into the operator
 console — intake an issue as a card, move it, comment, claim and release, compose an output. Signed
 out there is no API request and no write control; a missing asset is served `no-store`, never
@@ -123,14 +128,43 @@ come from `governance/conformance.json`, not from the view.
 
 **The MSP, TOGAF, SAFe and PMP artefacts are generated documents.** `seed/output-standard.json`
 v3 names, for every artefact, its standard, level, subject kind (programme, project, tranche,
-benefit, capability, phase or card), mandatory flag, SPEC clause and the source each required
-section derives from. `scripts/generate-standards.py` resolves every applicable artefact against
-the snapshot, its published documents and the gap register, then publishes `data/standards.json`,
-one page per artefact under `docs/standards/` and an index. A section with a named row or document
-renders that record and its provenance; a section without one is *absent*, with the fixed line
-naming the record that would satisfy it. The four levels link to the artefacts they own, and an
-absent or partial artefact names the rework package that must close. The generator never calls a
-model: the artefact record is derived, not drafted.
+benefit, capability, phase, artifact or card), mandatory flag, SPEC clause and the source each
+required section derives from. `scripts/generate-standards.py` resolves every applicable artefact
+against the snapshot, its published documents and the gap register, then publishes
+`data/standards.json`, one page per artefact under `docs/standards/` and an index. A section with a
+named row or document renders that record, its provenance and the catalogue's own explanation of
+what the section is for; a section without one is *absent*, with the fixed line naming the record
+that would satisfy it. The generator never calls a model: the artefact record is derived, not
+drafted.
+
+**Every mandatory artefact is instanced, even when nothing evidences it.** A PMP artefact is
+generated for every live project (an archived project is history, not work); every project's
+declared A–H phase in `seed/programme.json` produces its own phase page even before a contract
+exists (Preliminary is the programme-level capability, not a per-project phase); and every
+`architecture_artifact` row is its own typed page (catalog, matrix or diagram)
+with its metadata, entries, links and document, rather than one summary page per project. The
+result is a larger and more honest record: at the committed snapshot it is **505 artefacts — 75
+evidenced, 57 partial, 373 absent** — where the earlier generator omitted the absent ones and a
+single unfiltered contract made 48 statements of architecture work look evidenced. Absence is the
+work queue, not a failure of the page.
+
+**The findings are the rework register.** Each unresolved mandatory artefact is a finding with a
+specific Definition of Done — the missing heading, the exact snapshot container or document that
+would satisfy it, and the `generate-standards.py --check` command that must stop reporting it. The
+audit merges the artefact ledger with the checked-in v1 code ledger and the data-gap rules; a gap
+rule that already owns a defect keeps the package (`COVERED_BY`), so one defect never becomes two
+cards. `docs/evidence/rework-register.json` is the committed register; a project in a still-planned
+tranche is *not yet due* and its package is planning work (P2), while an authorised tranche keeps
+the full severity. The four levels link to the artefacts they own, show the missing headings on
+partial and absent rows, and the L2 programme page rolls every project's record up worst-first.
+
+**The source pointers are a gate, not a convention.** `generate-standards.py --check` refuses a
+catalogue whose declared row source names a snapshot file or JSON pointer that does not resolve, so
+a typo fails instead of rendering as a permanent `absent`. A container the current snapshot
+projection does not carry yet (compliance reviews, waivers, lessons, demo credits) is marked
+`optional` in the source, which is honest and removable when the projection lands; it does not
+silence a typo. `check-standards.cjs`, `check-data.cjs` and `scripts/ci/tests/standards_pack.sh`
+gate the published record, its page hashes, its package linkage and two-run byte identity.
 
 **The record is committed, not only buildable.** `docs/design/scripts/publish-standards.sh` runs
 the same pass-1/pass-2 pipeline against the committed snapshot with no database and installs
@@ -162,8 +196,8 @@ read-only. A card already applied is never duplicated; a package no longer in th
 reported cleared, never auto-archived.
 
 **The output standard** is data: `seed/output-standard.json` owns the vocabulary and the
-per-project-class due-now and at-closure sets. `scripts/build-programme-seed.py` writes
-`meta.expected_outputs` / `meta.closure_outputs` into the seed and `data/output-standard.js` for
+per-project-class due-now and at-closure sets. The frozen `seed/programme.json` carries each
+project's `meta.expected_outputs` / `meta.closure_outputs`, and `data/output-standard.js` serves
 this console; `documents.compose` and `documents.update` canonicalise the legacy aliases (`brief`,
 `analysis`, `architecture`) and refuse anything else with `422 unknown_category`. The project
 checklist counts the due-now set and shows the at-closure set separately; the first missing due-now
@@ -217,6 +251,12 @@ tranche and dependency edges, its units and its gap list; every screen's
 live/mixed/proposed/legacy state; and every action the pack invokes. The data is
 `data/coverage.json`, which `scripts/build-coverage.py` derives from the slice frontmatter, the
 migrations, the compiled action-registry dump and `v2.js` — never a hand-written status.
+A project's units are the frozen seed's `meta.issues` plus the open registry issues carrying the
+project-key label: the seed is the bootstrap of record and no longer moves (#782 P4), so a unit
+created after the freeze attaches by its label rather than by editing the seed.
+A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a curated row; it may
+claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
+bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
 the eight pack checks and `build-docs.py --check`.
 
