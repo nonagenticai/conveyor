@@ -292,6 +292,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
+      # so a missed mirror fails here — in the required lint context — instead of consuming a
+      # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
+      # `registry.len()` literal. The self-test replays both reds as fixtures.
+      - name: registry invariants (a new action must touch its mirrors)
+        run: |
+          python3 scripts/check-registry-invariants.py --self-test
+          python3 scripts/check-registry-invariants.py
+
       - name: actionlint (pinned release tarball, checksum verified)
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -365,6 +374,7 @@ jobs:
           bash scripts/ci/tests/publish_audit.sh
           bash scripts/ci/tests/build_docs_preserve.sh
           bash scripts/ci/tests/walk_coverage.sh
+          bash scripts/ci/tests/gate_affected.sh
           python3 scripts/ci/board.py --self-test
           python3 scripts/proof/collect_units.py --self-test
           node docs/design/scripts/check-coverage.cjs --self-test
