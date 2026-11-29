@@ -1,31 +1,31 @@
 {
   "actions_invoked": [
     {
-      "line": 1848,
+      "line": 1808,
       "name": "approvals.decide"
-    },
-    {
-      "line": 6888,
-      "name": "approvals.decide"
-    },
-    {
-      "line": 6675,
-      "name": "approvals.list"
-    },
-    {
-      "line": 6676,
-      "name": "approvals.list"
     },
     {
       "line": 6848,
+      "name": "approvals.decide"
+    },
+    {
+      "line": 6635,
+      "name": "approvals.list"
+    },
+    {
+      "line": 6636,
+      "name": "approvals.list"
+    },
+    {
+      "line": 6808,
       "name": "approvals.request"
     },
     {
-      "line": 1748,
+      "line": 1708,
       "name": "architecture.artifacts_entries"
     },
     {
-      "line": 1749,
+      "line": 1709,
       "name": "architecture.artifacts_links"
     },
     {
@@ -33,131 +33,131 @@
       "name": "card_types.list"
     },
     {
-      "line": 446,
+      "line": 425,
       "name": "cards.claim"
     },
     {
-      "line": 430,
+      "line": 409,
       "name": "cards.comment"
     },
     {
-      "line": 378,
+      "line": 357,
       "name": "cards.create"
     },
     {
-      "line": 407,
+      "line": 386,
       "name": "cards.move"
     },
     {
-      "line": 461,
+      "line": 440,
       "name": "cards.release"
     },
     {
-      "line": 3085,
+      "line": 3045,
       "name": "documents.compose"
     },
     {
-      "line": 3572,
+      "line": 3532,
       "name": "documents.compose"
     },
     {
-      "line": 3367,
+      "line": 3327,
       "name": "documents.create"
     },
     {
-      "line": 3438,
+      "line": 3398,
       "name": "documents.delete"
     },
     {
-      "line": 3384,
+      "line": 3344,
       "name": "documents.download"
     },
     {
-      "line": 3417,
+      "line": 3377,
       "name": "documents.download"
     },
     {
-      "line": 3107,
+      "line": 3067,
       "name": "documents.get"
     },
     {
-      "line": 3402,
+      "line": 3362,
       "name": "documents.get"
     },
     {
-      "line": 1607,
+      "line": 1567,
       "name": "documents.list"
     },
     {
-      "line": 1630,
+      "line": 1590,
       "name": "documents.list"
     },
     {
-      "line": 1657,
+      "line": 1617,
       "name": "documents.list"
     },
     {
-      "line": 3335,
+      "line": 3295,
       "name": "documents.list"
     },
     {
-      "line": 3469,
+      "line": 3429,
       "name": "documents.preview"
     },
     {
-      "line": 3515,
+      "line": 3475,
       "name": "documents.return"
     },
     {
-      "line": 3256,
+      "line": 3216,
       "name": "documents.revision_get"
     },
     {
-      "line": 3217,
+      "line": 3177,
       "name": "documents.revision_list"
     },
     {
-      "line": 6756,
+      "line": 6716,
       "name": "procedures.ingest_process"
     },
     {
-      "line": 6748,
+      "line": 6708,
       "name": "procedures.ingest_rdf"
     },
     {
-      "line": 6764,
+      "line": 6724,
       "name": "procedures.ingest_sop"
     },
     {
-      "line": 6632,
+      "line": 6592,
       "name": "procedures.list"
     },
     {
-      "line": 6961,
+      "line": 6921,
       "name": "procedures.publish"
     },
     {
-      "line": 6809,
+      "line": 6769,
       "name": "procedures.review_source"
     },
     {
-      "line": 6791,
+      "line": 6751,
       "name": "procedures.validate"
     },
     {
-      "line": 1871,
+      "line": 1831,
       "name": "process_runs.start"
     },
     {
-      "line": 6655,
+      "line": 6615,
       "name": "processes.get"
     },
     {
-      "line": 6635,
+      "line": 6595,
       "name": "processes.list"
     },
     {
-      "line": 6963,
+      "line": 6923,
       "name": "processes.publish"
     },
     {
@@ -165,31 +165,31 @@
       "name": "programmes.list"
     },
     {
-      "line": 1084,
+      "line": 1044,
       "name": "programmes.list"
     },
     {
-      "line": 1152,
+      "line": 1112,
       "name": "programmes.refresh"
     },
     {
-      "line": 3016,
+      "line": 2976,
       "name": "projects.close"
     },
     {
-      "line": 2877,
+      "line": 2837,
       "name": "projects.create"
     },
     {
-      "line": 1821,
+      "line": 1781,
       "name": "runs.cancel"
     },
     {
-      "line": 1799,
+      "line": 1759,
       "name": "runs.get"
     },
     {
-      "line": 1776,
+      "line": 1736,
       "name": "runs.list"
     }
   ],
@@ -297,10 +297,11 @@
           817,
           910,
           912,
-          916
+          916,
+          981
         ],
-        "open": 4,
-        "ready": 0,
+        "open": 5,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -422,8 +423,8 @@
           803,
           819
         ],
-        "open": 6,
-        "ready": 2,
+        "open": 5,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -2430,16 +2431,15 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 4,
+        "claimed": 3,
         "numbers": [
           77,
           653,
-          962,
           964,
           975,
           976
         ],
-        "open": 4,
+        "open": 3,
         "ready": 0,
         "unknown": 0
       }

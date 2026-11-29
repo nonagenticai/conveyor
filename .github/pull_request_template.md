@@ -15,6 +15,8 @@ Closes #<issue> <!-- unit work only; delete this line for a small fix -->
 - [ ] I ran the local gate for my change: `<command>` (docs-only: the design-pack checks).
 - [ ] Every commit is signed off with `git commit -s`; the sign-off is mine.
 - [ ] No credential, private hostname, private address or private infrastructure detail.
+- [ ] **Ratchet delta** — a `docs/design/data/standards.js` change states its
+      required due-absent count (before → after); no growth without a named re-baseline.
 
 ## Credit
 Name and handle for `CONTRIBUTORS.md` (default: your GitHub handle). Write "no credit" to opt out.
