@@ -28,8 +28,9 @@ pub const MAX_TOOL_CALLS: u8 = 50;
 /// The wall-clock ceiling for one loop, in milliseconds (1200 s since 2026-11-29, owner ruling:
 /// the largest benchmark prompts take longer than the old 300 s at the engine's throughput).
 pub const MAX_TIMEOUT_MS: i64 = 1_200_000;
-/// The wall clock a step input gets when it names none.
-pub const DEFAULT_TIMEOUT_MS: i64 = MAX_TIMEOUT_MS;
+/// The wall clock a step input gets when it names none — the pre-2026-11-29 ceiling, kept as the
+/// default so raising the bound does not silently lengthen every run that names none.
+pub const DEFAULT_TIMEOUT_MS: i64 = 300_000;
 /// Agent→agent depth: an `agent.run` inside an `agent.run` is refused (S13 §9.5).
 pub const MAX_DEPTH: u8 = 0;
 
