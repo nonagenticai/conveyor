@@ -21,6 +21,7 @@ pub mod documents;
 pub mod error;
 pub mod extract;
 pub mod invocations;
+pub mod issues;
 pub mod job_routes;
 pub mod meetings;
 pub mod metrics;
@@ -68,7 +69,8 @@ pub use state::{AppState, Authenticator};
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
-        (name = "jobs", description = "The runner's pod-side byte routes, fenced by a job token")
+        (name = "jobs", description = "The runner's pod-side byte routes, fenced by a job token"),
+        (name = "issues", description = "The live issue registry read from GitHub")
     )
 )]
 struct ApiDoc;
@@ -83,6 +85,9 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::health::live))
         .routes(routes!(routes::health::ready))
         .routes(routes!(routes::me::me))
+        // U1 (#998): the live issue registry; the same cache serves the pack's
+        // `/design/data/issues.json`.
+        .routes(routes!(issues::issues))
         .routes(routes!(routes::events::events))
         // A connector callback authenticates with its per-binding secret, never a bearer
         // token: it is deliberately outside `Caller` and the licence gate. One path serves
