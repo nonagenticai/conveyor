@@ -118,7 +118,7 @@
 <td>P2</td>
 <td>S1–S3</td>
 <td>per-destination specs</td>
-<td>planned</td>
+<td>done 2026-11-27 (#814/#877, #815/#874, #816/#880)</td>
 </tr>
 <tr>
 <td>W4</td>
@@ -126,7 +126,7 @@
 <td>P3</td>
 <td>S1–S3</td>
 <td>contract tests per write</td>
-<td>planned</td>
+<td>done 2026-11-27 (#814/#877, #815/#874, #816/#880)</td>
 </tr>
 <tr>
 <td>W5</td>
@@ -163,6 +163,35 @@
 </tbody>
 </table>
 <p>The WBS is the build order; the issue split is by file ownership: G0 = W0–W2 (with W2a–W2c), S1–S3 = W3–W4 by wing, S4 = W5–W8. The five build issues are created only after the inception set is published (#792); the split is the written exception approved for this plan.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>A work package is accepted by its named instrument, never by prose: the WBS row's Acceptance column is the plan's <code>Verify:</code> and the evidence is the instrument's output at the delivery head. A row whose instrument fails is not accepted; a row whose evidence is a document is read back through the engine.</p>
+<h2 id="status">Status</h2>
+<table>
+<thead>
+<tr>
+<th>Work package</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W0–W2</td>
+<td>done 2026-11-27</td>
+<td>#813; the G0 evidence table above</td>
+</tr>
+<tr>
+<td>W3–W4</td>
+<td>done 2026-11-27</td>
+<td>#814/#877, #815/#874, #816/#880; the W3/W4 evidence table above</td>
+</tr>
+<tr>
+<td>W5–W8</td>
+<td>planned</td>
+<td>S4 (#817)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="baseline">Baseline</h2>
 <table>
 <thead>
@@ -480,10 +509,10 @@
 <td>recorded 2026-11-27 — see the evidence rows below</td>
 </tr>
 <tr>
-<td>S1–S3 (to create)</td>
+<td>S1–S3 (#814/#877, #815/#874, #816/#880)</td>
 <td>P2–P3</td>
 <td>per-destination specs (empty/error/happy/refusal/write); the contract tests; the instrument's rows</td>
-<td>each PR body</td>
+<td>recorded 2026-11-27 — see the wing evidence below</td>
 </tr>
 <tr>
 <td>S4 (to create)</td>
@@ -530,6 +559,37 @@
 </tr>
 </tbody>
 </table>
+<h3 id="w3w4-evidence-recorded-2026-11-27">W3/W4 evidence, recorded 2026-11-27</h3>
+<table>
+<thead>
+<tr>
+<th>Wing</th>
+<th>Delivery</th>
+<th>Specs (the recorded proof)</th>
+<th>Instrument</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 — Portfolio &amp; plan + Organisation</td>
+<td>#814 / PR #877, head <code>873b016fc</code>, merge <code>30b769b28</code>; deployed digest <code>0d4815eb…</code></td>
+<td><code>e2e/portfolio/portfolio.spec.ts</code> and <code>e2e/portfolio-organisation/*.spec.ts</code> (12): programme, plan, validation, execution, decisions, runs, meetings, organisation, jobs, agents, tools, project-types</td>
+<td>15/15 census rows registered; the walk workflow green at the merge head</td>
+</tr>
+<tr>
+<td>S2 — Procedures &amp; authoring + Govern &amp; design</td>
+<td>#815 / PR #874, head <code>2db1bf76f</code>, merge <code>e6f4c3ac9</code></td>
+<td><code>e2e/procedures-governance/*.spec.ts</code> (9): procedures, processes, process-map, authoring, adm, architecture, requirements, models, copilot</td>
+<td>13/13 census rows registered; the walk workflow green at the merge head</td>
+</tr>
+<tr>
+<td>S3 — Knowledge + Measure &amp; improve + Operations + Utilities</td>
+<td>#816 / PR #880, head <code>c21deb4be</code>, merge <code>a92565410</code></td>
+<td><code>e2e/measure-operations-utilities/*.spec.ts</code> (12): knowledge, improve, evals, benchmarks, usage, prompt-audit, metering, operations, search, platform, settings, approvals</td>
+<td>19/19 census rows registered; the committed record reads 50/52, the 2 absent are S4's</td>
+</tr>
+</tbody>
+</table>
 <p>The live-record read-backs this unit performed are in the register (<code>03-artifact-register.md</code>) and on #847.</p>
 <p>A live or end-to-end part is accepted only by a fresh verifier (<code>validator-deep</code>/<code>aa-pr-auditor</code>), never by the builder. The evidence table names the command and the SHA; a claim without a record is absent.</p>
 <h2 id="closure-review">Closure review</h2>
@@ -545,6 +605,119 @@
 <li>ADR 0024: <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code></li>
 <li>Change request: <code>08-change-request-001-host-and-identity.md</code></li>
 <li>Templates: <code>seed/output-standard.json</code> (<code>project-wbs</code>, <code>project-baseline</code>, <code>project-registers</code>, <code>change-control</code>, <code>evidence</code>, <code>closure-review</code>)</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<p>Artefact <strong>GW-A8</strong> — implementation evidence for the GEMBA-WALK project, S4 (#817). The table is one row per acceptance part; a result without a recorded run is <code>not measured</code>, never a pass.</p>
+<h3 id="claim">Claim</h3>
+<p>The walk reaches the P6 parity gate for its retained V1 surfaces with the a11y and performance budgets met.</p>
+<h3 id="evidence-1">Evidence</h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1.1</td>
+<td>The retained V1 board and cockpit specs</td>
+<td><code>cd apps/walk &amp;&amp; npx playwright test e2e/v1/board.spec.ts e2e/v1/cockpit.spec.ts</code></td>
+<td>not measured locally — the verdict is the PR's <code>walk</code> job</td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>P1.2</td>
+<td>Every census route is present</td>
+<td><code>python3 scripts/build-walk-coverage.py --check</code></td>
+<td>56 routes, 0 absent</td>
+<td><code>10e653158</code> (census baseline)</td>
+</tr>
+<tr>
+<td>P2.1</td>
+<td>The slice-gate audit of the 40 destination modules</td>
+<td><code>git grep -n 'is planned' -- apps/walk/src/destinations</code>; <code>git grep -n 'has_action' -- apps/web/src/screens</code></td>
+<td>40 modules read; every non-live state matches <code>apps/web</code> or is a recorded, sanctioned divergence</td>
+<td><code>8430123a7</code></td>
+</tr>
+<tr>
+<td>P2.2</td>
+<td>The audit's gaps are owned follow-ons</td>
+<td><code>sed -n '/## 6. Findings/,/## 7/p' docs/evidence/walk-gate-audit.md</code></td>
+<td>F2 (seven board write verbs) → #912; F3 (<code>/knowledge/sources</code>) → #910; F1 recorded as a non-goal</td>
+<td><code>8430123a7</code></td>
+</tr>
+<tr>
+<td>P3.1</td>
+<td>The P6 parity gate</td>
+<td><code>cd apps/walk &amp;&amp; npx playwright test &amp;&amp; python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 --report test-results/walk-report.json</code></td>
+<td>wired in <code>.github/workflows/walk.yml</code>; the verdict is the PR's <code>walk</code> job</td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>P3.2</td>
+<td>The a11y and performance budgets</td>
+<td>the commands in <code>docs/evidence/walk-a11y.md</code> and <code>docs/evidence/walk-perf.md</code></td>
+<td>met — soak 1.059× over 702 visits (warm baseline); shell 36.2 KB; frames p95 16.7 ms</td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>P3.3</td>
+<td>The P6 primacy runbook</td>
+<td><code>grep -n '^## 14\.' docs/plans/GEMBA-WALK.md</code></td>
+<td>present — §14 with 14.1–14.5: the gate, the evidence pack, both answers, roles</td>
+<td>not measured</td>
+</tr>
+<tr>
+<td>P4.1</td>
+<td>The closure review is decided by a distinct seat</td>
+<td>—</td>
+<td>open — the requester cannot approve; an independent reviewer's decision closes it</td>
+<td>—</td>
+</tr>
+<tr>
+<td>P4.2</td>
+<td>GW-A8 and GW-A9 are published and read back hash-equal</td>
+<td>—</td>
+<td>open — the live publish closes it</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verification">Verification</h3>
+<p>The commands are run from the repository root unless the command names <code>cd</code>:</p>
+<pre class="bash"><code>python3 scripts/build-walk-coverage.py --check
+git grep -n &#39;is planned\|not in this role&#39; -- apps/walk/src/destinations
+git grep -n &#39;has_action&#39; -- apps/web/src/screens
+cd apps/walk
+PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11y
+npx playwright test e2e/v1/board.spec.ts e2e/v1/cockpit.spec.ts
+npx playwright test
+python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+  --report test-results/walk-report.json</code></pre>
+<p>The performance record's deployed run is:</p>
+<pre class="bash"><code>cd apps/walk
+BASE_URL=https://game.nonagentic.ai E2E_USER=… E2E_PASS=… \
+  npx playwright test e2e/deployed/perf.spec.ts
+SOAK=1 npx playwright test e2e/deployed/perf.spec.ts --grep soak</code></pre>
+<p>The local runtime cannot build the server, so the Playwright suite's verdict is the PR's <code>walk</code> job (<code>.github/workflows/walk.yml</code>), which builds the server, runs the suite and feeds its report to the instrument at the P6 gate.</p>
+<h3 id="links-1">Links</h3>
+<ul>
+<li>Issue: #817</li>
+<li>Plan: <code>docs/plans/GEMBA-WALK.md</code> (§11, §14)</li>
+<li>Register row: GW-A8 in <code>03-artifact-register.md</code></li>
+<li>Evidence: <code>docs/evidence/walk-gate-audit.md</code>, <code>docs/evidence/walk-a11y.md</code>, <code>docs/evidence/walk-perf.md</code></li>
+<li>Coverage record: <code>docs/evidence/walk-coverage.json</code></li>
+</ul>
+<h3 id="gap">Gap</h3>
+<ul>
+<li>Frame p50 is <code>not measured</code>; the performance record carries p95 and worst only. A p50 stat in <code>e2e/deployed/perf.spec.ts</code> closes it.</li>
+<li>The 16 px gutter is <code>not measured</code> separately; the layout spec asserts page overflow, not the gutter width. A width assertion at 390 px closes it.</li>
+<li>P4.1 and P4.2 are <code>open</code>; the closure needs a distinct seat's decision, and GW-A8/GW-A9 are unpublished. The independent review and the live publish close them.</li>
+<li>The live publish is <code>open</code>; publishing GW-A8 and GW-A9 and reading each body back hash-equal closes it.</li>
 </ul>
 </main>
     <footer class="doc-footer">

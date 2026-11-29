@@ -36,13 +36,14 @@ async fn procedure_statuses(
 
 async fn measure(
     running: &support::Running,
+    anchor: &support::kata::Anchor,
     kata_id: &str,
     instrument: &support::kata::Instrument,
 ) -> (u16, serde_json::Value) {
     running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "candidate_run_id": instrument.candidate_run_id,
@@ -58,7 +59,7 @@ async fn measure(
 #[tokio::test]
 async fn a_measured_regression_reverts_the_candidate() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let (baseline, candidate) =
         support::kata::published_pair(&pg, &anchor.seeded, "retry-rule").await;
     // Candidate 0.2, baseline 0.8 on the held-out side: -0.6, worse than the 0.1 threshold.
@@ -83,7 +84,7 @@ async fn a_measured_regression_reverts_the_candidate() {
     )
     .await;
 
-    let (status, body) = measure(&running, &kata_id, &instrument).await;
+    let (status, body) = measure(&running, &anchor, &kata_id, &instrument).await;
     assert_eq!(status, 200, "{body}");
     let kata = &body["output"];
     assert_eq!(kata["status"], "reverted", "{body}");
@@ -126,7 +127,7 @@ async fn a_measured_regression_reverts_the_candidate() {
 #[tokio::test]
 async fn a_flat_or_incomparable_result_adopts_nothing() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let (baseline, candidate) =
         support::kata::published_pair(&pg, &anchor.seeded, "flat-rule").await;
     // The candidate and the baseline agree on the held-out side: a flat result.
@@ -151,7 +152,7 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
     )
     .await;
 
-    let (status, body) = measure(&running, &kata_id, &flat).await;
+    let (status, body) = measure(&running, &anchor, &kata_id, &flat).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["output"]["status"], "measured");
     assert_eq!(body["output"]["measurement"]["verdict"], "flat");
@@ -202,7 +203,7 @@ async fn a_flat_or_incomparable_result_adopts_nothing() {
         0.1,
     )
     .await;
-    let (status, body) = measure(&running, &second, &other).await;
+    let (status, body) = measure(&running, &anchor, &second, &other).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "instrument_mismatch", "{body}");
     assert_eq!(

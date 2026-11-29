@@ -159,6 +159,8 @@ a {
   background: var(--parchment-light);
   color: var(--ink);
   border-radius: 999px;
+  /* SPEC §8: a control is at least 44 px tall (measured 37 px before S4's a11y pass). */
+  min-height: 44px;
   padding: 7px 14px;
   font: inherit;
   font-size: 0.92rem;
@@ -261,6 +263,8 @@ a {
   border: 1px solid rgba(91, 70, 54, 0.3);
   background: var(--parchment-light);
   border-radius: 999px;
+  /* SPEC §8: a control is at least 44 px tall (measured 34 px before S4's a11y pass). */
+  min-height: 44px;
   padding: 6px 12px;
   font: inherit;
   font-size: 0.86rem;
@@ -314,8 +318,21 @@ a {
 
 .table {
   width: 100%;
+  /* A table's min-content width is its content: without these two lines a wide table widens every
+     block above it and the PAGE scrolls horizontally at 390 px (measured 511 px of content in a
+     390 px viewport, 2026-11-28). The scroll belongs to the table, not the document. */
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.92rem;
+}
+
+/* A flex/grid child's default `min-width: auto` refuses to shrink below its content, which is how
+   the table above could still push the destination wider than the screen. */
+.destination,
+.destination-body {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .table th,
@@ -513,6 +530,8 @@ a {
   border: 0;
   background: transparent;
   border-radius: 8px;
+  /* SPEC §8: a control is at least 44 px tall. */
+  min-height: 44px;
   padding: 8px 10px;
   font: inherit;
   cursor: pointer;
@@ -599,7 +618,9 @@ a {
   }
 
   .screen {
-    padding: 14px;
+    /* SPEC §8: a 16 px gutter at 390 px. This rule said 14 px and the a11y record still claimed
+       the budget was met — measured 2026-11-28 at 390 px, the computed padding was 14 px. */
+    padding: 16px;
   }
 
   .table {

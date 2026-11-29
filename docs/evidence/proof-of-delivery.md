@@ -336,6 +336,89 @@ certificate exists — is recorded when the deployed engine carries 0081, in the
 which #844's live certification was carried by #855. Concluding "live" from the branch binary
 against a schema that has not deployed would be exactly the drill this unit exists to replace.
 
+### The unit gate on the released engine (2026-11-27, #871)
+
+The promise above is kept. The deployed engine carries `0081` and refuses a real unit's close on
+its Definition of done; the same unit then closes once its certificate exists. Every body below is
+the deployed engine's answer — none of it is a test double.
+
+**The deployed identity.** `select max(version) from _sqlx_migrations` = **81**; the serving pods
+are `ghcr.io/nonagenticai/conveyor:latest@sha256:dbb665e1…98555d`, the image of the merge
+`322147b9e`; `GET /health/ready` = **200**.
+
+**The record, chartered from #837's real delivery.** `development_projects.charter` wrote
+`development_project` `01a21e1e-857f-…a9143` (repo `nonagenticai/conveyor`, lane
+`issue/837-engine-dod`, issue `nonagenticai/conveyor#837`, implementer `01a21820-3510-…3279e9`)
+with `proof_policy {spec_name: docs/SPEC_V2.md, spec_sha256: 0651b0ec…a3cc6ad, required: true}`.
+The seven required steps were recorded from the delivery's own facts: `branch`; `pull_request`
+#859 head `91a3dea6d`; `ci` run `46035785106` at that head, `green`; `merge` `322147b9e`; a
+**tested** `rollback_plan`; `deploy` digest `sha256:dbb665e1…98555d` at `migration_generation:
+81`; `live_verify` 200, serving digest equal to the deploy's, the acceptance command at exit 0.
+
+The rollback plan was exercised, not asserted. On staging (Docker, PostgreSQL 18) the prior
+release `sha256:cbee6af8…94654` migrated a fresh database to generation 80 and served
+`/health/ready` 200; against the same database after applied version **81** was present, its
+runtime migrator (`ignore_missing`, `crates/store/src/migrate.rs`) exited 0 and `/health/ready`
+again answered 200 — the application-only rollback reaches Ready. The gate therefore records
+`backward_compatible: true` with that evidence, and the plan is the Flux digest pin
+(`scripts/rollback-image.sh --policy conveyor`), not a database restore.
+
+**The three gates.** `review` `01a21e1e-dd58-…d68b`, `merge` `01a21e1f-dde2-…61bd` and `deploy`
+`01a21e21-7e45-…8c41` were each decided `approve` by `01a1e8a7-8b23-…f7a545` (the tenant's
+`conveyor-approver`), a principal distinct from the implementer. The decisions were made through
+the operator path under the owner's explicit authorization of 2026-11-27; the audit rows record
+`decided_by_kind: service`, which is what the operator path attributes, and the closure names the
+same `reviewer_id`.
+
+**The refusal.** Closing before any certificate existed answered, verbatim:
+
+```
+HTTP/1.1 422 Unprocessable Entity
+{"type":"gate_evidence_missing",
+ "title":"Unprocessable Entity","status":422,
+ "detail":"this gate requires a \"lean_proof\" evidence item to open; the request names none",
+ "instance":"/api/actions/development_projects.close/invocations",
+ "request_id":"12d7a3e4-05f5-4570-b70c-ce144d92eb0b"}
+```
+
+The engine recorded the call itself: an `action_invocation` row
+`development_projects.close | refused` at `17:51:53Z` by actor `01a21820…`, and an `audit_event`
+`development_projects.close | refused` at the same instant.
+
+**The path opens.** `proofs.attest` derived the facts from the rows and wrote nothing:
+`facts_sha256 3d390203…451eaa`, model `bbbc56e1…a138e57`, theorem `unit_record_ok`, source
+10 216 characters. `lean4.check` of that source answered `200 {"valid": true,
+"computation_time_ms": 3030.91}`; `proofs.record` naming that invocation stored certificate
+`01a21e24-9de2-…f459` with `verdict: proven`, `certificate_sha256 fd1eda04…9dec52`,
+`facts_sha256 3d390203…451eaa`, `trust: kernel`. The same `development_projects.close` then
+answered **201**, and the closure's `dod` reads:
+
+```
+{"required": true, "lean_proof": "proven",
+ "proof_id": "01a21e24-9de2-7c24-944f-650a081fe459",
+ "facts_sha256": "3d3902037c34587d31740e2a504cd93d3c520659af9fc855782bfa1385451eaa",
+ "evidence": {"kind":"lean_proof","id":"01a21e24-…","certificate_sha256":"fd1eda04…",
+              "spec_sha256":"0651b0ec…"}}
+```
+
+The closure names the reviewer `01a1e8a7…`, the merge `322147b9e`, the deployed digest
+`sha256:dbb665e1…`, the CI run `46035785106` and the live check above. `development_project`
+`01a21e1e-857f-…` is now `closed`.
+
+**One gap this exposed, and its grant.** `proofs.attest` — the action #837 added — was not in the
+`mcp` channel's override set, so the session bearer's first call answered `403 action-forbidden`.
+Measured: 114 grants, `proofs.record`/`reverify`/`get`/`list` present, `proofs.attest` absent. The
+gap was closed with one `channels.policy_set` carrying the complete 115-entry set (the operator's
+act, recorded as `georgiedekker` under the owner's authorization); the same call then answered
+200. The grant is durable and is what lets the next unit, and the verifier role, attest without an
+operator.
+
+**What this proves, and what it does not.** It proves the engine refuses a required DoD without a
+certificate and opens it with one, on the deployed image, from rows the engine wrote. It does not
+prove the certificate's facts describe the world — that assumption is named in § What the
+certificate says, and it does not prove the rollback on the live deployment itself: the staging
+exercise above starts the prior release against the newer schema, while the production pin
+remains the operator's gated act.
 ### The findings run (conveyor#865)
 
 A second live run at 2026-11-27T17:00:47Z (`docs/evidence/units/2026-11-27-findings/`) re-ran this
@@ -348,3 +431,64 @@ the in-flight bucket counted closed issues, `verifyParts` fired on non-unit issu
 truncated at a prose `#N` line, and a console publish PR was counted as an orphan — and classifies
 every failure in `findings.md` § The findings. The 11:00 tables above are unchanged; the corrected
 counts are the findings run's.
+
+### The scoped unit ledger (2026-11-27, #868)
+
+The unit rule applied the issue-content contract to *every* issue, while
+`03-DELIVERY.md` § Issue content contract scopes it to `unit` deliverables — so eight
+bug/docs/ci/security/design issues were counted as unit Definition-of-ready failures. #868 carries
+the fact in the model, so the rule stops firing outside its contract.
+
+- **The model.** `UnitObs` gains `unit : Option Bool`; `partsVerified` is vacuously true for
+  `unit = some false`, and `none` (an unreadable issue) still fails closed. The model alone, in
+  the prover's own project: **exit 0, 4 734 ms**. The controls: **12/12 kernel-refused**, the new
+  `control_unknown_unit` included; the positive non-unit case compiles. The A0 corpus at 40, 80
+  and 200 units: **exit 0**.
+- **The renderer and the collector.** A facts document that omits `unit` is refused
+  (`units[i].unit is missing`), never defaulted; an explicit null travels as `none`. The model
+  digest is re-pinned at `f6020fae…`; `proof_render` **22 passed** and `proofs_record` **18
+  passed**, the collector's self-test **ok**.
+- **The offline ledger.** Fresh snapshot collected at `2026-11-27T18:16:03Z` from `63ddf40e6`,
+  corpus `0e0c74e83b5f0787…`, rendered with the scoped model: **334** completed, 24 open in
+  flight, 31 closed without a keyword-linked PR, 11 orphan PRs, 129 automation excluded —
+  **47 findings**. `non-unit-dor` **8 → 0** (the eight keys leave the class); `unit-dor-verify`
+  **28**, `multi-lane` 5, `closure-open` 2, `branch-live` 1 and `orphan-pr` 11 keep exactly the
+  same keys. Rule failures drop only `verifyParts`, 47 → 39. The run is at
+  `docs/evidence/units/2026-11-27-scoped/`.
+- **The live certification, on the rolled engine.** The deployed engine carries this merge: image
+  `sha256:3fc08fc1…`, `CONVEYOR_GIT_SHA=da0488297…`, and the model `f6020fae…` the facts name. The
+  lean4 bearer was re-minted immediately before the run (`lean4.token`, source licences, expires
+  21:59:27Z). `collect-units.sh certify` recorded chunk-000 (200 units)
+  `01a21ece-82d8-708b-851c-1e994a203e8d` and chunk-001 (134)
+  `01a21ece-a1d6-7ca6-9826-0d73c2808460`, both `unproven` with kernel `valid: false` — the
+  expected refusal of the 46 failing units — and the programme bundle
+  `01a21ece-bcd4-73e9-ab17-3c8b0158f0d2` `proven` (`valid: true`), which proves the same path
+  accepts a passing set. `report.md` carries the certificate table; `certificates.json` is beside
+  it.
+
+### The adoption of the eight no-issue PRs (2026-11-27, #869)
+
+Eight merged PRs carried no unit issue: #64, #96, #335 and #774 (docs/deps), #465 (CI), #591 and
+#597 (inference-router), #613 (actions). The owner chose adoption over an exemption class on
+2026-11-27. Each PR now has a closed retro unit record — #890–#897 — and
+`scripts/proof/adopted.json` pairs each PR with its record (map sha256 `b738259b…`). The collector
+reads the map entry as the PR's closing reference (`pull.closing_reference/v1`) and carries the
+map digest in the unit's provenance. The merged PR bodies are not rewritten.
+
+- **The records.** All eight pass the issue-content contract (`board.contract_gaps` → none) and
+  render rule-clean: `oneBranch`, `onePull`, `ciBudget` (one `ci` run each), `mergeComplete`,
+  `closesKeyword` and `verifyParts` all true. The three merged leftover head branches
+  (`lane/ir-reasoning-dialect`, `lane/ir-stream-reasoning`, `lane/pgx-client-fixes`) were deleted
+  so `mergeComplete` is a live fact; the other five heads were already gone. The collector's
+  self-test covers an adopted PR, an unmapped PR, and a map entry naming a missing issue (fail
+  closed as `issue-unreadable`).
+- **The fresh ledger.** Snapshot `2026-11-27T22:25:45Z` from branch head `ef382c8df` off
+  `main@10e653158`, baseline 2026-11-11, model `f6020fae…` unchanged: **345** completed, 17 open
+  in flight, 32 closed without a keyword-linked PR, **3 orphans**, 130 automation excluded —
+  **38 findings**. `orphan-pr` **11 → 3**: `no-issue` **8 → 0**, `unlinked-unit` 3 unchanged.
+  `branch-live` **1 → 0** (#528's branch archived the same day). `non-unit-dor` 0,
+  `unit-dor-verify` 28, `multi-lane` 5 and `closure-open` 2 keep their keys. Rule failures:
+  `verifyParts` 31, `onePull` 5, `mergeComplete` 5, `oneBranch` 4, `closesKeyword` 3. The run is
+  at `docs/evidence/units/2026-11-27-adopted/`.
+- **Not claimed.** The render is offline and deterministic; #869's acceptance is the pairing, not
+  a new model, and no kernel certificate is claimed here.

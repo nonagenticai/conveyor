@@ -1,4 +1,16 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
+
+import { isDevAuth } from "./helpers";
+
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; fr-test is the platform admin. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
 
 // The seeded suite is the embedded verified50 artifact; the two runs are controls (`gold`
 // resolves all eight seeded case rows, `empty` none). S18's conveyor arm is measurable now;
@@ -48,4 +60,24 @@ test("the screen fits a phone without horizontal page scroll", async ({ page }) 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("a tenant with no suite sees the screen's own empty state", async ({ page }) => {
+  // The suite is dev-a tenant content (`migrate --dev-seed` seeds it there only); fr-test's
+  // platform tenants hold no suite, so both panels render their Empty and no row is drawn.
+  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
+  await as(page, "fr-test");
+  await page.goto("/evals/benchmarks");
+  await expect(page.getByRole("heading", { name: "Benchmarks" })).toBeVisible();
+  await expect(
+    page.getByText(
+      "No benchmark suite in this tenant. The embedded verified50 artifact seeds with `migrate --dev-seed`.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No run for this suite yet. Start a gold control to prove it."),
+  ).toBeVisible();
+  await expect(page.locator("section.panel", { hasText: "Suites" }).locator("tbody tr")).toHaveCount(0);
+  await expect(page.locator("section.panel", { hasText: "Runs" }).locator("tbody tr")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
 });

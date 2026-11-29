@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::screens::v2_data::{int, read_rows, rows, text};
+use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -68,6 +69,16 @@ pub fn PlanScreen() -> impl IntoView {
         async move { load(ctx).await }
     });
     let selected = RwSignal::new(Option::<String>::None);
+    // The work_package node whose §5.8 spec is open below the WBS; a different project cannot
+    // keep the previous project's card open.
+    let spec_card = RwSignal::new(Option::<String>::None);
+    // A plan `work_package` node is a work package by its kind; the panel still decides from
+    // the read whether a spec exists.
+    let package_applicable = Signal::derive(|| true);
+    Effect::new(move |_| {
+        selected.get();
+        spec_card.set(None);
+    });
     let detail = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let project = selected.get();
@@ -99,9 +110,16 @@ pub fn PlanScreen() -> impl IntoView {
                 None => view! { <p class="muted">"Choose a project to load its plan."</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=detail_retry/> }.into_any(),
                 Some(Ok(detail)) => view! {
-                    <PlanDetailBody detail=detail project_id=selected.get().unwrap_or_default() refresh=detail_retry/>
+                    <PlanDetailBody detail=detail project_id=selected.get().unwrap_or_default() refresh=detail_retry spec_card=spec_card/>
                 }.into_any(),
             }}
+            {move || spec_card.get().map(|card_id| view! {
+                <WorkPackagePanel
+                    card_id=card_id
+                    applicable=package_applicable
+                    initial=None
+                />
+            })}
         </section>
     }
 }
@@ -145,7 +163,12 @@ fn PlanBody(data: PlanData, selected: RwSignal<Option<String>>) -> impl IntoView
 }
 
 #[component]
-fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>) -> impl IntoView {
+fn PlanDetailBody(
+    detail: PlanDetail,
+    project_id: String,
+    refresh: Callback<()>,
+    spec_card: RwSignal<Option<String>>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let wbs = detail.wbs;
     let baselines = detail.baselines;
@@ -158,6 +181,7 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
     let binding_id = RwSignal::new(String::new());
     let new_wbs_kind = RwSignal::new("deliverable".to_owned());
     let new_wbs_title = RwSignal::new(String::new());
+    let new_wbs_card = RwSignal::new(String::new());
     let new_register_kind = RwSignal::new("risk".to_owned());
     let new_register_title = RwSignal::new(String::new());
     let notice = RwSignal::new(Option::<String>::None);
@@ -174,7 +198,7 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
             let impact = impact.get();
             leptos::task::spawn_local(async move {
                 let Ok(impact) = impact.parse::<i64>() else {
-                    notice.set(Some("impact must be a whole number".to_owned()));
+                    notice.set(Some("cost impact must be a whole number".to_owned()));
                     return;
                 };
                 let input = json!({
@@ -183,7 +207,9 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
                     "baseline_id": baseline,
                     "title": title,
                     "body": body,
-                    "impact": impact,
+                    // SPEC_V2 §5.5: the change carries a scope/schedule/cost/risk block. This
+                    // form's single number is the cost delta, so it is sent under that key.
+                    "impact": {"cost": impact},
                 });
                 match ctx
                     .invoke("changes.request", input, InvokeOptions::default())
@@ -207,14 +233,17 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
             let project_id = project_id.clone();
             let kind = new_wbs_kind.get();
             let title = new_wbs_title.get();
+            let card = new_wbs_card.get();
             let refresh = refresh;
             leptos::task::spawn_local(async move {
+                // v1-p5-5: a work package names the card that executes it; the other kinds have
+                // no executor, so the card field is not sent for them.
+                let mut input = json!({ "project_id": project_id, "kind": kind, "title": title });
+                if kind == "work_package" {
+                    input["card_id"] = json!(card.trim());
+                }
                 match ctx
-                    .invoke(
-                        "wbs.create",
-                        json!({ "project_id": project_id, "kind": kind, "title": title }),
-                        InvokeOptions::default(),
-                    )
+                    .invoke("wbs.create", input, InvokeOptions::default())
                     .await
                 {
                     Ok(_) => {
@@ -283,15 +312,30 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
         } else {
             view! {
                 <table class="table" data-testid="plan-wbs">
-                    <thead><tr><th>"Kind"</th><th>"Title"</th><th>"Parent"</th><th>"Status"</th></tr></thead>
+                    <thead><tr><th>"Kind"</th><th>"Title"</th><th>"Parent"</th><th>"Card"</th><th>"Status"</th></tr></thead>
                     <tbody>
-                        {wbs.into_iter().map(|row| view! {
-                            <tr>
-                                <td>{text(&row, "kind")}</td>
-                                <td>{text(&row, "title")}</td>
-                                <td class="mono">{text(&row, "parent_id")}</td>
-                                <td><StatusPill status=text(&row, "status")/></td>
-                            </tr>
+                        {wbs.into_iter().map(|row| {
+                            let kind = text(&row, "kind");
+                            let card = text(&row, "card_id");
+                            let is_package = kind == "work_package" && !card.is_empty();
+                            let open_card = card.clone();
+                            view! {
+                                <tr>
+                                    <td>{kind}</td>
+                                    <td>{text(&row, "title")}</td>
+                                    <td class="mono">{text(&row, "parent_id")}</td>
+                                    <td class="mono">
+                                        {card}
+                                        {is_package.then(|| view! {
+                                            <button class="btn small"
+                                                on:click=move |_| spec_card.set(Some(open_card.clone()))>
+                                                "Spec"
+                                            </button>
+                                        })}
+                                    </td>
+                                    <td><StatusPill status=text(&row, "status")/></td>
+                                </tr>
+                            }
                         }).collect_view()}
                     </tbody>
                 </table>
@@ -312,7 +356,15 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
                 <span>"Title"</span>
                 <input class="input" placeholder="what the node delivers"
                     on:input=move |event| new_wbs_title.set(event_target_value(&event))/></label>
-            <button class="btn" disabled=move || new_wbs_title.get().trim().is_empty()
+            <label class="field">
+                <span>"Card"</span>
+                <input class="input mono" placeholder="the card a work package executes (its id)"
+                    on:input=move |event| new_wbs_card.set(event_target_value(&event))/></label>
+            <button class="btn" disabled=move || {
+                    new_wbs_title.get().trim().is_empty()
+                        || (new_wbs_kind.get() == "work_package"
+                            && new_wbs_card.get().trim().is_empty())
+                }
                 on:click=create_wbs>"Add WBS node"</button>
         </div>
 
@@ -405,7 +457,7 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
                 <textarea class="input" placeholder="why this change is needed"
                     on:input=move |event| rationale.set(event_target_value(&event))></textarea></label>
             <label class="field">
-                <span>"Impact"</span>
+                <span>"Cost impact"</span>
                 <input class="input mono" placeholder="1"
                     on:input=move |event| impact.set(event_target_value(&event))/></label>
             <button class="btn" on:click=submit>"Request change"</button>

@@ -23,8 +23,8 @@ closed at 00:37:54Z.
 `reap-stale-claims.sh` cannot catch any of this, by design: *a claim is a REMOTE BRANCH*,
 so it reads branches and never labels. This reads the labels and the branches together.
 
-THE FOUR RULES, AND WHICH OF THEM ACT
--------------------------------------
+THE RULES, AND WHICH OF THEM ACT
+--------------------------------
 A (acts)    `status:ready` + a live branch or an open PR -> `status:claimed`, one comment.
             Safe because it moves in ONE direction only. A check that could also move an
             issue back to `ready` would be able to steal a claim, which is a worse failure
@@ -38,6 +38,11 @@ B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
 C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — the reaper's
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
+D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
+            one, counted once per issue, with every lane named and its idle-ladder state. There
+            is no cap — the owner withdrew the four-lane limit on 2026-11-29. A
+            `status:claimed` issue with neither is a reservation, not a lane. Reporting only:
+            draining a lane is its owning session's decision.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
@@ -46,14 +51,16 @@ P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Progr
 Q (writes with --apply)
             the full issue content contract for one unit, on the event that changes the body:
             every contract section present, the Programme rows filled, and at least one
-            `Verify:` line. The `issue-dor` workflow runs it on `issues: opened, edited`; the
+            `Verify:` line. For a unit created on/after STORY_SINCE (minus STORY_EXEMPT) also
+            the `## User story`, a Gherkin `Scenario:` with `@verify` per part, and one DoD row
+            per scenario. The `issue-dor` workflow runs it on `issues: opened, edited`; the
             heading parser accepts `##` and `###`, because the GitHub issue form renders h3.
 
 A rule's evidence is always printed. A wrong fix is silent; a printed verdict is not, and
 the job summary is the record a later session reads.
 
 USAGE
-    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C and P
+    board.py --repo nonagenticai/conveyor            # apply A and stale B, report C, D and P
     board.py --repo nonagenticai/conveyor --dry-run  # print the plan, write nothing
     board.py --repo nonagenticai/conveyor --dor N    # check issue N's Definition of ready
     board.py --repo nonagenticai/conveyor --contract N [--apply]
@@ -82,6 +89,12 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+
+# The pure parser half of this instrument. A sibling module, so other readers (the proof
+# collector, the readiness derivation) parse a body exactly as the claim gate does.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import issue_contract as contract  # noqa: E402 — after the path insert
 
 READY = "status:ready"
 CLAIMED = "status:claimed"
@@ -89,40 +102,27 @@ BLOCKED = "status:blocked"
 NEEDS_HUMAN = "status:needs-human"
 UNIT = "unit"
 
-# `03-DELIVERY.md` § "Issue content contract": the programme context is required for issues
-# created on/after this date; an earlier issue gains it at its next claim. Keep the two in step.
-PROGRAMME_SINCE = dt.date(2026, 11, 18)
-PROGRAMME_FIELDS = ("Tranche", "Brief", "ADM phase/plateau", "Benefits")
-
-# The issue content contract's sections, in the template's order. Both `##` and `###` headings
-# count: the Markdown template and older issues use h2, and a GitHub issue form renders every
-# field as h3 (`### Goal`), so one parser must read both or the form could never satisfy it.
-CONTRACT_SECTIONS = (
-    "Goal",
-    "Programme",
-    "References",
-    "Baseline",
-    "Parts and acceptance criteria",
-    "Dependencies",
-    "Definition of ready",
-    "Definition of done",
-)
-SECTION_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*#*\s*$")
-# A scenario's acceptance line, however it is emphasised: `Verify:` in the template, `**Verify:**`
-# in most authored bodies. The leading emphasis markers are not part of the token.
-VERIFY_RE = re.compile(r"^\s*[*_`]*verify\s*:", re.IGNORECASE)
-
-# Every heading the unit template (and so the form) can carry. A same-level heading in this set
-# ends the section it follows; any other same-level heading is an author's subheading.
-KNOWN_SECTIONS = tuple(name.lower() for name in CONTRACT_SECTIONS) + (
-    "plan / audit source",
-    "claim",
-    "current state (measured)",
-    "out of scope",
-    "deployment prerequisite",
-    "open questions",
-    "evidence at completion",
-)
+# The contract constants and pure parsers live in `issue_contract.py`. These aliases keep the
+# names this file, its CLI and its existing readers (`scripts/proof/collect_units.py`) already
+# use; the rules, their docstrings and the forward-only dates are in that module.
+PROGRAMME_SINCE = contract.PROGRAMME_SINCE
+PROGRAMME_FIELDS = contract.PROGRAMME_FIELDS
+INVEST_SINCE = contract.INVEST_SINCE
+INVEST_CRITERIA = contract.INVEST_CRITERIA
+STORY_SINCE = contract.STORY_SINCE
+STORY_EXEMPT = contract.STORY_EXEMPT
+CONTRACT_SECTIONS = contract.CONTRACT_SECTIONS
+SECTION_RE = contract.SECTION_RE
+VERIFY_RE = contract.VERIFY_RE
+KNOWN_SECTIONS = contract.KNOWN_SECTIONS
+section_lines = contract.section_lines
+programme_gaps = contract.programme_gaps
+invest_gaps = contract.invest_gaps
+story_gaps = contract.story_gaps
+scenario_gaps = contract.scenario_gaps
+dod_gaps = contract.dod_gaps
+contract_gaps = contract.contract_gaps
+story_required = contract.story_required
 
 # The label and the comment the event workflow applies (#780 P2). The marker makes the comment a
 # single, updatable record rather than one new comment per edit.
@@ -144,6 +144,15 @@ BLOCKER_LINE_RE = re.compile(
 ISSUE_REF_RE = re.compile(r"#(\d+)")
 
 STALE_CLAIM_HOURS = 48
+# `03-DELIVERY.md` "Idle ladder": a lane with no push and no comment for 12 h is named for
+# `status:blocked` + a handoff, at 24 h it is a reaper candidate, at 48 h it is adoptable by
+# the next session. Rule C's 48 h case is the separate label-only claim, not a lane.
+LANE_IDLE_HOURS = 12
+LANE_REAPER_HOURS = 24
+LANE_ADOPT_HOURS = 48
+# `issue/<n>` or `issue/<n>-<slug>`: the shapes `branch_for`/`pr_for` already accept as naming
+# an issue. A lane's evidence is that branch or an open PR on it -- never the label alone.
+LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-|$)")
 LIMIT = "500"
 
 
@@ -168,99 +177,6 @@ def blockers_of(body: str) -> list[int]:
     return seen
 
 
-def section_lines(body: str, heading: str) -> list[str] | None:
-    """The lines under a `## Heading` or `### Heading`, or None when it is absent.
-
-    The section ends at the next heading of the same or a shallower level, so an h3 section ends
-    at the next `###` or `##`, and an h2 section ends at the next `##` or `#`.
-    """
-    lines = body.splitlines()
-    wanted = heading.strip().lower()
-    known = set(KNOWN_SECTIONS)
-    for index, line in enumerate(lines):
-        match = SECTION_RE.match(line)
-        if not match or match.group(2).strip().lower() != wanted:
-            continue
-        level = len(match.group(1))
-        content: list[str] = []
-        for following in lines[index + 1 :]:
-            next_match = SECTION_RE.match(following)
-            if next_match:
-                next_level = len(next_match.group(1))
-                next_name = next_match.group(2).strip().lower()
-                # A shallower heading always ends the section. A heading at the same level ends
-                # it only when it names another contract section: the issue form renders
-                # `### Parts…` and the author's `### P1 — …` subheadings inside it must stay.
-                if next_level < level or (next_level == level and next_name in known):
-                    break
-            content.append(following)
-        return content
-    return None
-
-
-def contract_gaps(body: str) -> list[str]:
-    """Every section or field the issue content contract requires and this body lacks.
-
-    A gap names the missing thing, not a rule number: the report is posted on the issue, where a
-    reader has the body in front of them.
-    """
-    gaps: list[str] = []
-    for name in CONTRACT_SECTIONS:
-        content = section_lines(body, name)
-        if content is None:
-            gaps.append(f"`{name}` section")
-        elif not "\n".join(content).strip():
-            gaps.append(f"`{name}` section is empty")
-    missing = programme_gaps(body)
-    if missing:
-        gaps.append(f"`Programme` rows: {', '.join(missing)}")
-    parts = section_lines(body, "Parts and acceptance criteria")
-    # One `Verify:` per `###` part — 03-DELIVERY's DoR says the acceptance is per part, and it
-    # is the rule `DeliveryModel.lean`'s `partsVerified` certifies. A body with no `###` part is
-    # measured as one block, so a single-part brief still needs its line; a body with no Parts
-    # section lacks it too (the section gap above names the larger defect).
-    if parts is None:
-        gaps.append("a `Verify:` line in every part of `Parts and acceptance criteria`")
-    else:
-        blocks = re.split(r"(?m)^###\s+", "\n".join(parts))[1:] or ["\n".join(parts)]
-        if not all(
-            any(VERIFY_RE.match(line) for line in block.splitlines()) for block in blocks
-        ):
-            gaps.append("a `Verify:` line in every part of `Parts and acceptance criteria`")
-    return gaps
-
-
-def programme_gaps(body: str) -> list[str]:
-    """The programme fields this body is missing or leaves empty.
-
-    `[]` means the section is present and all four rows carry a value. A body with no Programme
-    heading returns every field name, so the report says what to add rather than only that
-    something is absent. A row value of `—` (the template's ready-state placeholder) counts as
-    empty: the template's own blank must not pass as a filled field.
-    """
-    content = section_lines(body, "Programme")
-    if content is None:
-        return list(PROGRAMME_FIELDS)
-    gaps: list[str] = []
-    found: set[str] = set()
-    for line in content:
-        # Template rows: `| Field | Value |`. The heading row and the separator are skipped by
-        # the field-name match; a value that is the placeholder or blank is a gap.
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) != 2:
-            continue
-        field, value = cells
-        if field not in PROGRAMME_FIELDS:
-            continue
-        found.add(field)
-        if not value or value in {"—", "-"}:
-            gaps.append(field)
-    for field in PROGRAMME_FIELDS:
-        if field not in found:
-            gaps.append(field)
-    return gaps
-
-
 def branch_for(number: int, branches) -> str | None:
     """The remote branch that names this issue, or None. `issue/155-board-contract`."""
     exact = f"issue/{number}"
@@ -282,6 +198,111 @@ def pr_for(number: int, prs) -> dict | None:
         if pr["head"] == head_exact or pr["head"].startswith(head_prefix):
             return pr
     return None
+
+
+def lane_issue(ref: str) -> int | None:
+    """The issue number a branch or PR head names (`issue/950-lane-cap`), or None."""
+    match = LANE_REF_RE.match(ref)
+    return int(match.group(1)) if match else None
+
+
+def active_lanes(branches, prs) -> list[int]:
+    """Rule D's evidence: unique issue numbers with a live branch or an open PR on one.
+
+    The union is deliberate: a lane usually produces both a branch and a PR, and the number
+    is counted once. Labels are absent by design -- a `status:claimed` issue with neither a
+    branch nor a PR is a reservation, not a lane. Pure over its inputs, so the self-test
+    needs no network.
+    """
+    numbers: set[int] = set()
+    for ref in [*branches, *(pr["head"] for pr in prs)]:
+        number = lane_issue(ref)
+        if number is not None:
+            numbers.add(number)
+    return sorted(numbers)
+
+
+def lane_idle_hours(number: int, issues, prs, now) -> float | None:
+    """Hours since this lane's freshest evidence moved, or None when it carries no signal.
+
+    Only what `plan` already loads is read -- no extra network call. The signals are the
+    issue's `updatedAt` (a comment or label edit bumps it) and the open PR's `updatedAt` when
+    the PR dict carries one (a push bumps it). The maximum, i.e. the most recent activity, is
+    the lane's age; the minimum would report a lane as idle while it is being pushed.
+    """
+    stamps = []
+    for issue in issues:
+        if issue["number"] == number:
+            stamps.append(issue["updated"])
+            break
+    pr = pr_for(number, prs)
+    if pr:
+        value = pr.get("updatedAt", pr.get("updated"))
+        if value is not None:
+            stamps.append(parse_ts(value) if isinstance(value, str) else value)
+    if not stamps:
+        return None
+    return (now - max(stamps)).total_seconds() / 3600
+
+
+def lane_ladder(hours: float | None) -> str | None:
+    """The `03-DELIVERY.md` idle-ladder state for an idle age, or None below 12 h.
+
+    Boundaries are inclusive: exactly 12 h is already named, exactly 48 h is already adoptable.
+    """
+    if hours is None:
+        return None
+    if hours >= LANE_ADOPT_HOURS:
+        return f"{LANE_ADOPT_HOURS} h: adoptable"
+    if hours >= LANE_REAPER_HOURS:
+        return f"{LANE_REAPER_HOURS} h: reaper candidate"
+    if hours >= LANE_IDLE_HOURS:
+        return f"{LANE_IDLE_HOURS} h: status:blocked + handoff"
+    return None
+
+
+def lane_idles(numbers, issues, prs, now) -> list[dict]:
+    """Rule D's idle list: every active lane at or past 12 h, with its ladder state.
+
+    Under-12 h lanes are working lanes, not idle ones, and a lane whose age cannot be derived
+    from the loaded inputs is left out rather than guessed -- an invented idle age would name
+    a lane for a block it does not owe. Pure over its inputs, so the self-test needs no network.
+    """
+    idles = []
+    for number in sorted(set(numbers)):
+        hours = lane_idle_hours(number, issues, prs, now)
+        state = lane_ladder(hours)
+        if state is None:
+            continue
+        idles.append({"number": number, "hours": int(hours), "state": state})
+    return idles
+
+
+def lane_report(numbers) -> dict:
+    """The queue report: the active-lane count and the lane issue numbers.
+
+    `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
+    is deterministic whatever order the evidence arrived in. There is no cap: the owner
+    withdrew the four-lane limit on 2026-11-29, and the board shows the queue instead.
+    """
+    lanes = sorted(set(numbers))
+    return {"numbers": lanes, "count": len(lanes)}
+
+
+def lane_lines(lanes: dict, idles=()) -> list[str]:
+    """The queue report: the count, every lane, and each lane's idle-ladder state.
+
+    `idles` is `lane_idles`' output: each lane at or past 12 h is named with its ladder state
+    so the board says what the lane owes (a block + handoff, reap, or adopt), not just a number.
+    """
+    lines = [f"## Queue — {lanes['count']} active lane(s)"]
+    for number in lanes["numbers"]:
+        lines.append(f"- lane #{number}")
+    for idle in idles:
+        lines.append(
+            f"- idle #{idle['number']} — {idle['hours']} h idle ({idle['state']})"
+        )
+    return lines
 
 
 def plan(issues, prs, branches, blocker_state, now):
@@ -495,7 +516,7 @@ def load_prs(repo: str):
     raw = json.loads(
         gh(
             "pr", "list", "--repo", repo, "--state", "open", "--limit", LIMIT,
-            "--json", "number,headRefName,closingIssuesReferences",
+            "--json", "number,headRefName,closingIssuesReferences,updatedAt",
         )
     )
     return [
@@ -503,6 +524,9 @@ def load_prs(repo: str):
             "number": item["number"],
             "head": item["headRefName"],
             "closes": [ref["number"] for ref in item.get("closingIssuesReferences") or []],
+            # Rule D's idle age reads this; the requested field is on the same call, not a
+            # second network call. Absent is tolerated so hand-built fixtures stay valid.
+            "updatedAt": parse_ts(item["updatedAt"]) if item.get("updatedAt") else None,
         }
         for item in raw
     ]
@@ -540,11 +564,12 @@ def blocker_states(repo: str):
 
 
 def check_dor(repo: str, number: int) -> int:
-    """`--dor N`: the Programme half of the Definition of ready, for the pickup gate.
+    """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
     Exit 1 names the missing section/fields; exit 0 means the issue may be claimed on this
-    rule. Forward-only: an issue created before PROGRAMME_SINCE is exempt, and a non-unit
-    issue has no Programme requirement.
+    rule. Forward-only: an issue created before PROGRAMME_SINCE is exempt, the INVEST/DoD rows
+    start at INVEST_SINCE, and the story/Gherkin shape starts at STORY_SINCE (minus
+    STORY_EXEMPT); a non-unit issue has no requirement.
     """
     try:
         raw = json.loads(
@@ -564,11 +589,18 @@ def check_dor(repo: str, number: int) -> int:
     if created < PROGRAMME_SINCE:
         print(f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only).")
         return 0
-    gaps = programme_gaps(raw.get("body") or "")
+    body = raw.get("body") or ""
+    gaps = programme_gaps(body)
+    if created >= INVEST_SINCE:
+        gaps.extend(invest_gaps(body))
+        gaps.extend(dod_gaps(body))
+    if story_required(created, number):
+        gaps.extend(story_gaps(body))
+        gaps.extend(scenario_gaps(body))
     if gaps:
-        print(f"#{number}: not ready — `## Programme` missing or empty: {', '.join(gaps)}")
+        print(f"#{number}: not ready — {', '.join(gaps)}")
         return 1
-    print(f"#{number}: Programme complete; ready on this rule.")
+    print(f"#{number}: the Programme, INVEST, acceptance and story contract is complete; ready.")
     return 0
 
 
@@ -635,7 +667,8 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
     Exit 1 names every missing section/field; exit 0 means the body satisfies the contract. With
     `--apply` it also sets `status:not-ready` and one marked comment on a gap, and clears both
     when the body is complete. Forward-only like `--dor`: an issue created before PROGRAMME_SINCE
-    is exempt, and a non-unit issue has no contract requirement.
+    is exempt, the story/Gherkin and INVEST halves start at their SINCE dates, and a non-unit
+    issue has no contract requirement.
     """
     try:
         raw = json.loads(
@@ -655,7 +688,11 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
     if created < PROGRAMME_SINCE:
         print(f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only).")
         return 0
-    gaps = contract_gaps(raw.get("body") or "")
+    gaps = contract_gaps(
+        raw.get("body") or "",
+        require_invest=created >= INVEST_SINCE,
+        require_story=story_required(created, number),
+    )
     if not gaps:
         if apply:
             clear_not_ready(repo, number)
@@ -672,7 +709,7 @@ def check_contract(repo: str, number: int, apply: bool) -> int:
 # --------------------------------------------------------------------------- output
 
 
-def emit(fixes, reports, dry_run: bool, repo: str) -> int:
+def emit(fixes, reports, dry_run: bool, repo: str, lanes: dict, idles=()) -> int:
     lines = [f"# Board contract — {repo}", ""]
     claims = [fix for fix in fixes if not fix.get("release")]
     releases = [fix for fix in fixes if fix.get("release")]
@@ -695,6 +732,8 @@ def emit(fixes, reports, dry_run: bool, repo: str) -> int:
             )
     else:
         lines.append("## Rule B — no stale block")
+    lines.append("")
+    lines.extend(lane_lines(lanes, idles))
     lines.append("")
     if reports:
         lines.append(f"## Reported, not changed ({len(reports)})")
@@ -961,6 +1000,127 @@ def self_test() -> int:
                 f"reports {got_reports} != {want_reports})"
             )
 
+    # The queue report: the count and every active lane, with no cap. A lane is a live
+    # `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label alone.
+    lane_cases = [
+        ("five lanes -> count 5", [950, 951, 952, 953, 954],
+         {"numbers": [950, 951, 952, 953, 954], "count": 5}),
+        ("four lanes -> count 4", [950, 951, 952, 953],
+         {"numbers": [950, 951, 952, 953], "count": 4}),
+        ("two lanes -> count 2", [950, 951],
+         {"numbers": [950, 951], "count": 2}),
+    ]
+    for name, numbers, want in lane_cases:
+        total += 1
+        got = lane_report(numbers)
+        if got == want:
+            print(f"ok: rule D — {name}")
+        else:
+            failures += 1
+            print(f"FAIL: rule D — {name}: {got!r} != {want!r}")
+
+    # The count is evidence-only and de-duplicated: a branch and a PR on the same issue are
+    # one lane, a non-`issue/` head is no lane, and an issue in neither input is a
+    # reservation, not a lane.
+    lanes = active_lanes(
+        ["issue/950-lane-cap", "issue/951-second", "automation/refresh"],
+        [
+            {"number": 960, "head": "issue/951-second", "closes": []},
+            {"number": 961, "head": "automation/refresh", "closes": []},
+        ],
+    )
+    total += 1
+    if lanes == [950, 951]:
+        print("ok: rule D — unique issue numbers from branches and PR heads")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
+
+    # The printed report is the acceptance: the count and every lane are named, with no cap.
+    lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
+    total += 1
+    if "5 active lane(s)" in lane_text and all(f"lane #{n}" in lane_text for n in range(950, 955)):
+        print("ok: rule D — the queue output names the count and every lane")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — queue output {lane_text!r}")
+
+    # Rule D's idle ladder. 12 h names the lane for `status:blocked` + a handoff, 24 h is a
+    # reaper candidate, 48 h is adoptable; under 12 h is a working lane and is not listed. The
+    # freshest signal wins -- a PR pushed after the issue's last comment means the lane moved --
+    # and a lane with no timestamp at all is left out rather than guessed.
+    idle_issues = [
+        issue(950, [CLAIMED], age_hours=13),
+        issue(951, [CLAIMED], age_hours=30),
+        issue(952, [CLAIMED], age_hours=50),
+        issue(953, [CLAIMED], age_hours=5),
+        issue(954, [CLAIMED], age_hours=53),
+    ]
+    idle_prs = [
+        {
+            "number": 960,
+            "head": "issue/954-ladder",
+            "closes": [],
+            "updatedAt": now - dt.timedelta(hours=20),
+        }
+    ]
+    idles = lane_idles([950, 951, 952, 953, 954, 955], idle_issues, idle_prs, now)
+    states_by_lane = {idle["number"]: (idle["hours"], idle["state"]) for idle in idles}
+    total += 1
+    if (
+        states_by_lane.get(950) == (13, "12 h: status:blocked + handoff")
+        and states_by_lane.get(951) == (30, "24 h: reaper candidate")
+        and states_by_lane.get(952) == (50, "48 h: adoptable")
+        and 953 not in states_by_lane
+        and states_by_lane.get(954) == (20, "12 h: status:blocked + handoff")
+        and 955 not in states_by_lane
+    ):
+        print(
+            "ok: rule D — idle ladder 12/24/48 h, freshest signal wins, "
+            "under-12 h and no-signal lanes omitted"
+        )
+    else:
+        failures += 1
+        print(f"FAIL: rule D — idle ladder {idles!r}")
+
+    # The ladder boundaries are inclusive: exactly 12 h is already named, exactly 48 h already
+    # adoptable. 11.9 h owes nothing.
+    total += 1
+    if (
+        lane_ladder(12) == "12 h: status:blocked + handoff"
+        and lane_ladder(24) == "24 h: reaper candidate"
+        and lane_ladder(48) == "48 h: adoptable"
+        and lane_ladder(11.9) is None
+        and lane_ladder(None) is None
+    ):
+        print("ok: rule D — idle ladder boundaries are inclusive at 12/24/48 h")
+    else:
+        failures += 1
+        print(
+            "FAIL: rule D — ladder boundaries "
+            f"{lane_ladder(12)!r} {lane_ladder(24)!r} {lane_ladder(48)!r} "
+            f"{lane_ladder(11.9)!r} {lane_ladder(None)!r}"
+        )
+
+    # The printed report carries the idle lines under the unchanged count heading.
+    idle_text = "\n".join(
+        lane_lines(
+            lane_report([950, 951]),
+            lane_idles([950, 951], idle_issues, idle_prs, now),
+        )
+    )
+    total += 1
+    if (
+        "2 active lane(s)" in idle_text
+        and "- idle #950 — 13 h idle (12 h: status:blocked + handoff)" in idle_text
+        and "- idle #951 — 30 h idle (24 h: reaper candidate)" in idle_text
+        and "#952" not in idle_text
+    ):
+        print("ok: rule D — report names idle lanes with their ladder state")
+    else:
+        failures += 1
+        print(f"FAIL: rule D — idle report {idle_text!r}")
+
     # The issue content contract (#780 P2). The GitHub form renders every field as `### Label`,
     # so a conforming body must parse at h3 as well as h2, and a part's `### P1` subheading must
     # not end its section. A missing section or Verify line is named field by field.
@@ -979,19 +1139,69 @@ def self_test() -> int:
             ("References", "| Kind | Reference | Resolves at |\n|---|---|---|"),
             ("Baseline", "- Code: `main@abc1234`, measured 2026-11-26"),
             (
+                "User story",
+                "As a delivery session, I want the unit contract enforced, so that a unit is "
+                "ready before it is claimed.",
+            ),
+            (
                 "Parts and acceptance criteria",
-                "### P1 — the part\n- **P1.1** Given a state, when an act, then an outcome.\n"
+                "### P1 — the part\n"
+                "- **P1.1** Given a state, when an act, then an outcome.\n"
+                "  @verify=P1.1\n"
+                "  Scenario: the part does its job\n"
+                "    Given a state\n"
+                "    When an act\n"
+                "    Then an outcome\n"
                 "  Verify: `true`",
             ),
             ("Dependencies", "| Relation | Issue | Why | State |\n|---|---|---|---|"),
-            ("Definition of ready", "- [x] Baseline recorded"),
-            ("Definition of done", "- [ ] One PR `Closes #N` merged"),
+            (
+                "Definition of ready",
+                "- [x] **Independent** — no `blocked-by`; the parser is one new file.\n"
+                "- [x] **Negotiable** — the card fixes the checker's shape.\n"
+                "- [x] **Valuable** — removes gap F2 in `07-BDD-DELIVERY.md`.\n"
+                "- [x] **Estimable** — four files named in the card; baseline `main@a037cd90`.\n"
+                "- [x] **Small** — four files and one PR for #934.\n"
+                "- [x] **Testable** — `P1.1` runs `board.py --self-test`.",
+            ),
+            (
+                "Definition of done",
+                "| Acceptance scenario | Evidence at completion | Verify: |\n|---|---|---|\n"
+                "| P1.1 | to fill | `true` |",
+            ),
         ]
         return "\n\n".join(f"{level} {name}\n{text}" for name, text in sections)
 
     contract_cases = [
         ("conforming h2 body", contract_body("##"), []),
         ("conforming issue-form body (h3)", contract_body("###"), []),
+        (
+            "the template's fenced Gherkin and @verify-keyed DoD",
+            contract_body("###")
+            .replace(
+                "- **P1.1** Given a state, when an act, then an outcome.\n"
+                "  @verify=P1.1\n"
+                "  Scenario: the part does its job\n"
+                "    Given a state\n"
+                "    When an act\n"
+                "    Then an outcome\n"
+                "  Verify: `true`",
+                "```gherkin\n"
+                "Feature: the part\n\n"
+                "  @verify=P1.1\n"
+                "  Scenario: the part does its job\n"
+                "    Given a state\n"
+                "    When an act\n"
+                "    Then an outcome\n"
+                "```\n\n"
+                "Verify: `true` — P1.1",
+            )
+            .replace(
+                "| P1.1 | to fill | `true` |",
+                "| `@verify=P1.1` | to fill | `true` |",
+            ),
+            [],
+        ),
         (
             "two parts, one Verify line",
             contract_body("###").replace(
@@ -1002,11 +1212,22 @@ def self_test() -> int:
             ["a `Verify:` line in every part"],
         ),
         (
-            "two parts, each with a Verify line",
-            contract_body("###").replace(
+            "two parts, each with a Verify line and a DoD row",
+            contract_body("###")
+            .replace(
                 "  Verify: `true`",
                 "  Verify: `true`\n\n### P2 — the second part\n"
-                "- **P2.1** Given a state, when an act, then an outcome.\n  Verify: `true`",
+                "- **P2.1** Given a state, when an act, then an outcome.\n"
+                "  @verify=P2.1\n"
+                "  Scenario: the second part does its job\n"
+                "    Given a state\n"
+                "    When an act\n"
+                "    Then an outcome\n"
+                "  Verify: `true`",
+            )
+            .replace(
+                "| P1.1 | to fill | `true` |",
+                "| P1.1 | to fill | `true` |\n| P2.1 | to fill | `true` |",
             ),
             [],
         ),
@@ -1032,10 +1253,58 @@ def self_test() -> int:
             ),
             ["`Baseline` section is empty"],
         ),
+        (
+            "a DoR without the INVEST criteria",
+            contract_body("###").replace("**Small**", "**Sized**"),
+            ["the DoR does not name INVEST: Small"],
+        ),
+        (
+            "a generic INVEST restatement",
+            # The template's Small phrase keeps `PR` uppercase: the comparison is
+            # case-insensitive, so this fixture catches a case-sensitive regression.
+            contract_body("###").replace(
+                "- [x] **Small** — four files and one PR for #934.",
+                "- [x] **Small** — one issue, one branch, one PR.",
+            ),
+            ["the DoR row for Small is the template's restatement, not evidence"],
+        ),
+        (
+            "a copied template placeholder in the DoR",
+            contract_body("###").replace(
+                "- [x] **Independent** — no `blocked-by`; the parser is one new file.",
+                "- [x] **Independent** — <why this unit is independent: name its files, its "
+                "typed dependency, if any.>",
+            ),
+            ["the DoR row for Independent is the template's restatement, not evidence"],
+        ),
+        (
+            "a DoD with no acceptance rows",
+            contract_body("###").replace(
+                "| Acceptance scenario | Evidence at completion | Verify: |\n|---|---|---|\n"
+                "| P1.1 | to fill | `true` |",
+                "- [ ] One PR `Closes #N` merged",
+            ),
+            ["the DoD table names no `Verify:` column"],
+        ),
+        (
+            "a missing user story",
+            contract_body("###").replace("### User story", "### Story"),
+            ["`User story` section"],
+        ),
+        (
+            "a scenario with no @verify tag",
+            contract_body("###").replace("  @verify=P1.1\n", ""),
+            ["the P1 part has no Gherkin scenario with @verify"],
+        ),
+        (
+            "a DoD without the scenario's row",
+            contract_body("###").replace("\n| P1.1 | to fill | `true` |", ""),
+            ["the DoD has no row for `P1.1`"],
+        ),
     ]
     for name, text, wanted in contract_cases:
         total += 1
-        gaps = contract_gaps(text)
+        gaps = contract_gaps(text, require_invest=True, require_story=True)
         joined = "; ".join(gaps)
         if all(item in joined for item in wanted) and (wanted or not gaps):
             print(f"ok: contract — {name}")
@@ -1152,7 +1421,11 @@ def main() -> int:
     if args.contract_body is not None:
         try:
             with open(args.contract_body, encoding="utf-8") as handle:
-                gaps = contract_gaps(handle.read())
+                # Offline there is no creation date to apply the forward-only exemptions to, so
+                # the preview checks the full current contract: the shape a new unit must carry.
+                gaps = contract_gaps(
+                    handle.read(), require_invest=True, require_story=True
+                )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)
             return 2
@@ -1176,12 +1449,18 @@ def main() -> int:
         print(f"board: {error}", file=sys.stderr)
         return 2
 
-    fixes, reports = plan(
-        issues, prs, branches, blocker_states(args.repo), dt.datetime.now(dt.timezone.utc)
-    )
+    now = dt.datetime.now(dt.timezone.utc)
+    fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
+    # The queue report reads the same branch and PR evidence twice: once per issue above, and
+    # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
+    # code.
+    # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
+    lane_numbers = active_lanes(branches, prs)
+    lanes = lane_report(lane_numbers)
+    idles = lane_idles(lane_numbers, issues, prs, now)
 
     if args.dry_run:
-        emit(fixes, reports, True, args.repo)
+        emit(fixes, reports, True, args.repo, lanes, idles)
         return 1 if fixes else 0
 
     applied, failed = apply(fixes, args.repo)
@@ -1190,7 +1469,7 @@ def main() -> int:
             {"rule": "A", "number": fix["number"], "title": fix["title"],
              "why": f"fix failed: {error}"}
         )
-    emit(applied, reports, False, args.repo)
+    emit(applied, reports, False, args.repo, lanes, idles)
     return 1 if failed else 0
 
 

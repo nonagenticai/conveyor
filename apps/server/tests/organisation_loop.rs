@@ -36,11 +36,13 @@ use uuid::Uuid;
 
 const ALICE: &str = "dev:alice";
 const REVIEWER: &str = support::REVIEWER;
+/// The second distinct human a §6.5 dual-control gate needs.
+const REVIEWER_TWO: &str = support::REVIEWER_TWO;
 /// The owner's delegated rule approver: a service principal (`app_user.kind='service'`) that
 /// holds the acting role. Its board decisions are recorded as `decided_by_kind='rule'`.
 const DELEGATE: &str = "dev:delegate";
 /// The machine that tries to adopt its own kata (a `kata_executor` principal).
-const KATA_MACHINE: &str = "dev:robot";
+const KATA_MACHINE: &str = "dev:kata-robot";
 
 /// The incident card's service, severity and timestamps plus its mitigation record.
 type IncidentMetaRow = (
@@ -114,17 +116,85 @@ async fn decide(h: &Harness, approval_id: &str) -> Value {
 }
 
 /// Open one approval for exactly this action call and decide it as the reviewer.
+///
+/// §5.4: a destructive action's gate names live typed evidence, and these actions are
+/// destructive. The evidence is the fixture's own approved project baseline — a real row this
+/// tenant holds, not an empty list and not a waiver.
 async fn approved_gate(h: &Harness, action: &str, input: &Value) -> String {
+    let evidence_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM project_baseline
+          WHERE tenant_id = $1 AND approved_by IS NOT NULL
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("the fixture's approved baseline");
     let gate = ok(
         h,
         ALICE,
         "approvals.request",
-        json!({"gate": action, "kind": "action", "action": action, "input": input}),
+        json!({
+            "gate": action,
+            "kind": "action",
+            "action": action,
+            "input": input,
+            // T7 / v1-w1b-4: these are ops-controlled actions, so the gate carries §6.5's
+            // two-decision quorum and two distinct humans decide it.
+            "required_decisions": 2,
+            "evidence": [{"kind": "baseline", "id": evidence_id}],
+        }),
     )
     .await;
     let id = id_of(&gate, "id");
     let decided = decide(h, &id).await;
-    assert_eq!(decided["status"], "approved", "{decided}");
+    assert_eq!(
+        decided["status"], "pending",
+        "one decision leaves the quorum open: {decided}"
+    );
+    let second = ok(
+        h,
+        REVIEWER_TWO,
+        "approvals.decide",
+        json!({"approval_id": id, "decision": "approve"}),
+    )
+    .await;
+    assert_eq!(second["status"], "approved", "{second}");
+    id
+}
+
+/// Open and decide P3's adoption gate for one kata, returning the approved gate id.
+///
+/// The requester and the decider must be different humans (the store refuses the requester
+/// deciding their own gate), and the approver must be a person other than the kata's
+/// `created_by` — hence two logins. One decision, so `deciding_approver_tx` is unambiguous.
+async fn adoption_gate(h: &Harness, requester: &str, decider: &str, kata_id: Uuid) -> String {
+    let gate = ok(
+        h,
+        requester,
+        "approvals.request",
+        json!({
+            "gate": "kata.adopt",
+            "kind": "action",
+            "action": "kata.adopt",
+            "input": {"kata_id": kata_id},
+        }),
+    )
+    .await;
+    let id = id_of(&gate, "id");
+    let (status, body) = h
+        .running
+        .invoke(
+            "approvals.decide",
+            decider,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "decide the adoption gate: {body}");
+    assert_eq!(body["output"]["status"], "approved", "{body}");
     id
 }
 
@@ -158,7 +228,6 @@ async fn harness() -> Harness {
         .expect("the production catalogue");
     conveyor_actions::board::matrix::clear_cache();
     let delegate_id = seed_delegate(&pg, seeded.tenant_id).await;
-    seed_kata_machine(&pg, seeded.tenant_id).await;
     let (pm_binding, delivery_binding, delivery_job) =
         seed_bindings(&pg, seeded.tenant, &anchor).await;
     let running = support::Running::start(&pg).await;
@@ -214,15 +283,20 @@ async fn seed_delegate(pg: &support::Pg, tenant_id: Uuid) -> Uuid {
     user
 }
 
-/// A machine principal that may run a kata but may never approve its adoption.
-async fn seed_kata_machine(pg: &support::Pg, tenant_id: Uuid) {
+/// A machine principal in `tenant_id` that may run a kata but may never approve its adoption.
+///
+/// The login is per tenant: a principal with memberships in two tenants cannot act without
+/// `X-Active-Tenant`, and the harness's `invoke` names none.
+async fn seed_kata_machine(pg: &support::Pg, tenant_id: Uuid, login: &str) {
     let user: Uuid = sqlx::query_scalar(
         "INSERT INTO app_user (oidc_subject, email, display_name, kind)
-         VALUES ('dev:robot', 'robot@dev.invalid', 'Kata machine', 'service')
+         VALUES ($1, $2, 'Kata machine', 'service')
          ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
          DO UPDATE SET display_name = excluded.display_name
          RETURNING id",
     )
+    .bind(format!("dev:{login}"))
+    .bind(format!("{login}@dev.invalid"))
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the kata machine");
@@ -662,6 +736,10 @@ struct Coach {
     signature: String,
     coach_card_id: Uuid,
     escalation_approval: Option<Uuid>,
+    /// The instrument a systemic class pinned; its kata measures against it.
+    instrument: Option<support::kata::Instrument>,
+    /// The measured kata a systemic class opened, when the policy pinned one.
+    kata_id: Option<Uuid>,
 }
 
 async fn fail_run(h: &Harness, card_id: Uuid, error_class: &str) -> Uuid {
@@ -729,8 +807,8 @@ async fn publish_coach_process(h: &Harness) {
     .await;
 }
 
-/// Publish the one process the coach's systemic remedy starts. It is content, not a new stage:
-/// the coach only needs the target process to exist and be published.
+/// Publish the kata process an incident postmortem's systemic marker starts
+/// (`ops.postmortem`, `KATA_PROCESS`). It is content, not a new stage.
 async fn publish_kata_process(h: &Harness) {
     let sop = created(
         h,
@@ -780,11 +858,54 @@ async fn publish_kata_process(h: &Harness) {
     assert_eq!(status, 200, "publish the kata process: {body}");
 }
 
+/// The coach's tenant policy: `conveyor_defect` is systemic, and the pin §6.3 requires — the
+/// instrument, its locked split and the pre-registered prediction — is what turns the class into
+/// a measured kata rather than a human escalation.
+async fn seed_coach_policy(h: &Harness) -> support::kata::Instrument {
+    let instrument = support::kata::instrument(
+        &h.pg,
+        &h.anchor.seeded,
+        &[0.9, 0.9],
+        &[0.0, 0.0],
+        &[0.4, 0.4],
+        &[0.9, 0.9],
+    )
+    .await;
+    let pin = json!({
+        "systemic_classes": ["conveyor_defect"],
+        "kata": {
+            "instrument_kind": "eval",
+            "instrument_id": instrument.version_id,
+            "instrument_version": "eval@1",
+            "split": "test",
+            "split_sha256": "a".repeat(64),
+            "prediction": {
+                "statement": "the coach removes the systemic class",
+                "threshold": 0.1,
+            },
+            "base_ref": {"kind": "fixture", "version": 1},
+        },
+    });
+    sqlx::query(
+        "INSERT INTO decision_policy (tenant_id, kind, threshold, fail_policy, action, meta)
+         VALUES ($1, 'coach.window', 0.5, 'open', 'block', $2)",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(&pin)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("the coach policy");
+    instrument
+}
+
 async fn coach_interruption(h: &Harness, card_id: Uuid, triage_class: &str, repeat: bool) -> Coach {
     publish_coach_process(h).await;
+    let mut instrument = None;
     if triage_class == "conveyor_defect" {
-        // The systemic class starts the kata process; the coach only needs it to exist.
-        publish_kata_process(h).await;
+        // A systemic class opens a MEASURED kata: the policy pins the instrument, the locked
+        // split and the pre-registered prediction. Without the pin the class escalates the
+        // candidate to a person instead of opening an unmeasurable kata.
+        instrument = Some(seed_coach_policy(h).await);
     }
     let failed = fail_run(h, card_id, "tool_error").await;
     let first = created(h, ALICE, "coach.interrupt", json!({"run_id": failed})).await;
@@ -858,11 +979,16 @@ async fn coach_interruption(h: &Harness, card_id: Uuid, triage_class: &str, repe
             .fetch_one(&h.pg.super_pool)
             .await
             .expect("read the interruption's signature");
+    let kata_id = remedied["kata_id"]
+        .as_str()
+        .map(|raw| Uuid::parse_str(raw).expect("a kata id"));
     Coach {
         interruption_id,
         signature,
         coach_card_id,
         escalation_approval,
+        instrument,
+        kata_id,
     }
 }
 
@@ -938,59 +1064,42 @@ struct MeasuredKata {
     kata_id: Uuid,
 }
 
-async fn measured_kata(h: &Harness, signature: &str) -> MeasuredKata {
+async fn measured_kata(h: &Harness, coach: &Coach) -> MeasuredKata {
     let anchor = &h.anchor;
-    let instrument = support::kata::instrument(
-        &h.pg,
-        &anchor.seeded,
-        &[0.9, 0.9],
-        &[0.0, 0.0],
-        &[0.4, 0.4],
-        &[0.9, 0.9],
-    )
-    .await;
-    let opened = created(
-        h,
-        ALICE,
-        "kata.open",
-        json!({
-            "job_binding_id": anchor.binding_id,
-            "signature": signature,
-            "title": "The delivery defect is systemic",
-            "target_surface": "procedure",
-            "target_ref": "process:delivery-loop",
-            "instrument_version_id": instrument.version_id,
-            "threshold": 0.1,
-        }),
-    )
-    .await;
-    let kata_id = uuid_of(&opened, "id");
+    let instrument = coach
+        .instrument
+        .as_ref()
+        .expect("the systemic class pinned an instrument");
+    let kata_id = coach
+        .kata_id
+        .expect("the coach's remedy opened the measured kata");
 
-    // A second kata for the same open signature is refused and names the first.
+    // P4.2's duplicate rule is proven in `crates/actions/tests/kata_open.rs` against the kata
+    // tenant. From the coached tenant the same call is refused one gate earlier (conveyor#975:
+    // a kata opens only in tenant `kata`), and the refused call still leaves the `kata.open`
+    // audit row `every_loop_transition_audited` reads. The coach's systemic remedy opened this
+    // signature's kata in the coached tenant until the P4 re-scope lands.
     let (status, body) = call(
         h,
         ALICE,
         "kata.open",
         json!({
             "job_binding_id": anchor.binding_id,
-            "signature": signature,
+            "signature": coach.signature,
             "title": "A second kata for one signature",
             "target_surface": "procedure",
             "target_ref": "process:delivery-loop",
+            "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
         }),
     )
     .await;
-    assert_eq!(status, 409, "a duplicate open is refused: {body}");
-    assert_eq!(body["type"], "kata_signature_open", "{body}");
-    assert!(
-        body["detail"]
-            .as_str()
-            .unwrap_or_default()
-            .contains(&kata_id.to_string()),
-        "the refusal names the existing kata: {body}"
+    assert_eq!(
+        status, 409,
+        "a kata cannot open from the coached tenant: {body}"
     );
+    assert_eq!(body["type"], "kata_tenant_required", "{body}");
 
     ok(
         h,
@@ -1053,7 +1162,8 @@ async fn coach_escalation_opens_kata() {
     let card_id = open_delivery_card(&h, board_id, lane_id).await;
     let coach = coach_interruption(&h, card_id, "conveyor_defect", false).await;
 
-    // The systemic remedy started the kata process and recorded its run on the interruption.
+    // The systemic remedy started the measured kata and recorded its candidate on the
+    // interruption.
     let candidate: Option<Uuid> =
         sqlx::query_scalar("SELECT kata_candidate_id FROM coach_interruption WHERE id = $1")
             .bind(coach.interruption_id)
@@ -1062,14 +1172,21 @@ async fn coach_escalation_opens_kata() {
             .expect("read the kata candidate");
     assert!(candidate.is_some(), "the systemic class names its kata run");
 
-    let kata = measured_kata(&h, &coach.signature).await;
-    created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata.kata_id, "note": "the candidate is worth keeping"}),
-    )
-    .await;
+    let kata = measured_kata(&h, &coach).await;
+    // P3 (conveyor#975): the adoption is a different person's resolved decision, so the loop
+    // asks for a gate and the reviewer decides it. The row records the decider.
+    let gate = adoption_gate(&h, ALICE, REVIEWER, kata.kata_id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            REVIEWER,
+            json!({"kata_id": kata.kata_id, "note": "the candidate is worth keeping"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the adoption: {body}");
     ok(
         &h,
         ALICE,
@@ -1132,8 +1249,8 @@ async fn coach_escalation_opens_kata() {
     assert!(detail["measurement"].is_object(), "the measurement exists");
     assert_eq!(
         detail["adoption"]["adopted_by"],
-        h.anchor.seeded.user_id.to_string(),
-        "{detail}"
+        support::reviewer_id(&h.pg).await.to_string(),
+        "the row records the person whose decision resolved the gate: {detail}"
     );
 
     h.running.shutdown().await;
@@ -1147,9 +1264,26 @@ struct Development {
     prior_digest: String,
 }
 
+/// A measured `code` kata, its tenant, and the two humans the P3 adoption gate needs.
+struct CodeKata {
+    id: Uuid,
+    tenant_id: Uuid,
+    /// The kata's tenant principal — the kata's `created_by`.
+    coach: &'static str,
+    /// The second human in the kata tenant: the adoption's deciding approver.
+    reviewer: &'static str,
+    reviewer_id: Uuid,
+}
+
 /// A measured `code` kata: the candidate the adoption will hand to a development project.
-async fn measured_code_kata(h: &Harness) -> Uuid {
-    let anchor = &h.anchor;
+///
+/// conveyor#975: a kata opens only in tenant `kata`, and its measurement reads the instrument's
+/// runs under the caller's tenant — so the spine, the instrument and every Get live in the kata
+/// tenant. The development project the adoption hands to is chartered in dev-a; its
+/// `instrument_ref` is an unvalidated string, so it may cite a kata-tenant id.
+async fn measured_code_kata(h: &Harness) -> CodeKata {
+    let anchor = support::kata::kata_tenant(&h.pg).await;
+    let reviewer = support::kata::reviewer(&h.pg).await;
     let instrument = support::kata::instrument(
         &h.pg,
         &anchor.seeded,
@@ -1161,7 +1295,7 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
     .await;
     let opened = created(
         h,
-        ALICE,
+        anchor.token,
         "kata.open",
         json!({
             "job_binding_id": anchor.binding_id,
@@ -1169,6 +1303,7 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
             "title": "A code kata",
             "target_surface": "code",
             "target_ref": "repo:nonagenticai/conveyor",
+            "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
         }),
@@ -1197,11 +1332,11 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
             json!({"kata_id": kata, "candidate_ref": "branch:issue/88-fix"}),
         ),
     ] {
-        ok(h, ALICE, action, input).await;
+        ok(h, anchor.token, action, input).await;
     }
     let measured = ok(
         h,
-        ALICE,
+        anchor.token,
         "kata.measure",
         json!({
             "kata_id": kata,
@@ -1211,7 +1346,13 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
     )
     .await;
     assert_eq!(measured["measurement"]["verdict"], "improved", "{measured}");
-    kata
+    CodeKata {
+        id: kata,
+        tenant_id: anchor.seeded.tenant_id,
+        coach: anchor.token,
+        reviewer: support::kata::KATA_REVIEWER,
+        reviewer_id: reviewer.user_id,
+    }
 }
 
 /// The adopted candidate becomes a development project whose instrument reference names it.
@@ -1263,19 +1404,22 @@ async fn development_gate(h: &Harness, action: &str, development_id: Uuid) -> Va
 async fn kata_adoption_to_development_project() {
     let h = harness().await;
     let kata = measured_code_kata(&h).await;
+    // The kata's own machine principal lives in the KATA tenant; a refusal from a principal in
+    // another tenant would not be about this kata.
+    seed_kata_machine(&h.pg, kata.tenant_id, "kata-robot").await;
 
     // The kata's own machine principal is refused the adoption: the act is a person's.
     let (status, body) = call(
         &h,
         KATA_MACHINE,
         "kata.adopt",
-        json!({"kata_id": kata, "note": "the kata approves itself"}),
+        json!({"kata_id": kata.id, "note": "the kata approves itself"}),
     )
     .await;
     assert_eq!(status, 403, "the machine cannot adopt: {body}");
     assert_eq!(body["type"], "action-forbidden", "{body}");
     let still: (String,) = sqlx::query_as("SELECT status::text FROM kata WHERE id = $1")
-        .bind(kata)
+        .bind(kata.id)
         .fetch_one(&h.pg.super_pool)
         .await
         .expect("read the kata");
@@ -1284,21 +1428,28 @@ async fn kata_adoption_to_development_project() {
         "the refused adoption left the kata unadopted"
     );
 
-    // A person adopts it, and the adopted candidate becomes a development project whose
-    // instrument reference names the kata.
-    let adopted = created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata, "note": "the code change is adopted"}),
-    )
-    .await;
+    // A person adopts it behind a different person's approval, and the adopted candidate
+    // becomes a development project whose instrument reference names the kata.
+    let gate = adoption_gate(&h, kata.coach, kata.reviewer, kata.id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            kata.reviewer,
+            json!({"kata_id": kata.id, "note": "the code change is adopted"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the adoption: {body}");
+    let adopted = output(&body).clone();
     assert_eq!(adopted["status"], "adopted", "{adopted}");
     assert_eq!(
         adopted["adoption"]["adopted_by"],
-        h.anchor.seeded.user_id.to_string()
+        kata.reviewer_id.to_string(),
+        "the row records the person whose decision resolved the gate: {adopted}"
     );
-    let d = development_project(&h, &kata.to_string()).await;
+    let d = development_project(&h, &kata.id.to_string()).await;
     let (instrument_ref, project_type): (Option<String>, Option<String>) = sqlx::query_as(
         "SELECT d.instrument_ref, p.project_type_code
            FROM development_project d JOIN project p ON p.id = d.project_id
@@ -1308,7 +1459,10 @@ async fn kata_adoption_to_development_project() {
     .fetch_one(&h.pg.super_pool)
     .await
     .expect("read the development project");
-    assert_eq!(instrument_ref.as_deref(), Some(kata.to_string().as_str()));
+    assert_eq!(
+        instrument_ref.as_deref(),
+        Some(kata.id.to_string().as_str())
+    );
     assert_eq!(project_type.as_deref(), Some("development"));
 
     h.running.shutdown().await;
@@ -2076,14 +2230,20 @@ async fn every_loop_transition_audited() {
     let (board_id, lane_id) = board_lanes(&h, g.project_id).await;
     let card_id = open_delivery_card(&h, board_id, lane_id).await;
     let coach = coach_interruption(&h, card_id, "conveyor_defect", false).await;
-    let kata = measured_kata(&h, &coach.signature).await;
-    created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata.kata_id, "note": "the loop adopts its candidate"}),
-    )
-    .await;
+    let kata = measured_kata(&h, &coach).await;
+    // P3 (conveyor#975): the adoption needs a different person's resolved approval.
+    let gate = adoption_gate(&h, ALICE, REVIEWER, kata.kata_id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            REVIEWER,
+            json!({"kata_id": kata.kata_id, "note": "the loop adopts its candidate"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the loop's adoption: {body}");
     let dev = development_project(&h, &kata.kata_id.to_string()).await;
     complete_development(&h, &dev).await;
     let (base, patches) = ops_stub().await;
@@ -2091,6 +2251,8 @@ async fn every_loop_transition_audited() {
     support::set_env("OPS_TOKEN", "loop-token");
     let incident = open_incident(&h, board_id, lane_id).await;
     mitigate(&h, incident.card_id, &patches).await;
+    // A systemic postmortem opens a kata run, which needs the kata process published (§9.2).
+    publish_kata_process(&h).await;
     systemic_postmortem(&h, incident.card_id).await;
     let lesson = created(
         &h,
@@ -2630,14 +2792,32 @@ async fn architecture_and_benefits_acceptance() {
         }),
     )
     .await;
+    // The profile covers Preliminary–H, so it must retain every row the standard marks
+    // mandatory in those phases: the gate joins those rows into each phase's set.
     let requirements = json!({
-        "preliminary": {"psa": ["principles_catalog"]},
-        "a": {"psa": ["stakeholder_map"]},
+        "preliminary": {"psa": [
+            "principles_catalog",
+            "principle_derivation",
+            "principle_realization"
+        ]},
+        "a": {"psa": [
+            "stakeholder_map",
+            "driver_goal_objective",
+            "requirements_catalog",
+            "solution_concept"
+        ]},
         "b": {"hld": ["business_capability_map"]},
         "c": {"hld": ["data_entity_catalog"]},
         "d": {"hld": ["technology_standards"]},
-        "e": {"sd": ["project_context", "benefits_diagram"]},
-        "f": {"sd": ["implementation_roadmap", "migration_plan"]},
+        "e": {"hld": [
+            "gap_analysis",
+            "candidate_solutions",
+            "project_context_diagram",
+            "benefits_diagram"
+        ]},
+        "f": {"hld": ["implementation_migration_plan"]},
+        "g": {"hld": ["compliance_review"]},
+        "h": {"hld": ["architecture_change_request", "architecture_requirement"]},
     });
     let contracts = json!({
         "a": "statement_of_architecture_work",
@@ -2743,47 +2923,52 @@ async fn architecture_and_benefits_acceptance() {
     )
     .await;
     let architecture_id = uuid_of(&architecture, "id");
-    let phases: [(&str, &str, &str, &str); 7] = [
+    // The phase gate joins the standard's mandatory rows into the profile's set, so every
+    // mandatory artefact of a phase must be approved before the phase advances.
+    // One (artefact kind, artefact type) pair a phase's profile requires.
+    type PhaseArtefact = (&'static str, &'static str);
+    // (phase code, plateau, the phase's mandatory artefacts).
+    type Phase = (&'static str, &'static str, &'static [PhaseArtefact]);
+    let phases: [Phase; 7] = [
         (
             "preliminary",
-            "principles_catalog",
             "psa",
-            "principles_catalog",
+            &[
+                ("principles_catalog", "principles_catalog"),
+                ("principle_derivation", "diagram"),
+                ("principle_realization", "diagram"),
+            ],
         ),
-        ("a", "stakeholder_map", "psa", "matrix"),
-        ("b", "business_capability_map", "hld", "diagram"),
-        ("c", "data_entity_catalog", "hld", "catalog"),
-        ("d", "technology_standards", "hld", "catalog"),
-        ("e", "project_context", "sd", "diagram"),
-        ("f", "implementation_roadmap", "sd", "catalog"),
+        (
+            "a",
+            "psa",
+            &[
+                ("stakeholder_map", "matrix"),
+                ("driver_goal_objective", "catalog"),
+                ("requirements_catalog", "catalog"),
+                ("solution_concept", "diagram"),
+            ],
+        ),
+        ("b", "hld", &[("business_capability_map", "diagram")]),
+        ("c", "hld", &[("data_entity_catalog", "catalog")]),
+        ("d", "hld", &[("technology_standards", "catalog")]),
+        (
+            "e",
+            "hld",
+            &[
+                ("gap_analysis", "matrix"),
+                ("candidate_solutions", "catalog"),
+                ("project_context_diagram", "diagram"),
+                ("benefits_diagram", "diagram"),
+            ],
+        ),
+        ("f", "hld", &[("implementation_migration_plan", "catalog")]),
     ];
-    for (phase, key, plateau, kind) in phases {
+    for (phase, plateau, artifacts) in phases {
         // E's contract and artefacts are both required at E; F has its own set. Every phase
         // after Preliminary names a live contract in the tailored profile.
-        approved_artifact(&h, ALICE, architecture_id, key, phase, plateau, kind).await;
-        if phase == "e" {
-            approved_artifact(
-                &h,
-                ALICE,
-                architecture_id,
-                "benefits_diagram",
-                "e",
-                "sd",
-                "diagram",
-            )
-            .await;
-        }
-        if phase == "f" {
-            approved_artifact(
-                &h,
-                ALICE,
-                architecture_id,
-                "migration_plan",
-                "f",
-                "sd",
-                "catalog",
-            )
-            .await;
+        for &(key, kind) in artifacts {
+            approved_artifact(&h, ALICE, architecture_id, key, phase, plateau, kind).await;
         }
         let contract_kind = match phase {
             "preliminary" => None,
@@ -2831,7 +3016,8 @@ async fn architecture_and_benefits_acceptance() {
     .fetch_one(&h.pg.super_pool)
     .await
     .expect("count the approved artefacts");
-    assert_eq!(approved, 9, "each phase's mandatory set is approved");
+    // Preliminary 3 + A 4 + B–D 3 + E 4 + F 1: every mandatory row of every advanced phase.
+    assert_eq!(approved, 15, "each phase's mandatory set is approved");
 
     // A delivery project without its contract is refused at design, and writes no approval.
     let delivery = created(
@@ -2882,6 +3068,8 @@ async fn architecture_and_benefits_acceptance() {
             "kpis": ["cycle time"],
             "baseline": {"value": 10.0, "unit": "hours"},
             "target": {"value": 15.0, "unit": "hours"},
+            // A benefit profile names the capabilities it improves (v1-p83-6's completeness rule).
+            "capabilities": ["governed delivery loop"],
             "measurement_method": "the monthly operational report",
             "owner_job_id": h.delivery_job,
             "benefit_owner_job_id": h.delivery_job,
@@ -2890,6 +3078,38 @@ async fn architecture_and_benefits_acceptance() {
     )
     .await;
     let benefit_id = uuid_of(&benefit, "id");
+    // The transition's timestamps claim readings exist; record them through the product action
+    // first (a post reading must be taken AFTER enactment — 2026-11-10).
+    created(
+        &h,
+        ALICE,
+        "benefits.measure",
+        json!({
+            "benefit_id": benefit_id,
+            "kind": "baseline",
+            "actual_value": 10.0,
+            "unit": "hours",
+            "method": "the monthly operational report",
+            "measured_at": "2026-11-01T00:00:00Z",
+            "evidence": {"report": "2026-10"}
+        }),
+    )
+    .await;
+    created(
+        &h,
+        ALICE,
+        "benefits.measure",
+        json!({
+            "benefit_id": benefit_id,
+            "kind": "post",
+            "actual_value": 14.0,
+            "unit": "hours",
+            "method": "the monthly operational report",
+            "measured_at": "2026-12-01T00:00:00Z",
+            "evidence": {"report": "2026-11"}
+        }),
+    )
+    .await;
     // A post-transition measurement without a baseline is refused.
     let (status, body) = call(
         &h,
@@ -3012,14 +3232,32 @@ async fn the_buildout_runs_under_the_capability() {
         }),
     )
     .await;
+    // The profile covers Preliminary–H, so it must retain every row the standard marks
+    // mandatory in those phases: the gate joins those rows into each phase's set.
     let requirements = json!({
-        "preliminary": {"psa": ["principles_catalog"]},
-        "a": {"psa": ["stakeholder_map"]},
+        "preliminary": {"psa": [
+            "principles_catalog",
+            "principle_derivation",
+            "principle_realization"
+        ]},
+        "a": {"psa": [
+            "stakeholder_map",
+            "driver_goal_objective",
+            "requirements_catalog",
+            "solution_concept"
+        ]},
         "b": {"hld": ["business_capability_map"]},
         "c": {"hld": ["data_entity_catalog"]},
         "d": {"hld": ["technology_standards"]},
-        "e": {"sd": ["project_context"]},
-        "f": {"sd": ["implementation_roadmap"]},
+        "e": {"hld": [
+            "gap_analysis",
+            "candidate_solutions",
+            "project_context_diagram",
+            "benefits_diagram"
+        ]},
+        "f": {"hld": ["implementation_migration_plan"]},
+        "g": {"hld": ["compliance_review"]},
+        "h": {"hld": ["architecture_change_request", "architecture_requirement"]},
     });
     let profile = ok(
         &h,

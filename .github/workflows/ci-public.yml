@@ -204,8 +204,29 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          MERGE_HEAD_REF: ${{ github.event.merge_group.head_ref }}
         run: |
           set -euo pipefail
+          # The merge queue SQUASHES: `merge_group.head_sha` is one synthetic commit, and a
+          # squash cannot carry a trailer of its own, so checking it fails for every PR whose
+          # history has more than one commit while single-commit PRs pass by accident (their
+          # message is reused verbatim). `merge_group.head_ref` is the queue's synthetic ref
+          # (`refs/heads/gh-readonly-queue/<base>/pr-<n>-<sha>`), not the PR branch; the commits
+          # the queue squashes are published as `refs/pull/<n>/head`.
+          range="$BASE_SHA..$HEAD_SHA"
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            pr="$(printf '%s' "$MERGE_HEAD_REF" | sed -n 's|.*/pr-\([0-9][0-9]*\)-.*|\1|p')"
+            if [ -z "$pr" ]; then
+              echo "::error::DCO: cannot read the PR number from merge_group.head_ref=$MERGE_HEAD_REF"
+              exit 1
+            fi
+            git fetch --no-tags origin \
+              "+$MERGE_BASE_REF:refs/remotes/queue/base" \
+              "+refs/pull/$pr/head:refs/remotes/queue/head"
+            range="refs/remotes/queue/base..refs/remotes/queue/head"
+          fi
           missing=""
           count=0
           while IFS= read -r commit; do
@@ -216,7 +237,7 @@ jobs:
             if ! git log -1 --format=%B "$commit" | grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$'; then
               missing="$missing $commit"
             fi
-          done < <(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA")
+          done < <(git rev-list --no-merges "$range")
           if [ -n "$missing" ]; then
             echo "::error::DCO: these commits have no Signed-off-by trailer:$missing"
             echo "Fix with: git rebase --signoff origin/main (or git commit -s and re-push)"
@@ -313,9 +334,10 @@ jobs:
   # Playwright is pinned and installed here: six checks launch a headless chromium, and the
   # pack has no package.json of its own.
   design-pack:
-    # A required context (#789): the merge queue evaluates required checks on the merge-group ref,
-    # so this job must run there or every queued PR waits forever. Measured 2m56s on PR #775
-    # against the 20-minute cap; the pull_request run remains the pre-queue verdict.
+    # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
+    # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
+    # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
+    # here. Measured 2m56s on PR #775 against the 20-minute cap.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -535,14 +557,40 @@ jobs:
           tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/cargo-audit-x86_64-unknown-linux-musl-v0.22.2/cargo-audit" audit
 
-  # The REQUIRED context (ruleset 27178695). It runs no tests: its only job is to name the
-  # verdict for every shard, so the ruleset never has to know how many shards exist.
+  # The evidence ratchet (#928). Deliberately NOT in design-pack: design-pack is not a required
+  # context (the ruleset names checks, image, no-private-refs, secret-scan, service-image), so a
+  # rule placed only there would be advice. This job runs on every PR and merge group, including
+  # docs-only and generated-only changes — a standard change is exactly a docs/data change — and
+  # the required `checks` context below fails when it fails.
+  evidence-ratchet:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: the required-evidence ratchet
+        run: |
+          set -euo pipefail
+          python3 scripts/check-evidence-ratchet.py --self-test
+          # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
+          git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
+            main:refs/remotes/base/main
+          python3 scripts/check-evidence-ratchet.py --base base/main
+
+  # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
+  # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many
+  # shards exist.
   #
   # `always()` so a failed shard still produces a red `checks` rather than a missing context —
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the shards by design and passes.
   checks:
-    needs: [classify, checks-shard]
+    needs: [classify, checks-shard, evidence-ratchet]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -554,12 +602,19 @@ jobs:
       - name: every shard passed
         env:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           CHECKS_SKIP: ${{ needs.classify.outputs.checks_skip }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          # The ratchet is checked before the docs-only short-circuit on purpose: a standard
+          # change is docs/data-only, and that is exactly when the ratchet must speak.
+          if [ "${RATCHET_RESULT}" != "success" ]; then
+            echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
+            exit 1
+          fi
           if [ "${DOCS_ONLY}" = "true" ]; then
             echo "docs-only PR: the code gates were skipped by classify"
             exit 0
@@ -665,6 +720,7 @@ jobs:
           # returns 1 when the test fails and `set -e` would abort a green build.
           args=(--file Dockerfile
                 --build-arg "GIT_SHA=$GITHUB_SHA"
+                --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 --tag "$IMG"
                 --load
                 --cache-from "type=gha,scope=image")
