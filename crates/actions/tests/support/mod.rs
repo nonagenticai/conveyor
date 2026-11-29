@@ -953,6 +953,29 @@ impl Running {
         .await
     }
 
+    /// [`Running::invoke_approved`] naming an `Idempotency-Key` — what a `tools.call` needs.
+    ///
+    /// T7 (#958): the broker requires a key for a write tool, and the call also carries the
+    /// approval the dispatch forwards to its destination's own gate.
+    pub async fn invoke_approved_keyed(
+        &self,
+        action: &str,
+        token: &str,
+        input: Value,
+        idempotency: &str,
+        approval_id: uuid::Uuid,
+    ) -> (u16, Value) {
+        let path = format!("/api/actions/{action}/invocations");
+        self.http(
+            reqwest::Method::POST,
+            &path,
+            Some(token),
+            &[("idempotency-key", idempotency)],
+            Some(json!({ "input": input, "approval_id": approval_id })),
+        )
+        .await
+    }
+
     /// [`Running::invoke`] naming an approved gate — what a destructive action needs (#282).
     pub async fn invoke_approved(
         &self,

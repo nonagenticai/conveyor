@@ -1118,6 +1118,28 @@ pub async fn precheck(
     if request.depth > MAX_DEPTH {
         return Err(ActionError::recursion(request.depth));
     }
+    // T7 (#958): the nine cluster verbs are the `ops` toolkit's operations. They reach the
+    // cluster only through the broker, under a run's binding — the binding supplies the
+    // namespace and the broker writes the one `tool_call` ledger row. A direct HTTP/MCP caller,
+    // and a copilot proposal executor (which carries the proposer's own authority), is refused
+    // here, BEFORE the scope check and with the same typed code the broker's own dispatch action
+    // uses, so no transport and no caller-supplied namespace is a second call path — and no
+    // caller learns from a scope error that the lane might otherwise be open. Engine lanes
+    // construct `Authority::Internal` and keep their authority; they are the broker itself and
+    // the operator CLI.
+    if crate::ops::is_cluster_destination(spec.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a cluster operation dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                spec.name
+            ),
+        ));
+    }
     // The authority, not the credential's role, decides what a machine may call (S06d).
     // `actor_kind` is derived by each transport from the authenticated principal's
     // `app_user.kind`, so it cannot be self-asserted by an input document; the role lane

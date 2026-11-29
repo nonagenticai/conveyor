@@ -7162,22 +7162,27 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
-        // ── #170: the ops.* cluster reads (T7) ────────────────────────────────────────────
-        // No `OPS_TOKEN` / `KUBERNETES_SERVICE_HOST` and no `CONVEYOR_CI_TOKEN` in the test
-        // environment, so every read answers the SAME typed `unconfigured` refusal on both
-        // transports. A sample that reached a live API would not be comparable body-for-body;
-        // the parity property for this family is that a missing credential is never defaulted.
+        // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
+        // A cluster verb is a toolkit operation the broker dispatches under a run's binding
+        // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME
+        // typed `403 internal_action` on both transports, before any handler, any credential
+        // lookup or any approval gate. That refusal — not a reachable cluster — is the parity
+        // property for this family.
+        //
+        // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
+        // answers the same typed `unconfigured` refusal on both transports (no
+        // `CONVEYOR_CI_TOKEN` in the test environment).
         expecting(
             plain(
                 "ops.pods",
                 json!({"namespace": "conveyor", "label_selector": "app=conveyor"}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.deployments", json!({"namespace": "conveyor"}), None),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7185,7 +7190,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "limit": 10}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7193,21 +7198,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "pod": "conveyor-worker", "tail": 50}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.flux_status", json!({"namespace": "flux-system"}), None),
-            503,
+            403,
         ),
         expecting(
             plain("ops.ci_status", json!({"branch": "main", "limit": 5}), None),
             503,
         ),
-        // ── #171: the destructive ops writes ──────────────────────────────────────────────
-        // Each names no approval, so the gate refuses (403 `approval_required`) BEFORE any
-        // cluster call on BOTH transports. That is the parity property for a destructive
-        // action: the refusal is identical whether it arrives over HTTP or MCP, and it never
-        // depends on a cluster being reachable.
+        // The three gated cluster writes: the direct door is the same `403 internal_action`,
+        // not the approval gate — the gate is now the destination's own, reached only through
+        // the broker.
         expecting(
             plain(
                 "ops.restart",
@@ -7235,7 +7238,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate
-        // refuses 403 before anything else — exactly like `ops.restart` above.
+        // refuses 403 before anything else.
         expecting(
             plain(
                 "ops.incident",
@@ -10038,9 +10041,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // (`destructive_gate.rs`), so the fixture seeds D34's earned waiver (an `auto` approver with
     // typed conditions and a future expiry) for every destructive action here. Without this the
     // sweep would compare a 403 (HTTP) with an `isError` (MCP) and prove nothing about the bodies.
-    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a call gets
-    // when no cluster is configured (403/503), so waiving their gate would send the call at a
-    // backend that does not exist and change what the sample is asserting.
+    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
+    // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
+    // `ops.ci_status`), so waiving their gate would prove nothing about the sample's subject.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");
