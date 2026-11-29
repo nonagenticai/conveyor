@@ -1792,6 +1792,10 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
         }
         match tokio::time::timeout(budget, response.chunk()).await {
             Err(_) => break,
+            // After the terminator the answer is already complete. A transport error on the
+            // grace read is an EOF, never a failed call: a provider that resets the connection
+            // after `[DONE]` must not turn a served answer into a retry and a second bill.
+            Ok(Err(_)) if post_done.is_some() => break,
             Ok(Err(error)) => return Err(error),
             Ok(Ok(None)) => break,
             Ok(Ok(Some(chunk))) => {
@@ -3193,6 +3197,16 @@ mod tests {
 
     /// An upstream that answers one SSE stream and closes the connection.
     async fn sse_upstream(frames: Vec<&'static str>) -> String {
+        sse_upstream_body(frames, false).await
+    }
+
+    /// The same fake upstream, but its body FAILS after the frames — a connection reset, the
+    /// shape a provider can produce after `[DONE]`.
+    async fn sse_upstream_then_reset(frames: Vec<&'static str>) -> String {
+        sse_upstream_body(frames, true).await
+    }
+
+    async fn sse_upstream_body(frames: Vec<&'static str>, reset_after: bool) -> String {
         let app = axum::Router::new().route(
             "/sse",
             axum::routing::get(move || {
@@ -3205,6 +3219,21 @@ mod tests {
                             if tx.send(Ok(bytes::Bytes::from(frame))).await.is_err() {
                                 return;
                             }
+                            if reset_after {
+                                // Let hyper flush this frame as its own HTTP chunk BEFORE the
+                                // error exists: a body stream that errors immediately can be
+                                // aborted before anything is written, which is not the shape a
+                                // real provider produces after `[DONE]`.
+                                tokio::time::sleep(Duration::from_millis(20)).await;
+                            }
+                        }
+                        if reset_after {
+                            let _ = tx
+                                .send(Err(std::io::Error::new(
+                                    std::io::ErrorKind::ConnectionReset,
+                                    "the provider reset the connection",
+                                )))
+                                .await;
                         }
                     });
                     (
@@ -3336,5 +3365,25 @@ mod tests {
             document["usage"]["total_tokens"], 7,
             "usage sent after [DONE] is kept"
         );
+    }
+
+    /// #1017 audit finding — a provider that resets the connection AFTER `[DONE]` must not turn
+    /// a served answer into an error: the grace read treats a post-terminator transport error as
+    /// EOF, or a retry would bill the same tokens twice.
+    #[tokio::test]
+    async fn a_reset_after_done_keeps_the_served_answer() {
+        let base = sse_upstream_then_reset(vec![
+            "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"par\"},\"finish_reason\":null}]}\n\n",
+            "data: [DONE]\n\n",
+        ])
+        .await;
+        let builder = reqwest::Client::new().get(format!("{base}/sse"));
+        let (status, body) = read_stream(builder, Duration::from_secs(5))
+            .await
+            .expect("a served answer survives a reset after [DONE]");
+        assert_eq!(status, reqwest::StatusCode::OK);
+        let document: serde_json::Value =
+            serde_json::from_slice(&body).expect("a document, not an error body");
+        assert_eq!(document["choices"][0]["message"]["content"], "par");
     }
 }
