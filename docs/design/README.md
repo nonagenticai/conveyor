@@ -319,6 +319,29 @@ Documents destination and data links resolve. `node
 docs/design/scripts/check-console.cjs` is the console gate: a signed-out pack makes zero API
 requests, a signed-in one sends the actions it renders, and the 401/412 paths are rendered.
 
+## Lifecycle words
+
+A unit of work moves through four reader-facing states. The wire values on the record stay
+`OPEN`/`CLOSED`; the pack and the app render the lifecycle word, and no unit or project render
+says `Closed`.
+
+**Open → Claimed → In review → Completed**
+
+| State | What it means | The exit |
+|---|---|---|
+| Open | the unit is in the queue and unclaimed | a pushed `issue/<n>-*` branch claims it → Claimed |
+| Claimed | a session owns the branch | the PR opens when the acceptance command is green → In review |
+| In review | the PR is open and CI runs | merged → Completed; closed without a merge → Not planned |
+| Completed | delivered | — |
+
+The two exits are **Completed** (the PR merged) and **Not planned** (the issue closed without a
+merge). A closed issue with no PR data reads Completed: absence of PR data is not evidence of
+abandonment. Incident rows keep `Closed`/`Resolved` (an incident is not a unit of work), and an
+ADM phase reads `Complete`.
+
+`docs/design/scripts/check-vocabulary.cjs` refuses a unit or project render that maps a closed
+state to the literal `Closed`; it runs in the `design-pack` job.
+
 ## Documents
 
 `scripts/build-docs.py` renders every `docs/**/*.md` and the root `README.md` to

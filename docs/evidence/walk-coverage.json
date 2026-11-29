@@ -15,6 +15,11 @@
     "attrs": 610,
     "manual": 28
   },
+  "method": {
+    "routes": "per mapped spec file: any passing test in the file marks every route mapped to it verified; per-route navigation is the deployed full-matrix spec",
+    "actions": "source seam: manifest(, openAction( and renderSchemaForm( greps over the non-destination JS; behavioural proof is the suite plus the deployed matrix",
+    "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot"
+  },
   "summary": {
     "routes_total": 56,
     "routes_absent": 0,
