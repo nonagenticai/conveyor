@@ -562,11 +562,24 @@ async fn agent_create_validates_the_spec() {
     assert_eq!(created["allowed_actions"].as_array().map(Vec::len), Some(0));
     assert_eq!(created["version"].as_i64(), Some(1));
 
+    // CONTRACT §17 (owner ruling 2026-11-29): the ceiling is 1200 s, and a row AT the ceiling is
+    // accepted by the domain and the database alike (the CHECK is the database's copy of it).
+    let (status, _headers, body) = create_agent(
+        &running,
+        TOKEN,
+        &capability_id,
+        "at-the-ceiling",
+        json!({"timeout_secs": 1200}),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["timeout_secs"].as_i64(), Some(1200));
+
     // Every ceiling is refused as a 422 naming the field, never a 500 from the CHECK.
     for (overrides, field) in [
         (json!({"max_iterations": 21}), "max_iterations"),
         (json!({"max_iterations": 0}), "max_iterations"),
-        (json!({"timeout_secs": 301}), "timeout_secs"),
+        (json!({"timeout_secs": 1201}), "timeout_secs"),
         (json!({"prompt_ref": "missing"}), "prompt_ref"),
         (json!({"prompt_ref": "missing@0"}), "prompt_ref"),
         (json!({"model_ref": "   "}), "model_ref"),
