@@ -103,7 +103,7 @@ pub struct AgentSpec {
     /// The loop's iteration ceiling (the database allows `1..=20`).
     #[serde(default = "default_max_iterations")]
     pub max_iterations: i32,
-    /// The loop's wall-clock ceiling (the database allows `1..=300`).
+    /// The loop's wall-clock ceiling (the database allows `1..=1200`).
     #[serde(default = "default_timeout_secs")]
     pub timeout_secs: i32,
 }

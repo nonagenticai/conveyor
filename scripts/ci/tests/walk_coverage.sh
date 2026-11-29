@@ -37,9 +37,8 @@ else
 fi
 
 # 3. The frozen census reproduces the measured set: 56 routes, 610 attributes + 28 manual = 638.
-#    Re-frozen on the merged main (#846/#950/#962/#935 added actions; #854's T16 batch intake is
-#    the 610th attribute action); --freeze is the instrument's own maintenance path, and the drift
-#    check fails P6 until the census and the code agree.
+#    Re-frozen on the merged main (#846/#950/#962/#935/#854 added actions); --freeze is the instrument's
+#    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
