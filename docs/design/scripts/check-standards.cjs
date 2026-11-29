@@ -168,6 +168,50 @@ function validate(record, documentsRoot, registerKeys) {
   return errors;
 }
 
+function stampErrors(record, outputStandard, snapshot) {
+  // The record is a committed artefact served beside a live snapshot. It must carry the standard
+  // version it was generated under, a parseable generation time and the main sha, and it must not
+  // predate the snapshot it is served in. Without this, a stale record reads as current (#997).
+  const errors = [];
+  const summary = (record && record.summary) || {};
+  if (summary.standard_version == null) {
+    errors.push("the record carries no summary.standard_version");
+  }
+  if (
+    outputStandard &&
+    outputStandard.version != null &&
+    String(summary.standard_version) !== String(outputStandard.version)
+  ) {
+    errors.push(
+      `the record is v${summary.standard_version} but the code's standard is v${outputStandard.version}`,
+    );
+  }
+  const recordAt = Date.parse((record && record.generated_at) || "");
+  if (!Number.isFinite(recordAt)) errors.push("the record has no parseable generated_at");
+  if (!String((record && record.git_sha) || "").trim()) errors.push("the record carries no git_sha");
+  const snapshotAt = Date.parse((snapshot && snapshot.generated_at) || "");
+  if (Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt) {
+    errors.push(
+      `the record was generated ${record.generated_at} before its snapshot ${snapshot.generated_at}`,
+    );
+  }
+  return errors;
+}
+
+function loadAssignment(directory, file, name) {
+  const target = path.join(directory, file);
+  if (!fs.existsSync(target)) return null;
+  const text = fs.readFileSync(target, "utf8").replace(/^\s*window\./, "").trim();
+  const prefix = `${name} = `;
+  if (!text.startsWith(prefix)) return null;
+  const body = text.slice(prefix.length).replace(/;\s*$/, "");
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
 function selfTest() {
   const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "standards-check-"));
   fs.mkdirSync(path.join(tmp, "data"), { recursive: true });
@@ -245,9 +289,48 @@ function selfTest() {
       console.log(`check-standards: self-test ${expectValid ? "accepted" : "refused"} ${label}`);
     }
   }
+  const stampCases = [
+    [
+      "a record stamped at its snapshot",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      true,
+    ],
+    [
+      "a record under another standard version",
+      { summary: { standard_version: 3 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+    ],
+    [
+      "a record older than its snapshot",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-27T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+    ],
+    [
+      "a record with no git_sha",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "" },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+    ],
+  ];
+  for (const [label, record, outputStandard, snapshot, expectValid] of stampCases) {
+    const valid = stampErrors(record, outputStandard, snapshot).length === 0;
+    if (valid !== expectValid) {
+      failures += 1;
+      console.log(`check-standards: self-test FAILED to refuse ${label}`);
+    } else {
+      console.log(`check-standards: self-test ${expectValid ? "accepted" : "refused"} ${label}`);
+    }
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   if (failures) return 1;
-  console.log(`check-standards: self-test ${cases.length}/${cases.length}`);
+  console.log(`check-standards: self-test ${cases.length + stampCases.length}/${cases.length + stampCases.length}`);
   return 0;
 }
 
@@ -295,6 +378,9 @@ function main() {
     registerKeys = new Set((register.packages || []).map((pkg) => String(pkg.key)));
   }
   const errors = validate(record, root, registerKeys);
+  const outputStandard = loadAssignment(dataDir, "output-standard.js", "CONVEYOR_OUTPUT_STANDARD");
+  const snapshot = loadAssignment(dataDir, "snapshot.js", "CONVEYOR_SNAPSHOT");
+  errors.push(...stampErrors(record, outputStandard, snapshot));
   if (errors.length) {
     for (const error of errors) console.log(`check-standards: ERROR: ${error}`);
     return 1;
