@@ -407,11 +407,19 @@ def compose(
             count = int(entry.get("count") or 0)
             if count <= 0:
                 continue
+            # Bound what is rendered, not what is validated: the section keeps its full
+            # `rows` (the register-code guard and the counts read them), while the document
+            # carries at most `item_limit` rows and the true count. Measured 2026-11-29: the
+            # tr5 SoAW embedded the programme's 30 contracts in all five headings and reached
+            # 475,667 bytes against the 262,144 documents.compose cap; the full-row rendering
+            # is unbounded as the programme grows.
+            limit = template.get("item_limit")
+            limit = int(limit) if limit is not None else 12
             fact = {
                 "source": source_label(entry),
                 "category": str(entry.get("category") or category),
                 "count": count,
-                "rows": sort_rows(rows),
+                "rows": sort_rows(rows)[:limit],
             }
             body.extend(["```json", json.dumps(fact, sort_keys=True, indent=2), "```", ""])
             fact_blocks += 1
