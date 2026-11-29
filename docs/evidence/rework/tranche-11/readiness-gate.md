@@ -398,3 +398,28 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
   dry run, and runs the factory with `--publish` from the deployed transport
   (`CONVEYOR_SSH_KEY=~/.ssh/strato-vps`, `CONVEYOR_HOST=admin@100.81.177.99`,
   `TENANT=nonagentic`).
+
+## Merge-readiness — re-measured 2026-11-29 (third): tranche 8 is authorised
+
+- **Main merged.** `origin/main@5183c30ed` (24 commits since the lane's last merge at
+  `9be99bc9c`) merged as `42a5cc68b`; conflict-free, tree clean.
+- **Journal.** main's `docs/evidence/record/journal.jsonl` is the superset; taking its side loses
+  nothing. `scripts/promote-record.py --check` is green at **526 entries**, and the ten
+  tranche-11 readiness rows are present verbatim — the four cadences
+  (`cadence:tranche-11/pi|refinement|demo|retro`), their two `meta` updates, the two PI
+  documents, `pi-plan:tranche-11` and `lesson:tranche-11:k1`. The lane's own journal file
+  predates their promotion to main. The journal's `tranches.review` rows are `:3` and `:4` only
+  because the tranche-5 and tranche-6 reviews were **live acts**, not replay entries.
+- **Documents.** `docs/design/scripts/build-docs.py` regenerated
+  `docs/design/docs/documents.{js,json}` byte-for-byte unchanged; `--check` green.
+- **Gates at `42a5cc68b`, all measured this run:** `build-docs.py --check` 726 sources / 0
+  failures; `check-docs.cjs` 12 checks; `check-data.cjs` 49; `check-standards.cjs` 1370
+  artefacts (749 evidenced, 223 partial, 398 absent); the three content checkers exit 0 at
+  `/tmp/snap-11` (S14 `8,7,9,8 --closes false`; T6 `9,6,8,8`; T8 `8,5,7,5`); `git diff --check`
+  clean.
+- **Chain measured 2026-11-29T21:15Z.** Live record: tranches 0–7 `closed`, **8
+  `authorised`**, 9–13 `planned`. #958 (PR #1036) and #959 (PR #1040) merged; #952 (tranche 8)
+  is the live link, held by its session. Tranche 11 stays `planned`; execution is blocked on
+  #755 recording the tranche-10 review and authorising tranche 11 — no session may write that
+  decision.
+- **The trigger is unchanged:** the paragraph above.
