@@ -1416,8 +1416,10 @@ def resolve_section(
                     "items": [row_summary(row) for row in rows[:item_limit]],
                 }
                 if item_limit is None:
-                    # The publisher authors a document from the whole record; the pack page keeps
-                    # its bounded excerpt.
+                    # A caller that passes None asks for the whole record. The body publisher
+                    # passes the template's `item_limit` (default 12), so a published document
+                    # carries a bounded excerpt with the source's true `count`; only an explicit
+                    # None embeds every row.
                     entry["rows"] = rows
                 resolved.append(entry)
             elif kind == "documents":

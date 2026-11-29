@@ -652,6 +652,32 @@ def self_test_compose(gen) -> None:
         body = compose(gen, standard, snapshot, root, "project-baseline", "project", "p1")["body"]
         assert "_Explicit absence — the schedule baseline._" in body, body
         assert "b1" in body and "b3" in body, body
+
+        # The rendered rows are bounded to the template's `item_limit` (default 12) while the
+        # fact block keeps the source's true `count`: a published document is an excerpt, not an
+        # unbounded dump that the documents.compose cap refuses. The mutant that drops the bound,
+        # or that ignores the template override, dies here.
+        snapshot["msp"]["register_items"] = [
+            {"id": f"i{n}", "kind": "issue", "title": f"Issue {n}", "status": "open"}
+            for n in range(1, 21)
+        ]
+        standard["templates"]["bounded"] = {
+            "required": ["Rows"],
+            "skeleton": "# Bounded\n\n## Rows\n\nR.\n",
+            "standard": "MSP", "level": "programme", "subject_kind": "programme",
+            "mandatory": True, "spec": "§8.3", "document_category": "bounded",
+            "sources": {"Rows": [{"kind": "rows", "file": "msp.json",
+                                  "pointer": "/register_items", "match": {"kind": "issue"}}]},
+        }
+        body = compose(gen, standard, snapshot, root, "bounded", "programme", "pg1")["body"]
+        assert '"count": 20' in body, body
+        assert '"Issue 12"' in body and '"Issue 13"' not in body, body
+        standard["templates"]["bounded"]["item_limit"] = 3
+        body = compose(gen, standard, snapshot, root, "bounded", "programme", "pg1")["body"]
+        assert '"Issue 3"' in body and '"Issue 4"' not in body, body
+        snapshot["msp"]["register_items"] = [
+            {"id": "i1", "kind": "issue", "title": "One issue", "status": "open"}
+        ]
     sys.stdout.write("PASS self-test compose\n")
 
 
