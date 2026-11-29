@@ -152,7 +152,12 @@ export async function render(ctx) {
             class: "button ghost",
             type: "button",
             text: short(id),
-            onClick: () => void loadRun(id),
+            onClick: () => {
+              // #1031: a failed run load is shown, not an unhandled rejection.
+              void loadRun(id).catch((error) =>
+                detail.replaceChildren(ctx.shell.problemPanel(error)),
+              );
+            },
           })),
           el("td", { text: short(text(run, "card_id")) }),
           el("td", { text: text(run, "status") }),

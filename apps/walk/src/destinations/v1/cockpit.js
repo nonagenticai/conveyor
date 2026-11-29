@@ -34,6 +34,7 @@ function subscribe(ctx, root, topics, refetch) {
     }
   }, 1000);
   let lastId = "";
+  let note = null;
   void (async () => {
     let backoff = 1000;
     while (!controller.signal.aborted) {
@@ -45,6 +46,11 @@ function subscribe(ctx, root, topics, refetch) {
           },
           signal: controller.signal,
           onFrame: (frame) => {
+            // #1031: a reconnected stream clears the note the catch set.
+            if (note) {
+              note.remove();
+              note = null;
+            }
             if (frame.id) lastId = frame.id;
             if (
               frame.event === "resync" ||
@@ -59,6 +65,11 @@ function subscribe(ctx, root, topics, refetch) {
         backoff = 1000;
       } catch {
         if (controller.signal.aborted) break;
+        // #1031: a failed stream is visible; it used to retry in silence.
+        if (!note) {
+          note = el("p", { class: "field-hint", text: "Live updates are reconnecting…" });
+          root.append(note);
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, backoff));
       backoff = Math.min(backoff * 2, 15000);
@@ -307,6 +318,19 @@ export async function render(ctx) {
   }
 
   await load();
-  subscribe(ctx, section, `card:${id},run,approval`, () => void load());
+  subscribe(ctx, section, `card:${id},run,approval`, () => {
+    // #1031: a refetch triggered by a frame is caught and shown once.
+    void load().catch(() => {
+      if (!section.querySelector("[data-live-error]")) {
+        section.append(
+          el("p", {
+            class: "field-hint",
+            "data-live-error": "1",
+            text: "Live updates could not refresh this screen; reload for the latest state.",
+          }),
+        );
+      }
+    });
+  });
   return { element: section, title: "Card" };
 }

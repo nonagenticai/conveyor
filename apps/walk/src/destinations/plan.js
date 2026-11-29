@@ -51,6 +51,7 @@ function subscribe(ctx, root, topics, refetch) {
     }
   }, 1000);
   let lastId = "";
+  let note = null;
   void (async () => {
     let backoff = 1000;
     while (!controller.signal.aborted) {
@@ -62,6 +63,11 @@ function subscribe(ctx, root, topics, refetch) {
           },
           signal: controller.signal,
           onFrame: (frame) => {
+            // #1031: a reconnected stream clears the note the catch set.
+            if (note) {
+              note.remove();
+              note = null;
+            }
             if (frame.id) lastId = frame.id;
             if (
               frame.event === "resync" ||
@@ -75,6 +81,11 @@ function subscribe(ctx, root, topics, refetch) {
         backoff = 1000;
       } catch {
         if (controller.signal.aborted) break;
+        // #1031: a failed stream is visible; it used to retry in silence.
+        if (!note) {
+          note = el("p", { class: "field-hint", text: "Live updates are reconnecting…" });
+          root.append(note);
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, backoff));
       backoff = Math.min(backoff * 2, 15000);
@@ -194,7 +205,12 @@ async function plan(ctx) {
           class: "button ghost",
           type: "button",
           text: "Open",
-          onClick: () => void loadDetail(id),
+          onClick: () => {
+            // #1031: a failed detail load is shown, not an unhandled rejection.
+            void loadDetail(id).catch((error) =>
+              detail.replaceChildren(ctx.shell.problemPanel(error)),
+            );
+          },
         })),
       ),
     );
@@ -234,7 +250,14 @@ async function board(ctx, id) {
         onClick: () => ctx.shell.openAction(name, { title: label, initial: input, onDone: load }),
       });
     if (ctx.hasAction("cards.create")) {
-      actions.append(button("cards.create", "New card", { board_id: id, list_id: lanes[0]?.id }));
+      // #1031: a board with no lane must not prefill an invented list id.
+      const firstLane = lanes[0]?.id;
+      actions.append(
+        button("cards.create", "New card", {
+          board_id: id,
+          ...(typeof firstLane === "string" ? { list_id: firstLane } : {}),
+        }),
+      );
     }
     if (ctx.hasAction("lists.create")) {
       actions.append(button("lists.create", "New lane", { board_id: id, kind: "queue" }));
@@ -335,6 +358,19 @@ async function board(ctx, id) {
   }
 
   await load();
-  subscribe(ctx, section, `board:${id}`, () => void load());
+  subscribe(ctx, section, `board:${id}`, () => {
+    // #1031: a refetch triggered by a frame is caught and shown once.
+    void load().catch(() => {
+      if (!section.querySelector("[data-live-error]")) {
+        section.append(
+          el("p", {
+            class: "field-hint",
+            "data-live-error": "1",
+            text: "Live updates could not refresh this screen; reload for the latest state.",
+          }),
+        );
+      }
+    });
+  });
   return { element: section, title: "Board" };
 }

@@ -48,6 +48,10 @@ test("the runs render and a selected run shows its steps and tool ledger", async
   await expect(page.getByTestId("execution-runs")).toContainText("internal_agent");
   await page.getByTestId("execution-runs").getByRole("button", { name: "00000000" }).click();
   await expect(page.getByTestId("execution-steps")).toContainText("repository_search");
+  // #1031: the step number is the server's position.
+  await expect(
+    page.getByTestId("execution-steps").getByRole("row").nth(1).getByRole("cell").first(),
+  ).toHaveText("1");
   await expect(page.getByTestId("execution-tool-calls")).toContainText("search");
 });
 

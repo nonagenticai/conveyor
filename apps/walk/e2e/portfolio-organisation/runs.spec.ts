@@ -127,3 +127,16 @@ test("a signed-out visit is the sign-in gate", async ({ page }) => {
   await page.goto("/runs");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
+
+// #1031: an ungranted action is named, not rendered as an empty tenant.
+test("without runs.list the screen names it", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "runs.list");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/runs");
+  await expect(page.getByRole("heading", { name: "Not yet live" })).toBeVisible();
+  await expect(page.getByText(/runs\.list is not in this principal's manifest/)).toBeVisible();
+});

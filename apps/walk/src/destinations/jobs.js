@@ -49,6 +49,17 @@ function tableBlock(title, columns, items, empty, testId) {
 }
 
 /**
+ * The Create binding form's initial values (#1031): only the job it was opened from. The old
+ * object also invented executor_kind, capability_agent_id and release_id from possibly empty
+ * lists, so the form carried choices the user never made.
+ * @param {string} jobId
+ * @returns {{job_id: string}}
+ */
+export function bindingInitial(jobId) {
+  return { job_id: jobId };
+}
+
+/**
  * @param {any} ctx
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
@@ -67,6 +78,19 @@ export async function render(ctx) {
     catalogue,
     detail,
   );
+
+  // #1031: an ungranted action is named, not rendered as an empty catalogue.
+  if (!ctx.hasAction("job_catalogue.list")) {
+    catalogue.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "job_catalogue.list is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Jobs" };
+  }
 
   let selected = null;
 
@@ -112,9 +136,7 @@ export async function render(ctx) {
           onClick: () =>
             ctx.shell.openAction("job_bindings.create", {
               title: "Create binding",
-              // #1031: the form carries only what was read. Inventing an executor kind, agent or
-              // release from a possibly empty list wrote choices the user never made.
-              initial: { job_id: selected },
+              initial: bindingInitial(selected),
               onDone: loadDetail,
             }),
         }),
@@ -219,7 +241,8 @@ export async function render(ctx) {
     );
     const tbody = el("tbody");
     for (const row of items) {
-      const id = text(row, "id");
+      // #1031: a missing id is not an id.
+      const id = typeof row?.id === "string" ? row.id : "";
       tbody.append(
         el(
           "tr",
@@ -228,15 +251,19 @@ export async function render(ctx) {
           el("td", { text: text(row, "title") }),
           el("td", { text: text(row, "family") }),
           el("td", { text: text(row, "status") }),
-          el("td", {}, el("button", {
-            class: "button ghost",
-            type: "button",
-            text: "Open",
-            onClick: () => {
-              selected = id;
-              void loadDetail();
-            },
-          })),
+          el("td", {}, id
+            ? el("button", {
+                class: "button ghost",
+                type: "button",
+                text: "Open",
+                onClick: () => {
+                  selected = id;
+                  void loadDetail().catch((error) =>
+                    detail.replaceChildren(ctx.shell.problemPanel(error)),
+                  );
+                },
+              })
+            : el("span", { text: "—" })),
         ),
       );
     }

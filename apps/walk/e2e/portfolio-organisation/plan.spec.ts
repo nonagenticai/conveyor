@@ -116,6 +116,8 @@ test("the board renders its lanes and cards, and a move carries If-Match", async
   await expect(page.getByRole("heading", { name: "S1 board" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Queue" })).toBeVisible();
   await expect(page.getByText("S1 board card")).toBeVisible();
+  // #1031: the Type column reads the server's card_type_code, not card_type.
+  await expect(page.getByText("feature", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Move" }).click();
   const dialog = page.getByRole("dialog", { name: "Move card" });
