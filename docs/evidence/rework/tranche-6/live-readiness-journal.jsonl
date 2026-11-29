@@ -1,0 +1,11 @@
+{"line": 1, "action": "cadences.create", "natural_key": "cadence:tranche-6/pi", "output_id": "01a22860-5b20-7a0a-803e-81e56eb7337d", "readback": "live"}
+{"line": 2, "action": "cadences.create", "natural_key": "cadence:tranche-6/refinement", "output_id": "01a22860-5f1d-78a1-b10d-98981dd1c03a", "readback": "live"}
+{"line": 3, "action": "cadences.create", "natural_key": "cadence:tranche-6/demo", "output_id": "01a22860-62f6-7bae-b832-3e772f6e575b", "readback": "live"}
+{"line": 4, "action": "cadences.create", "natural_key": "cadence:tranche-6/retro", "output_id": "01a22860-66a2-7774-aea3-5e1801db58c6", "readback": "live"}
+{"line": 5, "action": "documents.compose", "natural_key": "document:PI plan \u2014 tranche 6 (retrospective, 2026-11-27)", "output_id": "01a22860-6a38-77b7-8060-6936b9e948d3", "readback": "live"}
+{"line": 6, "action": "documents.compose", "natural_key": "document:PI objectives \u2014 tranche 6 (retrospective, 2026-11-27)", "output_id": "01a22860-6e49-77e8-8ac9-9572308d0e9c", "readback": "live"}
+{"line": 7, "action": "cadences.update", "natural_key": "cadence:tranche-6/pi/meta", "output_id": "01a22860-5b20-7a0a-803e-81e56eb7337d", "readback": "live"}
+{"line": 8, "action": "cadences.update", "natural_key": "cadence:tranche-6/refinement/meta", "output_id": "01a22860-5f1d-78a1-b10d-98981dd1c03a", "readback": "live"}
+{"line": 9, "action": "cadences.approve_plan", "natural_key": "pi-plan:tranche-6", "output_id": "01a22860-7c17-7e1f-8fb8-2bb334d9d3a5", "readback": "live"}
+{"line": 10, "action": "lessons.propose", "natural_key": "lesson:tranche-6:k1", "output_id": "01a22860-db6c-7c66-9de7-0b25975aaa6a", "readback": "live"}
+{"line": 11, "action": "documents.compose", "natural_key": "document:S06a retirement", "output_id": "01a22860-deec-759b-9314-a2897f538b12", "readback": "live"}
