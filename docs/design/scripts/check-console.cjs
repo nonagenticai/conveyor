@@ -626,9 +626,9 @@ function freshState() {
 // levels have a row each and the absent/partial states are exercised rather than assumed.
 const STANDARDS = {
   schema: "design-standards/v1",
-  generated_at: "2026-11-20T12:00:00Z",
+  generated_at: "2026-11-18T00:00:00Z",
   git_sha: "0".repeat(40),
-  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2 },
+  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
   by_standard: {
     MSP: { artefacts: 1, evidenced: 0, partial: 1, absent: 0 },
     TOGAF: { artefacts: 1, evidenced: 0, partial: 0, absent: 1 },
@@ -3525,6 +3525,20 @@ function readBody(req, done) {
       );
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
+      // #997: the record states its standard, scope and generation tree; a record generated
+      // before the snapshot it is served in renders the stale chip (the fixture's record is
+      // dated 2026-11-18, its snapshot 2026-11-19).
+      assert.match(
+        standardsSummary,
+        /v4 · scope 0–8/i,
+        `the rail carries the record's standard version and scope; got: ${standardsSummary}`,
+      );
+      assert.match(standardsSummary, /tree 0{12}/i, "the rail names the generating tree");
+      assert.match(
+        standardsSummary,
+        /· stale/i,
+        "a record older than its snapshot renders the stale chip",
+      );
       // L2: the programme drill — only its projects, grouped by MSP tranche.
       await page.goto(
         `http://127.0.0.1:${snapshotServer.port}/studio.html#portfolio/11111111-1111-7111-8111-111111111111`,

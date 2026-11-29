@@ -168,6 +168,55 @@ function validate(record, documentsRoot, registerKeys) {
   return errors;
 }
 
+function stampFindings(record, outputStandard, snapshot) {
+  // The record is a committed artefact served beside a live snapshot. It must carry the standard
+  // version it was generated under, a parseable generation time and the main sha — deterministic
+  // defects, and hard errors. A record generated before the snapshot it is served in is the
+  // honest-staleness class: the page shows it red, and this check reports it as a WARNING, never
+  // a hard failure, because a legitimate hand-repaired pack can carry an older stamp (#997).
+  const errors = [];
+  const warnings = [];
+  const summary = (record && record.summary) || {};
+  if (summary.standard_version == null) {
+    errors.push("the record carries no summary.standard_version");
+  }
+  if (
+    outputStandard &&
+    outputStandard.version != null &&
+    String(summary.standard_version) !== String(outputStandard.version)
+  ) {
+    errors.push(
+      `the record is v${summary.standard_version} but the code's standard is v${outputStandard.version}`,
+    );
+  }
+  const recordAt = Date.parse((record && record.generated_at) || "");
+  if (!Number.isFinite(recordAt)) errors.push("the record has no parseable generated_at");
+  if (!String((record && record.git_sha) || "").trim()) errors.push("the record carries no git_sha");
+  const snapshotAt = Date.parse((snapshot && snapshot.generated_at) || "");
+  if (Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt) {
+    warnings.push(
+      `the record was generated ${record.generated_at} before its snapshot ${snapshot.generated_at}`,
+    );
+  }
+  return { errors, warnings };
+}
+
+function loadAssignment(directory, file, name) {
+  // Fail closed: a file that is present but is not the expected assignment, does not parse, or
+  // lacks the field the rule reads must be an error — a silent skip is how a mismatched record
+  // passes the gate (#997 review: a reformatted `window.X={...}` defeated the first version).
+  const target = path.join(directory, file);
+  if (!fs.existsSync(target)) return { present: false, value: null, error: null };
+  const text = fs.readFileSync(target, "utf8").trim();
+  const match = text.match(new RegExp(`^window\\.${name}\\s*=\\s*([\\s\\S]*?);?\\s*$`));
+  if (!match) return { present: true, value: null, error: `${file} is not a window.${name} assignment` };
+  try {
+    return { present: true, value: JSON.parse(match[1]), error: null };
+  } catch (error) {
+    return { present: true, value: null, error: `${file} does not parse: ${error.message}` };
+  }
+}
+
 function selfTest() {
   const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "standards-check-"));
   fs.mkdirSync(path.join(tmp, "data"), { recursive: true });
@@ -245,9 +294,144 @@ function selfTest() {
       console.log(`check-standards: self-test ${expectValid ? "accepted" : "refused"} ${label}`);
     }
   }
+  const stampCases = [
+    [
+      "a record stamped at its snapshot",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      true,
+      false,
+    ],
+    [
+      "a record under another standard version",
+      { summary: { standard_version: 3 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
+    ],
+    [
+      "a record older than its snapshot",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-27T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      true,
+      true,
+    ],
+    [
+      "a record with no git_sha",
+      { summary: { standard_version: 4 }, generated_at: "2026-11-29T00:00:00Z", git_sha: "" },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
+    ],
+    [
+      "a record with no standard version",
+      { summary: {}, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
+    ],
+    [
+      "a record with an unparseable generated_at",
+      { summary: { standard_version: 4 }, generated_at: "not-a-date", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
+    ],
+  ];
+  for (const [label, record, outputStandard, snapshot, expectValid, expectWarning] of stampCases) {
+    const finding = stampFindings(record, outputStandard, snapshot);
+    const valid = finding.errors.length === 0;
+    const warned = finding.warnings.length > 0;
+    if (valid !== expectValid || warned !== expectWarning) {
+      failures += 1;
+      console.log(`check-standards: self-test FAILED on ${label}`);
+    } else {
+      console.log(
+        `check-standards: self-test ${expectValid ? "accepted" : "refused"}${expectWarning ? " with a warning" : ""} ${label}`,
+      );
+    }
+  }
+  // End-to-end: run THIS script over a real temp pack, so deleting main()'s wiring cannot leave
+  // the self-test green while the gate is gone.
+  const e2e = path.join(tmp, "e2e");
+  const e2eData = path.join(e2e, "data");
+  fs.mkdirSync(e2eData, { recursive: true });
+  fs.mkdirSync(path.join(e2e, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(e2eData, "page.html"), pageBody);
+  const e2eRecord = base();
+  e2eRecord.summary.standard_version = 4;
+  e2eRecord.generated_at = "2026-11-29T00:00:00Z";
+  e2eRecord.git_sha = "a".repeat(40);
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    'window.CONVEYOR_OUTPUT_STANDARD = {"version":4};',
+  );
+  fs.writeFileSync(
+    path.join(e2eData, "snapshot.js"),
+    'window.CONVEYOR_SNAPSHOT = {"generated_at":"2026-11-28T00:00:00Z"};',
+  );
+  const runPack = () => {
+    const { spawnSync } = require("node:child_process");
+    return spawnSync(
+      process.execPath,
+      [__filename, "--data", e2eData, "--documents", e2e],
+      { encoding: "utf8" },
+    );
+  };
+  const accepted = runPack();
+  if (accepted.status !== 0) {
+    failures += 1;
+    console.log(`check-standards: self-test FAILED to accept an end-to-end valid pack: ${accepted.stdout}`);
+  } else {
+    console.log("check-standards: self-test accepted an end-to-end valid pack");
+  }
+  e2eRecord.summary.standard_version = 3;
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  const refused = runPack();
+  if (refused.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse an end-to-end version mismatch");
+  } else {
+    console.log("check-standards: self-test refused an end-to-end version mismatch");
+  }
+  // A reformatted assignment must not defeat the rule (the review's proven input).
+  e2eRecord.summary.standard_version = 4;
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    'window.CONVEYOR_OUTPUT_STANDARD={"version":999};',
+  );
+  const reformatted = runPack();
+  if (reformatted.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse a reformatted version mismatch");
+  } else {
+    console.log("check-standards: self-test refused a reformatted version mismatch");
+  }
+  // A malformed assignment is an error, never a silent skip.
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    "window.CONVEYOR_OUTPUT_STANDARD = not-json;",
+  );
+  const malformed = runPack();
+  if (malformed.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse a malformed output-standard.js");
+  } else {
+    console.log("check-standards: self-test refused a malformed output-standard.js");
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   if (failures) return 1;
-  console.log(`check-standards: self-test ${cases.length}/${cases.length}`);
+  console.log(
+    `check-standards: self-test ${cases.length + stampCases.length + 4}/${cases.length + stampCases.length + 4}`,
+  );
   return 0;
 }
 
@@ -295,6 +479,18 @@ function main() {
     registerKeys = new Set((register.packages || []).map((pkg) => String(pkg.key)));
   }
   const errors = validate(record, root, registerKeys);
+  const outputStandard = loadAssignment(dataDir, "output-standard.js", "CONVEYOR_OUTPUT_STANDARD");
+  const snapshot = loadAssignment(dataDir, "snapshot.js", "CONVEYOR_SNAPSHOT");
+  for (const loaded of [outputStandard, snapshot]) if (loaded.error) errors.push(loaded.error);
+  if (outputStandard.present && (outputStandard.value == null || outputStandard.value.version == null)) {
+    errors.push("output-standard.js carries no version");
+  }
+  if (snapshot.present && (snapshot.value == null || !snapshot.value.generated_at)) {
+    errors.push("snapshot.js carries no generated_at");
+  }
+  const stamp = stampFindings(record, outputStandard.value, snapshot.value);
+  for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
+  errors.push(...stamp.errors);
   if (errors.length) {
     for (const error of errors) console.log(`check-standards: ERROR: ${error}`);
     return 1;
