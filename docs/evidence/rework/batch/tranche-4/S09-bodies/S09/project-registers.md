@@ -13,8 +13,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The Phase-G review findings, the delivery contract compliance statement, the closure review's Outcome vs acceptance and the evidence Gap all record that at the 2026-11-24 snapshot no run of the plan section 7 properties exists: round-trip, cap, secret, workers, reports, externals and billing are each named with a test target, but no receipt is recorded. The project row is closed with meta.measured_status built, but built is a record claim, not a gate pass.",
       "code": "S09-R1",
-      "created_at": "2026-11-26T21:54:11.284016+00:00",
-      "id": "01a219da-10d6-7be2-b485-ce64cd134677",
+      "created_at": "2026-11-28T20:57:07.393017+00:00",
+      "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
       "impact": 4,
       "kind": "risk",
       "links": {
@@ -42,15 +42,15 @@ The record the section derives from, or an explicit absence.
       "severity": "high",
       "status": "open",
       "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven",
-      "updated_at": "2026-11-26T21:54:11.284016+00:00",
+      "updated_at": "2026-11-28T20:57:07.393017+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Solution Concept Diagram and the Business Capability Map record the deployed MinIO credentials and bucket policy as unproven, with scripts/prove-s3.sh proving only the S3 wire; strata_ingest is not reachable from a local gate, and documents.ingest is the one declared action of 27 that is not registered. The round-trip property may pass against an ephemeral bucket while the store the product will use stays unestablished.",
       "code": "S09-R2",
-      "created_at": "2026-11-26T21:54:11.427063+00:00",
-      "id": "01a219da-1166-714a-95e2-f34853019804",
+      "created_at": "2026-11-28T20:57:08.859856+00:00",
+      "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
       "impact": 4,
       "kind": "risk",
       "links": {
@@ -73,15 +73,15 @@ The record the section derives from, or an explicit absence.
       "severity": "high",
       "status": "open",
       "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven",
-      "updated_at": "2026-11-26T21:54:11.427063+00:00",
+      "updated_at": "2026-11-28T20:57:08.859856+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Solution Concept Diagram's Links section and the Phase-G review findings both record that the strata_rag base-URL contract and the /query versus /api/query discrepancy remain a stated risk rather than a verified contract. Until the path is measured against a live target, any external action that reaches strata_rag rests on an unconfirmed interface.",
       "code": "S09-R3",
-      "created_at": "2026-11-26T21:54:11.571091+00:00",
-      "id": "01a219da-11f6-7260-9afc-f1db04bc5116",
+      "created_at": "2026-11-28T20:57:10.296536+00:00",
+      "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
       "impact": 2,
       "kind": "risk",
       "links": {
@@ -103,7 +103,7 @@ The record the section derives from, or an explicit absence.
       "severity": "medium",
       "status": "open",
       "title": "The strata_rag path contract is unresolved: /query versus /api/query",
-      "updated_at": "2026-11-26T21:54:11.571091+00:00",
+      "updated_at": "2026-11-28T20:57:10.296536+00:00",
       "version": 1
     }
   ],
@@ -150,8 +150,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The Requirements Catalog's R9 row, the Business Capability Map's strata ingest handoff and the evidence Gap record that 26 of the front matter's 27 actions are registered and documents.ingest is the single gap, because it needs a live strata_ingest target and a sealed per-tenant token. The action is recorded as a follow-up with a live target rather than as proven code.",
       "code": "S09-I1",
-      "created_at": "2026-11-26T21:54:11.71108+00:00",
-      "id": "01a219da-1281-7e9c-8740-ce93ff1dee40",
+      "created_at": "2026-11-28T20:57:11.74221+00:00",
+      "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -169,15 +169,15 @@ The record the section derives from, or an explicit absence.
       "severity": "medium",
       "status": "open",
       "title": "documents.ingest is the one declared action of 27 not registered",
-      "updated_at": "2026-11-26T21:54:11.71108+00:00",
+      "updated_at": "2026-11-28T20:57:11.74221+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The project brief's Plan section, the Phase-G review findings and the evidence Gap all record that docs/plans/slices/S09-documents-integrations.md still carries status planned while the project row has meta.measured_status built and meta.plan_status planned. The two records are not reconciled, so a reader can take an unaccepted plan for an accepted one.",
       "code": "S09-I2",
-      "created_at": "2026-11-26T21:54:11.852914+00:00",
-      "id": "01a219da-130f-7b04-a105-e682983da0e1",
+      "created_at": "2026-11-28T20:57:13.31177+00:00",
+      "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -195,15 +195,15 @@ The record the section derives from, or an explicit absence.
       "severity": "medium",
       "status": "open",
       "title": "The plan frontmatter reads planned while the project meta says measured_status built",
-      "updated_at": "2026-11-26T21:54:11.852914+00:00",
+      "updated_at": "2026-11-28T20:57:13.31177+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The closure review's Open items and the evidence Gap record that issues 156, 168, 183, 195, 231, 245, 571, 577 and 579 are recorded closed in the snapshot, and that their acceptance is not re-verified by this retrospective. The re-close therefore rests on the closed record, not on a fresh acceptance check of each issue.",
       "code": "S09-I3",
-      "created_at": "2026-11-26T21:54:11.992971+00:00",
-      "id": "01a219da-139b-7e21-9d19-68b4daeb0020",
+      "created_at": "2026-11-28T20:57:15.053735+00:00",
+      "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -221,7 +221,7 @@ The record the section derives from, or an explicit absence.
       "severity": "medium",
       "status": "open",
       "title": "The nine linked issues are recorded closed but their acceptance is not re-verified",
-      "updated_at": "2026-11-26T21:54:11.992971+00:00",
+      "updated_at": "2026-11-28T20:57:15.053735+00:00",
       "version": 1
     }
   ],
@@ -242,8 +242,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The delivery contract judges acceptance against the record at the 2026-11-24 rework snapshot, project 01a1d039-0d2d-71f1-a403-c9abe52c1888 status closed at version 10, and the content checker refuses any id that appears nowhere in that snapshot. Every judgement in this pack is read from that snapshot; if it is incomplete or stale for S09, the pack's facts and the re-close move with it.",
       "code": "S09-A1",
-      "created_at": "2026-11-26T21:54:12.138927+00:00",
-      "id": "01a219da-142d-7b80-a053-cf239641ba4c",
+      "created_at": "2026-11-28T20:57:16.612387+00:00",
+      "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -261,15 +261,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "held",
       "title": "The 2026-11-24 rework snapshot is the authoritative record for S09",
-      "updated_at": "2026-11-26T21:54:12.138927+00:00",
+      "updated_at": "2026-11-28T20:57:16.612387+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The project brief's Dependencies section makes S09 blocked-by S03 for tenant, trace_link, revision and the tenancy convention of the four new tables, and the Data Entity/Data Component Catalog's ArtifactRef row treats the trace_link projection as S03-supplied. The four tables' FORCE RLS and the ArtifactRef value rest on that contract holding without change.",
       "code": "S09-A2",
-      "created_at": "2026-11-26T21:54:12.283485+00:00",
-      "id": "01a219da-14be-771c-84b6-e55430fd6a9c",
+      "created_at": "2026-11-28T20:57:18.214357+00:00",
+      "id": "01a223f2-b490-7057-969a-30b859be6a12",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -287,7 +287,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "held",
       "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records",
-      "updated_at": "2026-11-26T21:54:12.283485+00:00",
+      "updated_at": "2026-11-28T20:57:18.214357+00:00",
       "version": 1
     }
   ],
@@ -308,8 +308,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The project brief makes S09 blocked-by S03 (tenant, trace_link, revision and the tenancy convention for the four new tables), S04 (the ActionSpec derive, action_registry, POST /api/actions/{name}/invocations and the OpenAPI and MCP projection) and S02 (event, job, audit_event and the outbox that carries the nine S09 event types). S09 adds no second write path, so its build and its gate stand on those three slices.",
       "code": "S09-D1",
-      "created_at": "2026-11-26T21:54:12.438145+00:00",
-      "id": "01a219da-1569-7e7d-be4d-e6c4fc5ab6f4",
+      "created_at": "2026-11-28T20:57:19.780505+00:00",
+      "id": "01a223f2-baa7-771f-b88e-56d43575732d",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -327,15 +327,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "satisfied",
       "title": "S09 is blocked by S03, S04 and S02",
-      "updated_at": "2026-11-26T21:54:12.438145+00:00",
+      "updated_at": "2026-11-28T20:57:19.780505+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Statement of Architecture Work assigns the KEK source and the MinIO bucket policy to operators, the Business Capability Map records the deployed MinIO credentials and bucket policy as unproven, and the closure review's Open items name operators as the owner of the deployed MinIO endpoint, credentials and bucket policy. The byte route cannot be proven end to end until that leg is confirmed.",
       "code": "S09-D2",
-      "created_at": "2026-11-26T21:54:12.610171+00:00",
-      "id": "01a219da-1605-7778-b1b7-5484ffb5035e",
+      "created_at": "2026-11-28T20:57:21.41177+00:00",
+      "id": "01a223f2-c109-790d-9b53-364c15120af0",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -353,15 +353,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy",
-      "updated_at": "2026-11-26T21:54:12.610171+00:00",
+      "updated_at": "2026-11-28T20:57:21.41177+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Business Capability Map, the Requirements Catalog's R9 row and the closure review's Open items record that documents.ingest needs a reachable strata_ingest target and a sealed strata_ingest.token before it can be registered and exercised; without them a tenant is refused 422 ingest_not_configured before a byte is read.",
       "code": "S09-D3",
-      "created_at": "2026-11-26T21:54:12.754928+00:00",
-      "id": "01a219da-1695-7c73-94b5-e018635e1628",
+      "created_at": "2026-11-28T20:57:23.018968+00:00",
+      "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -379,7 +379,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token",
-      "updated_at": "2026-11-26T21:54:12.754928+00:00",
+      "updated_at": "2026-11-28T20:57:23.018968+00:00",
       "version": 1
     }
   ],
@@ -400,8 +400,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The Driver/Goal/Objective Catalog's D1/G1 records the benefit: bytes move out of Postgres TOAST into bucket conveyor-documents at key t/<tenant>/<document>/<version>, every byte streams through /api/documents/{id}/content authenticated against tenant_id and membership, and no presigned URL exists. Rows and dumps stop carrying document content, and there is one authorizer, not two.",
       "code": "S09-B1",
-      "created_at": "2026-11-26T21:54:12.942035+00:00",
-      "id": "01a219da-1751-7226-87f1-836b5415ad58",
+      "created_at": "2026-11-28T20:57:24.578056+00:00",
+      "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -419,15 +419,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream",
-      "updated_at": "2026-11-26T21:54:12.942035+00:00",
+      "updated_at": "2026-11-28T20:57:24.578056+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Driver/Goal/Objective Catalog's D2/G2 and the Requirements Catalog's R3 record the benefit: create and rotate take value marked x-secret, get and list return id, name, scope, key_id, version and created_at only, and the served OpenAPI and MCP projection publish no default or example for the marked field. The whole-leak failure of a one-time reveal is removed by design.",
       "code": "S09-B2",
-      "created_at": "2026-11-26T21:54:13.09076+00:00",
-      "id": "01a219da-17e5-7c58-9e51-70dd68e52bd0",
+      "created_at": "2026-11-28T20:57:26.07107+00:00",
+      "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -445,15 +445,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext",
-      "updated_at": "2026-11-26T21:54:13.09076+00:00",
+      "updated_at": "2026-11-28T20:57:26.07107+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The Driver/Goal/Objective Catalog's D3/G3 and the Technology Standards Catalog's external-calls standard record the benefit: every adjacent service is a declared action with a 5 s read or 30 s write timeout and a process-local breaker opening after five failures in 30 s, and reqwest:: appears only inside the executor. The conveyor does not absorb a worker manager, billing engine or KAG.",
       "code": "S09-B3",
-      "created_at": "2026-11-26T21:54:13.238793+00:00",
-      "id": "01a219da-1879-7e81-b32a-506e11d0aa45",
+      "created_at": "2026-11-28T20:57:27.596002+00:00",
+      "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -471,7 +471,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Adjacent services stay external: a call absent from action_registry does not exist",
-      "updated_at": "2026-11-26T21:54:13.238793+00:00",
+      "updated_at": "2026-11-28T20:57:27.596002+00:00",
       "version": 1
     }
   ],
@@ -489,11 +489,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a219da-1919-75c5-97c0-6c9e766306df",
+      "baseline_ref": "01a223f2-df5b-746a-b513-f32d84c6fba4",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S09-4220a4",
-      "created_at": "2026-11-26T21:54:23.46468+00:00",
-      "id": "01a219da-406f-7ecb-a58f-d50f964220a4",
+      "code": "CH-S09-42f123",
+      "created_at": "2026-11-28T20:58:11.650758+00:00",
+      "id": "01a223f3-8548-78ee-9364-e33f3b42f123",
       "impact": null,
       "kind": "change",
       "links": {
@@ -516,7 +516,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S09",
-      "updated_at": "2026-11-26T22:03:08.648927+00:00",
+      "updated_at": "2026-11-28T20:58:15.303837+00:00",
       "version": 2
     }
   ],

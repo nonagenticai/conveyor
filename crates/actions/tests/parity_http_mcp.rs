@@ -4594,11 +4594,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "title": "Parity kata",
                     "target_surface": "procedure",
                     "target_ref": "process:parity",
+                    "target_tenant_id": ctx.tenant_id,
                     "instrument_version_id": ctx.pop("kata.open.instrument"),
                     "threshold": 0.05,
                 })
             });
-            expecting(sample, 201)
+            // conveyor#975: the kata is its own tenant, so a caller acting in the coached
+            // tenant is refused by name — the positive path is
+            // crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant.
+            expecting(sample, 409)
         },
         {
             let mut sample = plain("kata.get", json!({}), None);
@@ -4658,12 +4662,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 422)
         },
         {
-            // P3's adoption gate: a person's act. The sample names an absent kata, so both
-            // transports return the same 404; the human-only refusal has its own suite
-            // (`kata_adopt.rs`).
+            // P3's adoption gate: the sample names no approved gate, so both transports refuse
+            // the call with the same `403 approval_required` before the kata is read. The
+            // self-approval and human-decision halves have their own suite (`kata_adopt.rs`).
             let mut sample = plain("kata.adopt", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| json!({"kata_id": Uuid::nil(), "note": "parity"}));
-            expecting(sample, 404)
+            expecting(sample, 403)
         },
         // ── T12 (#88): the last three Gets ───────────────────────────────────────────────
         {
@@ -5033,6 +5037,40 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             None,
         ),
         read_of("cards.get", "anchor_card"),
+        // The anchor card carries no work-package spec in this fixture, so both transports must
+        // answer the same 404.
+        expecting(
+            plain(
+                "cards.spec_get",
+                json!({"card_id": ctx.anchor_card.clone()}),
+                None,
+            ),
+            404,
+        ),
+        // A blank story clause is refused before the spec is read or written, so both transports
+        // answer the same 422 and no spec row is created.
+        expecting(
+            plain(
+                "cards.spec_put",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "story_persona": "",
+                    "story_action": "the spec is written",
+                    "story_benefit": "the transports agree",
+                    "feature": "Feature: parity\n\n  @verify=P1\n  Scenario: it works\n    Given a card\n    When the spec is put\n    Then the spec is returned\n",
+                    "dor": {
+                        "independent": {"met": true, "evidence": "the parity fixture"},
+                        "negotiable": {"met": true, "evidence": "the body is fixed"},
+                        "valuable": {"met": true, "evidence": "transport parity"},
+                        "estimable": {"met": true, "evidence": "one sample"},
+                        "small": {"met": true, "evidence": "one action"},
+                        "testable": {"met": true, "evidence": "the sweep"}
+                    }
+                }),
+                None,
+            ),
+            422,
+        ),
         // The done lane, not the board: the round's created card lives in `active`, and a page
         // that includes it would compare two server-generated ids across the transports.
         plain(
@@ -6891,6 +6929,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // boundary like the S13 verbs above — an empty input is a 422 on both transports, and
         // the dedicated suites cover the success paths.
         plain("procedures.ingest_sop", json!({}), None),
+        // The batch intake (v1-p56-2): an empty batch is a 422 on both transports — the
+        // required `items` member is absent — and `sop_ingestion.rs` covers the success path.
+        expecting(plain("procedures.ingest_batch", json!({}), None), 422),
         plain("procedures.ingest_process", json!({}), None),
         plain("procedures.ingest_rdf", json!({}), None),
         plain("procedures.validate", json!({}), None),

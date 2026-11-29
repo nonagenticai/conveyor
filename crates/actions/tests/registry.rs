@@ -133,7 +133,9 @@ use serde_json::{Value, json};
 /// (`meetings.schedule|open|invite|respond|agenda_add|position|defer|close_item|close|`
 /// Every action the registry serves, in the order `registry().names()` returns it.
 /// Regenerated at the main merge; the per-lane history above is superseded.
-const EXPECTED: [&str; 635] = [
+/// **#935 adds 2 internal**: `cards.spec_get|spec_put` — the §5.8 work-package spec. 635 → 637.
+/// **#854 T16 adds one internal**: `procedures.ingest_batch` — the SOP batch intake. 637 → 638.
+const EXPECTED: [&str; 638] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -252,6 +254,8 @@ const EXPECTED: [&str; 635] = [
     "cards.release",
     "cards.remove_label",
     "cards.renew",
+    "cards.spec_get",
+    "cards.spec_put",
     "cards.unarchive",
     "cards.update",
     "catalogues.import",
@@ -551,6 +555,7 @@ const EXPECTED: [&str; 635] = [
     "principles.update",
     "procedures.create",
     "procedures.get",
+    "procedures.ingest_batch",
     "procedures.ingest_process",
     "procedures.ingest_rdf",
     "procedures.ingest_sop",
@@ -867,9 +872,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #842 adds two internal actions (`feedback.create|list`, the tenant's platform feedback):
     // 607 -> 609; external stays 25.
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
-    // Measured at the merged head: 635 actions, 610 internal + 25 external. The action dump
+    // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 610 -> 611 internal.
+    // #935 adds two internal actions (`cards.spec_get|spec_put`): 611 -> 613; external stays 25.
+    // Measured at the merged head: 638 actions, 613 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (610, 25));
+    assert_eq!((internal, external), (613, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

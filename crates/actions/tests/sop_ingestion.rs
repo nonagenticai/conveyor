@@ -1438,3 +1438,351 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
             .expect("the agent row");
     assert!(allowed_after.is_empty(), "the ceiling is unchanged");
 }
+
+// ── v1-p56-1 / v1-p56-2: the policy-resolved review gate and the batch intake (§5.6) ─────
+//
+// The review gate is exercised through `conveyor_actions::invoke` — the one entry every
+// transport uses — because a machine decider over HTTP is closed earlier, by the channel
+// allowlist (a fail-closed guard, not this finding). `Authority::Internal` with a non-human
+// `actor_kind` is how the engine's own job and agent executors reach an internal action.
+
+use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
+
+/// A direct invocation as an admin caller (`gate_policy.rs`'s builder).
+fn request(actor: uuid::Uuid, action: &str, input: Value, actor_kind: &str) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: actor_kind.to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: if actor_kind == "user" {
+            Authority::Role
+        } else {
+            Authority::Internal
+        },
+        request_id: Some(format!("rid-sop-review-{action}")),
+        trace_id: Some(format!("trace-sop-review-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn review_direct(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    actor: uuid::Uuid,
+    actor_kind: &str,
+    input: Value,
+) -> Result<InvokeOutcome, conveyor_actions::ActionError> {
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(actor, "procedures.review_source", input, actor_kind),
+    )
+    .await
+}
+
+/// The seeded second admin (`dev:reviewer`), a real `app_user` distinct from the supplier.
+async fn reviewer_id(pg: &support::Pg) -> uuid::Uuid {
+    sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the seeded reviewer")
+}
+
+/// The tenant's decision about who may decide the source-review gate (§5.4 / migration 0093).
+async fn declare_review_gate(pg: &support::Pg, seeded: &support::Seeded, approver_kind: &str) {
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              required_decisions, updated_by)
+         VALUES ($1, 'procedures.review_source', 'required', 'forbidden', $2, '{}'::jsonb, 1, $3)
+         ON CONFLICT (tenant_id, action) DO UPDATE
+            SET approver_kind = excluded.approver_kind, updated_by = excluded.updated_by",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approver_kind)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("declare the source-review gate");
+}
+
+/// A published decision document under a governance project: the owner's standing delegation.
+async fn published_delegation(pg: &support::Pg, seeded: &support::Seeded) -> uuid::Uuid {
+    let project: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'P0', 'Programme definition') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the governance project");
+    sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, kind, status, category, publishable,
+              published_at, published_by)
+         VALUES ($1, $2, 'Standing delegation', 'document', 'active', 'decision', true,
+                 now(), $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the published delegation")
+}
+
+/// Ingest one SOP through the real HTTP surface as the seeded admin.
+async fn ingest_over_http(
+    running: &support::Running,
+    process_key: &str,
+    source_key: &str,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input(process_key, source_key),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    field(&body, "source_asset_id").to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_machine_cannot_review_a_source_without_a_policy() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "machine-review", "machine-review-sop").await;
+    let agent = reviewer_id(&pg).await;
+
+    let refused = review_direct(
+        &pg,
+        &seeded,
+        agent,
+        "agent",
+        json!({"asset_id": asset_id, "decision": "approve", "note": "a machine"}),
+    )
+    .await
+    .expect_err("a machine cannot review by default");
+    assert_eq!(refused.code, "source.review_gate_refused", "{refused:?}");
+    assert_eq!(refused.status, 403);
+    let (_, state, _) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "draft", "a refused review writes nothing");
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_policy_naming_the_agent_admits_it() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    declare_review_gate(&pg, &seeded, "agent").await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "policy-review", "policy-review-sop").await;
+    let agent = reviewer_id(&pg).await;
+
+    let ok = review_direct(
+        &pg,
+        &seeded,
+        agent,
+        "agent",
+        json!({"asset_id": asset_id, "decision": "approve", "note": "the tenant's policy names an agent"}),
+    )
+    .await
+    .expect("the tenant's policy admits an agent");
+    assert_eq!(ok.status, 200, "{}", ok.body);
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "approved");
+    assert_eq!(meta["review"]["kind"], "agent");
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_rule_review_is_admitted() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    declare_review_gate(&pg, &seeded, "rule").await;
+    let delegation = published_delegation(&pg, &seeded).await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&receiving_draft());
+    let asset_id = ingest_over_http(&running, "delegated-review", "delegated-review-sop").await;
+    let reviewer = reviewer_id(&pg).await;
+
+    // A delegation that names nothing is refused: the reference is validated, not trusted.
+    let bogus = review_direct(
+        &pg,
+        &seeded,
+        reviewer,
+        "user",
+        json!({
+            "asset_id": asset_id,
+            "decision": "approve",
+            "note": "a delegation that does not exist",
+            "delegation_ref": uuid::Uuid::now_v7().to_string(),
+        }),
+    )
+    .await
+    .expect_err("an unknown delegation is refused");
+    assert_eq!(bogus.code, "delegation_ref_invalid", "{bogus:?}");
+
+    let ok = review_direct(
+        &pg,
+        &seeded,
+        reviewer,
+        "user",
+        json!({
+            "asset_id": asset_id,
+            "decision": "approve",
+            "note": "the rule path approves under the delegation",
+            "delegation_ref": delegation.to_string(),
+        }),
+    )
+    .await
+    .expect("a published delegation admits the rule act");
+    assert_eq!(ok.status, 200, "{}", ok.body);
+    let (_, state, meta) = asset_row(&pg, &asset_id).await;
+    assert_eq!(state, "approved");
+    assert_eq!(meta["review"]["kind"], "rule");
+    assert_eq!(meta["review"]["delegation_ref"], delegation.to_string());
+
+    running.shutdown().await;
+}
+
+/// A draft with no derived capability, agent or job: two of them in one tenant share no unique
+/// key beyond the process key and the source key the test names, so a batch can run them.
+fn plain_draft() -> String {
+    json!({
+        "domain": "(define (domain receiving) (:requirements :strips :typing))",
+        "init": [],
+        "steps": [step("procedures.list", "verify_stock", &[], &["stock_verified"], &[])],
+        "capability": Value::Null,
+        "agent": Value::Null,
+        "job": Value::Null,
+        "requested_tools": [],
+    })
+    .to_string()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_two_source_batch_drafts_and_publishes_nothing() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, _seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&plain_draft());
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [
+                sop_input("batch-one", "batch-one-sop"),
+                sop_input("batch-two", "batch-two-sop"),
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let out = output(&body);
+    assert_eq!(out["drafted"], 2, "{body}");
+    assert_eq!(out["refused"], 0, "{body}");
+    assert_eq!(out["published"], 0, "{body}");
+    let items = out["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2);
+    for item in items {
+        assert_eq!(item["outcome"], "drafted", "{body}");
+        let process_id = item["draft"]["process_id"].as_str().expect("process id");
+        let (state, _, _, _) = process_row(&pg, process_id).await;
+        assert_eq!(state, "draft", "a batch never publishes: {process_id}");
+    }
+
+    running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_batch_item_leaves_no_partial_rows() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, _seeded, running) = fixture().await;
+    let (base, draft) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft.lock().await.clone_from(&plain_draft());
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("batch-dup", "batch-dup-sop"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [
+                sop_input("batch-ok", "batch-ok-sop"),
+                sop_input("batch-dup", "batch-dup-second-sop"),
+            ]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let out = output(&body);
+    assert_eq!(out["drafted"], 1, "{body}");
+    assert_eq!(out["refused"], 1, "{body}");
+    let items = out["items"].as_array().expect("items");
+    assert_eq!(items[0]["outcome"], "drafted", "{body}");
+    assert_eq!(items[1]["outcome"], "refused", "{body}");
+    assert!(
+        items[1]["refusal"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("procedure.draft_exists"),
+        "{body}"
+    );
+    // The refused item created its source asset before the process fork refused; its savepoint
+    // rolled that write back with it.
+    let leaked: i64 = sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE key = $1")
+        .bind("batch-dup-second-sop")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the asset count");
+    assert_eq!(leaked, 0, "a refused item leaves no partial rows");
+    // The item before it stands.
+    let process_id = items[0]["draft"]["process_id"]
+        .as_str()
+        .expect("process id");
+    let (state, _, _, _) = process_row(&pg, process_id).await;
+    assert_eq!(state, "draft");
+
+    running.shutdown().await;
+}

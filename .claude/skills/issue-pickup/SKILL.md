@@ -105,13 +105,11 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   read without cloning.
 - If the remote SHA is not yours, you lost: fetch the branch and join. Never force-push.
 - Refuse to create a branch in the shared root checkout. Work only in `.worktrees/issue-N`.
-- **Exactly four active lanes — drain before add.** An active lane is a live `issue/<n>-*` branch
-  or an open PR from one; a claimed issue with neither is a reservation, not a lane. At four
-  active lanes a fifth claim is refused at branch or PR creation: drain one — merge, close or hand
-  it off — then claim. No push and no comment for 12 h → the board names the issue for
-  `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h → adoptable (see Adoption). The
-  only exception is the audited override `CONVEYOR_LANE_CAP_OVERRIDE` with a written reason. The
-  push is what claims the work.
+- **The queue is visible, not fenced.** A live `issue/<n>-*` branch or an open PR from one is the
+  work in flight; a claimed issue with neither is a reservation. There is no lane cap — the owner
+  withdrew it on 2026-11-29; read the queue page and choose. No push and no comment for 12 h → the
+  board names the issue for `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h →
+  adoptable (see Adoption). The push is what claims the work.
 
 ### Resume a previous session's work
 
