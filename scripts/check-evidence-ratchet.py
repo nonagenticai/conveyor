@@ -11,9 +11,13 @@ A standard change that adds a required row is therefore refused unless the same 
 evidences it, or declares the row scheduled. That is the ratchet the v4 expansion (#920) lacked:
 it added 160 required rows while the due-absent count rose from the instrument's own change.
 
+On a PR the base is the merge-base of the head and the base branch, never the base's moving tip:
+a branch cut before main resolved rows must not be charged with main's later progress.
+
 Usage:
-    python3 scripts/check-evidence-ratchet.py --base origin/main
-    python3 scripts/check-evidence-ratchet.py --base origin/main --head docs/design/data/standards.js
+    python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)"
+    python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)" \
+        --head docs/design/data/standards.js
     python3 scripts/check-evidence-ratchet.py --self-test
 
 Exit: 0 no growth; 1 required due-absent grew; 2 unreadable or unparsable input.
@@ -324,7 +328,10 @@ def self_test() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", help="the git ref whose standards record is the floor")
+    parser.add_argument(
+        "--base",
+        help="the git ref whose standards record is the floor (on a PR, the merge-base)",
+    )
     parser.add_argument("--head", type=Path, default=DEFAULT_HEAD, help="the record to check")
     parser.add_argument(
         "--rebase",
