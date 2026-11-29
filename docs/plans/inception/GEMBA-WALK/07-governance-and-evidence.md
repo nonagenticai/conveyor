@@ -17,6 +17,30 @@ review_date: 2026-12-03
 > W2b (the client) and W2c (tests and CI); W0 is amended to host-rooted `walk` paths. R-WALK-4 is
 > closed, R-WALK-6..9 are added, and the identity is owned delivery work.
 
+## Charter
+
+**Mandate.** The owner's 2026-11-27 direction (CR-WALK-001, ADR 0024): the Gemba Walk is a second,
+game-style client of the same conveyor service, served at `https://game.nonagentic.ai` with its own
+public Keycloak client `conveyor-game`, read/write at parity with `apps/web`. It is a candidate
+primary UI; `apps/web` stays normative until the owner grants primacy.
+
+**Scope.** The five wings (G0, S1–S4), the route and action census, the retained V1 surfaces, the
+game-host dispatch and boundary, the parity instrument and the P6 gate. Excluded: a second backend,
+a second database, a separate realm, and the operator surfaces on the game host.
+
+**Objectives.** Every retained route and action reachable and verified; the accessibility and
+performance budgets met; one image serving both hosts; the closure evidence on the record.
+
+**Success measures.** The P6 gate green at the recorded census; the deployed full matrix green; the
+a11y and performance records met; the owner's primacy decision recorded.
+
+**Roles.** SRO (owner), programme manager (plan and records), programme architect (ADRs and
+Phase-G), delivery sessions (build), the Architecture Board (compliance), the BCM (benefits). The
+requester never approves its own gate.
+
+**Constraints.** No local Rust compilation; pre-prod is forward-only; one issue = one branch = one
+PR; the client consumes existing actions and invents no state.
+
 ## Work packages
 
 | ID | Work package | Stage | Owner | Acceptance (the plan's `Verify:`) | Status |
