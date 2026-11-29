@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "00cc4a659cfefeb16db02696499591e28cd7366f",
+    "git_sha": "686ef2ceb79c02746cea6abbe69b8de0c17ad07e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 638,
-    "attrs": 610,
+    "actions": 639,
+    "attrs": 611,
     "manual": 28
   },
   "summary": {
@@ -20,10 +20,10 @@
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 638,
+    "actions_total": 639,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 638
+    "actions_schema_rendered": 639
   },
   "routes": [
     {
@@ -9349,6 +9349,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "tools.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "tools.dispatch",
       "source": "manual",
       "kind": "internal",
@@ -10184,8 +10199,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 638,
-    "census_actions": 638,
+    "live_actions": 639,
+    "census_actions": 639,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],
