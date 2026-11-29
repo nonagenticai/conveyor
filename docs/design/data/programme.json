@@ -883,8 +883,8 @@
             "name": "unit"
           },
           {
-            "color": "D93F0B",
-            "name": "status:blocked"
+            "color": "0E8A16",
+            "name": "status:ready"
           },
           {
             "color": "5319E7",
@@ -913,7 +913,7 @@
         },
         "state": "OPEN",
         "title": "web: the work-package spec on the card, board and plan screens",
-        "updatedAt": "2026-11-28T12:02:19Z",
+        "updatedAt": "2026-11-29T07:59:45Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/936"
       },
       {
@@ -1073,7 +1073,7 @@
         },
         "state": "OPEN",
         "title": "standards: evidence the required artefacts for tranches 0–3 (61 documents)",
-        "updatedAt": "2026-11-28T20:24:38Z",
+        "updatedAt": "2026-11-29T08:04:27Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/930"
       },
       {
@@ -1410,7 +1410,7 @@
         },
         "state": "OPEN",
         "title": "walk: the board screen's seven missing write verbs",
-        "updatedAt": "2026-11-28T14:06:08Z",
+        "updatedAt": "2026-11-29T07:59:17Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/912"
       },
       {
@@ -16536,7 +16536,7 @@
       }
     ],
     "provenance": {
-      "sha256": "f1ab48306274052bdd2a2bea6d40be06c62bbf86552070eb9c0b3808f07d944f",
+      "sha256": "892550458a99eea48645758ab8861ce55d58ac75ee4a9707f0d17df27fc70daa",
       "source": "github:nonagenticai/conveyor",
       "tenant": "nonagentic"
     },
