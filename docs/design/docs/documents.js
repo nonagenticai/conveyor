@@ -312,8 +312,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "2cc5c87379adec8c0d2cfe8d4288353ba48e8b1f2c936a66cb20ffc6dd924cc1",
-      "bytes": 22284,
+      "sha256": "2a765970e5886f7a813900e7abc1dfdc35b7a50edbffbf88ef947d745a8118f4",
+      "bytes": 19640,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -708,8 +708,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "2cc5c87379adec8c0d2cfe8d4288353ba48e8b1f2c936a66cb20ffc6dd924cc1",
-      "bytes": 22284,
+      "sha256": "2a765970e5886f7a813900e7abc1dfdc35b7a50edbffbf88ef947d745a8118f4",
+      "bytes": 19640,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -4380,8 +4380,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "5d5da70135b2ede7d964f4c6feb71cc91ab6d85336bbe830c86808dc868204db",
-      "bytes": 28928,
+      "sha256": "ce5682e9a20b6b10713ea3ea5b0166730db127f55528da24db68089ed5c47a67",
+      "bytes": 29570,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {

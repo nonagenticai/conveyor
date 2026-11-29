@@ -40,15 +40,6 @@
     },
     {
       "rule": "project_in_unauthorised_tranche",
-      "subject": "S08",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "project_in_unauthorised_tranche",
       "subject": "S10",
       "severity": "P0",
       "disposition": "rework",
@@ -94,15 +85,6 @@
     },
     {
       "rule": "project_in_unauthorised_tranche",
-      "subject": "S17",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "project_in_unauthorised_tranche",
       "subject": "S20",
       "severity": "P0",
       "disposition": "rework",
@@ -139,15 +121,6 @@
     },
     {
       "rule": "project_in_unauthorised_tranche",
-      "subject": "T17",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "project_in_unauthorised_tranche",
       "subject": "T5",
       "severity": "P0",
       "disposition": "rework",
@@ -163,15 +136,6 @@
       "owner": "programme owner",
       "expires": "2027-02-18",
       "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
-    },
-    {
-      "rule": "project_in_unauthorised_tranche",
-      "subject": "T7",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
     },
     {
       "rule": "project_in_unauthorised_tranche",
@@ -265,15 +229,6 @@
     },
     {
       "rule": "closed_without_closure_review",
-      "subject": "S05",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closed_without_closure_review",
       "subject": "S06b",
       "severity": "P1",
       "disposition": "rework",
@@ -301,25 +256,7 @@
     },
     {
       "rule": "closed_without_closure_review",
-      "subject": "S07",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closed_without_closure_review",
       "subject": "S08",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closed_without_closure_review",
-      "subject": "S09",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -445,15 +382,6 @@
     },
     {
       "rule": "closure_outputs_undeclared",
-      "subject": "S05",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closure_outputs_undeclared",
       "subject": "S06b",
       "severity": "P1",
       "disposition": "rework",
@@ -481,25 +409,7 @@
     },
     {
       "rule": "closure_outputs_undeclared",
-      "subject": "S07",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closure_outputs_undeclared",
       "subject": "S08",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "closure_outputs_undeclared",
-      "subject": "S09",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -607,25 +517,7 @@
     },
     {
       "rule": "contract_missing",
-      "subject": "T16",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "contract_missing",
       "subject": "T17",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "contract_missing",
-      "subject": "T18",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -697,15 +589,6 @@
     },
     {
       "rule": "mandatory_artefacts",
-      "subject": "S05",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
       "subject": "S06",
       "severity": "P1",
       "disposition": "rework",
@@ -742,25 +625,7 @@
     },
     {
       "rule": "mandatory_artefacts",
-      "subject": "S07",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
       "subject": "S08",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
-      "subject": "S09",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -923,15 +788,6 @@
     {
       "rule": "mandatory_artefacts",
       "subject": "T17",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
-      "subject": "T18",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -1147,15 +1003,6 @@
     },
     {
       "rule": "project_in_unauthorised_tranche",
-      "subject": "S06",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "project_in_unauthorised_tranche",
       "subject": "S14",
       "severity": "P1",
       "disposition": "rework",
@@ -1210,15 +1057,6 @@
     },
     {
       "rule": "unpublished_declared_output",
-      "subject": "S05",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
       "subject": "S06",
       "severity": "P1",
       "disposition": "rework",
@@ -1255,25 +1093,7 @@
     },
     {
       "rule": "unpublished_declared_output",
-      "subject": "S07",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
       "subject": "S08",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
-      "subject": "S09",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -1391,15 +1211,6 @@
     {
       "rule": "unpublished_declared_output",
       "subject": "T12",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
-      "subject": "T18",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",

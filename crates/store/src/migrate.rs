@@ -462,6 +462,9 @@ mod tests {
                 // it was published with (0110_tool_verify.sql, renumbered from 0081 because
                 // main's #859 took 81; SPEC_V2 §11.3).
                 (110, "tool verify".to_owned()),
+                // v1-p93-1 (#962): the instrument digest a run measured on the run itself
+                // (0111_eval_run_instrument_digest.sql; SPEC_V2 §9.3).
+                (111, "eval run instrument digest".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
