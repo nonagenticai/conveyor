@@ -51,3 +51,26 @@ test("one failing section does not blank the page", async ({ page }) => {
   await expect(page.locator(".problem")).toContainText("the pods read failed");
   await expect(page.getByTestId("platform-flux")).toBeVisible();
 });
+
+// Issue 981: the serve container carries no cluster credential, so every ops read refuses with
+// the same 503. One honest gate, not one problem panel per read.
+test("an unconfigured ops family is one honest gate", async ({ page }) => {
+  const unconfigured = (route: any) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "action-service-unconfigured",
+        title: "Service Unavailable",
+        status: 503,
+        detail: 'no base URL is configured for service "ops"',
+      }),
+    });
+  for (const action of ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods"]) {
+    await page.route(`**/api/actions/${action}/invocations`, unconfigured);
+  }
+  await page.goto("/platform");
+  await expect(page.getByTestId("ops-gate")).toHaveCount(1);
+  await expect(page.getByTestId("ops-gate")).toContainText("conveyor-worker");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
