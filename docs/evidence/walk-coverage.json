@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "19042b246cad0a0a4c56ba5215219b21c30d61ad",
+    "git_sha": "9d2ce21fbbfd70ffa00e34b644ba5fc3e566138e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 635,
-    "attrs": 607,
+    "actions": 637,
+    "attrs": 609,
     "manual": 28
   },
   "summary": {
@@ -20,10 +20,10 @@
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 635,
+    "actions_total": 637,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 635
+    "actions_schema_rendered": 637
   },
   "routes": [
     {
@@ -2402,6 +2402,36 @@
     },
     {
       "name": "cards.renew",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "cards.spec_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "cards.spec_put",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -10139,8 +10169,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 635,
-    "census_actions": 635,
+    "live_actions": 637,
+    "census_actions": 637,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],
