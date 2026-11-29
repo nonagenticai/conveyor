@@ -22,6 +22,10 @@ conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
 metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
+# The live issue route's PR map reads the linking keywords and lane branches.
+regex = { workspace = true }
+# The live issue registry reads GitHub (and is stubbed over HTTP in the tests).
+reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # The live design routes' content ETag is the sha256 of the exact response bytes.
@@ -41,9 +45,6 @@ uuid = { workspace = true }
 # an ephemeral bus for the S13 delivery tests — so this crate needs the bus crate too.
 conveyor-bus = { path = "../bus" }
 tower = { workspace = true }
-# The S05 gate's API tests drive the REAL server over HTTP (the actions test harness is
-# included by path), so they need the same client the server is tested with.
-reqwest = { workspace = true }
 rust_decimal = { workspace = true }
 # S08 property (g): the dangling-relationship proof runs the real worker (the queue → run
 # path) from this crate's model test. The cycle server → api and api → server (dev) is legal,

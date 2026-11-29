@@ -24,7 +24,7 @@ PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11
 | The canvas is `role="img"`, named, and not focus-trapped | `role="img"`, `aria-label="Walk world"`, `tabIndex = -1` | met |
 | Sheets manage focus (capture, escape, return) | focus is contained on open, Escape closes, focus returns to the opener | met |
 | 390 px width: no horizontal page scroll | **511 px of content in a 390 px viewport**, and the page scrolled — the destination table widened every block above it. With `min-width: 0` on the destination and `max-width: 100%` on the table: **scrollWidth 390, no page scroll** | met **after a fix** |
-| 200 % zoom: no horizontal page scroll | re-measured by halving the CSS viewport (195 px), which is what browser zoom actually does — the earlier row's `zoom: 2` on the root was not the same thing. At 195 px, **10 px of residual overflow remains** (the table's inner content) | **not met — open** |
+| 200 % zoom: no horizontal page scroll | at 195 CSS px (390 px at 200 %) the live client was **205 px wide on every route — a 10 px overflow**: the shell grid's implicit `auto` column was sized by the HUD's min-content, the tenant select's longest option (181 px, "Non-Agentic AI — admin") plus 24 px padding, with the 181 px wordmark as the second contributor. Fixed by pinning `.app` to `minmax(0, 1fr)` and letting the brand wrap and `.hud-actions`/`.tenant` shrink: **scrollWidth 195, overflow 0** on `/platform`, `/boards` and `/agents` live, and in the spec | met **after a fix** (2026-11-29) |
 | 16 px gutters | `.screen` computed **`padding: 14px`** at 390 px; now **16 px** | met **after a fix** |
 | Controls at least 44 px | every visible control measured 44 px | met **after a fix** (below) |
 | WCAG 2.2 AA contrast | heading **12.9:1**, body **6.1:1**, primary control **12.9:1** | met (AA needs 4.5:1 body, 3:1 large text) |
@@ -45,13 +45,17 @@ a design-system change with a global effect, declared here and in the issue so i
 changes no layout logic, only the minimum size of a control. The same spec asserts it from now on,
 so a regression fails CI rather than a later audit.
 
-## The one promise not met
+## The shortcut promise, corrected 2026-11-29
 
-The Palette button's `title` reads "Search routes and actions (Ctrl/Cmd + K)", and **no handler for
-that shortcut exists anywhere in the client** (`grep -rn 'KeyK\|metaKey\|ctrlKey' apps/walk/src`
-returns nothing). The palette is still a keyboard path — Tab and Enter reach it, proved above — but
-the advertised shortcut is a false promise. The shell is a parent-owned seam, so this is defect unit
-**#914**, not an S4 edit; its spec case lands with that unit.
+At the S4 measurement the Palette button's `title` read "Search routes and actions (Ctrl/Cmd + K)"
+and **no handler for that shortcut existed**; it was recorded as defect unit #914. **#914 has
+landed** (PR #926): `apps/walk/src/shell/shell.js` now handles `(ctrlKey || metaKey) && k`, ignores it
+while focus is in a field, and `e2e/a11y/keyboard.spec.ts` asserts both. The paragraph above is kept
+as the date it was measured; this note is the correction (#1024).
+
+The 200 % row, by contrast, was genuinely open at that date and is now fixed and measured above. The
+spec measures both rows with a populated board and the live tenant label, because the dev seed's
+empty `/boards` and short tenant name could not see either defect (measured 2026-11-29, #1024).
 
 ## Re-running
 

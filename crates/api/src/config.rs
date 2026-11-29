@@ -119,6 +119,9 @@ pub struct Config {
     /// `CONVEYOR_PUBLIC_TENANT` — the slug whose published rows the unauthenticated design
     /// site serves. Unset means the live window is closed: every live route answers 404.
     pub public_tenant: Option<String>,
+    /// `CONVEYOR_WEB_ROOT` — the site root the committed pack is read from. The live issue route
+    /// falls back to its `design/data/issues.json` when GitHub is not configured or unreachable.
+    pub web_root: Option<String>,
     /// `CONVEYOR_GIT_SHA` — the commit the image was built from, carried by the live snapshot.
     pub git_sha: Option<String>,
     /// `CONVEYOR_BUILD_TIME` — when the image was built (RFC 3339), carried by the live snapshot
@@ -134,6 +137,12 @@ pub struct Config {
     /// `CONVEYOR_RUNNER_BASE_URL` — the in-cluster address a dispatched pod calls back on. Unset is
     /// fail-closed: an instruction without a callable base URL is never dispatched.
     pub runner_base_url: Option<String>,
+    /// `GITHUB_READ_TOKEN` — the read-only GitHub token the live issue route uses. It is separate
+    /// from the `publish.design` write token by design; unset is fail-soft: the committed
+    /// registry is served marked stale rather than an invented answer.
+    pub github_read_token: Option<Secret>,
+    /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
+    pub github_api_base: String,
 }
 
 impl Config {
@@ -198,6 +207,7 @@ impl Config {
             keycloak_admin_client_secret: get("KEYCLOAK_ADMIN_CLIENT_SECRET").map(Secret),
             job_lease_secs,
             public_tenant: get("CONVEYOR_PUBLIC_TENANT"),
+            web_root: get("CONVEYOR_WEB_ROOT"),
             git_sha: get("CONVEYOR_GIT_SHA"),
             build_time: get("CONVEYOR_BUILD_TIME"),
             job_token_key: match get("CONVEYOR_JOB_TOKEN_KEY") {
@@ -211,6 +221,9 @@ impl Config {
             },
             runner_images: parse_runner_images(get("CONVEYOR_RUNNER_IMAGES"))?,
             runner_base_url: get("CONVEYOR_RUNNER_BASE_URL"),
+            github_read_token: get("GITHUB_READ_TOKEN").map(Secret),
+            github_api_base: get("CONVEYOR_GITHUB_API_BASE")
+                .unwrap_or_else(|| "https://api.github.com".into()),
         })
     }
 

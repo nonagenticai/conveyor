@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T07:29:28.491005+00:00",
+      "created_at": "2026-11-29T17:45:02.267706+00:00",
       "evidence": [
         "acceptance/programme/S10.toml",
         "docs/evidence/rework/S10.json",
         "docs/evidence/rework/S10/acts.md"
       ],
-      "id": "01a2210f-1db0-705f-a73a-3fb5f98a8703",
+      "id": "01a22869-0a4b-7b87-acdd-e320b07b02c5",
       "job_size": 9,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The copilot as one action surface \u2014 proposals, durable conversations and replay",
-      "updated_at": "2026-11-28T07:29:40.858889+00:00",
+      "updated_at": "2026-11-29T17:45:53.972409+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T07:29:28.491005+00:00",
+      "created_at": "2026-11-29T17:45:02.267706+00:00",
       "evidence": [
         "acceptance/programme/S10.toml",
         "docs/evidence/rework/S10.json",
         "docs/evidence/rework/S10/acts.md"
       ],
-      "id": "01a2210f-1db0-705f-a73a-3fb5f98a8703",
+      "id": "01a22869-0a4b-7b87-acdd-e320b07b02c5",
       "job_size": 9,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The copilot as one action surface \u2014 proposals, durable conversations and replay",
-      "updated_at": "2026-11-28T07:29:40.858889+00:00",
+      "updated_at": "2026-11-29T17:45:53.972409+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T07:29:28.491005+00:00",
+      "created_at": "2026-11-29T17:45:02.267706+00:00",
       "evidence": [
         "acceptance/programme/S10.toml",
         "docs/evidence/rework/S10.json",
         "docs/evidence/rework/S10/acts.md"
       ],
-      "id": "01a2210f-1db0-705f-a73a-3fb5f98a8703",
+      "id": "01a22869-0a4b-7b87-acdd-e320b07b02c5",
       "job_size": 9,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The copilot as one action surface \u2014 proposals, durable conversations and replay",
-      "updated_at": "2026-11-28T07:29:40.858889+00:00",
+      "updated_at": "2026-11-29T17:45:53.972409+00:00",
       "version": 2
     }
   ],

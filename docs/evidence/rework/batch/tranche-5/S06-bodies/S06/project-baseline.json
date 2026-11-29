@@ -1,5 +1,5 @@
 {
-  "body_sha256": "fdf25d8157b86aa4c53d74ec568b5b0162a2de8820f04831253d35c246c082be",
+  "body_sha256": "e9b92ef6dbcd20384a39488cd6f4dfb98ac969e5bb034d6f3fa837a0f4a716a7",
   "category": "project-baseline",
   "headings": [
     {
@@ -9,6 +9,13 @@
         {
           "category": "project-baseline",
           "count": 1,
+          "file": "msp.json",
+          "kind": "rows",
+          "pointer": "/project_baselines"
+        },
+        {
+          "category": "project-baseline",
+          "count": 3,
           "file": "msp.json",
           "kind": "rows",
           "pointer": "/project_baselines"
@@ -33,6 +40,13 @@
           "file": "",
           "kind": "absence",
           "pointer": ""
+        },
+        {
+          "category": "project-baseline",
+          "count": 3,
+          "file": "msp.json",
+          "kind": "rows",
+          "pointer": "/project_baselines"
         }
       ],
       "status": "evidenced"
@@ -54,6 +68,13 @@
           "file": "",
           "kind": "absence",
           "pointer": ""
+        },
+        {
+          "category": "project-baseline",
+          "count": 3,
+          "file": "msp.json",
+          "kind": "rows",
+          "pointer": "/project_baselines"
         }
       ],
       "status": "evidenced"
@@ -68,6 +89,13 @@
           "file": "work.json",
           "kind": "rows",
           "pointer": "/approvals"
+        },
+        {
+          "category": "project-baseline",
+          "count": 3,
+          "file": "msp.json",
+          "kind": "rows",
+          "pointer": "/project_baselines"
         }
       ],
       "status": "evidenced"

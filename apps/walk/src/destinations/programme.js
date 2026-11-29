@@ -53,14 +53,28 @@ export async function render(ctx) {
     return { element: section, title: "Programme" };
   }
 
+  // #1031: a failed projects read is not "0 projects". Keep the failure and say so; a zero count
+  // is a claim about the record that the client cannot make.
+  let projectFailure = null;
   const [programmes, projects] = await Promise.all([
     ctx.api.invoke("programmes.list", { limit: 200 }).then((r) => rows(r.output)),
     ctx.api
       .request("/api/projects?limit=200")
       .then((value) => rows(value))
-      .catch(() => []),
+      .catch((error) => {
+        projectFailure = error;
+        return [];
+      }),
   ]);
   programmes.sort((left, right) => String(left?.name ?? "").localeCompare(String(right?.name ?? "")));
+  if (projectFailure) {
+    body.append(
+      el("p", {
+        class: "problem",
+        text: "The project read failed; the project counts are not shown.",
+      }),
+    );
+  }
 
   if (programmes.length === 0) {
     body.append(el("div", { class: "empty" }, el("p", { text: "No programmes in this tenant yet." })));
@@ -91,7 +105,7 @@ export async function render(ctx) {
           {},
           el("td", { text: text(programme, "name") }),
           el("td", { text: text(programme, "status") }),
-          el("td", { text: String(count) }),
+          el("td", { text: projectFailure ? "—" : String(count) }),
           el("td", { text: text(programme, "owner_user_id") }),
           el("td", { text: int(programme, "version") }),
         ),
