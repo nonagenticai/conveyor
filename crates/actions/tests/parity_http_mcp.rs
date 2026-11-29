@@ -10015,9 +10015,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
         .collect();
+    // The owner sees every registered tool EXCEPT the nine cluster verbs: they are the ops
+    // toolkit's operations, dispatched only through the broker under a run's binding (#958);
+    // listing one would advertise a call the shared `invoke` refuses with `403 internal_action`.
+    let broker_only = conveyor_actions::registry::registry()
+        .names()
+        .into_iter()
+        .filter(|name| conveyor_actions::ops::is_cluster_destination(name))
+        .count();
     assert_eq!(
         listed.len(),
-        conveyor_actions::registry::registry().len(),
+        conveyor_actions::registry::registry().len() - broker_only,
         "{listed:?}"
     );
 
