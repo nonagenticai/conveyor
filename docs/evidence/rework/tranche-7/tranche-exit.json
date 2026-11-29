@@ -1,33 +1,36 @@
 {
  "schema": "tranche-exit/v1",
  "tranche": 7,
- "snapshot_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+ "snapshot_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
  "members": [
   {
    "key": "S06c",
-   "status": "closed",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
-   "verdict": "green",
-   "state": "green",
-   "reason": "18 checks"
+   "status": "active",
+   "receipt_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
+   "verdict": "red",
+   "state": "red",
+   "reason": "verdict 'red'"
   },
   {
    "key": "S15",
    "status": "active",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+   "receipt_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
    "verdict": "green",
    "state": "green",
    "reason": "16 checks"
   },
   {
    "key": "S16",
-   "status": "closed",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
-   "verdict": "green",
-   "state": "green",
-   "reason": "18 checks"
+   "status": "active",
+   "receipt_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
+   "verdict": "red",
+   "state": "red",
+   "reason": "verdict 'red'"
   }
  ],
- "ready": true,
- "blocking": []
+ "ready": false,
+ "blocking": [
+  "S06c: red \u2014 verdict 'red'",
+  "S16: red \u2014 verdict 'red'"
+ ]
 }
