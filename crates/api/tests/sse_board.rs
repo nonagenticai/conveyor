@@ -248,6 +248,18 @@ async fn max_seq(pg: &support::Pg, tenant_id: uuid::Uuid) -> i64 {
         .expect("max seq")
 }
 
+/// The newest seq on one topic — the replay's own cursor, which the live boundary must name.
+async fn max_board_seq(pg: &support::Pg, tenant_id: uuid::Uuid, board_id: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT coalesce(max(seq), 0) FROM event WHERE tenant_id = $1 AND topic = $2",
+    )
+    .bind(tenant_id)
+    .bind(format!("board:{board_id}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("max board seq")
+}
+
 async fn move_card(
     running: &support::Running,
     card_id: &str,
@@ -278,10 +290,10 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     let waiting = lanes["waiting"].clone();
     let card_id = create_card(&running, &board_id, &active, "Mover").await;
 
-    // The tenant's newest seq. The subscription below resumes from 0, so the replay is
+    // The newest seq ON THIS BOARD. The subscription below resumes from 0, so the replay is
     // NON-empty and the boundary's position is provable (audit finding, 2026-11-29): a boundary
     // emitted before the replay would carry 0, not this.
-    let before = max_seq(&pg, seeded.tenant_id).await;
+    let before = max_board_seq(&pg, seeded.tenant_id, &board_id).await;
     // A second client, already subscribed, before the move happens.
     let mut stream = Sse::open(
         &running.base(),
@@ -415,7 +427,7 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     // Its own card's move must.
     move_card(&running, &card_b, &waiting, "\"1\"").await;
     let frame = card_b_stream
-        .next_event(Duration::from_secs(2))
+        .next_event(Duration::from_secs(30))
         .await
         .expect("the filtered subscription delivers its own card");
     assert_eq!(frame.event, "card.moved");

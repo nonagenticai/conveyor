@@ -3159,18 +3159,20 @@ mod tests {
     async fn an_unmetered_call_is_abandoned_when_its_caller_leaves() {
         use std::sync::atomic::Ordering;
         // A LONG body (20 chunks) so the abort below is always mid-body on a loaded runner, and
-        // the abort waits for the first chunk to have been written (#1008: a fixed 90 ms sleep
+        // the abort waits for the first chunk to have been produced (#1008: a fixed 90 ms sleep
         // could expire before the request even started).
         let (base, tail) = slow_upstream(Duration::from_millis(60), 20).await;
         let builder = reqwest::Client::new().get(format!("{base}/slow"));
         let handle = tokio::spawn(send_once(builder, Duration::from_secs(30)));
-        let started = std::time::Instant::now() + Duration::from_secs(5);
-        while tail.sent.load(Ordering::SeqCst) == 0 && std::time::Instant::now() < started {
+        let first_chunk_deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while tail.sent.load(Ordering::SeqCst) == 0
+            && std::time::Instant::now() < first_chunk_deadline
+        {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         assert!(
             tail.sent.load(Ordering::SeqCst) > 0,
-            "the upstream must have written its first chunk before the caller leaves"
+            "the upstream must have produced its first chunk before the caller leaves"
         );
         handle.abort();
         // Poll to a deadline instead of a fixed sleep: the abort's teardown is scheduled by the
