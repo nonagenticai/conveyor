@@ -256,6 +256,12 @@ fn a_retired_source_is_never_a_destination() {
         }
     }
     for toolkit in manifest::manifests().expect("the embedded manifests validate") {
+        // T7 (#958): an internal toolkit declares no service alias — its tools are the engine's
+        // own cluster actions, dispatched in-process by the broker, so there is no external
+        // source to own. Every externally dispatched manifest still has to name a live source.
+        if toolkit.destination.as_deref() == Some("internal") {
+            continue;
+        }
         assert!(
             live_services.contains(toolkit.service.as_str()),
             "manifest service {:?} is not owned by a live source",

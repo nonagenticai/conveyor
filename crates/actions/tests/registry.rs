@@ -135,8 +135,10 @@ use serde_json::{Value, json};
 /// Regenerated at the main merge; the per-lane history above is superseded.
 /// **#935 adds 2 internal**: `cards.spec_get|spec_put` — the §5.8 work-package spec. 635 → 637.
 /// **#854 T16 adds one internal**: `procedures.ingest_batch` — the SOP batch intake. 637 → 638.
-/// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 638 → 639.
-const EXPECTED: [&str; 639] = [
+/// **#958 adds one internal**: `procedures.convert_source` — the SOP conversion's computed step,
+/// the published `procedure.author` process's only action. 638 → 639.
+/// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
+const EXPECTED: [&str; 640] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -554,6 +556,7 @@ const EXPECTED: [&str; 639] = [
     "principles.list_conflicts",
     "principles.transition",
     "principles.update",
+    "procedures.convert_source",
     "procedures.create",
     "procedures.get",
     "procedures.ingest_batch",
@@ -876,11 +879,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
     // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 610 -> 611 internal.
     // #935 adds two internal actions (`cards.spec_get|spec_put`): 611 -> 613; external stays 25.
+    // #958 adds one internal action (`procedures.convert_source`): 613 -> 614; external stays 25.
     // #976 adds one internal action (`tools.contract_check`, the contract-test instrument):
-    // 613 -> 614; external stays 25.
-    // Measured at the merged head: 639 actions, 614 internal + 25 external. The action dump
+    // 614 -> 615; external stays 25.
+    // Measured at the merged head: 640 actions, 615 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (614, 25));
+    assert_eq!((internal, external), (615, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

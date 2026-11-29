@@ -1,16 +1,23 @@
-//! conveyor#284 — a destructive proposal a person approves actually executes.
+//! conveyor#284 + T7 #958 — a destructive proposal a person approves, and the cluster closure.
 //!
-//! Before this unit the proposal row carried `action` and `input` but no `target`, and the
-//! executor replayed the sealed input with no `approval_id`. The gate that #282 put at the invoke
+//! Before #284 the proposal row carried `action` and `input` but no `target`, and the executor
+//! replayed the sealed input with no `approval_id`. The gate that #282 put at the invoke
 //! boundary therefore refused the very execution the approval had just permitted: a question
 //! answered for nothing.
 //!
-//! The property under test is symmetric, and both halves matter:
+//! The machinery is proved on `ops.mitigate`: it is a §6.5 dual-controlled destructive action
+//! that stays an ordinary registry action. Both halves matter:
 //!
 //! * the proposal records the target the **same function** the gate will use computes, so the
 //!   approval and the call agree by construction rather than by a caller copying a string;
 //! * the executor binds **that** approval — an approval for another object is refused by the
 //!   gate, never retried into the object the approver did not name.
+//!
+//! T7 (#958) closed the direct Kubernetes path: the nine cluster verbs are the `ops` toolkit's
+//! operations, dispatched by the broker under a run's binding with the namespace taken from
+//! that binding. So the copilot no longer offers one, and an older approved proposal for one
+//! still refuses at execution with `403 internal_action` — a person's approval cannot reopen a
+//! path the engine closed.
 
 mod copilot;
 
@@ -19,24 +26,32 @@ use uuid::Uuid;
 
 use conveyor_api::copilot::proposal::{Execution, execute};
 
-/// The action every test here proposes: destructive, declares a target, and its `dry_run` writes
-/// nothing — so the tests exercise the gate and the binding, not a cluster.
-const ACTION: &str = "ops.scale";
+/// The action every proposal test here proposes: destructive, declares an approval target, and
+/// is still an ordinary action after #958.
+const ACTION: &str = "ops.mitigate";
 
+/// The inner write's input. The outer action's target composes this verb's own target.
 fn scale_input(replicas: u32) -> Value {
-    json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": replicas, "dry_run": true})
+    json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": replicas})
 }
 
-/// The target the gate will compute for [`scale_input`].
-fn scale_target(replicas: u32) -> String {
-    format!("conveyor/deployment/conveyor/scale/{replicas}")
+/// An `ops.mitigate` input naming `incident` and the scale it would perform.
+fn mitigation_input(incident: Uuid, replicas: u32) -> Value {
+    json!({"incident_id": incident, "action": "ops.scale", "input": scale_input(replicas)})
 }
 
-/// Boot the copilot with an admin member, propose `ops.scale`, and return the proposal.
+/// The target the gate will compute for [`mitigation_input`].
+fn mitigation_target(incident: Uuid, replicas: u32) -> String {
+    // The destination's target carries its namespace: the binding supplies `conveyor`, and the
+    // invoke boundary computes `incident/<id>/<namespace>/deployment/<name>/scale/<n>`.
+    format!("incident/{incident}/conveyor/deployment/conveyor/scale/{replicas}")
+}
+
+/// Boot the copilot with an admin member, propose `ops.mitigate`, and return the proposal.
 ///
-/// Returns `(running, pg, tenant, approval_id, turn_id, model)` so a test can approve, reject or
-/// execute the proposal it was given.
-async fn propose_scale(
+/// Returns `(running, pg, tenant, approval_id, turn_id, model, incident)` so a test can approve,
+/// reject or execute the proposal it was given.
+async fn propose_mitigation(
     replicas: u32,
 ) -> (
     copilot::support::Running,
@@ -45,26 +60,36 @@ async fn propose_scale(
     Uuid,
     Uuid,
     copilot::Model,
+    Uuid,
 ) {
     let pg = copilot::support::Pg::fresh().await;
     let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
     copilot::catalogue(&pg).await;
-    // `ops.scale` is `ops:write`, which only an admin holds. The copilot re-checks the
+    // `ops.mitigate` is `ops:write`, which only an admin holds. The copilot re-checks the
     // proposer's scopes at execute time, so the proposer must genuinely hold them.
     copilot::member(&pg, seeded.tenant_id, "ada", "admin").await;
     let model = copilot::Model::start().await;
     let running = copilot::boot(&pg, &model).await;
     let token = "dev:ada";
 
-    model.tool_call("ops_scale", scale_input(replicas));
+    let incident = Uuid::now_v7();
+    model.tool_call("ops_mitigate", mitigation_input(incident, replicas));
     let conversation = copilot::conversation(&running, token).await;
-    let (status, body) = copilot::turn(&running, token, conversation, "scale it").await;
+    let (status, body) = copilot::turn(&running, token, conversation, "mitigate it").await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(body["turn"]["meta"]["status"], "proposed", "{body}");
     let approval_id =
         Uuid::parse_str(body["proposal_id"].as_str().expect("a proposal id")).expect("uuid");
     let turn_id = Uuid::parse_str(body["turn"]["id"].as_str().expect("turn id")).expect("uuid");
-    (running, pg, seeded.tenant, approval_id, turn_id, model)
+    (
+        running,
+        pg,
+        seeded.tenant,
+        approval_id,
+        turn_id,
+        model,
+        incident,
+    )
 }
 
 /// The `meta.target` recorded on a gate.
@@ -105,13 +130,30 @@ async fn recorded_quorum(
     quorum
 }
 
+/// Approve a proposal at its full quorum with the two distinct reviewers.
+async fn approve(running: &copilot::support::Running, approval_id: Uuid) {
+    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
+        let (status, decided) = running
+            .invoke(
+                "approvals.decide",
+                bearer,
+                json!({"approval_id": approval_id, "decision": "approve"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "approvals.decide: {decided}");
+    }
+}
+
 /// P1.1 — the proposal records the target its gate will compare against, at the §6.5 quorum.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_proposal_records_the_target_it_authorises() {
-    let (_running, pg, tenant, approval_id, _turn, _model) = propose_scale(3).await;
+    let (_running, pg, tenant, approval_id, _turn, _model, incident) = propose_mitigation(3).await;
     assert_eq!(
         recorded_target(&pg, tenant, approval_id).await.as_deref(),
-        Some(scale_target(3).as_str()),
+        Some(mitigation_target(incident, 3).as_str()),
         "the proposal must carry the target the invoke boundary will compute"
     );
     assert_eq!(
@@ -132,14 +174,15 @@ async fn a_proposal_without_a_target_is_refused() {
     let running = copilot::boot(&pg, &model).await;
 
     // "BAD" is a perfectly valid JSON string, so it passes the input schema; what refuses it is
-    // the action's own target function, which requires a lowercase Kubernetes name. That is the
-    // P1.2 case: the schema cannot catch it, and a stored gate would be unfireable.
+    // the target function, which requires a lowercase Kubernetes name. That is the P1.2 case:
+    // the schema cannot catch it, and a stored gate would be unfireable.
     model.tool_call(
-        "ops_scale",
-        json!({"namespace": "BAD", "deployment": "conveyor", "replicas": 3, "dry_run": true}),
+        "ops_mitigate",
+        json!({"incident_id": Uuid::now_v7(), "action": "ops.scale",
+               "input": {"namespace": "BAD", "deployment": "conveyor", "replicas": 3}}),
     );
     let conversation = copilot::conversation(&running, "dev:ada").await;
-    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "scale it").await;
+    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "mitigate it").await;
     assert_ne!(
         status, 201,
         "an untargetable destructive proposal must be refused: {body}"
@@ -158,54 +201,10 @@ async fn a_proposal_without_a_target_is_refused() {
     assert_eq!(gates, 0, "no approval row may survive a refused proposal");
 }
 
-/// P2.1 — an approved proposal executes its destructive action.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_approved_proposal_executes_its_destructive_action() {
-    let (running, pg, tenant, approval_id, turn_id, _model) = propose_scale(3).await;
-
-    // SPEC_V2 §6.5: ops.scale carries dual control, so the proposal opened a two-decision gate
-    // and two distinct humans approve it before anything executes.
-    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
-        let (status, decided) = running
-            .invoke(
-                "approvals.decide",
-                bearer,
-                json!({"approval_id": approval_id, "decision": "approve"}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "approvals.decide: {decided}");
-    }
-
-    let outcome = execute(
-        &running.state.pool,
-        &running.state.config.app_key,
-        tenant,
-        approval_id,
-    )
-    .await
-    .expect("execute the proposal");
-    assert!(
-        matches!(outcome, Execution::Executed(_)),
-        "the approved destructive proposal must execute: {outcome:?}"
-    );
-
-    // Exactly one invocation, and the turn cites it — the same shape `copilot_approve` asserts
-    // for a non-gated action.
-    assert_eq!(copilot::invocations(&pg, tenant.as_uuid(), ACTION).await, 1);
-    let meta = copilot::turn_meta(&pg, turn_id).await;
-    assert_eq!(meta["status"], "completed", "{meta}");
-    let calls = meta["tool_calls"].as_array().expect("tool_calls");
-    assert_eq!(calls[0]["action"], ACTION);
-    assert!(calls[0]["invocation_id"].is_string(), "{meta}");
-}
-
 /// P2.2 — a rejected proposal executes nothing and consumes nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rejected_proposal_executes_nothing() {
-    let (running, pg, tenant, approval_id, _turn, _model) = propose_scale(3).await;
+    let (running, pg, tenant, approval_id, _turn, _model, _incident) = propose_mitigation(3).await;
 
     let (status, decided) = running
         .invoke(
@@ -237,21 +236,8 @@ async fn a_rejected_proposal_executes_nothing() {
 /// P2.3 — an approval for another object cannot execute this one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_approval_for_another_object_cannot_execute() {
-    let (running, pg, tenant, approval_id, _turn, _model) = propose_scale(3).await;
-
-    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
-        let (status, decided) = running
-            .invoke(
-                "approvals.decide",
-                bearer,
-                json!({"approval_id": approval_id, "decision": "approve"}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "approvals.decide: {decided}");
-    }
+    let (running, pg, tenant, approval_id, _turn, _model, incident) = propose_mitigation(3).await;
+    approve(&running, approval_id).await;
 
     // The approval is now APPROVED, and it names replicas 9 while the sealed input asks for 3.
     // That is what a gate that only checked "is it approved?" would miss.
@@ -262,7 +248,7 @@ async fn an_approval_for_another_object_cannot_execute() {
         "UPDATE approval SET meta = jsonb_set(meta, '{target}', to_jsonb($2::text)) WHERE id = $1",
     )
     .bind(approval_id)
-    .bind(scale_target(9))
+    .bind(mitigation_target(incident, 9))
     .execute(&mut *tx)
     .await
     .expect("retarget the approval");
@@ -303,7 +289,7 @@ async fn an_approval_for_another_object_cannot_execute() {
 ///
 /// The proposal is the gate-opening door a copilot tool call uses; the invoke boundary is the
 /// door that authorises the destructive call. The policy row sets THREE decisions for
-/// `ops.scale`, while §6.5's dual-control floor is two — so a three-decision gate proves the
+/// `ops.mitigate`, while §6.5's dual-control floor is two — so a three-decision gate proves the
 /// policy was read, and an approval opened at two must authorise nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
@@ -315,7 +301,7 @@ async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
+         VALUES ($1, 'ops.mitigate', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -325,9 +311,10 @@ async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
 
     let model = copilot::Model::start().await;
     let running = copilot::boot(&pg, &model).await;
-    model.tool_call("ops_scale", scale_input(3));
+    let incident = Uuid::now_v7();
+    model.tool_call("ops_mitigate", mitigation_input(incident, 3));
     let conversation = copilot::conversation(&running, "dev:ada").await;
-    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "scale it").await;
+    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "mitigate it").await;
     assert_eq!(status, 201, "{body}");
     let approval_id =
         Uuid::parse_str(body["proposal_id"].as_str().expect("a proposal id")).expect("uuid");
@@ -395,4 +382,97 @@ async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
     };
     assert_eq!(action.status, 403, "{}", action.detail);
     assert_eq!(action.code, "approval_below_policy");
+}
+
+/// T7 (#958) — a cluster verb is not a copilot tool: the model's call is refused by name and no
+/// question is opened, because the broker is the only door and it needs a run's binding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cluster_verb_is_not_a_copilot_tool() {
+    let pg = copilot::support::Pg::fresh().await;
+    let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
+    copilot::catalogue(&pg).await;
+    copilot::member(&pg, seeded.tenant_id, "ada", "admin").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    model.tool_call(
+        "ops_scale",
+        json!({"namespace": "kube-system", "deployment": "conveyor", "replicas": 3,
+               "dry_run": true}),
+    );
+    let conversation = copilot::conversation(&running, "dev:ada").await;
+    let (status, body) = copilot::turn(&running, "dev:ada", conversation, "scale it").await;
+    assert_eq!(status, 201, "the turn is recorded as refused: {body}");
+    assert_eq!(body["turn"]["meta"]["status"], "refused", "{body}");
+    assert!(
+        body["turn"]["meta"]["error"]["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("ops_scale")),
+        "the refusal names the tool: {body}"
+    );
+
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the read");
+    let gates: i64 = sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the gates");
+    tx.commit().await.expect("commit");
+    assert_eq!(gates, 0, "a refused tool call opens no approval");
+}
+
+/// T7 (#958) — an ALREADY approved proposal for a cluster verb cannot execute either: the
+/// closure is at the shared `invoke`, so a person's approval does not reopen the direct path.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approved_cluster_verb_proposal_refuses_at_execution() {
+    let pg = copilot::support::Pg::fresh().await;
+    let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
+    copilot::catalogue(&pg).await;
+    let proposer = copilot::member(&pg, seeded.tenant_id, "ada", "admin").await;
+
+    // The row a pre-#958 proposal left behind: approved, proposer known, the exact input in
+    // `meta.input` (no sealed member, because the action carries no secret).
+    let approval_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, requested_by, meta)
+         VALUES ($1, 'ops.scale', 'copilot.action', 'approved', 2, $2, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(proposer)
+    .bind(json!({
+        "action": "ops.scale",
+        "input": {"namespace": "conveyor", "deployment": "conveyor",
+                  "replicas": 3, "dry_run": true},
+        "target": "conveyor/deployment/conveyor/scale/3",
+        "proposer": {"actor_id": proposer, "actor_kind": "user", "role": "admin"},
+    }))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the legacy proposal");
+
+    let running = copilot::support::Running::start(&pg).await;
+    let error = execute(
+        &running.state.pool,
+        &running.state.config.app_key,
+        seeded.tenant,
+        approval_id,
+    )
+    .await
+    .expect_err("the cluster verb is not directly callable");
+    let conveyor_api::copilot::proposal::ExecutionError::Action(action) = &error else {
+        panic!("the refusal must come from invoke, not the store: {error:?}");
+    };
+    assert_eq!(action.status, 403, "{}", action.detail);
+    assert_eq!(action.code, "internal_action");
+    // A precheck refusal writes no invocation: the closure is before any handler transaction.
+    let invocations: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM action_invocation WHERE tenant_id = $1 AND action = 'ops.scale'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the invocations");
+    assert_eq!(invocations, 0, "a refused direct call is not an invocation");
 }

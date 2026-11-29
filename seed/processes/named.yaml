@@ -1496,6 +1496,15 @@ sops:
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 
+  # ── T16 / v1-p57-1: the SOP conversion's computed step has no quality question ───────
+  - key: procedure.author.system
+    title: procedure.author — a computed conversion has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
 processes:
   # ── analysis ────────────────────────────────────────────────────────────────────────
   - key: cap.analysis.consult
@@ -1867,3 +1876,14 @@ processes:
       # The SOP's own contract: "the run posts the ask and parks at the human_approval gate".
       # Fidelity fix 2026-11-10 — the flow this replaces had the gate, the seed did not.
       - {position: 2, kind: gate, actor: system, gate_kind: human_approval, sop: ask_fr.system, on_result: fail, max_attempts: 1, input_template: {}}
+  # T16 / v1-p57-1: the SOP conversion is a run of THIS published process, not a bespoke worker
+  # arm. Every step is computed, so the process binds no executor and declares no capability
+  # (`process_runs.start` resolves none and checks no readiness); the step is driven by
+  # `process.step`, whose own attempt budget is the retry a converter 5xx rides. The intake
+  # caller's identity travels in `run.inputs.job.actor_id`, so the drafts and any tool-request
+  # card keep their attribution while the executor runs as the engine.
+  - key: procedure.author
+    title: procedure.author — convert a recorded SOP source into its drafts
+    outputs: []
+    steps:
+      - {position: 1, kind: computed, actor: system, action: procedures.convert_source, sop: procedure.author.system, on_result: fail, max_attempts: 1, input_template: {job: "{{run.inputs.job}}"}}

@@ -68,14 +68,22 @@ async function binding(request: APIRequestContext): Promise<string> {
   return created.id;
 }
 
-/** Publish the embedded manifests, then name one published toolkit version. */
+/**
+ * Publish the embedded manifests, then name one published toolkit version.
+ *
+ * Named, not `items[0]`: the list's order follows the newest publish, and #958's internal
+ * `ops` toolkit (no probe destination, a destructive ceiling) is published last. This file's
+ * two premises need an external toolkit whose strongest effect is below `destructive` and
+ * whose probe is a real destination — `coding`, the row the first-of-list pick resolved to
+ * before that toolkit existed.
+ */
 async function toolkit(request: APIRequestContext): Promise<ToolkitRow> {
   await invoke(request, "toolkits.publish", {});
   const page = await invoke<{ items: ToolkitRow[] }>(request, "toolkits.list", {
     page: { limit: 200 },
     status: "published",
   });
-  const row = page.items[0];
+  const row = page.items.find((item) => item.key === "coding");
   expect(row, "toolkits.publish makes the embedded manifests readable").toBeTruthy();
   return row!;
 }
