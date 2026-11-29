@@ -4362,9 +4362,9 @@ function readBody(req, done) {
       // #1045: the console's queue names every open PR's next action and every claim with no PR.
       await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#portfolio`);
       await page.waitForSelector("text=Queue · open PRs and claims");
-      const queueText = await page.locator("#main").innerText();
-      assert.match(queueText, /merge now/, "a mergeable, unarmed PR says merge now");
-      assert.match(queueText, /claimed, no PR/, "a pushed branch with no PR is visible");
+      const consoleQueueText = await page.locator("#main").innerText();
+      assert.match(consoleQueueText, /merge now/, "a mergeable, unarmed PR says merge now");
+      assert.match(consoleQueueText, /claimed, no PR/, "a pushed branch with no PR is visible");
       await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
       await page.waitForSelector('[data-v2-input="project-page"]');
 
