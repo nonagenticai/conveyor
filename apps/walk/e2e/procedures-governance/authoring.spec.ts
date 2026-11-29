@@ -57,8 +57,12 @@ test("the Publish write carries the asset id it was opened from", async ({ page 
   await page.route("**/api/actions/authoring.intakes/invocations", (route: any) => json(route, { items: [INTAKE] }));
   await page.route("**/api/actions/authoring.assets/invocations", (route: any) => json(route, { items: [ASSET] }));
   let sent: any;
+  let idempotencyKey: string | undefined;
   await page.route("**/api/actions/authoring.publish/invocations", async (route: any) => {
     sent = route.request().postDataJSON();
+    // #1028: authoring.publish is declared idempotent=false and is not named `.create`; the old
+    // `.create$` rule sent no key.
+    idempotencyKey = route.request().headers()["idempotency-key"];
     await json(route, {});
   });
   await page.goto("/authoring");
@@ -67,6 +71,7 @@ test("the Publish write carries the asset id it was opened from", async ({ page 
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Submit" }).click();
   await expect.poll(() => sent?.input?.asset_id).toBe(ASSET.id);
+  expect(idempotencyKey).toBeTruthy();
   await expect(dialog).toBeHidden({ timeout: 10_000 });
 });
 
