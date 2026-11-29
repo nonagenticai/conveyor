@@ -312,8 +312,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "08ece8f36d6aaad0eeb6a61ff671ac92fdd33d79705a45b162024d4352c71ff5",
-      "bytes": 17764,
+      "sha256": "ea6160e6dd9420c7055236e26a7e28bcc58cc33fcf010b68766406568eec6d02",
+      "bytes": 17446,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -708,8 +708,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "08ece8f36d6aaad0eeb6a61ff671ac92fdd33d79705a45b162024d4352c71ff5",
-      "bytes": 17764,
+      "sha256": "ea6160e6dd9420c7055236e26a7e28bcc58cc33fcf010b68766406568eec6d02",
+      "bytes": 17446,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
