@@ -375,6 +375,7 @@ jobs:
           bash scripts/ci/tests/build_docs_preserve.sh
           bash scripts/ci/tests/walk_coverage.sh
           bash scripts/ci/tests/gate_affected.sh
+          bash scripts/ci/tests/evidence_ratchet_base.sh
           python3 scripts/ci/board.py --self-test
           python3 scripts/proof/collect_units.py --self-test
           node docs/design/scripts/check-coverage.cjs --self-test
@@ -590,7 +591,10 @@ jobs:
           # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
           git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
             main:refs/remotes/base/main
-          python3 scripts/check-evidence-ratchet.py --base base/main
+          # The base is where this branch diverged from main, not main's moving tip: a branch cut
+          # before main resolved rows must not be charged with main's later progress.
+          BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          python3 scripts/check-evidence-ratchet.py --base "$BASE"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many
