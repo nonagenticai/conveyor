@@ -4821,12 +4821,7 @@
    ],
    "failure_scenario": "A long SOP exceeds the action timeout; the conversion fails before the source asset is written, nothing durable can be retried, no executor isolates the call, and no authoring run is measured.",
    "acceptance": "Conversion runs as a job driven by a published procedure with a run row per intake and a retry; a test proves a converter failure leaves the source recorded and retryable.",
-   "owner_project": "T17",
-   "resolved_by": {
-    "commit": "b6197bc7823b40e2c051550b8ec44fb799cd3911",
-    "test": "crates/actions/tests/sop_ingestion.rs::a_converter_failure_leaves_the_source_recorded_and_retryable",
-    "evidence": "cargo test -p conveyor-actions --test sop_ingestion --test procedure_versioning: 21 passed + 7 passed; the action records the sop_source asset and enqueues procedure.ingest (max_attempts 3); a 500 converter leaves the asset recorded and the job re-pends via store::jobs::fail (attempts 1), and the retry lands the draft pair"
-   }
+   "owner_project": "T17"
   },
   {
    "id": "v1-p91-1",
