@@ -69,11 +69,17 @@ async fn defaults_are_seeded_once_per_tenant_and_are_idempotent() {
     let pool = &db.runtime;
 
     let inserted = schedule::seed_defaults(pool).await.expect("seed defaults");
+    // `seed_defaults` seats every ACTIVE tenant; the kata tenant from 0113 is one of them, so
+    // the expectation is the active set, never just the tenants this fixture created.
+    let active = conveyor_store::tenants::active_ids(pool)
+        .await
+        .expect("the active tenants");
     println!(
-        "seed_defaults inserted {inserted} rows for {} tenants",
+        "seed_defaults inserted {inserted} rows for {} active tenants (fixture: {})",
+        active.len(),
         tenants.len()
     );
-    assert_eq!(inserted, tenants.len() * DEFAULT_SCHEDULES.len());
+    assert_eq!(inserted, active.len() * DEFAULT_SCHEDULES.len());
     for tenant in &tenants {
         assert_eq!(
             schedule_count(pool, *tenant).await,

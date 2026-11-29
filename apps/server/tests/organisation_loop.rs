@@ -42,7 +42,7 @@ const REVIEWER_TWO: &str = support::REVIEWER_TWO;
 /// holds the acting role. Its board decisions are recorded as `decided_by_kind='rule'`.
 const DELEGATE: &str = "dev:delegate";
 /// The machine that tries to adopt its own kata (a `kata_executor` principal).
-const KATA_MACHINE: &str = "dev:robot";
+const KATA_MACHINE: &str = "dev:kata-robot";
 
 /// The incident card's service, severity and timestamps plus its mitigation record.
 type IncidentMetaRow = (
@@ -163,6 +163,41 @@ async fn approved_gate(h: &Harness, action: &str, input: &Value) -> String {
     id
 }
 
+/// Open and decide P3's adoption gate for one kata, returning the approved gate id.
+///
+/// The requester and the decider must be different humans (the store refuses the requester
+/// deciding their own gate), and the approver must be a person other than the kata's
+/// `created_by` — hence two logins. One decision, so `deciding_approver_tx` is unambiguous.
+async fn adoption_gate(h: &Harness, requester: &str, decider: &str, kata_id: Uuid) -> String {
+    let gate = ok(
+        h,
+        requester,
+        "approvals.request",
+        json!({
+            "gate": "kata.adopt",
+            "kind": "action",
+            "action": "kata.adopt",
+            "input": {"kata_id": kata_id},
+        }),
+    )
+    .await;
+    let id = id_of(&gate, "id");
+    let (status, body) = h
+        .running
+        .invoke(
+            "approvals.decide",
+            decider,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "decide the adoption gate: {body}");
+    assert_eq!(body["output"]["status"], "approved", "{body}");
+    id
+}
+
 // ── the harness ─────────────────────────────────────────────────────────────────────────────
 
 struct Harness {
@@ -193,7 +228,6 @@ async fn harness() -> Harness {
         .expect("the production catalogue");
     conveyor_actions::board::matrix::clear_cache();
     let delegate_id = seed_delegate(&pg, seeded.tenant_id).await;
-    seed_kata_machine(&pg, seeded.tenant_id).await;
     let (pm_binding, delivery_binding, delivery_job) =
         seed_bindings(&pg, seeded.tenant, &anchor).await;
     let running = support::Running::start(&pg).await;
@@ -249,15 +283,20 @@ async fn seed_delegate(pg: &support::Pg, tenant_id: Uuid) -> Uuid {
     user
 }
 
-/// A machine principal that may run a kata but may never approve its adoption.
-async fn seed_kata_machine(pg: &support::Pg, tenant_id: Uuid) {
+/// A machine principal in `tenant_id` that may run a kata but may never approve its adoption.
+///
+/// The login is per tenant: a principal with memberships in two tenants cannot act without
+/// `X-Active-Tenant`, and the harness's `invoke` names none.
+async fn seed_kata_machine(pg: &support::Pg, tenant_id: Uuid, login: &str) {
     let user: Uuid = sqlx::query_scalar(
         "INSERT INTO app_user (oidc_subject, email, display_name, kind)
-         VALUES ('dev:robot', 'robot@dev.invalid', 'Kata machine', 'service')
+         VALUES ($1, $2, 'Kata machine', 'service')
          ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
          DO UPDATE SET display_name = excluded.display_name
          RETURNING id",
     )
+    .bind(format!("dev:{login}"))
+    .bind(format!("{login}@dev.invalid"))
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the kata machine");
@@ -315,7 +354,14 @@ async fn seed_bindings(
         "Delivery engineer",
         json!({
             "charter": "Deliver the card and prove it.",
-            "limits": {"max_tokens": 100000, "budget_usd": 4.0}
+            "limits": {"max_tokens": 100000, "budget_usd": 4.0},
+            // T7 (#958): a delivery run that mitigates an incident reaches `ops.scale` through
+            // the broker, and the broker requires the run's release to grant the operation.
+            // This is the tenant's configuration, not a test shortcut: without the grant the
+            // call is refused `403 tool_grant_forbidden`.
+            "grants": [
+                {"op": "ops.scale", "max_side_effect": "destructive", "enabled": true}
+            ]
         }),
     )
     .await;
@@ -1035,8 +1081,11 @@ async fn measured_kata(h: &Harness, coach: &Coach) -> MeasuredKata {
         .kata_id
         .expect("the coach's remedy opened the measured kata");
 
-    // P4.2: a second kata for the same open signature is refused and names the first. The
-    // coach's systemic remedy already opened this signature's kata.
+    // P4.2's duplicate rule is proven in `crates/actions/tests/kata_open.rs` against the kata
+    // tenant. From the coached tenant the same call is refused one gate earlier (conveyor#975:
+    // a kata opens only in tenant `kata`), and the refused call still leaves the `kata.open`
+    // audit row `every_loop_transition_audited` reads. The coach's systemic remedy opened this
+    // signature's kata in the coached tenant until the P4 re-scope lands.
     let (status, body) = call(
         h,
         ALICE,
@@ -1047,20 +1096,17 @@ async fn measured_kata(h: &Harness, coach: &Coach) -> MeasuredKata {
             "title": "A second kata for one signature",
             "target_surface": "procedure",
             "target_ref": "process:delivery-loop",
+            "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
         }),
     )
     .await;
-    assert_eq!(status, 409, "a duplicate open is refused: {body}");
-    assert_eq!(body["type"], "kata_signature_open", "{body}");
-    assert!(
-        body["detail"]
-            .as_str()
-            .unwrap_or_default()
-            .contains(&kata_id.to_string()),
-        "the refusal names the existing kata: {body}"
+    assert_eq!(
+        status, 409,
+        "a kata cannot open from the coached tenant: {body}"
     );
+    assert_eq!(body["type"], "kata_tenant_required", "{body}");
 
     ok(
         h,
@@ -1134,13 +1180,20 @@ async fn coach_escalation_opens_kata() {
     assert!(candidate.is_some(), "the systemic class names its kata run");
 
     let kata = measured_kata(&h, &coach).await;
-    created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata.kata_id, "note": "the candidate is worth keeping"}),
-    )
-    .await;
+    // P3 (conveyor#975): the adoption is a different person's resolved decision, so the loop
+    // asks for a gate and the reviewer decides it. The row records the decider.
+    let gate = adoption_gate(&h, ALICE, REVIEWER, kata.kata_id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            REVIEWER,
+            json!({"kata_id": kata.kata_id, "note": "the candidate is worth keeping"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the adoption: {body}");
     ok(
         &h,
         ALICE,
@@ -1203,8 +1256,8 @@ async fn coach_escalation_opens_kata() {
     assert!(detail["measurement"].is_object(), "the measurement exists");
     assert_eq!(
         detail["adoption"]["adopted_by"],
-        h.anchor.seeded.user_id.to_string(),
-        "{detail}"
+        support::reviewer_id(&h.pg).await.to_string(),
+        "the row records the person whose decision resolved the gate: {detail}"
     );
 
     h.running.shutdown().await;
@@ -1218,9 +1271,26 @@ struct Development {
     prior_digest: String,
 }
 
+/// A measured `code` kata, its tenant, and the two humans the P3 adoption gate needs.
+struct CodeKata {
+    id: Uuid,
+    tenant_id: Uuid,
+    /// The kata's tenant principal — the kata's `created_by`.
+    coach: &'static str,
+    /// The second human in the kata tenant: the adoption's deciding approver.
+    reviewer: &'static str,
+    reviewer_id: Uuid,
+}
+
 /// A measured `code` kata: the candidate the adoption will hand to a development project.
-async fn measured_code_kata(h: &Harness) -> Uuid {
-    let anchor = &h.anchor;
+///
+/// conveyor#975: a kata opens only in tenant `kata`, and its measurement reads the instrument's
+/// runs under the caller's tenant — so the spine, the instrument and every Get live in the kata
+/// tenant. The development project the adoption hands to is chartered in dev-a; its
+/// `instrument_ref` is an unvalidated string, so it may cite a kata-tenant id.
+async fn measured_code_kata(h: &Harness) -> CodeKata {
+    let anchor = support::kata::kata_tenant(&h.pg).await;
+    let reviewer = support::kata::reviewer(&h.pg).await;
     let instrument = support::kata::instrument(
         &h.pg,
         &anchor.seeded,
@@ -1232,7 +1302,7 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
     .await;
     let opened = created(
         h,
-        ALICE,
+        anchor.token,
         "kata.open",
         json!({
             "job_binding_id": anchor.binding_id,
@@ -1240,6 +1310,7 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
             "title": "A code kata",
             "target_surface": "code",
             "target_ref": "repo:nonagenticai/conveyor",
+            "target_tenant_id": anchor.target_tenant_id,
             "instrument_version_id": instrument.version_id,
             "threshold": 0.1,
         }),
@@ -1268,11 +1339,11 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
             json!({"kata_id": kata, "candidate_ref": "branch:issue/88-fix"}),
         ),
     ] {
-        ok(h, ALICE, action, input).await;
+        ok(h, anchor.token, action, input).await;
     }
     let measured = ok(
         h,
-        ALICE,
+        anchor.token,
         "kata.measure",
         json!({
             "kata_id": kata,
@@ -1282,7 +1353,13 @@ async fn measured_code_kata(h: &Harness) -> Uuid {
     )
     .await;
     assert_eq!(measured["measurement"]["verdict"], "improved", "{measured}");
-    kata
+    CodeKata {
+        id: kata,
+        tenant_id: anchor.seeded.tenant_id,
+        coach: anchor.token,
+        reviewer: support::kata::KATA_REVIEWER,
+        reviewer_id: reviewer.user_id,
+    }
 }
 
 /// The adopted candidate becomes a development project whose instrument reference names it.
@@ -1334,19 +1411,22 @@ async fn development_gate(h: &Harness, action: &str, development_id: Uuid) -> Va
 async fn kata_adoption_to_development_project() {
     let h = harness().await;
     let kata = measured_code_kata(&h).await;
+    // The kata's own machine principal lives in the KATA tenant; a refusal from a principal in
+    // another tenant would not be about this kata.
+    seed_kata_machine(&h.pg, kata.tenant_id, "kata-robot").await;
 
     // The kata's own machine principal is refused the adoption: the act is a person's.
     let (status, body) = call(
         &h,
         KATA_MACHINE,
         "kata.adopt",
-        json!({"kata_id": kata, "note": "the kata approves itself"}),
+        json!({"kata_id": kata.id, "note": "the kata approves itself"}),
     )
     .await;
     assert_eq!(status, 403, "the machine cannot adopt: {body}");
     assert_eq!(body["type"], "action-forbidden", "{body}");
     let still: (String,) = sqlx::query_as("SELECT status::text FROM kata WHERE id = $1")
-        .bind(kata)
+        .bind(kata.id)
         .fetch_one(&h.pg.super_pool)
         .await
         .expect("read the kata");
@@ -1355,21 +1435,28 @@ async fn kata_adoption_to_development_project() {
         "the refused adoption left the kata unadopted"
     );
 
-    // A person adopts it, and the adopted candidate becomes a development project whose
-    // instrument reference names the kata.
-    let adopted = created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata, "note": "the code change is adopted"}),
-    )
-    .await;
+    // A person adopts it behind a different person's approval, and the adopted candidate
+    // becomes a development project whose instrument reference names the kata.
+    let gate = adoption_gate(&h, kata.coach, kata.reviewer, kata.id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            kata.reviewer,
+            json!({"kata_id": kata.id, "note": "the code change is adopted"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the adoption: {body}");
+    let adopted = output(&body).clone();
     assert_eq!(adopted["status"], "adopted", "{adopted}");
     assert_eq!(
         adopted["adoption"]["adopted_by"],
-        h.anchor.seeded.user_id.to_string()
+        kata.reviewer_id.to_string(),
+        "the row records the person whose decision resolved the gate: {adopted}"
     );
-    let d = development_project(&h, &kata.to_string()).await;
+    let d = development_project(&h, &kata.id.to_string()).await;
     let (instrument_ref, project_type): (Option<String>, Option<String>) = sqlx::query_as(
         "SELECT d.instrument_ref, p.project_type_code
            FROM development_project d JOIN project p ON p.id = d.project_id
@@ -1379,7 +1466,10 @@ async fn kata_adoption_to_development_project() {
     .fetch_one(&h.pg.super_pool)
     .await
     .expect("read the development project");
-    assert_eq!(instrument_ref.as_deref(), Some(kata.to_string().as_str()));
+    assert_eq!(
+        instrument_ref.as_deref(),
+        Some(kata.id.to_string().as_str())
+    );
     assert_eq!(project_type.as_deref(), Some("development"));
 
     h.running.shutdown().await;
@@ -1751,7 +1841,49 @@ async fn open_delivery_card(h: &Harness, board_id: Uuid, lane_id: Uuid) -> Uuid 
     uuid_of(&card, "id")
 }
 
-async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> String {
+/// Publish the embedded toolkits, bind the `ops` toolkit to `run_id` in the one namespace the
+/// mitigation may touch, and make the gated dry run through the broker.
+///
+/// T7 (#958) closed the direct `ops.scale` door: the verb is a toolkit operation, and the
+/// namespace is the binding's, never the caller's. The operator path is therefore
+/// `tools.call` under the incident's run; the approval is still the verb's own §6.5 gate,
+/// forwarded by the broker to the destination.
+async fn broker_dry_run(h: &Harness, run_id: Uuid, gate: &str, dry: &Value) -> (u16, Value) {
+    let (status, body) = h
+        .running
+        .invoke("toolkits.publish", ALICE, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the embedded toolkits: {body}");
+    let (status, body) = h
+        .running
+        .invoke(
+            "tool_bindings.create",
+            ALICE,
+            json!({
+                "run_id": run_id,
+                "toolkit_key": "ops",
+                "effect_ceiling": "destructive",
+                "namespace": "conveyor",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bind the ops toolkit: {body}");
+    h.running
+        .invoke_approved_keyed(
+            "tools.call",
+            ALICE,
+            json!({"run_id": run_id, "tool": "ops.scale", "input": dry}),
+            &format!("dry-run:{run_id}"),
+            Uuid::parse_str(gate).expect("gate"),
+        )
+        .await
+}
+
+async fn mitigate(h: &Harness, incident: &Incident, patches: &AtomicUsize) -> String {
+    let incident_id = incident.card_id;
     let before = patches.load(Ordering::SeqCst);
     let runbook = publish_runbook(h, "ops.loop.crash_loop").await;
     let triaged = ok(
@@ -1769,7 +1901,8 @@ async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> Stri
     assert_eq!(triaged["state"], "triaged", "{triaged}");
 
     // Dry run first: the destructive gate applies to a dry run too, so it is approved on its
-    // own exact input, and the stub proves no patch was made.
+    // own exact input, and the stub proves no patch was made. The call goes through the broker
+    // under the incident's own run — the closed direct path is #958's subject.
     let dry = json!({
         "namespace": "conveyor",
         "deployment": "conveyor",
@@ -1777,16 +1910,7 @@ async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> Stri
         "dry_run": true,
     });
     let dry_gate = approved_gate(h, "ops.scale", &dry).await;
-    let (status, body) = h
-        .running
-        .invoke_approved(
-            "ops.scale",
-            ALICE,
-            dry,
-            None,
-            Uuid::parse_str(&dry_gate).expect("gate"),
-        )
-        .await;
+    let (status, body) = broker_dry_run(h, incident.first_run, &dry_gate, &dry).await;
     assert_eq!(status, 200, "the dry run: {body}");
     assert_eq!(
         patches.load(Ordering::SeqCst),
@@ -1834,7 +1958,7 @@ async fn deploy_failure_to_incident() {
     support::set_env("OPS_TOKEN", "loop-token");
 
     let incident = open_incident(&h, board_id, lane_id).await;
-    let gate = mitigate(&h, incident.card_id, &patches).await;
+    let gate = mitigate(&h, &incident, &patches).await;
 
     // A resolution cites its postmortem (§9.2); this one is a one-off, not systemic.
     ok(
@@ -1927,7 +2051,7 @@ async fn incident_to_promoted_lesson() {
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "loop-token");
     let incident = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, incident.card_id, &patches).await;
+    mitigate(&h, &incident, &patches).await;
     publish_kata_process(&h).await;
     let postmortem = systemic_postmortem(&h, incident.card_id).await;
     assert!(postmortem["kata_candidate_id"].is_string(), "{postmortem}");
@@ -1990,7 +2114,7 @@ async fn incident_to_promoted_lesson() {
     // A one-off stays a runbook change: its postmortem is not systemic, it starts no kata, and
     // the operations change is a new published procedure version — no lesson row appears.
     let one_off = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, one_off.card_id, &patches).await;
+    mitigate(&h, &one_off, &patches).await;
     let one_postmortem = ok(
         &h,
         ALICE,
@@ -2148,20 +2272,26 @@ async fn every_loop_transition_audited() {
     let card_id = open_delivery_card(&h, board_id, lane_id).await;
     let coach = coach_interruption(&h, card_id, "conveyor_defect", false).await;
     let kata = measured_kata(&h, &coach).await;
-    created(
-        &h,
-        ALICE,
-        "kata.adopt",
-        json!({"kata_id": kata.kata_id, "note": "the loop adopts its candidate"}),
-    )
-    .await;
+    // P3 (conveyor#975): the adoption needs a different person's resolved approval.
+    let gate = adoption_gate(&h, ALICE, REVIEWER, kata.kata_id).await;
+    let (status, body) = h
+        .running
+        .invoke_approved(
+            "kata.adopt",
+            REVIEWER,
+            json!({"kata_id": kata.kata_id, "note": "the loop adopts its candidate"}),
+            None,
+            Uuid::parse_str(&gate).expect("the adoption gate"),
+        )
+        .await;
+    assert_eq!(status, 201, "the loop's adoption: {body}");
     let dev = development_project(&h, &kata.kata_id.to_string()).await;
     complete_development(&h, &dev).await;
     let (base, patches) = ops_stub().await;
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "loop-token");
     let incident = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, incident.card_id, &patches).await;
+    mitigate(&h, &incident, &patches).await;
     // A systemic postmortem opens a kata run, which needs the kata process published (§9.2).
     publish_kata_process(&h).await;
     systemic_postmortem(&h, incident.card_id).await;

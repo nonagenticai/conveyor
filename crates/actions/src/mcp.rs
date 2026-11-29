@@ -158,7 +158,12 @@ impl ServerHandler for McpServer {
         let mut tools: Vec<Tool> = if let Some(authority) = &session.channel {
             registry()
                 .iter()
-                .filter(|spec| spec.permits_channel(authority))
+                // T7 (#958): a cluster verb is broker-only for every principal, including a
+                // granted machine — the shared `invoke` refuses a direct call.
+                .filter(|spec| {
+                    spec.permits_channel(authority)
+                        && !crate::ops::is_cluster_destination(spec.name.as_ref())
+                })
                 .map(tool_json)
                 .filter_map(|value| serde_json::from_value(value).ok())
                 .collect()

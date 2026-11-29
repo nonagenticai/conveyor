@@ -231,12 +231,26 @@ async fn super_admin_only_and_the_create_sequence_writes_the_local_rows() {
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(body.as_array().expect("array").len(), 1);
-    assert_eq!(body[0]["slug"], "dev-a");
+    // The platform list is every tenant: the fixture's dev-a and the kata tenant that
+    // 0113_kata_tenant.sql seeds. Find dev-a by slug rather than by position.
+    let listed = body.as_array().expect("array");
+    assert_eq!(
+        listed.len(),
+        2,
+        "dev-a and the migration's kata tenant are both platform tenants: {body}"
+    );
+    let dev_a = listed
+        .iter()
+        .find(|tenant| tenant["slug"] == "dev-a")
+        .expect("dev-a is listed");
     // The shared fixture seeds `dev:reviewer` (an owner) and `dev:reviewer2` (the §6.5 second
     // approver, an admin) alongside alice's admin, so the platform row counts three
     // administration-capable members.
-    assert_eq!(body[0]["admins"], 3);
+    assert_eq!(dev_a["admins"], 3);
+    assert!(
+        listed.iter().any(|tenant| tenant["slug"] == "kata"),
+        "the migration's kata tenant is listed: {body}"
+    );
 
     // Create: the local id is PROVISIONING's, not one we minted.
     let (status, body) = running

@@ -1,5 +1,5 @@
 {
-  "body_sha256": "56201eb124f1e506d59f314a0a5a7648b606c8a7739826b3a3940a6d52e2264c",
+  "body_sha256": "845ca729dae52cdea11ddb1de64f713185d43ea7deb816068e8c28800a8cae31",
   "category": "statement-of-architecture-work",
   "headings": [
     {
@@ -15,7 +15,7 @@
         },
         {
           "category": "statement-of-architecture-work",
-          "count": 35,
+          "count": 37,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -36,7 +36,7 @@
         },
         {
           "category": "statement-of-architecture-work",
-          "count": 35,
+          "count": 37,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -57,7 +57,7 @@
         },
         {
           "category": "statement-of-architecture-work",
-          "count": 35,
+          "count": 37,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -78,7 +78,7 @@
         },
         {
           "category": "statement-of-architecture-work",
-          "count": 35,
+          "count": 37,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -99,7 +99,7 @@
         },
         {
           "category": "statement-of-architecture-work",
-          "count": 35,
+          "count": 37,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"

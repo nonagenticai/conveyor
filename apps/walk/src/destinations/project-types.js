@@ -34,10 +34,24 @@ export async function render(ctx) {
     body,
   );
 
+  // #1031: an ungranted action is named, not rendered as an empty tenant.
+  if (!ctx.hasAction("project_requests.list")) {
+    body.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", {
+          class: "field-hint",
+          text: "project_requests.list is not in this principal's manifest",
+        }),
+      ),
+    );
+    return { element: section, title: "Project types" };
+  }
+
   async function load() {
-    const result = ctx.hasAction("project_requests.list")
-      ? await ctx.api.invoke("project_requests.list", { page: { limit: 50 } })
-      : { output: [] };
+    const result = await ctx.api.invoke("project_requests.list", { page: { limit: 50 } });
     const items = rows(result.output);
     body.replaceChildren();
     if (items.length === 0) {
@@ -73,8 +87,9 @@ export async function render(ctx) {
         el("td", { text: text(row, "project_id") }),
         el("td", {}),
       ];
-      if (text(row, "status") === "draft" && ctx.hasAction("project_requests.approve")) {
-        const id = text(row, "id");
+      // #1031: a missing id is not an id; the action must not open with the em dash.
+      const id = typeof row?.id === "string" ? row.id : "";
+      if (id && text(row, "status") === "draft" && ctx.hasAction("project_requests.approve")) {
         cells[5].append(
           el("button", {
             class: "button ghost",

@@ -481,7 +481,7 @@
       "verdict": "exists",
       "evidence": [
         "actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)",
-        "actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_process…)"
+        "actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…)"
       ]
     },
     {
@@ -615,7 +615,7 @@
         "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)",
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)",
-        "actions: tools.* found (tools.get, tools.list, tools.probe…)"
+        "actions: tools.* found (tools.contract_check, tools.get, tools.list…)"
       ]
     },
     {

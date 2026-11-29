@@ -153,9 +153,10 @@ test("an empty tenant sees the Andon tab's empty state, never a fixture", async 
   await expect(andon.locator(".empty")).toContainText("No cord state read in this session");
 });
 
-// The cluster read is a closed operation answered by the estate integration. Nothing is
-// configured in dev, so the server's own 503 is shown unchanged in the panel's problem state —
-// that is Operations' error path, and the error is the server's, not a client guess.
+// The cluster read is a broker-dispatched toolkit operation (#958): a direct call is refused
+// 403 `internal_action` before any handler, and that server sentence is shown unchanged in the
+// panel's problem state — that is Operations' error path, and the error is the server's, not a
+// client guess.
 test("a refused cluster read shows the server's own problem panel", async ({ page }) => {
   await page.goto("/operations");
   await page.getByRole("tab", { name: "Cluster & host" }).click();
@@ -164,6 +165,9 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
   await cluster.getByRole("button", { name: "Read pods" }).click();
   const panel = cluster.locator("div.panel.problem[role=alert]");
   await expect(panel).toBeVisible();
-  // The server's own sentence, not a loose keyword: ApiError renders `server 503: <detail>`.
-  await expect(panel).toContainText('no base URL is configured for service "ops"');
+  // The server's own sentence, not a loose keyword: a 403 renders as `not permitted: <detail>
+  // [internal_action]`, and the detail is the refusal's own.
+  await expect(panel).toContainText(
+    "not permitted: ops.pods is a cluster operation dispatched through tools.call",
+  );
 });

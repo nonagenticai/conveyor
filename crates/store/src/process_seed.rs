@@ -103,7 +103,7 @@ pub struct AgentSpec {
     /// The loop's iteration ceiling (the database allows `1..=20`).
     #[serde(default = "default_max_iterations")]
     pub max_iterations: i32,
-    /// The loop's wall-clock ceiling (the database allows `1..=300`).
+    /// The loop's wall-clock ceiling (the database allows `1..=1200`).
     #[serde(default = "default_timeout_secs")]
     pub timeout_secs: i32,
 }
@@ -744,11 +744,22 @@ fn validate_processes(
                 process: process.key.clone(),
             });
         }
-        if process
-            .capability
-            .as_deref()
-            .or(document.capability.as_deref())
-            .is_none()
+        // A process that binds no executor needs no capability: when no step names a
+        // `process_agent`, every step is computed, a gate or a call, so `process_runs.start`
+        // resolves no capability and checks no readiness. The published SOP-conversion process is
+        // that shape, and the engine already carries capability-less processes — the drafts T16
+        // derives are written with `capability_id: NULL`. A process whose steps bind an agent
+        // still hangs off one.
+        let binds_an_agent = process
+            .steps
+            .iter()
+            .any(|step| step.process_agent.is_some());
+        if binds_an_agent
+            && process
+                .capability
+                .as_deref()
+                .or(document.capability.as_deref())
+                .is_none()
         {
             return Err(ProcessSeedError::MissingCapabilityName {
                 file: file.to_owned(),
@@ -1157,15 +1168,26 @@ struct FileContext<'a> {
 }
 
 impl FileContext<'_> {
-    fn capability_code(&self, process: &ProcessSpec) -> Result<String, ProcessSeedError> {
-        process
-            .capability
-            .clone()
-            .or_else(|| self.capability.map(str::to_owned))
-            .ok_or_else(|| ProcessSeedError::MissingCapabilityName {
-                file: self.file.to_owned(),
-                owner: format!("process {:?}", process.key),
-            })
+    /// The capability code a process hangs off, when it names one.
+    ///
+    /// The document-level `capability:` is the default for the file's agents and for the
+    /// processes that bind them. A process whose steps bind no executor (every step is computed,
+    /// a gate or a call) needs none, and the default must not attach one — `process_runs.start`
+    /// would then check a capability the process has no executor for. Such a process names a
+    /// capability only explicitly.
+    fn capability_code(&self, process: &ProcessSpec) -> Option<String> {
+        let binds_an_agent = process
+            .steps
+            .iter()
+            .any(|step| step.process_agent.is_some());
+        if binds_an_agent {
+            process
+                .capability
+                .clone()
+                .or_else(|| self.capability.map(str::to_owned))
+        } else {
+            process.capability.clone()
+        }
     }
 }
 
@@ -1486,8 +1508,12 @@ async fn apply_process(
         return Ok(());
     }
 
-    let capability = context.capability_code(process)?;
-    let capability_id = capability_id(conn, tenant, context.file, &capability, state).await?;
+    let process_capability_id = match context.capability_code(process) {
+        Some(capability) => {
+            Some(capability_id(conn, tenant, context.file, &capability, state).await?)
+        }
+        None => None,
+    };
     let outputs = if process.outputs.is_empty() {
         context.outputs
     } else {
@@ -1531,7 +1557,7 @@ async fn apply_process(
             },
             kind: step.kind.clone(),
             actor: step.actor.clone(),
-            capability_id: Some(capability_id),
+            capability_id: process_capability_id,
             process_agent_id,
             procedure_id: Some(procedure_id),
             child_process_key: step.child_process_key.clone(),
@@ -1602,7 +1628,7 @@ async fn apply_process(
             list_kind: process.list.clone(),
             project_type_id: None,
             outputs: serde_json::json!(outputs),
-            capability_id: Some(capability_id),
+            capability_id: process_capability_id,
             owner_user_id: None,
         },
     )

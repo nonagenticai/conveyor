@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a21c16-a3d8-7a45-8038-350b8db5c082 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a22836-d36f-7194-a561-1cc7b0e74d21 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "S08-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a21c16-86ee-7106-8eab-4155e8b4b141 approved by board decision 01a21c16-879a-765f-9e1b-c788a9c1ef4a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a22836-603a-79a0-987c-f348cc2f8e77 approved by board decision 01a22836-6bec-70aa-82b2-9b726b33fc4d about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S08-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a21c16-b8dd-7e5c-83bf-f59cc118f73f (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a22837-b6af-7ff1-aae2-0757be930d2c (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S08-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a21c16-ecca-769e-97e4-da2580399ca9 decided by a distinct approver",
+      "detail": "latest closure gate 01a2283a-1945-7018-a6eb-5d90a0d2285c decided by a distinct approver",
       "id": "S08-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -79,7 +79,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a216d1-1913-70dd-8f69-c8ad230f2364 and refinement 01a216d1-1a40-7246-ba5e-254b8c0986fe for tranche-5",
+      "detail": "PI cadence 01a22213-eb3e-7446-a435-853a6784c02b and refinement 01a22214-01a1-7e17-b901-c08d4b6964e4 for tranche-5",
       "id": "S08-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -124,7 +124,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d1-1dde-7519-a046-d30c934c6fb6 carries a statement and evidence from the tranche-5 retro",
+      "detail": "lesson 01a22214-3f1f-7f35-936a-b8c2003e3601 carries a statement and evidence from the tranche-5 retro",
       "id": "S08-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "S08's gate is golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor.",
-  "generated_at": "2026-11-27T08:38:57.369087+00:00",
+  "generated_at": "2026-11-29T16:58:22.712722+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S08.toml",
   "name": "Governance, modelling, render and export",
   "project": "S08",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-27T08:37:46.833305+00:00",
-    "git_sha": "f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c",
-    "path": "retained-snapshot/f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c"
+    "generated_at": "2026-11-29T16:55:20.769819+00:00",
+    "git_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2",
+    "path": "retained-snapshot/9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
   },
   "verdict": "green",
   "warnings": []

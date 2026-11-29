@@ -1648,6 +1648,42 @@ def gap_key(gap: dict[str, Any]) -> tuple[str, str]:
     return (str(gap["rule"]), str(gap["subject"]))
 
 
+def closed_entry_names(
+    baseline: dict[str, Any], gaps: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Split the ledger into the entries whose gap is live and those whose gap has closed.
+
+    #1010 P1: a closed tolerance is good news. The publish prunes the closed entries from the
+    ledger it writes and reports each by rule and subject; an entry whose gap is still live is
+    retained and still gates. #1010 P2: the same split is the design-pack check's subject, so a
+    stale baseline is caught on the pull request rather than at the live publish.
+    """
+    live = {gap_key(gap) for gap in gaps}
+    kept: list[dict[str, Any]] = []
+    removed: list[str] = []
+    for entry in baseline.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        key = (str(entry.get("rule")), str(entry.get("subject")))
+        if key in live:
+            kept.append(entry)
+        else:
+            removed.append(f"{entry.get('rule')} {entry.get('subject')}")
+    return kept, removed
+
+
+def prune_closed_entries(
+    baseline: dict[str, Any], gaps: list[dict[str, Any]]
+) -> tuple[dict[str, Any], list[str]]:
+    """The ledger with every closed entry removed, plus the removals by rule and subject."""
+    kept, removed = closed_entry_names(baseline, gaps)
+    if not removed:
+        return baseline, []
+    pruned = dict(baseline)
+    pruned["entries"] = kept
+    return pruned, removed
+
+
 DISPOSITIONS = ("rework", "fold", "waiver", "correct-the-claim", "unprovable")
 
 
@@ -1771,11 +1807,9 @@ def check_strict(
             failures.append(
                 f"worsened to {gap['severity']}: {gap['rule']} {gap['subject']} — {gap['detail']}"
             )
-    for key, entry in recorded.items():
-        if key not in current:
-            failures.append(
-                f"ledger grew: {entry.get('rule')} {entry.get('subject')} has no live gap"
-            )
+    # #1010 P1: an entry whose gap the snapshot no longer carries is pruned before this check
+    # (prune_closed_entries), never reported as "ledger grew". check_strict therefore judges only
+    # the entries that still name a live gap; the stale ones are P2's subject at the pull request.
     return failures
 
 
@@ -3075,8 +3109,22 @@ def self_test() -> None:
             "reason": "added without a live gap",
         }
     ]
-    if "ledger grew: mandatory_artefacts Z9" not in strict_failures(grown):
-        fail("strict did not refuse ledger growth")
+    # #1010 P1: an entry whose gap has closed is pruned and the publish passes.
+    pruned, removals = prune_closed_entries(accepted(grown), sample_gaps)
+    if "mandatory_artefacts Z9" not in removals:
+        fail("the publish did not prune the entry whose gap has closed")
+    if len(pruned["entries"]) != len(grown) - 1:
+        fail("the pruned ledger kept the closed entry")
+    if check_strict(sample_gaps, pruned, {"P0", "P1"}):
+        fail("strict refused the publish after pruning the closed entry")
+    # #1010 P2: the pull-request check names the same entry and no live one.
+    kept, stale = closed_entry_names(accepted(grown), sample_gaps)
+    if stale != ["mandatory_artefacts Z9"]:
+        fail(f"the stale-baseline check named {stale}")
+    if len(kept) != len(grown) - 1:
+        fail("the stale-baseline check dropped an entry whose gap is live")
+    if closed_entry_names(accepted_ledger, sample_gaps)[1]:
+        fail("the stale-baseline check flagged a live entry")
 
     if baseline_disposition(
         {"rule": "mandatory_artefacts", "subject": "S06a", "severity": "P1"}
@@ -3535,6 +3583,14 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument(
+        "--stale-baseline-check",
+        action="store_true",
+        help=(
+            "fail when a baseline entry's gap is absent from this snapshot, naming each; the "
+            "design-pack check that catches a stale ledger on the pull request (#1010 P2)"
+        ),
+    )
     parser.add_argument("--fail-on", default="P0,P1")
     parser.add_argument("--write-baseline", type=Path, default=None)
     parser.add_argument(
@@ -3773,13 +3829,41 @@ def main() -> None:
         if not args.baseline.exists():
             fail(f"strict audit requires a baseline at {args.baseline}")
         baseline = read_json(args.baseline)
+        # #1010 P1: a closed tolerance is pruned, reported and passed — never a refused publish.
+        baseline, pruned = prune_closed_entries(baseline, gaps)
+        for name in pruned:
+            print(
+                f"audit-programme-conformance: pruned {name} "
+                "(the gap it recorded has closed)"
+            )
         fail_on = {item.strip() for item in args.fail_on.split(",") if item.strip()}
         failures = check_strict(gaps, baseline, fail_on)
         if failures:
             for failure in failures:
                 print(f"FAIL {failure}", file=sys.stderr)
             sys.exit(1)
+        if pruned:
+            args.baseline.write_text(
+                json.dumps(baseline, indent=2, sort_keys=False) + "\n", encoding="utf-8"
+            )
         print("audit-programme-conformance: strict audit OK")
+
+    if args.stale_baseline_check:
+        if not args.baseline.exists():
+            fail(f"the stale-baseline check requires a baseline at {args.baseline}")
+        baseline = read_json(args.baseline)
+        _, stale = closed_entry_names(baseline, gaps)
+        if stale:
+            for name in stale:
+                print(
+                    f"FAIL stale baseline entry: {name} has no gap in this snapshot",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+        print(
+            "audit-programme-conformance: baseline current "
+            f"({len(baseline.get('entries', []))} entries)"
+        )
 
 
 if __name__ == "__main__":
