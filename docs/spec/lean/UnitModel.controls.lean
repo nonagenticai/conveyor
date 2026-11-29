@@ -10,11 +10,11 @@ that stops being refused fails the script's count.
 This file is never embedded in a certificate.
 -/
 
-/-- The one unit every bad case is derived from: all eight rules hold. -/
+/-- The one unit every bad case is derived from: all nine rules hold. -/
 def goodUnit : UnitObs :=
   { issue := some .closed, branches := some 1, branchDeleted := some true, pulls := some 1,
     pull := some .merged, ciRuns := some 2, closesKeyword := some true, verifyParts := some true,
-    unit := some true }
+    unit := some true, story := some true, scenarios := some 2 }
 
 theorem positive_control : checkUnit goodUnit = true := by decide
 
@@ -45,10 +45,22 @@ theorem control_no_closes : checkUnit noCloses = true := by decide
 def missingVerify : UnitObs := { goodUnit with verifyParts := none }
 theorem control_missing_verify : checkUnit missingVerify = true := by decide
 
+/-- A unit whose body fails the §5.8 story rule is a broken unit, not a pass. -/
+def missingStory : UnitObs := { goodUnit with story := some false }
+theorem control_missing_story : checkUnit missingStory = true := by decide
+
+/-- An unobserved story fails closed: `none` is not `some true`. -/
+def unknownStory : UnitObs := { goodUnit with story := none }
+theorem control_unknown_story : checkUnit unknownStory = true := by decide
+
 /-- A non-unit issue is outside the issue-content contract: `verifyParts` is vacuous there, so
 a missing `Verify:` line cannot fail it. This theorem must COMPILE — it is the positive case. -/
 def nonUnitNoParts : UnitObs := { goodUnit with unit := some false, verifyParts := none }
 theorem positive_non_unit_parts_are_vacuous : checkUnit nonUnitNoParts = true := by decide
+
+/-- The story rule takes the same vacuous route for a non-unit issue, and only for `some false`. -/
+def nonUnitNoStory : UnitObs := { goodUnit with unit := some false, story := none }
+theorem positive_non_unit_story_is_vacuous : checkUnit nonUnitNoStory = true := by decide
 
 /-- An unreadable issue still fails closed: `none` is not `some false`, so it cannot take the
 vacuous route and must satisfy `verifyParts` itself. -/
@@ -62,5 +74,6 @@ theorem control_empty_ledger : checkLedger [] = true := by decide
 theorem control_falsified_rules :
     ruleResults [goodUnit] =
       [("oneBranch", false), ("onePull", true), ("pullUsable", true), ("ciBudget", true),
-       ("mergeComplete", true), ("closesKeyword", true), ("verifyParts", true)] := by
+       ("mergeComplete", true), ("closesKeyword", true), ("verifyParts", true),
+       ("storyShape", true)] := by
   decide

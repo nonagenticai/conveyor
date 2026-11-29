@@ -239,7 +239,7 @@ fn a_kind_and_a_theorem_name_must_be_known() {
 fn the_model_digest_is_pinned() {
     assert_eq!(
         render::model_sha256(),
-        "f6020faea6420ed1db57f7fc4a367622bb38616b18cda791751df8e709ff5e35",
+        "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
         "the embedded model changed; every future certificate carries the new bytes"
     );
 }
@@ -258,6 +258,8 @@ fn unit(key: &str, issue: Value, branch_deleted: Value, pull: &str, ci_runs: u64
         "closesKeyword": true,
         "verifyParts": true,
         "unit": true,
+        "story": true,
+        "scenarios": 2,
     })
 }
 
@@ -283,12 +285,12 @@ fn a_unit_ledger_renders_its_observations_and_rules() {
     assert!(source.starts_with(render::MODEL_SOURCE), "{source}");
     let expected = "\
 def facts : List UnitObs := [
-  { issue := some .closed, branches := some 1, branchDeleted := some true, pulls := some 1, pull := some .merged, ciRuns := some 2, closesKeyword := some true, verifyParts := some true, unit := some true },
-  { issue := some .closed, branches := some 1, branchDeleted := some true, pulls := some 1, pull := some .merged, ciRuns := some 1, closesKeyword := some true, verifyParts := some true, unit := some true },
-  { issue := none, branches := some 1, branchDeleted := none, pulls := some 1, pull := some .ready, ciRuns := some 1, closesKeyword := some true, verifyParts := some true, unit := some true }
+  { issue := some .closed, branches := some 1, branchDeleted := some true, pulls := some 1, pull := some .merged, ciRuns := some 2, closesKeyword := some true, verifyParts := some true, unit := some true, story := some true, scenarios := some 2 },
+  { issue := some .closed, branches := some 1, branchDeleted := some true, pulls := some 1, pull := some .merged, ciRuns := some 1, closesKeyword := some true, verifyParts := some true, unit := some true, story := some true, scenarios := some 2 },
+  { issue := none, branches := some 1, branchDeleted := none, pulls := some 1, pull := some .ready, ciRuns := some 1, closesKeyword := some true, verifyParts := some true, unit := some true, story := some true, scenarios := some 2 }
 ]
 
-theorem ledger_rules : ruleResults facts = [(\"oneBranch\", true), (\"onePull\", true), (\"pullUsable\", true), (\"ciBudget\", true), (\"mergeComplete\", true), (\"closesKeyword\", true), (\"verifyParts\", true)] := by decide
+theorem ledger_rules : ruleResults facts = [(\"oneBranch\", true), (\"onePull\", true), (\"pullUsable\", true), (\"ciBudget\", true), (\"mergeComplete\", true), (\"closesKeyword\", true), (\"verifyParts\", true), (\"storyShape\", true)] := by decide
 
 theorem ledger : checkLedger facts = true := by decide
 ";
@@ -343,9 +345,77 @@ fn a_non_unit_issue_does_not_need_verify_parts() {
         source.contains(
             "[(\"oneBranch\", true), (\"onePull\", true), (\"pullUsable\", true), \
              (\"ciBudget\", true), (\"mergeComplete\", true), (\"closesKeyword\", true), \
-             (\"verifyParts\", true)]"
+             (\"verifyParts\", true), (\"storyShape\", true)]"
         ),
         "verifyParts is vacuously true for a non-unit issue: {source}"
+    );
+}
+
+/// A unit whose body fails the §5.8 story rule reports the failure; the kernel, not the
+/// renderer, is what refuses it.
+#[test]
+fn a_missing_story_fails_the_story_rule() {
+    let mut facts = unit_ledger_facts();
+    facts["units"][0]["story"] = json!(false);
+    let source = render::render(&facts, "bad").expect("a failing ledger renders");
+    assert!(source.contains("(\"storyShape\", false)"), "{source}");
+    assert!(source.contains("story := some false"), "{source}");
+}
+
+/// Unknown is not true: a null story fails closed.
+#[test]
+fn an_unknown_story_fails_closed() {
+    let mut facts = unit_ledger_facts();
+    facts["units"][0]["story"] = Value::Null;
+    let source = render::render(&facts, "bad").expect("an unknown story still renders");
+    assert!(source.contains("(\"storyShape\", false)"), "{source}");
+    assert!(source.contains("story := none"), "{source}");
+}
+
+/// The story rule takes the vacuous route for a non-unit issue, exactly like `verifyParts`.
+#[test]
+fn a_non_unit_issue_does_not_need_a_story() {
+    let mut facts = unit_ledger_facts();
+    facts["units"][0]["unit"] = json!(false);
+    facts["units"][0]["story"] = json!(false);
+    let source = render::render(&facts, "ledger").expect("a non-unit ledger renders");
+    assert!(source.contains("story := some false"), "{source}");
+    assert!(
+        source.contains(
+            "[(\"oneBranch\", true), (\"onePull\", true), (\"pullUsable\", true), \
+             (\"ciBudget\", true), (\"mergeComplete\", true), (\"closesKeyword\", true), \
+             (\"verifyParts\", true), (\"storyShape\", true)]"
+        ),
+        "storyShape is vacuously true for a non-unit issue: {source}"
+    );
+}
+
+/// The document must carry the new facts: absence is a refusal, never a default.
+#[test]
+fn a_missing_story_fact_is_refused() {
+    let mut facts = unit_ledger_facts();
+    facts["units"][1]
+        .as_object_mut()
+        .expect("a unit object")
+        .remove("story");
+    let error = render::render(&facts, "ledger").expect_err("a missing story fact");
+    assert_eq!(
+        error,
+        RenderError::NotA("units[1].story is missing".to_owned())
+    );
+}
+
+#[test]
+fn a_missing_scenarios_fact_is_refused() {
+    let mut facts = unit_ledger_facts();
+    facts["units"][1]
+        .as_object_mut()
+        .expect("a unit object")
+        .remove("scenarios");
+    let error = render::render(&facts, "ledger").expect_err("a missing scenarios fact");
+    assert_eq!(
+        error,
+        RenderError::NotA("units[1].scenarios is missing".to_owned())
     );
 }
 
