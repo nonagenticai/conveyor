@@ -214,7 +214,8 @@ test("a queued run is started with its id", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Start run" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Submit" }).click();
-  await expect.poll(() => started?.id).toBe(RUN_ID);
+  // client.js posts `{ input }`; the sheet's `initial: { id }` lives inside that envelope.
+  await expect.poll(() => started?.input?.id).toBe(RUN_ID);
 });
 
 // P1.1 — a refusal inside the cockpit sheet is the server's own words.

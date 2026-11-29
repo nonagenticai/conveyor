@@ -59,13 +59,18 @@ PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11
 </tr>
 <tr>
 <td>390 px width: no horizontal page scroll</td>
-<td>0 px overflow</td>
-<td>met</td>
+<td><strong>511 px of content in a 390 px viewport</strong>, and the page scrolled — the destination table widened every block above it. With <code>min-width: 0</code> on the destination and <code>max-width: 100%</code> on the table: <strong>scrollWidth 390, no page scroll</strong></td>
+<td>met <strong>after a fix</strong></td>
 </tr>
 <tr>
 <td>200 % zoom: no horizontal page scroll</td>
-<td>0 px overflow (measured with the root at <code>zoom: 2</code>)</td>
-<td>met</td>
+<td>re-measured by halving the CSS viewport (195 px), which is what browser zoom actually does — the earlier row's <code>zoom: 2</code> on the root was not the same thing. At 195 px, <strong>10 px of residual overflow remains</strong> (the table's inner content)</td>
+<td><strong>not met — open</strong></td>
+</tr>
+<tr>
+<td>16 px gutters</td>
+<td><code>.screen</code> computed <strong><code>padding: 14px</code></strong> at 390 px; now <strong>16 px</strong></td>
+<td>met <strong>after a fix</strong></td>
 </tr>
 <tr>
 <td>Controls at least 44 px</td>
@@ -89,6 +94,13 @@ a11y.controls= every control 44 px (the full list is in the run&#39;s JSON repor
 <h2 id="re-running">Re-running</h2>
 <pre class="bash"><code>cd apps/walk &amp;&amp; PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11y</code></pre>
 <p>The <code>walk</code> workflow runs the same specs on every PR and on every push to <code>main</code>.</p>
+<h3 id="the-horizontal-scroll-row-was-wrong-and-how-it-was-found">The horizontal-scroll row was wrong, and how it was found</h3>
+<p>An independent audit of PR #946 asked for the SPEC §8 gutter to be shown as a measurement rather than assumed. Measuring it exposed two defects this record had marked <strong>met</strong>:</p>
+<ul>
+<li>The page scrolled horizontally at 390 px: <code>document.scrollWidth</code> was <strong>511</strong> in a <strong>390</strong> px viewport. A destination table has a content-driven min-width, and without <code>min-width: 0</code> on its flex/grid ancestors every block above it grew with it. Fixed in <code>style.css</code>; verified on the live client by injecting the rules and re-measuring (511 → 390, <code>pageScrolls</code> false).</li>
+<li>The gutter was <strong>14 px</strong>, not the 16 px SPEC §8 requires. Fixed in the mobile media query.</li>
+</ul>
+<p>The 200 % row is now <strong>not met</strong>: at 195 CSS px the document still has 10 px of overflow. That is recorded as an open gap with its measurement, not as a pass — the previous row claimed 0 px using a <code>zoom: 2</code> root, which scales layout instead of emulating browser zoom.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/walk-a11y.md</code> at build time.</span>
