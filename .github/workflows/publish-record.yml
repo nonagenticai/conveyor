@@ -49,11 +49,7 @@ jobs:
       - name: the record from the checked-out snapshot
         run: |
           set -euo pipefail
-          python3 scripts/generate-standards.py \
-            --snapshot docs/design/data \
-            --outputs-dir docs/design/docs \
-            --gaps docs/evidence/conformance-gap-register.json \
-            --data-out "$RUNNER_TEMP/record"
+          python3 scripts/publish-record.py --out "$RUNNER_TEMP/record"
           test -s "$RUNNER_TEMP/record/standards.json"
           test -s "$RUNNER_TEMP/record/standards.js"
       - name: one atomic ref update, never a pull request

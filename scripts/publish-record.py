@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""The served standards record's one publisher (#1022).
+
+Runs the record generator against the checked-out snapshot and stamps the publication time into
+the served copy. The committed record is never touched: `docs/design/data/standards.{json,js}` stay
+the signed-out fallback, and the served copy is what follows `main`.
+
+The stamp is the honest answer to "how old is what I am reading": the content comes from the
+snapshot this checkout carries (its tree sha is the record's `git_sha`), and the record itself was
+generated now. A served record older than the publication interval is the failure the freshness
+check names.
+
+Usage:
+    scripts/publish-record.py --out DIR [--root ROOT]
+
+Exit: 0 the record was written; 2 the generator failed or the record is unusable.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+
+def js_assignment(name: str, payload: object) -> str:
+    """Byte-identical to `scripts/generate-standards.py`'s wrapper."""
+    return (
+        "window."
+        + name
+        + " = "
+        + json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
+        + ";\n"
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parents[1])
+    parser.add_argument("--out", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    root = args.root.resolve()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    command = [
+        sys.executable,
+        str(root / "scripts" / "generate-standards.py"),
+        "--snapshot",
+        str(root / "docs" / "design" / "data"),
+        "--outputs-dir",
+        str(root / "docs" / "design" / "docs"),
+        "--gaps",
+        str(root / "docs" / "evidence" / "conformance-gap-register.json"),
+        "--data-out",
+        str(out),
+    ]
+    generated = subprocess.run(command, cwd=root, capture_output=True, text=True)
+    if generated.returncode != 0:
+        print(generated.stdout, file=sys.stderr)
+        print(generated.stderr, file=sys.stderr)
+        print(f"publish-record: the generator exited {generated.returncode}", file=sys.stderr)
+        return 2
+    path = out / "standards.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(f"publish-record: the generated record is unusable: {error}", file=sys.stderr)
+        return 2
+    if not isinstance(document.get("artefacts"), list) or not document["artefacts"]:
+        print("publish-record: the generated record carries no artefacts", file=sys.stderr)
+        return 2
+    # The publication stamp: this copy was generated now, even when the snapshot it derives from
+    # is older. The snapshot's own time stays in `snapshot.js`; the snapshot's generating commit
+    # moves to `snapshot_git_sha`, and `git_sha` names the commit that produced THIS served
+    # record — a commit main carries, so the freshness check's ancestry test is meaningful.
+    # (The committed record's `git_sha` was a pre-squash branch commit; that sha is never on main.)
+    previous_sha = document.get("git_sha")
+    source_sha = os.environ.get("GITHUB_SHA") or subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    if previous_sha:
+        document["snapshot_git_sha"] = previous_sha
+    document["git_sha"] = source_sha
+    document["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    path.write_text(
+        json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    (out / "standards.js").write_text(
+        js_assignment("CONVEYOR_STANDARDS", document), encoding="utf-8"
+    )
+    summary = document.get("summary", {})
+    print(
+        f"publish-record: {summary.get('artefacts')} artefacts, "
+        f"required absent {summary.get('required_absent')}, "
+        f"generated_at {document['generated_at']}, git_sha {str(document.get('git_sha'))[:12]}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
