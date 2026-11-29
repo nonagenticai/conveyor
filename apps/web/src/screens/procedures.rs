@@ -374,17 +374,27 @@ fn ProceduresBody(
                 Ok(invocation) => {
                     let output = invocation.output;
                     last_ingest.set(Some((kind.label().to_owned(), output.clone())));
-                    if let Some(id) = output.get("process_id").and_then(Value::as_str) {
-                        selected_process.set(Some(id.to_owned()));
-                        load_detail(id.to_owned());
+                    if output.get("state").and_then(Value::as_str) == Some("queued") {
+                        // The SOP conversion is a queued job: the answer carries the source and
+                        // the job, not the draft ids, so nothing is selected yet; the lists below
+                        // show the drafts after the worker lands them.
+                        set_notice(format!(
+                            "{} conversion queued; the draft judge and process appear after a refresh once the job lands.",
+                            kind.label()
+                        ));
+                    } else {
+                        if let Some(id) = output.get("process_id").and_then(Value::as_str) {
+                            selected_process.set(Some(id.to_owned()));
+                            load_detail(id.to_owned());
+                        }
+                        if let Some(id) = output.get("procedure_id").and_then(Value::as_str) {
+                            selected_procedure.set(Some(id.to_owned()));
+                        }
+                        set_notice(format!(
+                            "{} draft created; nothing is published and no tool was granted.",
+                            kind.label()
+                        ));
                     }
-                    if let Some(id) = output.get("procedure_id").and_then(Value::as_str) {
-                        selected_procedure.set(Some(id.to_owned()));
-                    }
-                    set_notice(format!(
-                        "{} draft created; nothing is published and no tool was granted.",
-                        kind.label()
-                    ));
                     refresh.run(());
                 }
                 Err(error) => set_notice(format!("Ingest refused: {}", error_text(&error))),

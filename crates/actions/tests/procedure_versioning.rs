@@ -8,6 +8,7 @@ mod support;
 
 use std::sync::Arc;
 
+use conveyor_actions::procedure::ingest::{IngestJobError, IngestJobIn, IngestOut, run_ingest_job};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 
@@ -17,14 +18,14 @@ const REVIEWER: &str = "dev:reviewer";
 /// The inference and strata destinations are process-global; these tests hold the lock throughout.
 static ENV_LOCK: Mutex<()> = Mutex::const_new(());
 
-async fn fixture() -> (support::Pg, support::Running) {
+async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
-    (pg, running)
+    (pg, seeded, running)
 }
 
 fn output(body: &Value) -> &Value {
@@ -35,6 +36,42 @@ fn field<'a>(body: &'a Value, name: &str) -> &'a str {
     output(body)[name]
         .as_str()
         .unwrap_or_else(|| panic!("{name} is absent from {body}"))
+}
+
+/// The queue id a `procedures.ingest_sop` answer names.
+fn queued_job_id(body: &Value) -> uuid::Uuid {
+    uuid::Uuid::parse_str(field(body, "job_id")).expect("the queued job id")
+}
+
+/// Run one queued conversion the way the worker does: load the job, deserialize the action's
+/// `IngestJobIn` payload, run it in its own tenant-scoped transaction, commit on success and roll
+/// back on failure.
+async fn run_ingest(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+    job_id: uuid::Uuid,
+) -> Result<IngestOut, IngestJobError> {
+    let job = conveyor_store::jobs::get(&pg.owner, tenant, job_id)
+        .await
+        .expect("read the queued job")
+        .expect("the queued job exists");
+    let input: IngestJobIn =
+        serde_json::from_value(job.payload).expect("the job payload is an IngestJobIn");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a tenant-scoped conversion");
+    match run_ingest_job(&mut tx, tenant, input).await {
+        Ok(out) => {
+            tx.commit().await.expect("commit the conversion");
+            Ok(out)
+        }
+        Err(error) => {
+            tx.rollback()
+                .await
+                .expect("roll back the failed conversion");
+            Err(error)
+        }
+    }
 }
 
 async fn stub_inference() -> (String, Arc<Mutex<String>>) {
@@ -237,7 +274,7 @@ async fn versions(pg: &support::Pg, key: &str) -> Vec<VersionRow> {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_reingest_creates_a_new_draft_version() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content
@@ -255,11 +292,16 @@ async fn a_reingest_creates_a_new_draft_version() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{first}");
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(output(&first)["state"], "queued", "{first}");
+    // The conversion is a queued job; running it lands the first draft version.
+    let first_out = run_ingest(&pg, seeded.tenant, queued_job_id(&first))
+        .await
+        .expect("the first conversion");
     publish_derived(
         &running,
-        field(&first, "process_id"),
-        field(&first, "procedure_id"),
+        &first_out.process_id.to_string(),
+        &first_out.procedure_id.to_string(),
         field(&first, "source_asset_id"),
     )
     .await;
@@ -279,7 +321,12 @@ async fn a_reingest_creates_a_new_draft_version() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{second}");
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(output(&second)["state"], "queued", "{second}");
+    let second_out = run_ingest(&pg, seeded.tenant, queued_job_id(&second))
+        .await
+        .expect("the second conversion");
+    assert_ne!(first_out.process_id, second_out.process_id);
 
     let rows = versions(&pg, "receiving-versioned").await;
     assert_eq!(rows.len(), 2, "{rows:?}");
@@ -299,7 +346,7 @@ async fn a_reingest_creates_a_new_draft_version() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_published_procedure_keeps_its_source_and_pack() {
     let _env = ENV_LOCK.lock().await;
-    let (pg, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let stub = support::Stub::start().await;
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     create_secret(&running).await;
@@ -321,11 +368,17 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{first}");
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(output(&first)["state"], "queued", "{first}");
+    // The action recorded the source and its pack, then queued the conversion; the job lands
+    // the draft that names both.
+    let first_out = run_ingest(&pg, seeded.tenant, queued_job_id(&first))
+        .await
+        .expect("the first conversion");
     publish_derived(
         &running,
-        field(&first, "process_id"),
-        field(&first, "procedure_id"),
+        &first_out.process_id.to_string(),
+        &first_out.procedure_id.to_string(),
         field(&first, "source_asset_id"),
     )
     .await;
@@ -342,7 +395,11 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
             None,
         )
         .await;
-    assert_eq!(status, 201, "{second}");
+    assert_eq!(status, 200, "{second}");
+    assert_eq!(output(&second)["state"], "queued", "{second}");
+    let second_out = run_ingest(&pg, seeded.tenant, queued_job_id(&second))
+        .await
+        .expect("the second conversion");
 
     let rows = versions(&pg, "receiving-packed").await;
     assert_eq!(rows.len(), 2, "{rows:?}");
@@ -351,20 +408,14 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
         rows[0].source_asset_id.as_deref(),
         Some(field(&first, "source_asset_id"))
     );
-    assert_eq!(
-        rows[0].knowledge_pack_ref,
-        field(&first, "knowledge_pack_ref")
-    );
+    assert_eq!(rows[0].knowledge_pack_ref, first_out.knowledge_pack_ref);
     assert!(rows[0].knowledge_pack_ref.starts_with(store_one));
     // The new draft names the new ones.
     assert_eq!(
         rows[1].source_asset_id.as_deref(),
         Some(field(&second, "source_asset_id"))
     );
-    assert_eq!(
-        rows[1].knowledge_pack_ref,
-        field(&second, "knowledge_pack_ref")
-    );
+    assert_eq!(rows[1].knowledge_pack_ref, second_out.knowledge_pack_ref);
     assert!(rows[1].knowledge_pack_ref.starts_with(store_two));
     assert_ne!(rows[0].knowledge_pack_ref, rows[1].knowledge_pack_ref);
 }

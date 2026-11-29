@@ -28,8 +28,9 @@
 //! prunes, S17's `benchmark.run.poll` (the per-tick driver) and `benchmark.reap`, S15's
 //! `memory.consolidate` (one digest per card, on run completion only), S13 §5.8's `err.card` (a
 //! failed run's move → comment → coach), and S19/S20's eval kinds `eval.case.run`,
-//! `eval.regrade`, `eval.grade` (the one-shot per-output grade), `eval.run.tick` and
-//! `eval.reap`. #182 slice B adds `youtube.upload`, the one arm that needs the claimed row's id:
+//! `eval.regrade`, `eval.grade` (the one-shot per-output grade), `eval.run.tick`,
+//! `eval.reap`, and T16's `procedure.ingest` (one recorded SOP source converted into its
+//! unpublished draft set). #182 slice B adds `youtube.upload`, the one arm that needs the claimed row's id:
 //! it records the provider's video id there so a retry of the SAME job cannot upload twice.
 //!
 //! The bus consumer executes one notification: a `card.moved` into the ACTIVE lane runs
@@ -696,6 +697,11 @@ async fn dispatch(
         "publish.design" => {
             crate::publish::run(pool, tenant, payload).await?;
         }
+        // T16: convert one recorded SOP source and land its drafts. The drafts land unpublished;
+        // publishing them is `processes.publish`'s human gate, never this job.
+        "procedure.ingest" => {
+            crate::ingest::run(pool, tenant, payload).await?;
+        }
         "action_invocation.prune" => {
             let deleted = store::prune::action_invocation_prune(
                 pool,
@@ -982,7 +988,8 @@ async fn dispatch(
                  quality.score, model.validate, copilot.turn.reap, copilot.proposal.sweep, \
                  copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
                  eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
-                 document.purge, publish.design, youtube.upload and memory.consolidate"
+                 document.purge, publish.design, procedure.ingest, youtube.upload and \
+                 memory.consolidate"
             )));
         }
     }

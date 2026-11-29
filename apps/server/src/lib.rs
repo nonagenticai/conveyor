@@ -13,6 +13,7 @@ pub mod eval_audit;
 pub mod eval_runner;
 pub mod eval_worker;
 pub mod export;
+pub mod ingest;
 pub mod memory_consolidate;
 pub mod prompt_audit_run;
 pub mod publish;

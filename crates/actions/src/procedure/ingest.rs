@@ -3,11 +3,14 @@
 //! `.ingest_rdf` · `.validate` · `.review_source`.
 //!
 //! A tenant document is **untrusted input**. It enters as a `governed_asset(kind='sop_source')`
-//! with provenance, is converted into a **draft** SOP judge and a **draft** executable process
-//! (activities → steps, gateways → gates, prose → PDDL steps), and nothing it asks for is granted:
-//! the drafts land unpublished, a tool request takes the governed path §11.6 item 3 defines (a
-//! `tool_request` card for a development job, or a binding to the immutable published version the
-//! step rebinds to), and every publish is a human gate (`processes.publish`, T16 P2).
+//! with provenance; the action then enqueues `procedure.ingest` (v1-p57-1), and that job converts
+//! it into a **draft** SOP judge and a **draft** executable process (activities → steps, gateways
+//! → gates, prose → PDDL steps). The split is the recoverable one: the source is recorded before
+//! the job runs, so a converter failure leaves it recorded and the job retryable. Nothing it asks
+//! for is granted: the drafts land unpublished, a tool request takes the governed path §11.6 item
+//! 3 defines (a `tool_request` card for a development job, or a binding to the immutable
+//! published version the step rebinds to), and every publish is a human gate
+//! (`processes.publish`, T16 P2).
 //!
 //! **The strata decision (owner, 2026-11-19; #413).** An RDF/OWL/Turtle document is not parsed
 //! here. It is stored as a document and handed to `strata_ingest`; the returned job id is the
@@ -27,8 +30,9 @@ use sha2::{Digest, Sha256};
 use sqlx::{Connection, PgConnection};
 use uuid::Uuid;
 
+use conveyor_auth::Role;
 use conveyor_domain::process::StepInput;
-use conveyor_domain::{AssetKind, AssetStatus, DeciderKind};
+use conveyor_domain::{AssetKind, AssetStatus, DeciderKind, TenantId};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
 use conveyor_store::process::{NewProcess, ProcessDerivation};
@@ -39,6 +43,10 @@ use crate::spec::HandlerOutput;
 
 /// The converter names, recorded on the process so a re-ingest is reproducible.
 pub const PROSE_CONVERTER: &str = "prose@1";
+/// The job kind the SOP intake enqueues: the action records the source, this job converts it.
+pub const INGEST_KIND: &str = "procedure.ingest";
+/// The attempts a queued conversion gets; the converter call is the flaky part.
+pub const INGEST_MAX_ATTEMPTS: i32 = 3;
 /// The BPMN reader's version.
 pub const BPMN_CONVERTER: &str = "bpmn@1";
 /// A source document larger than this is a mistake, not an SOP.
@@ -101,6 +109,75 @@ pub struct IngestSopIn {
     pub strata_store_id: Option<Uuid>,
 }
 
+/// `procedures.ingest_sop` output: the recorded source and the queued conversion.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IngestQueuedOut {
+    /// The governed source asset, recorded before the job runs.
+    pub source_asset_id: Uuid,
+    /// The queued conversion; `None` when a live job deduped it.
+    pub job_id: Option<Uuid>,
+    /// `queued` — the conversion has not run yet.
+    pub state: String,
+}
+
+/// The `procedure.ingest` job payload. The source is already recorded; the job converts it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IngestJobIn {
+    /// The governed source asset the action recorded.
+    pub source_asset_id: Uuid,
+    /// The requester the drafts are attributed to.
+    pub actor_id: Uuid,
+    /// The SOP's title.
+    pub title: String,
+    /// The process key the draft takes.
+    pub process_key: String,
+    /// The project the source belongs to, when any.
+    pub project_id: Option<Uuid>,
+    /// The industry the derived job is placed in, when any.
+    pub industry_id: Option<Uuid>,
+    /// The department the derived job is placed in, when any.
+    pub department_id: Option<Uuid>,
+    /// The model or schema id the router should use.
+    pub model: Option<String>,
+    /// The document, exactly as the action received it.
+    pub source: SourceIn,
+    /// The strata knowledge pack the drafts name (`""` when none was paired).
+    pub knowledge_pack_ref: String,
+}
+
+/// A queued conversion's failure, classified for the worker's retry decision.
+#[derive(Debug, Clone)]
+pub struct IngestJobError {
+    /// Whether another attempt can succeed.
+    pub retryable: bool,
+    /// The failure the worker records.
+    pub error: ActionError,
+}
+
+impl IngestJobError {
+    /// A failure a retry may fix — the converter did not answer.
+    pub fn retryable(error: ActionError) -> Self {
+        Self {
+            retryable: true,
+            error,
+        }
+    }
+
+    /// A failure no retry can fix — the payload, the draft or its key is wrong.
+    pub fn permanent(error: ActionError) -> Self {
+        Self {
+            retryable: false,
+            error,
+        }
+    }
+}
+
+impl From<ActionError> for IngestJobError {
+    fn from(error: ActionError) -> Self {
+        Self::permanent(error)
+    }
+}
+
 /// `procedures.ingest_process` input (BPMN 2.0).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -138,7 +215,7 @@ pub struct IngestRdfIn {
     pub strata_store_id: Uuid,
 }
 
-/// What an ingest returns.
+/// What a completed conversion returns (the `procedure.ingest` job's result).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct IngestOut {
     /// The governed source asset.
@@ -177,11 +254,11 @@ pub struct IngestBatchIn {
 pub struct IngestBatchItemOut {
     /// The item's position in the request.
     pub index: usize,
-    /// `drafted` or `refused`.
+    /// `queued` or `refused`.
     pub outcome: String,
-    /// The draft, when the item landed.
+    /// The queued conversion, when the item landed.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub draft: Option<IngestOut>,
+    pub draft: Option<IngestQueuedOut>,
     /// `code: detail` of the refusal, when the item did not land.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub refusal: Option<String>,
@@ -192,7 +269,7 @@ pub struct IngestBatchItemOut {
 pub struct IngestBatchOut {
     /// One result per item, in request order.
     pub items: Vec<IngestBatchItemOut>,
-    /// How many items produced a draft.
+    /// How many items were queued for conversion.
     pub drafted: usize,
     /// How many items were refused.
     pub refused: usize,
@@ -452,11 +529,12 @@ async fn submit_to_strata(
     Ok((document_id, reference))
 }
 
-/// Create the source asset. `meta` carries the provenance, the pack reference and the tool
-/// request — the last is REFUSED later by `procedures.validate`, never granted here.
+/// Create the source asset. `meta` carries the provenance and the pack reference; the tool
+/// request is not known yet (only the conversion names it) and is never granted here.
 async fn create_source_asset(
     tx: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
+    actor_id: Uuid,
     title: &str,
     key: &str,
     project_id: Option<Uuid>,
@@ -464,10 +542,10 @@ async fn create_source_asset(
 ) -> Result<Uuid, ActionError> {
     let mut asset = NewAsset::new(AssetKind::SopSource, key.trim(), title.trim());
     asset.project_id = project_id;
-    asset.owner_user_id = Some(ctx.actor_id);
-    asset.author_id = Some(ctx.actor_id);
+    asset.owner_user_id = Some(actor_id);
+    asset.author_id = Some(actor_id);
     asset.meta = meta;
-    match store::governance::insert_asset_tx(&mut *tx, ctx.tenant, &asset).await {
+    match store::governance::insert_asset_tx(&mut *tx, tenant, &asset).await {
         Ok(asset) => Ok(asset.id),
         Err(store::governance::GovernanceStoreError::Database(error))
             if error
@@ -574,7 +652,8 @@ fn step_inputs(steps: &[DraftStep], procedure_id: Uuid) -> Vec<StepInput> {
 #[allow(clippy::too_many_arguments)]
 async fn create_derived_drafts(
     tx: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
+    actor_id: Uuid,
     title: &str,
     process_key: &str,
     source_asset_id: Uuid,
@@ -612,7 +691,7 @@ async fn create_derived_drafts(
         knowledge_pack_ref: knowledge_pack_ref.to_owned(),
         action_text: Some(domain.to_owned()),
     };
-    let procedure = store::procedure::create_draft_tx(&mut *tx, ctx.tenant, &sop)
+    let procedure = store::procedure::create_draft_tx(&mut *tx, tenant, &sop)
         .await
         .map_err(|error| match error {
             store::procedure::SopStoreError::DraftExists => ActionError::new(
@@ -631,23 +710,18 @@ async fn create_derived_drafts(
     // A key that already exists gets the NEXT version (the version family's rule); its steps are
     // replaced by this conversion, never merged with the previous draft's.
     let inputs = step_inputs(steps, procedure.id);
-    let process = match store::process::get_process_by_key_tx(
-        &mut *tx,
-        ctx.tenant,
-        process_key,
-        None,
-    )
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "read the derived key's latest version");
-        ActionError::internal()
-    })? {
+    let process = match store::process::get_process_by_key_tx(&mut *tx, tenant, process_key, None)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the derived key's latest version");
+            ActionError::internal()
+        })? {
         Some(latest) => {
             let forked = store::process::fork_version_tx(
                 &mut *tx,
-                ctx.tenant,
+                tenant,
                 latest.id,
-                Some(ctx.actor_id),
+                Some(actor_id),
             )
             .await
             .map_err(|error| match error {
@@ -663,7 +737,7 @@ async fn create_derived_drafts(
                     ActionError::internal()
                 }
             })?;
-            store::process::replace_steps_tx(&mut *tx, ctx.tenant, forked.id, &inputs)
+            store::process::replace_steps_tx(&mut *tx, tenant, forked.id, &inputs)
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, "replace the forked draft's steps");
@@ -674,7 +748,7 @@ async fn create_derived_drafts(
         None => {
             let created = store::process::create_draft_tx(
                 &mut *tx,
-                ctx.tenant,
+                tenant,
                 &NewProcess {
                     key: process_key.to_owned(),
                     title: title.to_owned(),
@@ -684,7 +758,7 @@ async fn create_derived_drafts(
                     project_type_id: None,
                     outputs: json!([]),
                     capability_id: None,
-                    owner_user_id: Some(ctx.actor_id),
+                    owner_user_id: Some(actor_id),
                 },
             )
             .await
@@ -692,7 +766,7 @@ async fn create_derived_drafts(
                 tracing::error!(%error, "create the derived process draft");
                 ActionError::internal()
             })?;
-            store::process::insert_steps_tx(&mut *tx, ctx.tenant, created.id, &inputs)
+            store::process::insert_steps_tx(&mut *tx, tenant, created.id, &inputs)
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, "write the derived steps");
@@ -703,7 +777,7 @@ async fn create_derived_drafts(
     };
     store::process::set_process_derivation_tx(
         &mut *tx,
-        ctx.tenant,
+        tenant,
         process.id,
         &ProcessDerivation {
             source_asset_id,
@@ -723,7 +797,7 @@ async fn create_derived_drafts(
 
 // ── the actions ──────────────────────────────────────────────────────────────────────────
 
-/// Ingest a prose SOP and convert it into a draft procedure.
+/// Ingest a prose SOP: record the source and queue its conversion (`procedure.ingest`).
 #[crate::action(
     name = "procedures.ingest_sop",
     version = 1,
@@ -739,19 +813,19 @@ async fn procedures_ingest_sop(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: IngestSopIn,
-) -> Result<HandlerOutput<IngestOut>, ActionError> {
-    Ok(HandlerOutput::created(
-        ingest_sop_tx(&mut *tx, &ctx, input).await?,
+) -> Result<HandlerOutput<IngestQueuedOut>, ActionError> {
+    Ok(HandlerOutput::ok(
+        ingest_sop_enqueue_tx(&mut *tx, &ctx, input).await?,
     ))
 }
 
-/// The one writer both intake actions share: validate, convert, and land the draft set
-/// unpublished. `procedures.ingest_batch` runs it once per item on its own savepoint.
-async fn ingest_sop_tx(
+/// The intake action's one writer: validate, record the source, enqueue the conversion.
+/// `procedures.ingest_batch` runs it once per item on its own savepoint.
+async fn ingest_sop_enqueue_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     input: IngestSopIn,
-) -> Result<IngestOut, ActionError> {
+) -> Result<IngestQueuedOut, ActionError> {
     if input.title.trim().is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
@@ -771,6 +845,73 @@ async fn ingest_sop_tx(
         None => String::new(),
     };
 
+    // The source is recorded BEFORE the job exists: a converter failure leaves it recorded and
+    // the job retryable. `requested_tools` is absent — only the conversion names it, and every
+    // request is REFUSED by `procedures.validate`, never granted here.
+    let meta = json!({
+        "source_kind": input.source.kind,
+        "media_type": media_type,
+        "filename": input.source.filename,
+        "url": input.source.url,
+        "sha256": sha256_hex(&bytes),
+        "converter_version": PROSE_CONVERTER,
+        "knowledge_pack_ref": knowledge_pack_ref,
+    });
+    let source_asset_id = create_source_asset(
+        &mut *tx,
+        ctx.tenant,
+        ctx.actor_id,
+        &input.title,
+        &input.source_key,
+        input.project_id,
+        meta,
+    )
+    .await?;
+    // One live conversion per source asset: the asset is the dedupe key.
+    let job_id = store::jobs::enqueue_tx(
+        tx,
+        ctx.tenant,
+        INGEST_KIND,
+        &format!("source:{source_asset_id}"),
+        serde_json::to_value(IngestJobIn {
+            source_asset_id,
+            actor_id: ctx.actor_id,
+            title: input.title,
+            process_key: input.process_key,
+            project_id: input.project_id,
+            industry_id: input.industry_id,
+            department_id: input.department_id,
+            model: input.model,
+            source: input.source,
+            knowledge_pack_ref: knowledge_pack_ref.clone(),
+        })
+        .expect("serialisable"),
+        None,
+        INGEST_MAX_ATTEMPTS,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "procedures.ingest_sop: enqueue the conversion");
+        ActionError::internal()
+    })?;
+    Ok(IngestQueuedOut {
+        source_asset_id,
+        job_id,
+        state: "queued".to_owned(),
+    })
+}
+
+/// Run one queued conversion: decode, convert, and land the draft set unpublished.
+///
+/// The source asset is already recorded by the action; this job NEVER creates it. That split is
+/// what makes a converter failure recoverable: the source row stands and the job row is
+/// retried, so the drafts land on the attempt that converts.
+pub async fn run_ingest_job(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    input: IngestJobIn,
+) -> Result<IngestOut, IngestJobError> {
+    let (bytes, media_type) = decode_source(&input.source)?;
     let content_base64 = if input.source.content_base64.is_some() {
         Some(base64::engine::general_purpose::STANDARD.encode(&bytes))
     } else {
@@ -785,45 +926,80 @@ async fn ingest_sop_tx(
         url: input.source.url.as_deref(),
         model: input.model.as_deref(),
     })
-    .await?;
-    let steps = model_steps(&draft)?;
+    .await
+    .map_err(IngestJobError::retryable)?;
+    let steps = model_steps(&draft).map_err(IngestJobError::permanent)?;
     if steps.is_empty() {
-        return Err(ActionError::new(
+        return Err(IngestJobError::permanent(ActionError::new(
             422,
             "converter.invalid",
             "the conversion produced no steps",
-        ));
+        )));
     }
-
-    let meta = json!({
-        "source_kind": input.source.kind,
-        "media_type": media_type,
-        "filename": input.source.filename,
-        "url": input.source.url,
-        "sha256": sha256_hex(&bytes),
-        "converter_version": PROSE_CONVERTER,
-        "knowledge_pack_ref": knowledge_pack_ref,
-        "requested_tools": draft.requested_tools,
-    });
-    let source_asset_id = create_source_asset(
+    // §11.6 item 3: the conversion names the operations it would use; record them on the source
+    // so `procedures.validate` reads the request the draft carried. The list is a REQUEST — a
+    // published toolkit resolves it, a missing one becomes a tool-request card, and nothing is
+    // granted here.
+    let record = store::governance::get_asset_record_tx(&mut *tx, tenant, input.source_asset_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the source asset for its tool request");
+            IngestJobError::permanent(ActionError::internal())
+        })?
+        .ok_or_else(|| {
+            IngestJobError::permanent(ActionError::new(
+                422,
+                "source.missing",
+                format!(
+                    "the source asset {} no longer exists",
+                    input.source_asset_id
+                ),
+            ))
+        })?;
+    let mut meta = record.meta.clone();
+    if let Some(object) = meta.as_object_mut() {
+        object.insert(
+            "requested_tools".to_owned(),
+            json!(draft.requested_tools.clone()),
+        );
+    }
+    store::governance::update_asset_tx(
         &mut *tx,
-        ctx,
-        &input.title,
-        &input.source_key,
-        input.project_id,
-        meta,
+        tenant,
+        input.source_asset_id,
+        record.version,
+        &store::governance::AssetPatch {
+            key: None,
+            title: None,
+            body: None,
+            project_id: None,
+            owner_user_id: None,
+            phase_code: None,
+            acceptance: None,
+            links: None,
+            lens: None,
+            meta: Some(meta),
+        },
+        Some(input.actor_id),
     )
-    .await?;
-    let init = conveyor_domain::pddl::parse_state("pddl_init", &json!(draft.init))
-        .map_err(|error| invalid("draft.init", "invalid_value", error.detail))?;
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "record the conversion's tool request on the source");
+        IngestJobError::permanent(ActionError::internal())
+    })?;
+    let init =
+        conveyor_domain::pddl::parse_state("pddl_init", &json!(draft.init)).map_err(|error| {
+            IngestJobError::permanent(invalid("draft.init", "invalid_value", error.detail))
+        })?;
     let init = conveyor_domain::pddl::state_json(&init);
     let (procedure_id, process_id) = create_derived_drafts(
         &mut *tx,
-        ctx,
+        tenant,
+        input.actor_id,
         &input.title,
         &input.process_key,
-        source_asset_id,
-        &knowledge_pack_ref,
+        input.source_asset_id,
+        &input.knowledge_pack_ref,
         PROSE_CONVERTER,
         &draft.domain,
         &init,
@@ -847,10 +1023,11 @@ async fn ingest_sop_tx(
         .collect();
     let _tool_requests = open_missing_tool_requests(
         &mut *tx,
-        ctx,
+        tenant,
+        input.actor_id,
         &ToolRequestContext {
             project_id: input.project_id,
-            source_asset_id,
+            source_asset_id: input.source_asset_id,
             process_id,
             process_key: &input.process_key,
         },
@@ -865,13 +1042,13 @@ async fn ingest_sop_tx(
         Some(capability) => Some(
             store::capability::create_capability_tx(
                 &mut *tx,
-                ctx.tenant,
+                tenant,
                 &store::capability::NewCapability {
                     code: capability.code.clone(),
                     label: capability.label.clone(),
                     description: capability.description.clone(),
                     status: "draft".to_owned(),
-                    meta: json!({"source_asset_id": source_asset_id}),
+                    meta: json!({"source_asset_id": input.source_asset_id}),
                 },
             )
             .await
@@ -887,7 +1064,7 @@ async fn ingest_sop_tx(
         (Some(agent), Some(capability_id)) => Some(
             store::capability::create_agent_tx(
                 &mut *tx,
-                ctx.tenant,
+                tenant,
                 &store::capability::NewAgent {
                     capability_id,
                     key: agent.key.clone(),
@@ -920,7 +1097,7 @@ async fn ingest_sop_tx(
         (Some(job), Some(industry_id), Some(department_id)) => Some(
             store::organisation::job_create_tx(
                 &mut *tx,
-                ctx.tenant,
+                tenant,
                 &store::organisation::NewJob {
                     job_key: job.job_key.clone(),
                     industry_id,
@@ -928,7 +1105,7 @@ async fn ingest_sop_tx(
                     title: job.title.clone(),
                     status: "draft".to_owned(),
                     definition: json!({}),
-                    meta: json!({"source_asset_id": source_asset_id}),
+                    meta: json!({"source_asset_id": input.source_asset_id}),
                     departments: vec![store::organisation::PlacementIn {
                         department_id,
                         ordinal: 1,
@@ -947,24 +1124,24 @@ async fn ingest_sop_tx(
     };
 
     Ok(IngestOut {
-        source_asset_id,
+        source_asset_id: input.source_asset_id,
         procedure_id,
         process_id,
         steps: steps.len(),
         converter_version: PROSE_CONVERTER.to_owned(),
-        knowledge_pack_ref,
+        knowledge_pack_ref: input.knowledge_pack_ref,
         capability_id,
         agent_id,
         job_id,
     })
 }
 
-/// Ingest a batch of SOPs: N unpublished drafts with per-item results, never a publish (§5.6).
+/// Ingest a batch of SOPs: N queued conversions with per-item results, never a publish (§5.6).
 ///
-/// A batch never publishes itself: every draft lands unpublished exactly as a single
-/// `procedures.ingest_sop` draft does, and the answer's `published` is always zero. Each item
-/// runs on its own savepoint, so a refused item leaves no partial rows behind while the items
-/// before it stand.
+/// A batch never publishes itself: every item is recorded and queued exactly as a single
+/// `procedures.ingest_sop` is, the conversion runs as a `procedure.ingest` job, and the answer's
+/// `published` is always zero. Each item runs on its own savepoint, so a refused item leaves no
+/// partial rows behind while the items before it stand.
 #[crate::action(
     name = "procedures.ingest_batch",
     version = 1,
@@ -1005,7 +1182,7 @@ async fn procedures_ingest_batch(
             tracing::error!(%error, "begin a batch item's savepoint");
             ActionError::internal()
         })?;
-        match ingest_sop_tx(&mut savepoint, &ctx, item).await {
+        match ingest_sop_enqueue_tx(&mut savepoint, &ctx, item).await {
             Ok(draft) => {
                 savepoint.commit().await.map_err(|error| {
                     tracing::error!(%error, "commit a batch item");
@@ -1013,7 +1190,7 @@ async fn procedures_ingest_batch(
                 })?;
                 items.push(IngestBatchItemOut {
                     index,
-                    outcome: "drafted".to_owned(),
+                    outcome: "queued".to_owned(),
                     draft: Some(draft),
                     refusal: None,
                 });
@@ -1032,10 +1209,7 @@ async fn procedures_ingest_batch(
             }
         }
     }
-    let drafted = items
-        .iter()
-        .filter(|item| item.outcome == "drafted")
-        .count();
+    let drafted = items.iter().filter(|item| item.outcome == "queued").count();
     Ok(HandlerOutput::created(IngestBatchOut {
         drafted,
         refused: items.len() - drafted,
@@ -1110,7 +1284,8 @@ async fn procedures_ingest_process(
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
-        &ctx,
+        ctx.tenant,
+        ctx.actor_id,
         &input.title,
         &input.source_key,
         input.project_id,
@@ -1119,7 +1294,8 @@ async fn procedures_ingest_process(
     .await?;
     let (procedure_id, process_id) = create_derived_drafts(
         &mut *tx,
-        &ctx,
+        ctx.tenant,
+        ctx.actor_id,
         &input.title,
         &input.process_key,
         source_asset_id,
@@ -1183,7 +1359,8 @@ async fn procedures_ingest_rdf(
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
-        &ctx,
+        ctx.tenant,
+        ctx.actor_id,
         &input.title,
         &input.source_key,
         input.project_id,
@@ -1409,13 +1586,35 @@ async fn open_tool_request_card(
         })
 }
 
+/// The machine context a queued conversion opens its tool-request cards under: the requester's
+/// id, with the synthetic admin role the runtime's service contexts carry. `cards.create` is
+/// called directly here (never through `invoke`), so the role is attribution, not authorization.
+fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid) -> HandlerCtx {
+    HandlerCtx {
+        tenant,
+        actor_id,
+        actor_kind: "service".to_owned(),
+        role: Role::KataExecutor,
+        policy: Default::default(),
+        channel: None,
+        request_id: None,
+        version: None,
+        if_match: None,
+        action: "procedures.ingest_sop",
+        app_key: "conveyor".to_owned(),
+        approval_id: None,
+        usage: None,
+    }
+}
+
 /// Open a card for every requested operation with no published provider (the ingest-time write).
 ///
 /// The request list comes from the converted draft; the step refs are the draft's steps so the
 /// card names which steps wait on the operation.
 async fn open_missing_tool_requests(
     tx: &mut PgConnection,
-    ctx: &HandlerCtx,
+    tenant: TenantId,
+    actor_id: Uuid,
     request: &ToolRequestContext<'_>,
     requested: &[String],
     steps: &[Value],
@@ -1424,15 +1623,16 @@ async fn open_missing_tool_requests(
     if requested.is_empty() {
         return Ok(opened);
     }
-    let Some(lane) = tool_request_lane(&mut *tx, ctx.tenant, request.project_id).await? else {
+    let Some(lane) = tool_request_lane(&mut *tx, tenant, request.project_id).await? else {
         return Ok(opened);
     };
-    for resolution in resolve_tool_requests(&mut *tx, ctx.tenant, requested).await? {
+    let ctx = ingest_job_ctx(tenant, actor_id);
+    for resolution in resolve_tool_requests(&mut *tx, tenant, requested).await? {
         if resolution.published.is_some() {
             continue;
         }
         if let Some(id) =
-            open_tool_request_card(&mut *tx, ctx, &lane, request, &resolution.tool, steps).await?
+            open_tool_request_card(&mut *tx, &ctx, &lane, request, &resolution.tool, steps).await?
         {
             opened.push(id);
         }
