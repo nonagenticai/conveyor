@@ -469,6 +469,11 @@ mod tests {
                 // story, Gherkin feature and INVEST readiness (0112_work_package_spec.sql,
                 // renumbered from 0111 because main's #962 took 111 at the merge).
                 (112, "work package spec".to_owned()),
+                // conveyor#975 (D45): the kata loop's own tenant and the coached tenant a kata
+                // pins as a reference (0113_kata_tenant.sql, SPEC_V2 §6.3).
+                // Renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is
+                // unchanged.
+                (113, "kata tenant".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

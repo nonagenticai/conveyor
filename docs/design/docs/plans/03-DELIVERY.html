@@ -36,7 +36,7 @@
 <h2 id="the-unit">The unit</h2>
 <p><strong>One issue = one deliverable = one branch = exactly one PR.</strong></p>
 <ul>
-<li>The issue exists before any branch. No issue → no branch → no work.</li>
+<li>The issue exists before any branch. No issue → no branch → no work. This binds the repository's own <strong>agent sessions</strong> absolutely. A <strong>human or external contributor</strong> may open a <code>fix/&lt;slug&gt;</code> pull request without a unit issue for a <strong>behaviour-preserving</strong> small fix — a typo, a broken link, a comment, a docs clarification, or a test of existing behaviour; a change that alters behaviour still needs a unit issue. The guide is <a href="https://github.com/nonagenticai/conveyor/blob/main/CONTRIBUTING.md#small-fixes-go-straight-to-a-pull-request"><code>CONTRIBUTING.md</code> § Small fixes</a>.</li>
 <li>A branch lives only as long as one deliverable. It is not a multi-day train.</li>
 <li>A slice is a session's chunk of one issue. Slices are commits on the issue branch; they never get their own PR.</li>
 <li>⭐ <strong>Until the spec is complete: one plan = one issue.</strong> A whole <code>S##</code> slice plan's remaining work is one issue, one branch and one PR — not one issue per work package. <strong>Issue size is the lever</strong>: larger issues mean fewer PRs, fewer CI runs and fewer merge points. A plan-sized PR is the deliberate trade until the spec is complete.</li>
