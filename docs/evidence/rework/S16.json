@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S16 is closed",
-      "detail": "project S16 is active",
+      "detail": "project S16 is closed",
       "id": "S16-project",
       "kind": "snapshot",
       "result": "pass",
@@ -151,28 +151,25 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): seed_live_drift:S16 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S16-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S16-rework' did not pass",
+      "detail": "gate discharged by executable checks: S16-project, S16-baseline, S16-charter, S16-closure-outputs, S16-contract, S16-review, S16-closure-gate, S16-waivers, S16-pi-cadence, S16-pi-plan, S16-pi-objectives, S16-wsjf, S16-demo-credits, S16-lessons, S16-product, S16-artefact-standard, S16-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S16-rework (P0): 1 unresolved P0/P1 package(s): seed_live_drift:S16 (P1)",
-    "gate (P0): the gate check 'S16-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-11-29T21:03:11.214091+00:00",
+  "generated_at": "2026-11-29T21:11:02.808894+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
@@ -180,9 +177,9 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-11-29T21:02:43.907696+00:00",
-    "git_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
-    "path": "retained-snapshot/fe694a097d1fcd59e1c39fd7817aa19314ed73c1"
+    "git_sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+    "path": "retained-snapshot/cda09a8c6ea20ce44ced0b4a9795394df91a7c72"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

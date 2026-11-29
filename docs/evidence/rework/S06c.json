@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S06c is closed",
-      "detail": "project S06c is active",
+      "detail": "project S06c is closed",
       "id": "S06c-project",
       "kind": "snapshot",
       "result": "pass",
@@ -151,28 +151,25 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): seed_live_drift:S06c (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S06c-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S06c-rework' did not pass",
+      "detail": "gate discharged by executable checks: S06c-project, S06c-baseline, S06c-charter, S06c-closure-outputs, S06c-contract, S06c-review, S06c-closure-gate, S06c-waivers, S06c-pi-cadence, S06c-pi-plan, S06c-pi-objectives, S06c-wsjf, S06c-demo-credits, S06c-lessons, S06c-product, S06c-artefact-standard, S06c-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S06c-rework (P0): 1 unresolved P0/P1 package(s): seed_live_drift:S06c (P1)",
-    "gate (P0): the gate check 'S06c-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-11-29T21:03:07.443883+00:00",
+  "generated_at": "2026-11-29T21:05:59.970896+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
@@ -180,9 +177,9 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-11-29T21:02:43.907696+00:00",
-    "git_sha": "fe694a097d1fcd59e1c39fd7817aa19314ed73c1",
-    "path": "retained-snapshot/fe694a097d1fcd59e1c39fd7817aa19314ed73c1"
+    "git_sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+    "path": "retained-snapshot/cda09a8c6ea20ce44ced0b4a9795394df91a7c72"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
