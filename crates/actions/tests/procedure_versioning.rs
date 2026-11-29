@@ -25,6 +25,7 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
+    support::publish_authoring_process(&running).await;
     (pg, seeded, running)
 }
 
@@ -38,25 +39,32 @@ fn field<'a>(body: &'a Value, name: &str) -> &'a str {
         .unwrap_or_else(|| panic!("{name} is absent from {body}"))
 }
 
-/// The queue id a `procedures.ingest_sop` answer names.
-fn queued_job_id(body: &Value) -> uuid::Uuid {
-    uuid::Uuid::parse_str(field(body, "job_id")).expect("the queued job id")
+/// The authoring run a `procedures.ingest_sop` answer names.
+fn run_id_of(body: &Value) -> uuid::Uuid {
+    uuid::Uuid::parse_str(field(body, "run_id")).expect("the authoring run id")
 }
 
-/// Run one queued conversion the way the worker does: load the job, deserialize the action's
-/// `IngestJobIn` payload, run it in its own tenant-scoped transaction, commit on success and roll
-/// back on failure.
-async fn run_ingest(
+/// Run one intake's conversion the way its computed step does: load the job the run recorded, run
+/// it in its own tenant-scoped transaction, commit on success and roll back on failure.
+async fn run_conversion(
     pg: &support::Pg,
     tenant: conveyor_store::TenantId,
-    job_id: uuid::Uuid,
+    run_id: uuid::Uuid,
 ) -> Result<IngestOut, IngestJobError> {
-    let job = conveyor_store::jobs::get(&pg.owner, tenant, job_id)
-        .await
-        .expect("read the queued job")
-        .expect("the queued job exists");
-    let input: IngestJobIn =
-        serde_json::from_value(job.payload).expect("the job payload is an IngestJobIn");
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE id = $1 AND tenant_id = $2")
+            .bind(run_id)
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the authoring run's inputs");
+    let input: IngestJobIn = serde_json::from_value(
+        inputs
+            .get("job")
+            .cloned()
+            .expect("the run records its job payload"),
+    )
+    .expect("the run's job is an IngestJobIn");
     let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
         .await
         .expect("a tenant-scoped conversion");
@@ -295,7 +303,7 @@ async fn a_reingest_creates_a_new_draft_version() {
     assert_eq!(status, 200, "{first}");
     assert_eq!(output(&first)["state"], "queued", "{first}");
     // The conversion is a queued job; running it lands the first draft version.
-    let first_out = run_ingest(&pg, seeded.tenant, queued_job_id(&first))
+    let first_out = run_conversion(&pg, seeded.tenant, run_id_of(&first))
         .await
         .expect("the first conversion");
     publish_derived(
@@ -323,7 +331,7 @@ async fn a_reingest_creates_a_new_draft_version() {
         .await;
     assert_eq!(status, 200, "{second}");
     assert_eq!(output(&second)["state"], "queued", "{second}");
-    let second_out = run_ingest(&pg, seeded.tenant, queued_job_id(&second))
+    let second_out = run_conversion(&pg, seeded.tenant, run_id_of(&second))
         .await
         .expect("the second conversion");
     assert_ne!(first_out.process_id, second_out.process_id);
@@ -372,7 +380,7 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
     assert_eq!(output(&first)["state"], "queued", "{first}");
     // The action recorded the source and its pack, then queued the conversion; the job lands
     // the draft that names both.
-    let first_out = run_ingest(&pg, seeded.tenant, queued_job_id(&first))
+    let first_out = run_conversion(&pg, seeded.tenant, run_id_of(&first))
         .await
         .expect("the first conversion");
     publish_derived(
@@ -397,7 +405,7 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
         .await;
     assert_eq!(status, 200, "{second}");
     assert_eq!(output(&second)["state"], "queued", "{second}");
-    let second_out = run_ingest(&pg, seeded.tenant, queued_job_id(&second))
+    let second_out = run_conversion(&pg, seeded.tenant, run_id_of(&second))
         .await
         .expect("the second conversion");
 

@@ -697,11 +697,9 @@ async fn dispatch(
         "publish.design" => {
             crate::publish::run(pool, tenant, payload).await?;
         }
-        // T16: convert one recorded SOP source and land its drafts. The drafts land unpublished;
-        // publishing them is `processes.publish`'s human gate, never this job.
-        "procedure.ingest" => {
-            crate::ingest::run(pool, tenant, payload).await?;
-        }
+        // T16/v1-p57-1: the SOP conversion is no longer a bespoke job arm. It runs as the
+        // `procedure.author` process's computed step (`process.step`), so every intake is a run
+        // row on the published process; there is deliberately no `procedure.ingest` handler.
         "action_invocation.prune" => {
             let deleted = store::prune::action_invocation_prune(
                 pool,

@@ -3,10 +3,12 @@
 //! `.ingest_rdf` · `.validate` · `.review_source`.
 //!
 //! A tenant document is **untrusted input**. It enters as a `governed_asset(kind='sop_source')`
-//! with provenance; the action then enqueues `procedure.ingest` (v1-p57-1), and that job converts
-//! it into a **draft** SOP judge and a **draft** executable process (activities → steps, gateways
-//! → gates, prose → PDDL steps). The split is the recoverable one: the source is recorded before
-//! the job runs, so a converter failure leaves it recorded and the job retryable. Nothing it asks
+//! with provenance; the action then starts a run of the published authoring process
+//! (`procedure.author`, v1-p57-1), whose one computed step is `procedures.convert_source`. That
+//! step converts it into a **draft** SOP judge and a **draft** executable process (activities →
+//! steps, gateways → gates, prose → PDDL steps). The split is the recoverable one: the source is
+//! recorded before the run starts, so a converter failure leaves it recorded and the step's job
+//! retried. Every intake is one card and one run row. Nothing it asks
 //! for is granted: the drafts land unpublished, a tool request takes the governed path §11.6 item
 //! 3 defines (a `tool_request` card for a development job, or a binding to the immutable
 //! published version the step rebinds to), and every publish is a human gate
@@ -43,10 +45,18 @@ use crate::spec::HandlerOutput;
 
 /// The converter names, recorded on the process so a re-ingest is reproducible.
 pub const PROSE_CONVERTER: &str = "prose@1";
-/// The job kind the SOP intake enqueues: the action records the source, this job converts it.
-pub const INGEST_KIND: &str = "procedure.ingest";
-/// The attempts a queued conversion gets; the converter call is the flaky part.
-pub const INGEST_MAX_ATTEMPTS: i32 = 3;
+/// The tenant-unique key of the system project that owns procedure-intake cards.
+///
+/// `board.project_id` is `NOT NULL`, so a card's board belongs to a project. An intake names no
+/// project by default, so the tenant gets one system desk: found or created on first use, marked
+/// in `meta.system`, never edited by a later intake.
+pub const INTAKE_PROJECT_KEY: &str = "procedure-intake";
+/// The card type an intake card carries. It is not a work package, so §5.8's INVEST gate does not
+/// apply; it is created on first use, so a tenant seeded before this type existed can still intake.
+pub const INTAKE_CARD_TYPE: &str = "procedure_intake";
+/// The published process every intake starts (`seed/processes/named.yaml`). Its one computed step
+/// invokes `procedures.convert_source`.
+pub const AUTHORING_PROCESS_KEY: &str = "procedure.author";
 /// The BPMN reader's version.
 pub const BPMN_CONVERTER: &str = "bpmn@1";
 /// A source document larger than this is a mistake, not an SOP.
@@ -109,19 +119,20 @@ pub struct IngestSopIn {
     pub strata_store_id: Option<Uuid>,
 }
 
-/// `procedures.ingest_sop` output: the recorded source and the queued conversion.
+/// `procedures.ingest_sop` output: the recorded source and the authoring run converting it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct IngestQueuedOut {
-    /// The governed source asset, recorded before the job runs.
+    /// The governed source asset, recorded before the run starts.
     pub source_asset_id: Uuid,
-    /// The queued conversion; `None` when a live job deduped it.
-    pub job_id: Option<Uuid>,
+    /// The run of the published authoring process that converts it.
+    pub run_id: Uuid,
     /// `queued` — the conversion has not run yet.
     pub state: String,
 }
 
-/// The `procedure.ingest` job payload. The source is already recorded; the job converts it.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// The authoring run's payload (`run.inputs.job`). The source is already recorded; the run's one
+/// computed step converts it.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct IngestJobIn {
     /// The governed source asset the action recorded.
     pub source_asset_id: Uuid,
@@ -870,39 +881,260 @@ async fn ingest_sop_enqueue_tx(
         meta,
     )
     .await?;
-    // One live conversion per source asset: the asset is the dedupe key.
-    let job_id = store::jobs::enqueue_tx(
-        tx,
-        ctx.tenant,
-        INGEST_KIND,
-        &format!("source:{source_asset_id}"),
-        serde_json::to_value(IngestJobIn {
-            source_asset_id,
-            actor_id: ctx.actor_id,
-            actor_kind: ctx.actor_kind.clone(),
-            title: input.title,
-            process_key: input.process_key,
-            project_id: input.project_id,
-            industry_id: input.industry_id,
-            department_id: input.department_id,
-            model: input.model,
-            source: input.source,
-            knowledge_pack_ref: knowledge_pack_ref.clone(),
-        })
-        .expect("serialisable"),
-        None,
-        INGEST_MAX_ATTEMPTS,
+    // The run payload. The caller's identity rides it because the step executes as the engine
+    // (`service`): the drafts and any tool-request card must still name the requester.
+    let job = IngestJobIn {
+        source_asset_id,
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.clone(),
+        title: input.title,
+        process_key: input.process_key,
+        project_id: input.project_id,
+        industry_id: input.industry_id,
+        department_id: input.department_id,
+        model: input.model,
+        source: input.source,
+        knowledge_pack_ref,
+    };
+    ensure_intake_card_type_tx(&mut *tx, ctx.tenant).await?;
+    let lane = intake_lane_tx(&mut *tx, ctx.tenant, job.project_id).await?;
+    let card_id =
+        open_intake_card(&mut *tx, ctx, &lane, &job.title, job.source_asset_id, &job).await?;
+    // The run IS the conversion's record: one intake card, one run, its one computed step. The
+    // start path enqueues the step job; a converter 5xx is that job's own bounded retry, and the
+    // step's idempotency key is what makes a replay land the drafts exactly once.
+    let started = crate::process::runs::process_runs_start(
+        &mut *tx,
+        ctx.clone(),
+        crate::process::views::ProcessRunStartIn {
+            card_id,
+            process_id: None,
+            process_key: Some(AUTHORING_PROCESS_KEY.to_owned()),
+            inputs: json!({"job": serde_json::to_value(&job).expect("serialisable")}),
+            job_binding_id: None,
+            release_hash: None,
+            parent_run_id: None,
+            step_id: None,
+            workflow_step_id: None,
+        },
     )
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "procedures.ingest_sop: enqueue the conversion");
+    .await?;
+    let run_id = Uuid::parse_str(&started.value.id).map_err(|error| {
+        tracing::error!(%error, "procedures.ingest_sop: parse the authoring run id");
         ActionError::internal()
     })?;
     Ok(IngestQueuedOut {
         source_asset_id,
-        job_id,
+        run_id,
         state: "queued".to_owned(),
     })
+}
+
+/// The lane the intake card is born on: the named project's board, or the tenant's system desk.
+struct IntakeLane {
+    board_id: Uuid,
+    list_id: Uuid,
+}
+
+/// Resolve the intake lane, creating the tenant's system desk the first time it is needed.
+async fn intake_lane_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+) -> Result<IntakeLane, ActionError> {
+    let project_id = match project_id {
+        Some(project_id) => project_id,
+        None => ensure_intake_project_tx(&mut *tx, tenant).await?,
+    };
+    let board = store::board::list_boards_tx(&mut *tx, tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the intake project's boards");
+            ActionError::internal()
+        })?
+        .into_iter()
+        .next()
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "intake_board_missing",
+                "the intake's project has no board; create one before recording an SOP",
+            )
+        })?;
+    let list_id = store::list::first_list_id_tx(&mut *tx, tenant, board.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the intake board's first lane");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "intake_lane_missing",
+                "the intake's board has no lane; create one before recording an SOP",
+            )
+        })?;
+    Ok(IntakeLane {
+        board_id: board.id,
+        list_id,
+    })
+}
+
+/// Find or create the tenant's system intake project and its standard board.
+///
+/// The project key is unique per tenant and the store's ensure is `ON CONFLICT DO NOTHING`, so two
+/// concurrent intakes converge on one desk; the board is repaired lane by lane by the store's own
+/// idempotent helper.
+async fn ensure_intake_project_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Uuid, ActionError> {
+    let mut new = store::project::NewProject::new(INTAKE_PROJECT_KEY, "Procedure intake");
+    new.description = "The tenant's system desk for SOP conversion runs: every \
+        `procedures.ingest_sop` that names no project records its intake card and starts its \
+        authoring run here."
+        .to_owned();
+    new.project_type_code = Some("meta_procedure".to_owned());
+    new.meta = json!({"system": "procedure-intake"});
+    let project = store::project::ensure_project_tx(&mut *tx, tenant, &new)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "ensure the tenant's intake project");
+            ActionError::internal()
+        })?;
+    let template = conveyor_domain::Code::parse(store::board::DEFAULT_TEMPLATE_CODE)
+        .map_err(|_| ActionError::internal())?;
+    let kinds = store::board::template_lanes_tx(&mut *tx, tenant, &template)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the standard board template");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "board_template_missing",
+                "the tenant has no active `standard` board template; run `conveyor migrate --seed`",
+            )
+        })?;
+    store::board::ensure_board_from_template_tx(
+        &mut *tx,
+        tenant,
+        project.id,
+        store::board::DEFAULT_BOARD_NAME,
+        &kinds,
+        json!({}),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "ensure the intake board");
+        ActionError::internal()
+    })?;
+    Ok(project.id)
+}
+
+/// Ensure the intake card type exists in this tenant (created on first use, race-safe).
+async fn ensure_intake_card_type_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), ActionError> {
+    let code =
+        conveyor_domain::Code::parse(INTAKE_CARD_TYPE).map_err(|_| ActionError::internal())?;
+    store::board::ensure_card_type_tx(
+        &mut *tx,
+        tenant,
+        &store::board::NewCardType::new(code, "Procedure intake"),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "ensure the intake card type");
+        ActionError::internal()
+    })
+}
+
+/// Open the one intake card the conversion's run executes on.
+async fn open_intake_card(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    lane: &IntakeLane,
+    title: &str,
+    source_asset_id: Uuid,
+    job: &IngestJobIn,
+) -> Result<Uuid, ActionError> {
+    let created = crate::board::cards::cards_create(
+        &mut *tx,
+        ctx.clone(),
+        crate::board::views::CardCreateIn {
+            board_id: lane.board_id,
+            list_id: lane.list_id,
+            name: format!("SOP intake: {title}"),
+            description: Some(format!(
+                "One recorded SOP source ({source_asset_id}) awaiting conversion by the \
+                 published authoring process `{AUTHORING_PROCESS_KEY}`. The drafts it lands stay \
+                 unpublished; publishing them is `processes.publish`'s human gate."
+            )),
+            card_type_code: INTAKE_CARD_TYPE.to_owned(),
+            due_at: None,
+            parent_card_id: None,
+            job_binding_id: None,
+            meta: Some(json!({
+                "source_asset_id": source_asset_id.to_string(),
+                "process_key": job.process_key,
+                "opened_by": "procedures.ingest_sop",
+            })),
+            trace_link: None,
+            internal_coach_card: false,
+            internal_system_card: true,
+        },
+    )
+    .await?;
+    Uuid::parse_str(&created.value.id).map_err(|error| {
+        tracing::error!(%error, "parse the intake card id");
+        ActionError::internal()
+    })
+}
+
+/// The authoring run's one computed step: the recorded intake job, converted.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConvertSourceIn {
+    /// The job `procedures.ingest_sop` recorded on the run (`run.inputs.job`).
+    pub job: IngestJobIn,
+}
+
+/// Convert one recorded SOP source — the published `procedure.author` process's computed step.
+///
+/// The process, not a bespoke worker arm, drives this: the step's job retries a converter failure
+/// under the same idempotency key, and the intake recorded the source before the run started.
+#[crate::action(
+    name = "procedures.convert_source",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:write"],
+    idempotent = true,
+    timeout_ms = 300_000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn procedures_convert_source(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ConvertSourceIn,
+) -> Result<HandlerOutput<IngestOut>, ActionError> {
+    let out = run_ingest_job(&mut *tx, ctx.tenant, input.job)
+        .await
+        .map_err(|error| {
+            if !error.retryable {
+                return error.error;
+            }
+            // The step executor classifies a 5xx as a retryable step failure: the `process.step`
+            // job re-invokes this action under the same key (its own attempt budget), and the
+            // derivation check makes the retry land the drafts exactly once. A 4xx would be
+            // recorded as a failed step and end the run instead.
+            ActionError::new(503, "procedure.convert_retryable", error.error.detail)
+        })?;
+    Ok(HandlerOutput::ok(out))
 }
 
 /// Run one queued conversion: decode, convert, and land the draft set unpublished.

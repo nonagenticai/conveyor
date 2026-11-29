@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use conveyor_actions::procedure::ingest::{
-    INGEST_KIND, INGEST_MAX_ATTEMPTS, IngestJobError, IngestJobIn, IngestOut, run_ingest_job,
+    AUTHORING_PROCESS_KEY, IngestJobError, IngestJobIn, IngestOut, run_ingest_job,
 };
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
@@ -29,6 +29,7 @@ async fn fixture() -> (support::Pg, support::Seeded, support::Running) {
         .await
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
+    support::publish_authoring_process(&running).await;
     (pg, seeded, running)
 }
 
@@ -42,27 +43,35 @@ fn field<'a>(body: &'a Value, name: &str) -> &'a str {
         .unwrap_or_else(|| panic!("{name} is absent from {body}"))
 }
 
-/// The queue id a `procedures.ingest_sop` answer names.
-fn queued_job_id(body: &Value) -> uuid::Uuid {
-    uuid::Uuid::parse_str(field(body, "job_id")).expect("the queued job id")
+/// The authoring run `procedures.ingest_sop` started.
+fn run_id_of(body: &Value) -> uuid::Uuid {
+    uuid::Uuid::parse_str(field(body, "run_id")).expect("the authoring run id")
 }
 
-/// Run one queued conversion the way the worker does: load the job, deserialize the action's
-/// `IngestJobIn` payload, run it in its own tenant-scoped transaction, and commit on success.
+/// Run one intake's conversion the way its computed step does, without the step plumbing: load the
+/// job the run recorded and run `run_ingest_job` in its own tenant-scoped transaction.
 ///
-/// The failure half is the worker's too: a failed conversion rolls back, so the source the action
-/// already recorded and the job row (retried by [`conveyor_store::jobs::fail`]) both stand.
-async fn run_ingest(
+/// Used by the conversion-content tests; the run-row acceptance itself is
+/// `an_intake_is_a_run_of_the_published_authoring_process`, which drives the real step.
+async fn run_conversion(
     pg: &support::Pg,
     tenant: conveyor_store::TenantId,
-    job_id: uuid::Uuid,
+    run_id: uuid::Uuid,
 ) -> Result<IngestOut, IngestJobError> {
-    let job = conveyor_store::jobs::get(&pg.owner, tenant, job_id)
-        .await
-        .expect("read the queued job")
-        .expect("the queued job exists");
-    let input: IngestJobIn =
-        serde_json::from_value(job.payload).expect("the job payload is an IngestJobIn");
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE id = $1 AND tenant_id = $2")
+            .bind(run_id)
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the authoring run's inputs");
+    let input: IngestJobIn = serde_json::from_value(
+        inputs
+            .get("job")
+            .cloned()
+            .expect("the run records its job payload"),
+    )
+    .expect("the run's job is an IngestJobIn");
     let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
         .await
         .expect("a tenant-scoped conversion");
@@ -78,6 +87,15 @@ async fn run_ingest(
             Err(error)
         }
     }
+}
+
+/// Drive the intake's one computed step the way the `process.step` job does.
+async fn run_the_step(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+    run_id: uuid::Uuid,
+) -> Result<(), conveyor_actions::process::step::StepFailure> {
+    conveyor_actions::process::step::execute_step(&pg.owner, tenant, "conveyor", run_id, 1, 1).await
 }
 
 /// The inference stub: answers `POST /api/chat/completions` with the draft this test sets.
@@ -343,7 +361,7 @@ async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
     assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
     // The worker's half: the queued job converts the recorded source into the draft set.
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let process_id = ingest.process_id.to_string();
@@ -443,8 +461,9 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["state"], "queued", "{body}");
 
-    // The source is recorded before the job runs, so the failure cannot lose it.
+    // The source is recorded before the run starts, so the failure cannot lose it.
     let asset_id = field(&body, "source_asset_id").to_owned();
+    let run_id = run_id_of(&body);
     let (kind, source_status, meta) = asset_row(&pg, &asset_id).await;
     assert_eq!(kind, "sop_source");
     assert_eq!(source_status, "draft");
@@ -452,28 +471,35 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     assert_eq!(meta["knowledge_pack_ref"], "");
     assert_eq!(meta["media_type"], "text/plain");
 
-    // The conversion is one pending job with the converter's attempt budget.
-    let job_id = queued_job_id(&body);
-    let job = conveyor_store::jobs::get(&pg.owner, seeded.tenant, job_id)
-        .await
-        .expect("read the queued job")
-        .expect("the queued job exists");
-    assert_eq!(job.kind, INGEST_KIND, "{job:?}");
-    assert_eq!(job.dedupe_key, format!("source:{asset_id}"));
-    assert_eq!(job.status, "pending");
-    assert_eq!(job.attempts, 0);
-    assert_eq!(job.max_attempts, INGEST_MAX_ATTEMPTS);
+    // The conversion is one run of the published process, and its one computed step is the job.
+    let (process_key, run_status): (String, String) = sqlx::query_as(
+        "SELECT p.key, r.status FROM run r JOIN process p ON p.id = r.process_id
+          WHERE r.id = $1 AND r.tenant_id = $2",
+    )
+    .bind(run_id)
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the authoring run");
+    assert_eq!(process_key, AUTHORING_PROCESS_KEY);
+    assert_eq!(run_status, "running");
+    let (job_id, job_kind, dedupe): (uuid::Uuid, String, String) = sqlx::query_as(
+        "SELECT id, kind, dedupe_key FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step job");
+    assert_eq!(job_kind, "process.step");
+    assert_eq!(dedupe, format!("{run_id}:1:1"));
 
-    // The attempt fails retryably; its transaction rolls back, landing no drafts.
-    let claimed = conveyor_store::jobs::claim(&pg.owner, seeded.tenant, 60)
-        .await
-        .expect("claim the queued job")
-        .expect("the queued job is due");
-    assert_eq!(claimed.id, job_id);
-    let error = run_ingest(&pg, seeded.tenant, claimed.id)
+    // The step fails retryably; its transaction rolls back, landing no drafts.
+    let failure = run_the_step(&pg, seeded.tenant, run_id)
         .await
         .expect_err("the converter is down");
-    assert!(error.retryable, "{error:?}");
+    assert!(failure.retryable, "{failure:?}");
     let drafts: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
         .bind("receiving-retry")
         .fetch_one(&pg.super_pool)
@@ -481,7 +507,13 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
         .expect("the process count");
     assert_eq!(drafts, 0, "a failed conversion lands no draft");
 
-    // The worker's retry decision: pending again, the attempt counted, the error recorded.
+    // The worker's retry decision on the queued `process.step` job: pending again, the attempt
+    // counted, the error recorded.
+    let claimed = conveyor_store::jobs::claim(&pg.owner, seeded.tenant, 60)
+        .await
+        .expect("claim the queued step job")
+        .expect("the step job is due");
+    assert_eq!(claimed.id, job_id);
     let finish = conveyor_store::jobs::fail(
         &pg.owner,
         seeded.tenant,
@@ -513,14 +545,20 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     let (base, draft_content) = stub_inference().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
     draft_content.lock().await.clone_from(&receiving_draft());
-    let reclaimed = conveyor_store::jobs::claim(&pg.owner, seeded.tenant, 60)
-        .await
-        .expect("reclaim the retried job")
-        .expect("the retried job is due");
-    assert_eq!(reclaimed.id, job_id);
-    let out = run_ingest(&pg, seeded.tenant, reclaimed.id)
+    run_the_step(&pg, seeded.tenant, run_id)
         .await
         .expect("the retry converts");
+    let out: IngestOut = serde_json::from_value(
+        sqlx::query_scalar::<_, Value>(
+            "SELECT output FROM run_step
+              WHERE run_id = $1 AND position = 1 AND attempt = 1",
+        )
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the step's recorded output"),
+    )
+    .expect("the action's output");
     assert_eq!(out.source_asset_id.to_string(), asset_id);
     assert_eq!(out.steps, 2);
     assert_eq!(out.converter_version, "prose@1");
@@ -537,6 +575,125 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
         .await
         .expect("the procedure row");
     assert_eq!(procedure_status, "draft");
+}
+
+/// `v1-p57-1`'s acceptance: a conversion is a run of the PUBLISHED authoring process, not a
+/// bespoke worker arm. This test fails if the intake writes no run row, no `run_step`, or no
+/// `process.step` job, and it drives the real step rather than the conversion function.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_intake_is_a_run_of_the_published_authoring_process() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-run", "receiving-sop-run"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let run_id = run_id_of(&body);
+    let asset_id = field(&body, "source_asset_id").to_owned();
+
+    // One run row, on the published authoring process, carrying the intake's job.
+    let (process_key, process_status, run_status, inputs): (String, String, String, Value) =
+        sqlx::query_as(
+            "SELECT p.key, p.status, r.status, r.inputs
+               FROM run r JOIN process p ON p.id = r.process_id
+              WHERE r.id = $1 AND r.tenant_id = $2",
+        )
+        .bind(run_id)
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the authoring run");
+    assert_eq!(process_key, AUTHORING_PROCESS_KEY);
+    assert_eq!(process_status, "published", "the process is published");
+    assert_eq!(run_status, "running");
+    assert_eq!(
+        inputs["job"]["source_asset_id"]
+            .as_str()
+            .unwrap_or_default(),
+        asset_id
+    );
+    assert_eq!(
+        inputs["job"]["process_key"].as_str().unwrap_or_default(),
+        "receiving-run"
+    );
+
+    // Its one computed step is materialised and queued, and the `process.step` job is enqueued.
+    let (step_status, step_attempt, step_action): (String, i32, String) = sqlx::query_as(
+        "SELECT status, attempt, action FROM run_step
+          WHERE run_id = $1 AND position = 1",
+    )
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the run's one step");
+    assert_eq!((step_status.as_str(), step_attempt), ("queued", 1));
+    assert_eq!(step_action, "procedures.convert_source");
+    let (job_kind, dedupe): (String, String) = sqlx::query_as(
+        "SELECT kind, dedupe_key FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step job");
+    assert_eq!(job_kind, "process.step");
+    assert_eq!(dedupe, format!("{run_id}:1:1"));
+
+    // The intake card is the run's card, on the tenant's system intake desk.
+    let (card_type, card_name): (String, String) = sqlx::query_as(
+        "SELECT ct.code, c.name FROM run r JOIN card c ON c.id = r.card_id
+           JOIN card_type ct ON ct.id = c.card_type_id
+          WHERE r.id = $1",
+    )
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the intake card");
+    assert_eq!(card_type, "procedure_intake");
+    assert_eq!(card_name, "SOP intake: Synthetic receiving SOP");
+
+    // Driving the step converts through the run and lands the drafts, unpublished.
+    run_the_step(&pg, seeded.tenant, run_id)
+        .await
+        .expect("the step converts");
+    let out: IngestOut = serde_json::from_value(
+        sqlx::query_scalar::<_, Value>(
+            "SELECT output FROM run_step
+              WHERE run_id = $1 AND position = 1 AND attempt = 1",
+        )
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the step's recorded output"),
+    )
+    .expect("the action's output");
+    assert_eq!(out.steps, 2);
+    let (finished,): (String,) = sqlx::query_as("SELECT status FROM run WHERE id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the finished run");
+    assert_eq!(finished, "succeeded");
+    let (state, source, _, _) = process_row(&pg, &out.process_id.to_string()).await;
+    assert_eq!(state, "draft");
+    assert_eq!(
+        source,
+        Some(uuid::Uuid::parse_str(&asset_id).expect("asset id"))
+    );
+
+    running.shutdown().await;
 }
 
 /// A retry whose success ack was lost returns the drafts the committed attempt landed, instead
@@ -560,8 +717,8 @@ async fn a_lost_ack_retry_returns_the_committed_drafts() {
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    let job_id = queued_job_id(&body);
-    let first = run_ingest(&pg, seeded.tenant, job_id)
+    let run_id = run_id_of(&body);
+    let first = run_conversion(&pg, seeded.tenant, run_id)
         .await
         .expect("the first attempt commits");
 
@@ -571,7 +728,7 @@ async fn a_lost_ack_retry_returns_the_committed_drafts() {
         "CONVEYOR_EXTERNAL_INFERENCE_URL",
         &stub_inference_failing().await,
     );
-    let retried = run_ingest(&pg, seeded.tenant, job_id)
+    let retried = run_conversion(&pg, seeded.tenant, run_id)
         .await
         .expect("the retry returns the committed drafts instead of dead-lettering");
     assert_eq!(retried.procedure_id, first.procedure_id);
@@ -746,7 +903,7 @@ async fn an_sop_yields_capability_and_job_drafts() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["state"], "queued", "{body}");
     // The conversion is a queued job; its result names the design drafts.
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let capability_id = ingest
@@ -802,7 +959,7 @@ async fn the_drafting_job_cannot_publish_its_own_procedure() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let process_id = ingest.process_id.to_string();
@@ -869,7 +1026,7 @@ async fn a_human_approval_publishes_the_procedure() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let process_id = ingest.process_id.to_string();
@@ -1450,7 +1607,7 @@ async fn an_unreviewed_source_cannot_bind() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["state"], "queued", "{body}");
     let asset_id = field(&body, "source_asset_id").to_owned();
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let process_id = ingest.process_id.to_string();
@@ -1582,7 +1739,7 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
         Value::Null,
         "the tool request is never echoed as a grant"
     );
-    let ingest = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
     let process_id = ingest.process_id.to_string();
@@ -1592,7 +1749,8 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
     let (card_id, card_type, card_meta): (uuid::Uuid, String, Value) = sqlx::query_as(
         "SELECT c.id, t.code, c.meta
            FROM card c JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
-          WHERE c.tenant_id = $1 AND c.board_id = $2 AND c.archived_at IS NULL",
+          WHERE c.tenant_id = $1 AND c.board_id = $2 AND c.archived_at IS NULL
+            AND t.code = 'tool_request'",
     )
     .bind(tenant.as_uuid())
     .bind(board_id)
@@ -2000,13 +2158,15 @@ async fn a_two_source_batch_drafts_and_publishes_nothing() {
     for item in items {
         assert_eq!(item["outcome"], "queued", "{body}");
         assert_eq!(item["draft"]["state"], "queued", "{body}");
-        // Each item's conversion is a queued job of its own; running it lands the draft the
-        // batch never publishes.
-        let job_id = item["draft"]["job_id"].as_str().expect("the queued job id");
-        let ingest = run_ingest(
+        // Each item's conversion is its own authoring run; running it lands the draft the batch
+        // never publishes.
+        let run_id = item["draft"]["run_id"]
+            .as_str()
+            .expect("the authoring run id");
+        let ingest = run_conversion(
             &pg,
             seeded.tenant,
-            uuid::Uuid::parse_str(job_id).expect("job id"),
+            uuid::Uuid::parse_str(run_id).expect("run id"),
         )
         .await
         .expect("the queued conversion");
@@ -2038,7 +2198,7 @@ async fn a_refused_batch_item_leaves_no_partial_rows() {
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    let first = run_ingest(&pg, seeded.tenant, queued_job_id(&body))
+    let first = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the first conversion");
     assert_eq!(
@@ -2083,14 +2243,14 @@ async fn a_refused_batch_item_leaves_no_partial_rows() {
         .await
         .expect("the asset count");
     assert_eq!(assets, 1, "a refused item leaves no partial rows");
-    // The item before it stands once its queued conversion runs.
-    let job_id = items[0]["draft"]["job_id"]
+    // The item before it stands once its authoring run converts.
+    let run_id = items[0]["draft"]["run_id"]
         .as_str()
-        .expect("the queued job id");
-    let queued_item = run_ingest(
+        .expect("the authoring run id");
+    let queued_item = run_conversion(
         &pg,
         seeded.tenant,
-        uuid::Uuid::parse_str(job_id).expect("job id"),
+        uuid::Uuid::parse_str(run_id).expect("run id"),
     )
     .await
     .expect("the batch item's conversion");
