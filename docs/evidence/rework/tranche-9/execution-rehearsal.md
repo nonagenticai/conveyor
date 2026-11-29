@@ -128,6 +128,16 @@ rework domain** (`action_invocation`, `approval`, `approval_decision`, `architec
 `project_register_item`, `revision`, `trace_link`, `wbs_node`). **No table lost a row and no table
 was created.**
 
+### Audit correction
+
+The independent audit found one defect: the canonical refinement slot was the `_correction` layer,
+whose S21 re-estimate still said 4 packages and `wbs_absent`. The `_v3` layer carries the measured
+**5-package** S21 (the two closure packages clear on the factory's reopen); the slot is now `_v3`,
+and step 0 was re-applied to the copy on its adopt path (a `cadences.update` with If-Match) and
+read back. The WSJF inputs are identical across the layers, which is why every gate stayed green;
+the correction removes superseded prose from what execution would write. A resumed run also
+re-invokes `cadences.approve_plan`; the engine kept one approval row (measured: 1).
+
 ### What this rehearsal proves — and what it does not
 
 It proves the **mechanism** end to end from a production-shaped record that did **not** have the

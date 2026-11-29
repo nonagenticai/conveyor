@@ -9,7 +9,7 @@ are the **final** layer of the historical inputs under `../tr9/`, which is left 
 | `document_pi-plan_tranche-9.json` | `../tr9/document_pi-plan_tranche-9.json` metadata + the `_v3_update.json` body |
 | `document_pi-objectives_tranche-9.json` | `../tr9/document_pi-objectives_tranche-9.json` metadata + the `_v3_update.json` body |
 | `cadence_tranche-9_pi_meta.json` | `../tr9/cadence_tranche-9_pi_meta_v2.json` |
-| `cadence_tranche-9_refinement_meta.json` | `../tr9/cadence_tranche-9_refinement_meta_correction.json` |
+| `cadence_tranche-9_refinement_meta.json` | `../tr9/cadence_tranche-9_refinement_meta_v3.json` — the 5-package S21 re-estimate; `_correction` carries the superseded 4-package prose |
 | `pi-plan_tranche-9.json` | `../tr9/pi-plan_tranche-9_v2.json` |
 | `lesson_tranche-9_k1.json` | `../tr9/lesson_tranche-9_k1_v2.json`, evidence replaced |
 

@@ -183,8 +183,16 @@ python3 scripts/rework-readiness.py --tranche 9 \
 ```
 
 Inputs: `docs/evidence/record/inputs/tr9-exec/` — the canonical ten slots (base metadata plus the
-`_v3_update` bodies for the two documents; the `_correction` refinement with WSJF 9/6/9/13, 7/5/6/5,
+`_v3_update` bodies for the two documents; the `_v3` refinement with WSJF 9/6/9/13, 7/5/6/5,
 9/6/7/8; the `_v2` pi meta and approval; the lesson as two card refs). Provenance is in its README.
+
+**Audit correction (2026-11-29).** The independent audit found the refinement slot was the
+`_correction` layer, whose S21 re-estimate still said 4 packages and `wbs_absent` — superseded
+prose. The canonical slot is the **`_v3`** layer (5 packages: the two closure packages clear on the
+factory's reopen). The WSJF inputs are identical across the layers, which is why every gate stayed
+green; step 0 was re-applied to the copy on its adopt path and the record reads back the 5-package
+prose. A resumed run also re-invokes `cadences.approve_plan`; the engine kept one approval row
+(measured: 1).
 
 Two defects this slice closed. **The lesson evidence:** the historical input carried
 `{kind:"path"}` evidence, which `lessons.propose` refuses today (`LessonEvidenceIn` requires
