@@ -462,8 +462,8 @@ agent platform is down (`run.external_ref` stays as a historical column).
   row — the run's **process agent** — into `{model, messages, tools, max_turns, capability_agent_id, prompt_ref}` and
   passes it as the `agent.run` step input. **`agent.run` is a pure loop and never queries configuration itself.** A
   step input may lower a cap but may not raise it above the row, and the row may not exceed this section's ceiling.
-- **Caps are hard, validated, and typed.** Defaults/maxima: 8/20 turns, 20/50 tool calls, 300 s, agent→agent depth 0.
-  `capability_agents.create|update` refuses `max_iterations > 20` or `timeout_secs > 300`; the executor fails typed
+- **Caps are hard, validated, and typed.** Defaults/maxima: 8/20 turns, 20/50 tool calls, 1200 s (owner ruling 2026-11-29; 300 s before), agent→agent depth 0.
+  `capability_agents.create|update` refuses `max_iterations > 20` or `timeout_secs > 1200`; the executor fails typed
   (`agent.turn_limit`, `agent.tool_limit`, `agent.timeout`) — never silent truncation.
 - **Scope is the intersection (model-driven executor).** An action outside `allowed_actions ∩ principal scopes` is
   refused **before** execution (`action-not-found` — corrected 2026-11-09 by owner ruling: S04-D6's non-disclosure wins, because a distinct

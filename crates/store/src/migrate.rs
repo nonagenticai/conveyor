@@ -469,6 +469,10 @@ mod tests {
                 // story, Gherkin feature and INVEST readiness (0112_work_package_spec.sql,
                 // renumbered from 0111 because main's #962 took 111 at the merge).
                 (112, "work package spec".to_owned()),
+                // #972 (CONTRACT §17, owner ruling 2026-11-29): the agent loop's wall-clock
+                // ceiling is 1200 s, and the table's CHECK is the database's copy of it
+                // (0113_agent_timeout_bound.sql).
+                (113, "agent timeout bound".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

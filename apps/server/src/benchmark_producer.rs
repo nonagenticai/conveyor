@@ -68,7 +68,11 @@ of context, removed and added lines that follow it, and it must carry the real s
 lines from the file: a one-line fragment with a guessed range cannot be applied and is discarded. \
 If you cannot produce a patch, answer with the single word NONE.";
 /// The baseline's one model call is bounded.
-const BASELINE_TIMEOUT_MS: i64 = 300_000;
+/// The baseline call's own bound. It follows the platform agent ceiling (1200 s since
+/// 2026-11-29, owner ruling): the largest SWE-bench prompts take longer than the old 300 s at the
+/// engine's measured throughput, and a call cut at the ceiling is recorded `no_attempt`
+/// (`agent.timeout`), never graded.
+const BASELINE_TIMEOUT_MS: i64 = 1_200_000;
 /// The source fetch is bounded, so a huge list of files cannot become the prompt.
 const MAX_SOURCE_FILES: usize = 8;
 /// The per-file excerpt bound: a larger file is carried as its head and tail around a marker,

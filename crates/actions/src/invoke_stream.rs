@@ -1,0 +1,320 @@
+#![forbid(unsafe_code)]
+//! Fold the router's SSE stream back into a non-streamed chat-completion document (#972).
+//!
+//! **Why the transport streams.** The inference service's public path (`api.nonagentic.ai`) sits
+//! behind a CDN that answers **524** to an origin that stays silent for ~100 s. A model call that
+//! takes longer — the largest SWE-bench prompts do — is cut unless bytes keep flowing, so the
+//! engine asks for `stream: true` and reassembles the chunks here. What the caller receives is the
+//! same `chat.completion` document a non-streamed call returns: the agent loop, the ledger's usage
+//! capture and the idempotency replay never learn that the transport streamed.
+//!
+//! **Assembly, not interpretation.** Chunks are OpenAI-compatible deltas
+//! (`apps/inference-router/src/contract/chunks.rs`): `content` is concatenated, `tool_calls` are
+//! folded by index (the id and type arrive once, the name and arguments arrive in pieces), the
+//! terminal `usage` is kept as-is. Nothing is invented: a stream that carried no content and no
+//! tool calls assembles to an empty assistant message, exactly as the non-streamed answer would.
+//!
+//! **A malformed chunk is skipped, never fatal.** The router relays upstream bytes; one chunk the
+//! fold cannot read must not discard a generation the tenant was billed for. The stream's own
+//! terminator (`data: [DONE]`) or its close ends the fold, whichever comes first.
+
+use std::collections::BTreeMap;
+
+use serde_json::{Map, Value, json};
+
+/// One chat completion, folded from SSE chunks in arrival order.
+#[derive(Default, Debug)]
+pub struct CompletionAssembler {
+    id: Option<String>,
+    created: Option<i64>,
+    model: Option<String>,
+    choices: BTreeMap<i64, Choice>,
+    usage: Option<Value>,
+    done: bool,
+    malformed: usize,
+}
+
+#[derive(Default, Debug)]
+struct Choice {
+    role: Option<String>,
+    content: String,
+    finish_reason: Option<String>,
+    tool_calls: BTreeMap<i64, ToolCall>,
+}
+
+#[derive(Default, Debug)]
+struct ToolCall {
+    id: Option<String>,
+    kind: Option<String>,
+    name: String,
+    arguments: String,
+}
+
+impl CompletionAssembler {
+    /// Whether the stream has sent its terminator (`data: [DONE]`).
+    pub fn done(&self) -> bool {
+        self.done
+    }
+
+    /// How many `data:` lines could not be read as a chunk (kept for the caller's log line).
+    pub fn malformed(&self) -> usize {
+        self.malformed
+    }
+
+    /// Feed one complete SSE line (no trailing newline).
+    ///
+    /// Comments (`: keepalive`), blank lines and fields other than `data` are ignored, as the SSE
+    /// grammar says. `data: [DONE]` ends the stream.
+    pub fn feed_line(&mut self, line: &str) {
+        let line = line.trim_end_matches('\r');
+        if line.is_empty() || line.starts_with(':') {
+            return;
+        }
+        let Some(payload) = line.strip_prefix("data:") else {
+            return;
+        };
+        let payload = payload.trim();
+        if payload == "[DONE]" {
+            self.done = true;
+            return;
+        }
+        match serde_json::from_str::<Value>(payload) {
+            Ok(chunk) => self.apply(&chunk),
+            Err(_) => self.malformed += 1,
+        }
+    }
+
+    /// Fold one parsed chunk into the completion.
+    fn apply(&mut self, chunk: &Value) {
+        if self.id.is_none() {
+            self.id = chunk.get("id").and_then(Value::as_str).map(str::to_owned);
+        }
+        if self.created.is_none() {
+            self.created = chunk.get("created").and_then(Value::as_i64);
+        }
+        if self.model.is_none() {
+            self.model = chunk
+                .get("model")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+        }
+        if let Some(usage) = chunk.get("usage").filter(|usage| !usage.is_null()) {
+            self.usage = Some(usage.clone());
+        }
+        let Some(choices) = chunk.get("choices").and_then(Value::as_array) else {
+            return;
+        };
+        for (position, choice) in choices.iter().enumerate() {
+            let index = choice
+                .get("index")
+                .and_then(Value::as_i64)
+                .unwrap_or(position as i64);
+            let slot = self.choices.entry(index).or_default();
+            if let Some(delta) = choice.get("delta") {
+                if let Some(role) = delta.get("role").and_then(Value::as_str) {
+                    slot.role = Some(role.to_owned());
+                }
+                if let Some(content) = delta.get("content").and_then(Value::as_str) {
+                    slot.content.push_str(content);
+                }
+                if let Some(calls) = delta.get("tool_calls").and_then(Value::as_array) {
+                    for (call_position, call) in calls.iter().enumerate() {
+                        let call_index = call
+                            .get("index")
+                            .and_then(Value::as_i64)
+                            .unwrap_or(call_position as i64);
+                        let tool = slot.tool_calls.entry(call_index).or_default();
+                        if tool.id.is_none() {
+                            tool.id = call.get("id").and_then(Value::as_str).map(str::to_owned);
+                        }
+                        if tool.kind.is_none() {
+                            tool.kind = call.get("type").and_then(Value::as_str).map(str::to_owned);
+                        }
+                        if let Some(function) = call.get("function") {
+                            if let Some(name) = function.get("name").and_then(Value::as_str) {
+                                tool.name.push_str(name);
+                            }
+                            if let Some(arguments) =
+                                function.get("arguments").and_then(Value::as_str)
+                            {
+                                tool.arguments.push_str(arguments);
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(reason) = choice.get("finish_reason").and_then(Value::as_str) {
+                slot.finish_reason = Some(reason.to_owned());
+            }
+        }
+    }
+
+    /// The `chat.completion` document the stream assembles to.
+    pub fn finish(self) -> Value {
+        let mut document = Map::new();
+        if let Some(id) = self.id {
+            document.insert("id".to_owned(), json!(id));
+        }
+        document.insert("object".to_owned(), json!("chat.completion"));
+        if let Some(created) = self.created {
+            document.insert("created".to_owned(), json!(created));
+        }
+        if let Some(model) = self.model {
+            document.insert("model".to_owned(), json!(model));
+        }
+        let mut choices = Vec::with_capacity(self.choices.len());
+        for (index, choice) in self.choices {
+            let mut message = Map::new();
+            message.insert(
+                "role".to_owned(),
+                json!(choice.role.unwrap_or_else(|| "assistant".to_owned())),
+            );
+            message.insert("content".to_owned(), json!(choice.content));
+            if !choice.tool_calls.is_empty() {
+                let calls: Vec<Value> = choice
+                    .tool_calls
+                    .into_iter()
+                    .map(|(_, call)| {
+                        json!({
+                            "id": call.id,
+                            "type": call.kind.unwrap_or_else(|| "function".to_owned()),
+                            "function": {"name": call.name, "arguments": call.arguments},
+                        })
+                    })
+                    .collect();
+                message.insert("tool_calls".to_owned(), Value::Array(calls));
+            }
+            choices.push(json!({
+                "index": index,
+                "message": Value::Object(message),
+                "finish_reason": choice.finish_reason,
+            }));
+        }
+        document.insert("choices".to_owned(), Value::Array(choices));
+        if let Some(usage) = self.usage {
+            document.insert("usage".to_owned(), usage);
+        }
+        Value::Object(document)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CompletionAssembler;
+    use serde_json::{Value, json};
+
+    fn feed_all(assembler: &mut CompletionAssembler, lines: &[&str]) {
+        for line in lines {
+            assembler.feed_line(line);
+        }
+    }
+
+    #[test]
+    fn content_deltas_assemble_into_one_message() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                ": keepalive",
+                "",
+                r#"data: {"id":"cc-1","object":"chat.completion.chunk","created":7,"model":"local-llm","choices":[{"index":0,"delta":{"role":"assistant","content":"Hel"},"finish_reason":null}]}"#,
+                r#"data: {"id":"cc-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"lo"},"finish_reason":null}]}"#,
+                r#"data: {"id":"cc-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":2,"total_tokens":13}}"#,
+                "data: [DONE]",
+            ],
+        );
+        assert!(assembler.done());
+        let document = assembler.finish();
+        assert_eq!(document["id"], "cc-1");
+        assert_eq!(document["object"], "chat.completion");
+        assert_eq!(document["created"], 7);
+        assert_eq!(document["model"], "local-llm");
+        assert_eq!(document["choices"][0]["message"]["role"], "assistant");
+        assert_eq!(document["choices"][0]["message"]["content"], "Hello");
+        assert_eq!(document["choices"][0]["finish_reason"], "stop");
+        assert_eq!(document["usage"]["total_tokens"], 13);
+    }
+
+    #[test]
+    fn tool_calls_are_folded_by_index() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}"#,
+                r#"data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_a","type":"function","function":{"name":"docs.","arguments":"{\"a\":"}}]},"finish_reason":null}]}"#,
+                r#"data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"read","arguments":"1}"}}]},"finish_reason":null}]}"#,
+                r#"data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}"#,
+                "data: [DONE]",
+            ],
+        );
+        let document = assembler.finish();
+        let message = &document["choices"][0]["message"];
+        assert_eq!(message["content"], "");
+        let call = &message["tool_calls"][0];
+        assert_eq!(call["id"], "call_a");
+        assert_eq!(call["type"], "function");
+        assert_eq!(call["function"]["name"], "docs.read");
+        assert_eq!(call["function"]["arguments"], "{\"a\":1}");
+        assert!(
+            call.get("index").is_none(),
+            "the message shape carries no index"
+        );
+        assert_eq!(document["choices"][0]["finish_reason"], "tool_calls");
+    }
+
+    #[test]
+    fn a_comment_only_stream_is_an_empty_completion() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(&mut assembler, &[": keepalive", "", ": keepalive"]);
+        let document = assembler.finish();
+        assert_eq!(document["object"], "chat.completion");
+        assert_eq!(document["choices"], json!([]));
+    }
+
+    #[test]
+    fn a_malformed_chunk_is_skipped_and_counted() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                "data: {not json",
+                r#"data: {"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}"#,
+                "data: [DONE]",
+            ],
+        );
+        assert_eq!(assembler.malformed(), 1);
+        assert_eq!(assembler.finish()["choices"][0]["message"]["content"], "ok");
+    }
+
+    #[test]
+    fn the_document_carries_no_usage_when_the_stream_sends_none() {
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[r#"data: {"choices":[{"index":0,"delta":{"content":"x"},"finish_reason":"stop"}]}"#],
+        );
+        let document: Value = assembler.finish();
+        assert!(document.get("usage").is_none());
+    }
+
+    #[test]
+    fn nullable_chunk_fields_do_not_stop_the_fold() {
+        // The router's chunks carry `"tool_calls":null` and `"usage":null` on intermediate frames.
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"id":"cc-2","choices":[{"index":0,"delta":{"role":"assistant","content":null,"tool_calls":null},"finish_reason":null}],"usage":null}"#,
+                r#"data: {"choices":[{"index":0,"delta":{"content":"done"},"finish_reason":"stop"}],"usage":null}"#,
+            ],
+        );
+        let document = assembler.finish();
+        assert_eq!(document["choices"][0]["message"]["content"], "done");
+        assert!(
+            document["choices"][0]["message"]
+                .get("tool_calls")
+                .is_none()
+        );
+    }
+}
