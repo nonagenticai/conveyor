@@ -1,7 +1,10 @@
 # U6 — the benefit inventory and the instruments
 
 Measured 2026-11-27. This is slice 1 of #853: the per-profile inventory, the instruments for every
-gap, and the first-transition design. It claims no live write.
+gap, and the first-transition design. Slice 2 (2026-11-29) is the live write and its read-backs —
+see [`u6-transition.md`](u6-transition.md). The profile table below is updated to the live state at
+2026-11-29; the method and baseline references in it remain the slice-1 ones unless the row says
+otherwise.
 
 ## Method
 
@@ -29,31 +32,34 @@ gap, and the first-transition design. It claims no live write.
 
 | Ref | Description | Target | Method | Area | Owner | Map edge | Six groups | Baseline (live) |
 |---|---|---|---|---|---|---|---|---|
-| B1 | Auditable decisions | present | present | **missing** (staged on #526) | present | T2, T18 | **empty live; staged on #526** (objectives, KPIs, capabilities, cost, risks, preconditions) | placeholder string; staged 0.15861 decisions/run (105/662 at 2026-11-22) |
-| B2 | Less bespoke tooling | present | present | present | present | T13 | complete (63 capabilities, 51 risks) | placeholder; staged 18 tool_call rows (2026-11-22) |
-| B3 | Self-development | present | present | present | present | T6 | complete | placeholder; no instrument recorded |
-| B4 | Public collaboration | present | present | present | present | DESIGN-PUBLISH | complete | placeholder; staged 0 outside contributions (2026-11-22) |
-| B5 | One model | present | present | present | present | T0 | complete | placeholder; staged 1 model store (2026-11-22) |
-| B6 | Predictable delivery | present | present | present | present | P0 | complete | placeholder; staged 28 open register findings (2026-11-22) |
-| B7 | Deliberated cross-department decisions | present | present | BCM | present | T19 | **empty** (objectives, KPIs, capabilities, cost, preconditions, risks, observable outcome) | measured 0 meetings (2026-11-24) |
-| B8 | UI-independent action contract | present (dict, value 52) | present | **missing** | present | **missing** | **empty** | dict with `value`/`measured_at` null; measurable today (0 of 52) |
+| B1 | Auditable decisions | present | present | present (landed with #852) | present | T2, T18 | complete (landed with #852) | 0.15861 decisions/run (105/662 at 2026-11-22) |
+| B2 | Less bespoke tooling | present | present | present | present | T13 | complete (63 capabilities, 51 risks) | 18 tool_call rows (2026-11-22) |
+| B3 | Self-development | present | present | present | present | T6 | complete | record: 0 self-development runs (2026-11-22, T6 instrument) |
+| B4 | Public collaboration | present | present | present | present | DESIGN-PUBLISH | complete | 0 outside contributions (2026-11-22) |
+| B5 | One model | present | present | present | present | T0 | complete | 1 model store (2026-11-22) |
+| B6 | Predictable delivery | present | present | present | present | P0 | complete | 28 open register findings (2026-11-22) |
+| B7 | Deliberated cross-department decisions | present | present | BCM | present | T19 | complete (2026-11-29) | record: 0 qualifying meetings (2026-11-24; the T19 live-gate drill is excluded — see `u6-transition.md`) |
+| B8 | UI-independent action contract | present (dict, value 52) | present | present (2026-11-29) | present | G0, the Gemba Walk deliverable (2026-11-29) | complete (2026-11-29) | record: 0 of 56 verified (2026-11-27; 54 registered, 2 absent) |
 
 `financial_value` is empty on every profile; the role standard says it is recorded "where
 expressible", so an empty value is not a gap.
 
-## The gaps, and what closes each
+## The gaps, and what closed each
 
-| Gap | Closes by | Where |
+Closed on 2026-11-29 by the live writes in [`u6-transition.md`](u6-transition.md):
+
+| Gap | Closed by | Evidence |
 |---|---|---|
-| B1 six groups and `operational_area` | The staged #526 update | #852 promotion; verify after |
-| B1/B2/B4/B5/B6 placeholder baselines | The staged #526 baseline records | #852 promotion; verify after |
-| B3 baseline | New count: **0** self-development runs reached live verification, method naming the unbuilt `dev.*` family | this unit, after #852 |
-| B7 six groups | Author objectives, KPIs, capabilities, cost, preconditions, risks and the observable outcome around the existing target | this unit |
-| B7 status `draft` | Activate at the transition | this unit, with the transition |
-| B8 six groups | Author the same six groups around the existing target | this unit |
-| B8 `operational_area` | Set to `the conveyor programme` through `benefits.update` | this unit, after #852 |
-| B8 map edge | A `benefits.link` to the Gemba Walk project (the second client) | this unit, after #852 |
-| B8 baseline | `value 0`, `unit destinations with a passing spec`, measured 2026-11-27 | this unit, after #852 |
+| B1 six groups and `operational_area` | the #852 promotion | `benefits.get` B1 (live) |
+| B1/B2/B4/B5/B6 placeholder baselines | the #852 promotion | `benefits.get` per profile (live) |
+| B3 baseline | already a record (0 self-development runs, T6 instrument) | `benefits.get` B3 v2 |
+| B7 six groups and observable outcome | `benefits.update` B7 v4 | `u6-transition.md` write 4 |
+| B7 status `draft` | activated at the transition | `benefits.update` B7 v7 |
+| B7 baseline (token instrument) | replaced with the meeting instrument, `benefits.measure` v6 | `u6-transition.md` write 6 |
+| B8 six groups | `benefits.update` B8 v2 | `u6-transition.md` write 1 |
+| B8 `operational_area` | `the conveyor programme`, write 1 | `benefits.get` B8 |
+| B8 map edge | `benefits.link` to the Gemba Walk deliverable `01a21bf7-39d4-…` | `u6-transition.md` write 3 |
+| B8 baseline | `benefits.measure` `{0, destinations with a passing spec}` | `u6-transition.md` write 2 |
 
 ## The instruments
 
@@ -78,32 +84,32 @@ Each instrument reads rows or committed records; none writes.
   2026-11-22.
 - **B7 — meetings per cross-department decision.** Read-time aggregates over `meeting`,
   `meeting_agenda_item`, `meeting_attendance`, `meeting_position`, `approval_decision` and
-  `project_dependency`; a metric reads rows and writes nothing. Measured value: **0** at
-  2026-11-24, with the method recording that the pre-T19 record holds approval rows only.
+  `project_dependency`; a metric reads rows and writes nothing. Measured value: **0 qualifying
+  meetings** at 2026-11-24; the only meeting on that date was the T19 live-gate drill
+  `01a20c8a-33ac-…` (1 attendee, 0 positions), which the method excludes.
 - **B8 — walk destinations with a passing spec.** `scripts/build-walk-coverage.py --check` and the
-  committed record's summary: at main@746f5a90f, `routes_total 52`, `registered 3`, `verified 0`,
-  `absent 49`. Measured value: **0** of a target 52 at 2026-11-27.
+  committed record's summary: at `10e6531` (the 2026-11-27 record), `routes_total 56`,
+  `registered 54`, `verified 0`, `absent 2`. Measured value: **0** of a target 52 at 2026-11-27.
 
 ## The first transition
 
-Two candidates, both real; the programme owner (SRO) picks one before the live slice. This unit
-prepares the evidence and the recommendation; the BCM/SRO signs, never the builder.
+The programme owner's 2026-11-27 decision (recorded on #853, "decide rather than ask") picked
+**B7 with T19** as the first transition. It is enacted on the live record (2026-11-29):
 
-**Recommended — B7 with T19.** The baseline (measured 0 meetings, 2026-11-24) predates the T19
-forum; the enactment is T19 going live (the T19F live gate, 13/13, 2026-11-27); the post-measurement
-is the first real cross-department meeting with a position per required department, read from the
-typed rows. Evidence: the meeting id, the positions, the decision. This is the only benefit whose
-baseline predates its capability and whose post-measurement is a governed act.
+- baseline **0 qualifying meetings** at `2026-11-24T23:59:59Z`, before the T19F forum bindings;
+- enacted at `2026-11-25T09:14:16Z` — the T19F live gate, **12/12** at `2329d06fa`
+  (`docs/evidence/t19f/live-gate-check.txt`); the sitting `01a210c8-94ee-73ba-9147-88f2b4729ae0`
+  carries the seated decision;
+- post-measurement: **not yet taken** — it is the first real cross-department meeting carrying a
+  position per required department, and no such meeting exists yet.
 
-**Alternative — B2 with T13's tool retirement.** Baseline 18 tool_call rows (2026-11-22); the
-enactment is `tools.retire` unbinding a zero-use tool under an owner decision (`v1-p119-1`, landing
-in the tranche-3 unit); the post-measurement is the tool_call count and the retired row. It waits on
-`v1-p119-1`.
+The transition row is `01a22618-9415-7b47-9945-fec119a57b23`; `post_measured_at` is null by design.
+`realized` is written only with the BCM/SRO approval, and the engine refuses it while either
+measurement is missing.
 
-In both cases the transition row carries `baseline_measured_at` < `enacted_at` < `post_measured_at`,
-both values, and non-empty evidence; `benefits.get` and `benefits.transition_list` are the
-read-backs. `realized` is written only with the BCM/SRO approval, and the engine refuses it while
-either measurement is missing.
+The alternative, B2 with T13's tool retirement, remains as designed: baseline 18 tool_call rows
+(2026-11-22), enactment `tools.retire` unbinding a zero-use tool under an owner decision
+(`v1-p119-1`), post-measurement the tool_call count and the retired row.
 
 ## What lands with #526 and is not duplicated here
 
@@ -113,10 +119,13 @@ B6. After #852, this unit re-reads every field and writes only what is missing.
 
 ## Acceptance mapping
 
-| Check | After this unit |
+Measured 2026-11-29 on the fresh live snapshot (`u6-transition.md`):
+
+| Check | Result |
 |---|---|
-| `benefit_profile_incomplete` (audit) | zero: B1's area lands with #526; B8's area and edge are set here |
-| `benefit_baseline_placeholder` (audit) | zero: B1/B2/B4/B5/B6 land with #526; B3 and B8 are measured here; B7 is already measured |
-| Six groups (role standard) | every profile's six groups non-empty by `benefits.get`; B1 staged, B7 and B8 authored here |
-| `realized_without_transition` | zero: only the transition benefit is `realized`, with the three measurements and evidence |
-| `transition_order` | zero: the baseline precedes the enactment and the post-measurement |
+| `benefit_profile_incomplete` (audit) | **0** |
+| `benefit_baseline_placeholder` (audit) | **0** |
+| Six groups (role standard) | every profile's six groups non-empty by `benefits.get` |
+| `realized_without_transition` | **0** (no profile is `realized`) |
+| `transition_order` | **0** (B7: baseline 2026-11-24 < enacted 2026-11-25; post null) |
+| P4.1's end-to-end measurement | **not met** — the first real cross-department meeting has not happened |

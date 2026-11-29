@@ -1,0 +1,80 @@
+# U6 — the live slice: B7/T19 enacted, B8 measured
+
+Measured 2026-11-29 through the **deployed engine** (the operator action path, tenant
+`nonagentic`), not from a replay or a hand-built fixture. This is slice 2 of #853: the live writes
+for P2 and P3 and the enactment half of P4. The post-measurement of P4 needs a real event and is
+not claimed.
+
+## What was written
+
+All writes went through `conveyor admin action invoke` on `deploy/conveyor` (the same engine as
+`POST /api/actions/<name>/invocations`); `If-Match` is the row version read immediately before.
+
+| # | Action | Target | If-Match | Result |
+|---|---|---|---|---|
+| 1 | `benefits.update` | B8 `01a21af9-cfcd-73ab-8eff-39cab33f7525` | 1 | v2 — six groups + `operational_area` |
+| 2 | `benefits.measure` | B8, `kind: baseline` | — | reading `01a22617-9a83-718d-a911-c0945827239d`; profile v3 |
+| 3 | `benefits.link` | B8 → G0 `01a21bf7-39d4-7ba7-b937-a160b74c1308` | — | link `01a22618-017a-7cb8-8860-3453c5239353` |
+| 4 | `benefits.update` | B7 `01a20c80-c0c3-7788-9cc2-bb18a102a2f7` | 3 | v4 — six groups, observable outcome, `status: active` |
+| 5 | `benefits.update` | B7 `status: draft` | 4 | v5 — the baseline can be corrected on a non-approved profile |
+| 6 | `benefits.measure` | B7, `kind: baseline` | — | reading `01a22618-654f-7be4-a247-da5a9ddd3cb4`; profile v6 |
+| 7 | `benefits.update` | B7 `status: active` | 6 | v7 — active at the transition |
+| 8 | `benefits.transition_upsert` | B7 | — | transition `01a22618-9415-7b47-9945-fec119a57b23` |
+
+Steps 4–7 are ordered this way because `record_measured_baseline_tx` refuses a baseline that
+disagrees with a **complete** baseline on an already-active/approved profile
+(`benefit_change_required`); the correction was made while the profile was draft, then the profile
+was activated. This is the recorded sequence, not a workaround.
+
+## The read-backs (live, 2026-11-29)
+
+- **B7** — v7, `active`; six groups set; `operational_area` `BCM`; baseline
+  `{value: 0, unit: "meetings with a position per required department", measured_at:
+  2026-11-24T23:59:59Z, method: …}`; the transition row carries `baseline_measured_at`
+  2026-11-24 < `enacted_at` 2026-11-25, `post_measured_at` null, evidence: the T19F live gate and
+  the sitting `01a210c8-94ee-73ba-9147-88f2b4729ae0`.
+- **B8** — v3, `draft`; six groups set; `operational_area` `the conveyor programme`; map edge to
+  the Gemba Walk deliverable `01a21bf7-39d4-7ba7-b937-a160b74c1308`; baseline
+  `{value: 0, unit: "destinations with a passing spec", measured_at: 2026-11-27T00:00:00Z}`.
+- **B3** — v2, unchanged: its baseline is already a record (0 self-development runs, T6
+  instrument).
+- `benefits.measurement_list` returns the B8 baseline, the new B7 baseline, and the superseded
+  B7 token reading (`2026-11-22`); `latest_measurement_tx` orders by `measured_at`, so the
+  meeting reading is the current baseline.
+- `benefits.transition_list` returns one row: B7.
+
+## The instruments as recorded
+
+- **B7** — 0 qualifying meetings at 2026-11-24. The only meeting on that date was T19's live-gate
+  drill `01a20c8a-33ac-7f2a-b02f-0d2165ef05d5` (closed; 1 attendee, 0 positions), which does not
+  qualify as a cross-department decision meeting. The method and the exclusion are in the baseline
+  evidence.
+- **B8** — 0 of 56 destinations have a passing spec at 2026-11-27 (`git_sha 10e6531`): 54
+  registered, 2 absent, 0 verified. The target (52) is the owner's target and was not changed.
+
+## Acceptance
+
+```sh
+# A live snapshot through the deployed binary, then the audit against its data dir:
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/u6-snap/data \
+  --out /tmp/u6-audit --report
+```
+
+Result: the gap register carries **0** `benefit_profile_incomplete`, **0**
+`benefit_baseline_placeholder`, **0** `realized_without_transition` and **0** `transition_order`.
+The register's other 143 gaps are programme-wide (mandatory artefacts, unauthorised tranches,
+declared/unpublished outputs) and are unchanged by this unit.
+
+The snapshot was taken on the primary through the pod's own binary (688 files; manifest sha256
+`b3174f27…`), not from a stale checkout.
+
+## Boundary
+
+- **P4.1 is not met.** The transition is enacted with its baseline; the post-transition measurement
+  is the first real cross-department meeting carrying a position per required department, and no
+  such meeting exists yet. `post_measured_at` is null by design.
+- `status: realized` is not written: the engine refuses it without a post reading, and the BCM
+  prepares while the SRO signs.
+- The T19F live gate is **12/12 at 2026-11-25** (`2329d06fa`,
+  `docs/evidence/t19f/live-gate-check.txt`), superseding the inventory's first-draft "13/13,
+  2026-11-27".
