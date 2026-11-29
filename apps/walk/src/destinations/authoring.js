@@ -85,9 +85,9 @@ export async function render(ctx) {
     actions.replaceChildren();
     body.replaceChildren();
     try {
-      const intakes = await ctx.api.invoke("authoring.intakes", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const intakes = await ctx.api.invoke("authoring.intakes", { limit: 100 }).then((r) => rows(r.output));
       const assets = ctx.hasAction("authoring.assets")
-        ? await ctx.api.invoke("authoring.assets", { page: { limit: 100 } }).then((r) => rows(r.output))
+        ? await ctx.api.invoke("authoring.assets", { limit: 100 }).then((r) => rows(r.output))
         : [];
       if (ctx.hasAction("authoring.intake")) actions.append(button("authoring.intake", "New intake"));
 

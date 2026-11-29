@@ -1,26 +1,70 @@
-# Tranche-4 review receipt — 2026-11-26
+# Tranche 4 — the exit and the review that authorises tranche 5 (#854)
 
-- **Decision:** `continue`; tranche 4 (`01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce`) is **closed** and
-  tranche 5 (`01a1e9e0-fe45-77e0-993a-d571fecc5ec1`) is **authorised**.
-- **Review row:** `01a21a10-ecb6-70e7-87d5-daa40f5154ac`, reviewed by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`
-  as a rule decision under the delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85`.
-- **Gate:** approval `01a21a10-ec32-7400-a452-d6930b7231a5` (`tranches.review`, target
-  `tranche/01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce/review`), requested by
-  `01a1e607-17d9-77d3-98d3-a43a87c4633d` and decided by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.
-- **Evidence (at the pinned head `18276de5`):**
-  - Ten green member receipts — `check-tranche-exit.py --tranche 4 --snapshot …` exit 0:
-    S05 16 checks, S07 18, S09 18, T10 18, T14 16, T16 18, T18 16, T19 18, T4 19, T9 18; zero
-    failures each (`docs/evidence/rework/<key>.json`, batch journal
-    `docs/evidence/rework/batch/tranche-4c.jsonl`).
-  - The three approved programme baselines, seven benefit profiles (B1–B7), and the ten members'
-    22 risk rows, cited as ids in the review evidence.
-  - The tranche-4 cadences (PI `01a202a1-dbb9…`, refinement `01a202a2-2705…`, demo
-    `01a202a1-f4ee…`, retro `01a202a2-0e3f…`) and the published PI plan/PI objectives documents;
-    the PI gate approval `01a216d0-e05d-79e9-b3db-0e3539030094`.
-  - T14's live gate executed 2026-11-26: six published toolkits with a probe and a live call each,
-    the scientific scale receipt, the zero-use report and the outage-unbind receipt
-    (`docs/evidence/t14/live-gate.md`); finding `v1-w3c-2` resolved at `e8bb527d1`.
-- **Document:** `Tranche review — tranche 4 (2026-11-26)`, `01a21a10-da03-717a-82b5-c20f5885dad6`,
-  category `tranche-review`, unit `tranche-4`, published 2026-11-26T22:54:06Z.
-- **Raw acts:** this directory — `01-compose-review-doc.json`, `02-publish-review-doc.json`,
-  `03-approval-request.json`, `04-approval-decide.json`, `05-tranches-review.json`.
+Recorded live on 2026-11-28. The lane is `issue/854-tranche-4`; the deployed binary at the time of
+the execution was `CONVEYOR_GIT_SHA a4d049ee7` (image `sha256:dbe4d391…`); the read snapshots were
+taken through a copy of the v4-capable binary `9ef678e0f` on strato against the primary.
+
+## The record, after the run
+
+| Tranche | State | Evidence |
+|---|---|---|
+| 4 | **closed** | review_at `2026-11-28T21:46:39Z`; authorised by the tranche-3 review `01a22231-474d-7ce9-bc57-8bb7c99c2dbb` |
+| 5 | **authorised** | `authorisation_review_id 01a2241f-e3dd-7079-b4c6-40cbed252f8b` |
+
+The review gate: approval `01a2241f-dd95-7e5b-b896-53c7003915a2` (`tranches.review`, approve,
+requester `01a1efd4…` ≠ approver `01a1e8a7…`), decided as a **rule** decision under the standing
+delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85`. The published review document is
+`01a2241f-e9b1-772c-bc39-170d913f5497` (`tranche-review`, project P0, unit `tranche-4`).
+
+## The ten members
+
+| Member | Live state | Receipt |
+|---|---|---|
+| S05 | active (v8) | green — 16 checks |
+| S07 | closed (v10) | green — 18 checks |
+| S09 | closed (v13) | green — 18 checks |
+| T4 | closed (v14) | green — 19 checks |
+| T9 | closed (v16) | green — 18 checks |
+| T10 | closed (v15) | green — 18 checks |
+| T14 | closed (v17) | green — 16 checks |
+| T16 | closed (v12) | green — 18 checks |
+| T18 | active (v3) | green — 16 checks |
+| T19 | closed (v5) | green — 18 checks |
+
+S05 and T18 stay active by their instruments' own status; the other eight close. Every receipt is
+rendered at the lane head `74d892596` from `/tmp/t14-live/live-post/data`
+(`git_sha 74d892596…`), and `check-tranche-exit.py --tranche 4` exits 0: *every member is green and
+fresh*.
+
+## The audit
+
+The live audit fixpoint (`audit → generate-standards.py → audit`, all with `--out /tmp/…`) leaves
+**zero own-scope packages for the ten members**; programme-wide 433 open. The two T16 CODE findings
+(`v1-p56-1`, `v1-p56-2`) are resolved by the T16 slice's ledger entries. The committed
+`standards-findings.json` is re-pinned by the tranche publish (`publish-data.sh` +
+`publish-standards.sh`); until that publish, the zero is reproducible from the regenerated findings
+at the live snapshot, not from the checked-in ledger.
+
+## What the execution fixed (all committed on the lane)
+
+- the tranche-4 refinement cadence carried **no** WSJF inputs; it is seeded with the ten members'
+  four integers, and the PI plan's body is still empty (a separate standards gap);
+- **T18 declared no `project_type`**, so its board refused the rework card's move; it is `it`;
+- a **keep-active project kept a stale `closure_outputs`** declaration, keeping its mandatory
+  closure-review package open — the factory now clears it;
+- the compliance-review template now composes for a **zero-waiver** project (a typed fallback
+  absence, never a waiver);
+- `verify-project.py` reads a **`delivery_contract`** rather than the first live contract (T14's
+  SoAW was passing as its contract);
+- `rework-batch.py` falls back to the lane head when a snapshot has no `git_sha`, instead of
+  inheriting `"unknown"` and making the whole roster read as stale.
+
+## Reproduce
+
+```
+python3 scripts/check-tranche-exit.py --tranche 4 --snapshot <snap>/data --evidence-dir docs/evidence/rework
+python3 scripts/verify-project.py --project <KEY> --snapshot <snap>/data     # each of the ten
+python3 scripts/audit-programme-conformance.py --snapshot <snap>/data --outputs <snap>/docs/outputs.js \
+  --findings docs/evidence/v1-conformance-findings.json --findings <regenerated>/standards-findings.json \
+  --rework-out /tmp/rework.json --out /tmp/audit
+```

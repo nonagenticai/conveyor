@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a219df-0f99-7a6c-826e-1cdc4dc0ef81 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a22409-6dad-7538-a24b-d1fd6de54b87 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "T19-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a20ce0-5183-776c-84bd-327f2301b19b approved by board decision 01a20ce0-644d-7340-a696-1af10fa8c61e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a22409-123f-754d-bb53-ba49188449b5 approved by board decision 01a22409-1838-7887-9949-85e2796c05a4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T19-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a219df-2530-7597-8836-ec3dfc7154ef (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a22409-e0e5-7b42-971e-935c21c34d47 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T19-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a21a0d-ea6d-7aa1-b9b9-cda5f2df285e decided by a distinct approver",
+      "detail": "latest closure gate 01a2240b-a86b-7675-9ddc-3a19d21b8995 decided by a distinct approver",
       "id": "T19-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -124,7 +124,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d0-e31c-7ac3-a21c-9336873a946e carries a statement and evidence from the tranche-4 retro",
+      "detail": "lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro",
       "id": "T19-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-11-26T22:50:57.990312+00:00",
+  "generated_at": "2026-11-28T21:44:44.474610+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",
   "project": "T19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T22:48:49.950980+00:00",
-    "git_sha": "18276de5e8ad4d19fa4c783109dbada1aa107be9",
-    "path": "retained-snapshot/18276de5e8ad4d19fa4c783109dbada1aa107be9"
+    "generated_at": "2026-11-28T21:38:27.723616+00:00",
+    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
   },
   "verdict": "green",
   "warnings": []

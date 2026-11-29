@@ -15,7 +15,9 @@
 //!   the threshold recorded at open, and a regression past it restores the pre-kata procedure
 //!   version and appends the revert;
 //! - `kata.adopt` — P3's person's gate: a human holding `evals:approve` (Admin literally, never
-//!   the machine `KataExecutor`) adopts a measured improvement;
+//!   the machine `KataExecutor`) adopts a measured improvement behind an approved `kata.adopt`
+//!   gate for `kata/<id>`, decided by a different human — the kata's own actor and a non-human
+//!   approver are refused `kata_self_approval`;
 //! - `kata.get` — the record, its Gets, its measurement and (when they exist) the revert and the
 //!   adoption.
 //!
@@ -155,6 +157,8 @@ pub struct KataView {
     pub target_surface: String,
     /// What the change targets (a procedure version, a prompt ref, …).
     pub target_ref: String,
+    /// The tenant the kata coaches — a pinned reference the kata never writes in (#975).
+    pub target_tenant_id: Option<String>,
     /// `open | observed | analysed | hypothesised | proposed | measured | …`.
     pub status: String,
     /// The pre-registered prediction, once the hypothesis Get completes.
@@ -275,6 +279,7 @@ async fn view_tx(
         title: row.title,
         target_surface: row.target_surface,
         target_ref: row.target_ref,
+        target_tenant_id: row.target_tenant_id.map(hex),
         status: row.status,
         prediction: row.prediction,
         instrument_version_id: row.instrument_version_id.map(hex),
@@ -417,6 +422,9 @@ pub struct KataOpenIn {
     pub target_surface: String,
     /// What the change targets.
     pub target_ref: String,
+    /// The tenant the kata coaches. The kata row itself lives in the kata tenant; this is a
+    /// pinned reference it never writes in (D45, D-T5-6).
+    pub target_tenant_id: Uuid,
     /// The instrument that will measure the change (P4: without one, no kata opens).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument_version_id: Option<Uuid>,
@@ -591,6 +599,35 @@ async fn kata_open(
             "must be one of procedure, prompt, knowledge, tool, job_config, code",
         ));
     };
+
+    // The kata is its own tenant (D45, conveyor#975): the row and every Get are written under
+    // tenant `kata`, whose approvals, autonomy policy and budget the loop runs with. The caller
+    // must hold that tenant's membership — this is not a cross-tenant write and not a scope
+    // switch, so a caller acting in the tenant the kata coaches is refused by name. `tenant`
+    // has no RLS, so this lookup is deliberately unscoped; a missing row means the migration
+    // did not apply, which is an internal error, never a silent write in the wrong tenant.
+    let kata_tenant: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'kata'")
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "kata.open: read the kata tenant");
+            ActionError::internal()
+        })?;
+    let Some(kata_tenant) = kata_tenant else {
+        tracing::error!("kata.open: tenant `kata` is absent; 0113_kata_tenant.sql did not apply");
+        return Err(ActionError::internal());
+    };
+    if ctx.tenant.as_uuid() != kata_tenant {
+        return Err(ActionError::new(
+            409,
+            "kata_tenant_required",
+            format!(
+                "kata.open: a kata opens only in the kata tenant (slug `kata`, {kata_tenant}); \
+                 this caller acts in tenant {}",
+                ctx.tenant.as_uuid()
+            ),
+        ));
+    }
 
     // P4: a kata that cannot name an instrument and a success threshold is not opened. The
     // refusal names every missing piece, because "unmeasurable" is the whole answer. Two
@@ -821,6 +858,7 @@ async fn kata_open(
             split_sha256: benchmark.as_ref().map(|benchmark| benchmark.3.clone()),
             prediction_payload: benchmark.as_ref().map(|benchmark| benchmark.4.clone()),
             base_ref: input.base_ref.clone(),
+            target_tenant_id: Some(input.target_tenant_id),
         },
     )
     .await
@@ -1637,12 +1675,20 @@ fn benchmark_run_refused(run_id: Uuid, detail: &str) -> ActionError {
     )
 }
 
+/// `kata.adopt`'s approval target: the kata this adoption decides, from the input alone.
+fn target_kata_adopt(input: &KataAdoptIn) -> Result<String, String> {
+    Ok(format!("kata/{}", input.kata_id))
+}
+
 /// Adopt a measured improvement — a person's gate (P3, §9.3, D31/D45).
 ///
 /// ⛔ This action declares `evals:approve`, which `Scope::granted_to` gives to `Role::Admin`
-/// literally and never to the machine role `KataExecutor`. The handler adds the second half of
-/// the rule: the principal must be a `user`, because a scope a machine holds cannot be a
-/// person's sign-off (CONTRACT §20).
+/// literally and never to the machine role `KataExecutor`. The handler adds the rest of the
+/// rule: the caller must be a `user` (a scope a machine holds cannot be a person's sign-off,
+/// CONTRACT §20), and the adoption must be an **approved `kata.adopt` gate for exactly this
+/// kata** whose approving decision is neither the kata's own actor nor a non-human principal
+/// (`403 kata_self_approval`). The row records the deciding approver, never the caller: the
+/// adoption is that person's decision.
 #[crate::action(
     name = "kata.adopt",
     version = 1,
@@ -1652,7 +1698,8 @@ fn benchmark_run_refused(run_id: Uuid, detail: &str) -> ActionError {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_kata_adopt"
 )]
 async fn kata_adopt(
     tx: &mut PgConnection,
@@ -1669,6 +1716,21 @@ async fn kata_adopt(
             ),
         ));
     }
+    // P3 (D-T5-4): the adoption is a RESOLVED approval, and the kata cannot resolve it. The
+    // target is computed from the input alone, so the gate is checked before the row is read —
+    // a call that names no approved gate has not reached the object it would mutate. The
+    // canonical target (`kata/<id>`) is the same string `approvals.request` computes from this
+    // action's `approval_target`, so an approval for one kata can never adopt another.
+    let target =
+        target_kata_adopt(&input).map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    let approval_id = crate::control::approvals::require_approval_tx(
+        &mut *tx,
+        &ctx,
+        "kata.adopt",
+        &target,
+        ctx.approval_id,
+    )
+    .await?;
     let kata = store::kata::get_tx(&mut *tx, ctx.tenant, input.kata_id)
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?;
@@ -1706,8 +1768,39 @@ async fn kata_adopt(
             ),
         ));
     }
+    // P3: the DECISION adopts, not the caller. A gate whose approving decision was made by the
+    // kata's own actor, or by a non-human principal, is refused by name. `record_decision_tx`
+    // already refuses a non-human approver unless a tenant policy names that kind; this check is
+    // the kata's own guarantee regardless of tenant configuration (D-T5-4).
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+            .await
+            .map_err(|error| crate::control::approval_error(error, "kata.adopt"))?;
+    let self_or_machine = decisions.iter().any(|decision| {
+        decision.decision == "approve"
+            && (Some(decision.approver_id) == kata.created_by
+                || decision.decided_by_kind != "human")
+    });
+    if self_or_machine {
+        return Err(ActionError::new(
+            403,
+            "kata_self_approval",
+            "kata.adopt: an adoption is a different person's decision — this gate was approved \
+             by the kata's own actor or by a non-human principal",
+        ));
+    }
+    let adopted_by = store::approval::deciding_approver_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, "kata.adopt"))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "kata_adoption_not_approved",
+                "kata.adopt: the adoption gate has no approving decision",
+            )
+        })?;
     let note = input.note.as_deref().unwrap_or("").trim();
-    let (row, _adoption) = store::kata::adopt_tx(&mut *tx, ctx.tenant, kata.id, note, ctx.actor_id)
+    let (row, _adoption) = store::kata::adopt_tx(&mut *tx, ctx.tenant, kata.id, note, adopted_by)
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
@@ -1957,6 +2050,9 @@ pub(crate) async fn coach_open(
             split_sha256: Some(input.split_sha256.clone()),
             prediction_payload: Some(input.prediction.clone()),
             base_ref: Some(input.base_ref.clone()),
+            // The coach's kata still opens in the coached tenant and pins no target; P4
+            // re-homes this path into the kata tenant (conveyor#975).
+            target_tenant_id: None,
         },
     )
     .await
