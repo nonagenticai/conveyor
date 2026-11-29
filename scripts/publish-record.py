@@ -12,6 +12,7 @@ check names.
 
 Usage:
     scripts/publish-record.py --out DIR [--root ROOT]
+    scripts/publish-record.py --self-test
 
 Exit: 0 the record was written; 2 the generator failed or the record is unusable.
 """
@@ -26,6 +27,31 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
+
+
+def self_test() -> int:
+    """A failed generation writes nothing, so the previous served record stands (#1022 P2.2)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        (root / "scripts").mkdir()
+        (root / "scripts" / "generate-standards.py").write_text(
+            "import sys\nprint('boom', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8"
+        )
+        out = root / "out"
+        proc = subprocess.run(
+            [sys.executable, __file__, "--root", str(root), "--out", str(out)],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 2:
+            print(f"self-test: a failed generator exited {proc.returncode}, not 2", file=sys.stderr)
+            return 1
+        if (out / "standards.json").exists() or (out / "standards.js").exists():
+            print("self-test: a failed generator wrote a record", file=sys.stderr)
+            return 1
+    print("publish-record: self-test ok")
+    return 0
 
 
 def js_assignment(name: str, payload: object) -> str:
@@ -42,8 +68,13 @@ def js_assignment(name: str, payload: object) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parents[1])
-    parser.add_argument("--out", type=pathlib.Path, required=True)
+    parser.add_argument("--out", type=pathlib.Path, default=None)
+    parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    if args.out is None:
+        parser.error("--out is required unless --self-test is named")
     root = args.root.resolve()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
