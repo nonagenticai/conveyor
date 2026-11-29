@@ -4096,6 +4096,32 @@
         "channel": "internal",
         "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
       }
+    },
+    {
+      "approval_id": "01a22601-1d1a-793c-9921-f074affca314",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-29T06:32:20.783291+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a22601-2c62-7c3e-9438-514885555f8d",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+      }
+    },
+    {
+      "approval_id": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-11-29T07:57:18.703215+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a2264e-f60f-71a0-b661-105a5c55158e",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+      }
     }
   ],
   "approvals": [
@@ -12562,6 +12588,66 @@
       "run_id": null,
       "status": "approved",
       "updated_at": "2026-11-28T21:43:36.224269+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-29T06:32:16.881042+00:00",
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a22601-1d1a-793c-9921-f074affca314",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "change_id": "01a22601-1d0b-73a6-b811-89ddb962a78a",
+        "description": "Approve change 01a22601-1d0b-73a6-b811-89ddb962a78a",
+        "evidence": [
+          {
+            "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+            "kind": "baseline"
+          }
+        ],
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-29T06:32:20.783291+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-29T07:57:14.319936+00:00",
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "change_id": "01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+        "description": "Approve change 01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+        "evidence": [
+          {
+            "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+            "kind": "baseline"
+          }
+        ],
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-29T07:57:18.703215+00:00",
       "version": 2
     }
   ],

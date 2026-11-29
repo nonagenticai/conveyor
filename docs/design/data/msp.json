@@ -119,6 +119,18 @@
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "strategic_objective": "an auditable and economical programme",
       "version": 1
+    },
+    {
+      "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+      "capability_ref": "the same action contract serves a second, independent client",
+      "created_at": "2026-11-29T06:57:17.153942+00:00",
+      "id": "01a22618-017a-7cb8-8860-3453c5239353",
+      "kind": "benefit",
+      "operational_outcome": "O1 One model, one store",
+      "output_ref": "01a21bf7-39d4-7ba7-b937-a160b74c1308",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "strategic_objective": "one store and one action registry",
+      "version": 1
     }
   ],
   "benefit_measurements": [
@@ -266,6 +278,45 @@
       "target_value": null,
       "tranche_id": null,
       "unit": "tokens per demo-credited deliverable"
+    },
+    {
+      "actual_value": 0,
+      "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+      "evidence": {
+        "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+        "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+        "other_meetings_before_2026-11-25": 1,
+        "qualifying_meetings": 0
+      },
+      "id": "01a22618-654f-7be4-a247-da5a9ddd3cb4",
+      "kind": "baseline",
+      "measured_at": "2026-11-24T23:59:59+00:00",
+      "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "target_value": null,
+      "tranche_id": null,
+      "unit": "meetings with a position per required department"
+    },
+    {
+      "actual_value": 0,
+      "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+      "evidence": {
+        "baseline_date": "2026-11-27",
+        "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+        "reference": "docs/evidence/walk-coverage.json",
+        "routes_absent": 2,
+        "routes_registered": 54,
+        "routes_total": 56,
+        "routes_verified": 0
+      },
+      "id": "01a22617-9a83-718d-a911-c0945827239d",
+      "kind": "baseline",
+      "measured_at": "2026-11-27T00:00:00+00:00",
+      "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "target_value": null,
+      "tranche_id": null,
+      "unit": "destinations with a passing spec"
     }
   ],
   "benefit_profiles": [
@@ -581,78 +632,125 @@
     {
       "baseline": {
         "evidence": {
-          "detail": {
-            "demo_credited_deliverables": 15,
-            "tokens": 9458468
-          },
-          "instrument": "inference ledger total tokens / demo-credited deliverables",
-          "reference": "B7",
-          "value": 630565.0
+          "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+          "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+          "other_meetings_before_2026-11-25": 1,
+          "qualifying_meetings": 0
         },
-        "measured_at": "2026-11-22T20:00:00+00:00",
-        "method": "inference ledger total tokens / demo-credited deliverables",
-        "unit": "tokens per demo-credited deliverable",
-        "value": 630565.0
+        "measured_at": "2026-11-24T23:59:59+00:00",
+        "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+        "unit": "meetings with a position per required department",
+        "value": 0.0
       },
       "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
-      "capabilities": [],
+      "capabilities": [
+        "the T19 decision forum (meetings, positions, seated decisions)",
+        "approval decisions carrying via.surface=meeting"
+      ],
       "category": "programme benefit",
-      "cost": {},
+      "cost": {
+        "realization": "the T19 decision-forum tables and the meeting cadence on the existing action engine"
+      },
       "created_at": "2026-11-24T07:41:22.15583+00:00",
       "description": "Deliberated cross-department decisions",
       "financial_value": "",
       "id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
-      "kpis": [],
+      "kpis": [
+        {
+          "name": "meetings with a position per required department",
+          "value": 0
+        },
+        {
+          "name": "quorum-miss rate",
+          "value": 0
+        },
+        {
+          "name": "commitment slippage",
+          "value": 0
+        }
+      ],
       "measurement_method": "Read-time aggregates over meeting, meeting_agenda_item, meeting_attendance, meeting_position, approval_decision and project_dependency; a metric reads rows and writes nothing.",
-      "objectives": [],
-      "observable_outcome": "",
+      "objectives": [
+        {
+          "objective": "every cross-department decision carries a meeting record with a position per required department"
+        }
+      ],
+      "observable_outcome": "every tranche-4 cross-department decision carries a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
       "operational_area": "BCM",
       "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
-      "preconditions": [],
+      "preconditions": [
+        "a convened meeting with the required department seats",
+        "an approved forum policy version"
+      ],
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "reference": "B7",
       "register_item_id": null,
-      "risks": [],
-      "status": "draft",
+      "risks": [
+        {
+          "risk": "a meeting held without a required department is a quorum miss, not a decision"
+        }
+      ],
+      "status": "active",
       "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
-      "updated_at": "2026-11-28T12:06:08.79326+00:00",
-      "version": 3
+      "updated_at": "2026-11-29T06:57:50.435235+00:00",
+      "version": 7
     },
     {
       "baseline": {
-        "measured_at": null,
-        "method": "unmeasured until the P6 gate",
-        "unit": "walk destinations with a passing spec",
-        "value": null
+        "evidence": {
+          "baseline_date": "2026-11-27",
+          "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+          "reference": "docs/evidence/walk-coverage.json",
+          "routes_absent": 2,
+          "routes_registered": 54,
+          "routes_total": 56,
+          "routes_verified": 0
+        },
+        "measured_at": "2026-11-27T00:00:00+00:00",
+        "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+        "unit": "destinations with a passing spec",
+        "value": 0.0
       },
       "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
-      "capabilities": [],
+      "capabilities": [
+        "the existing action registry",
+        "the walk client at game.nonagentic.ai",
+        "the parity instrument"
+      ],
       "category": "programme benefit",
-      "cost": {},
+      "cost": "one client build (GEMBA-WALK) on the existing image and service",
       "created_at": "2026-11-27T03:08:28.687574+00:00",
       "description": "Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change.",
       "financial_value": "",
       "id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
-      "kpis": [],
+      "kpis": [
+        "walk destinations with a passing spec (target 52)",
+        "no new table, action, event, port or read model added for the second client"
+      ],
       "measurement_method": "scripts/build-walk-coverage.py --check at the P6 gate",
-      "objectives": [],
+      "objectives": [
+        "O1 One model, one store — the second client reaches the same registry with no backend change"
+      ],
       "observable_outcome": "A second client reaches the measured P6 parity gate without adding a table, action, event, port or read model.",
-      "operational_area": "",
+      "operational_area": "the conveyor programme",
       "owner_job_id": null,
-      "preconditions": [],
+      "preconditions": [
+        "the owner signs the primacy decision at P6",
+        "the walk coverage record is green"
+      ],
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "reference": "B8",
       "register_item_id": null,
-      "risks": [],
+      "risks": "a client that needs a new backend affordance would disprove UI-independence",
       "status": "draft",
       "target": {
         "unit": "destinations with a passing spec",
         "value": 52
       },
-      "updated_at": "2026-11-27T03:08:28.687574+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T06:56:50.809635+00:00",
+      "version": 3
     }
   ],
   "benefit_realisation": [
@@ -754,9 +852,9 @@
     },
     {
       "baseline": {
-        "measured_at": "2026-11-22T20:00:00+00:00",
+        "measured_at": "2026-11-24T23:59:59+00:00",
         "placeholder": false,
-        "value": 630565.0
+        "value": 0.0
       },
       "delta": null,
       "latest_post": null,
@@ -764,23 +862,46 @@
       "owner_role": "BCM",
       "project": "T19",
       "reference": "B7",
-      "state": "baselined",
+      "state": "transitioned",
       "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-24T23:59:59+00:00",
+          "enacted_at": "2026-11-25T09:14:16+00:00",
+          "evidence": [
+            {
+              "commit": "2329d06fa",
+              "kind": "live-gate",
+              "reference": "docs/evidence/t19f/live-gate-check.txt",
+              "result": "12/12 passed"
+            },
+            {
+              "id": "01a210c8-94ee-73ba-9147-88f2b4729ae0",
+              "kind": "sitting"
+            },
+            {
+              "kind": "policy",
+              "reference": "t19f_live_gate_forum v1"
+            }
+          ],
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
-        "measured_at": null,
-        "placeholder": true,
-        "value": null
+        "measured_at": "2026-11-27T00:00:00+00:00",
+        "placeholder": false,
+        "value": 0.0
       },
       "delta": null,
       "latest_post": null,
       "measurement_method": "scripts/build-walk-coverage.py --check at the P6 gate",
-      "owner_role": "",
+      "owner_role": "the conveyor programme",
       "project": "GEMBA-WALK",
       "reference": "B8",
-      "state": "unbaselined",
+      "state": "baselined",
       "target": {
         "unit": "destinations with a passing spec",
         "value": 52
@@ -788,7 +909,38 @@
       "transitions": []
     }
   ],
-  "benefit_transitions": [],
+  "benefit_transitions": [
+    {
+      "baseline_measured_at": "2026-11-24T23:59:59+00:00",
+      "baseline_value": 0,
+      "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+      "created_at": "2026-11-29T06:57:54.682898+00:00",
+      "enacted_at": "2026-11-25T09:14:16+00:00",
+      "evidence": [
+        {
+          "commit": "2329d06fa",
+          "kind": "live-gate",
+          "reference": "docs/evidence/t19f/live-gate-check.txt",
+          "result": "12/12 passed"
+        },
+        {
+          "id": "01a210c8-94ee-73ba-9147-88f2b4729ae0",
+          "kind": "sitting"
+        },
+        {
+          "kind": "policy",
+          "reference": "t19f_live_gate_forum v1"
+        }
+      ],
+      "id": "01a22618-9415-7b47-9945-fec119a57b23",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {},
+      "retired_at": null,
+      "updated_at": "2026-11-29T06:57:54.682898+00:00",
+      "version": 1
+    }
+  ],
   "cadences": [
     {
       "created_at": "2026-11-21T17:22:24.536765+00:00",
@@ -24311,6 +24463,74 @@
       "status": "approved",
       "title": "Re-base the evidence ratchet to the live record's first truthful reading",
       "updated_at": "2026-11-28T14:01:54.614263+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+      "body": "The tranche-4 exit closed or reworked every package on its ten members, the tranche-4 review authorised tranche 5, and the tranche-8 readiness acts landed on the record. The strict publish gate therefore measured 30 baseline entries whose gap no longer exists and zero new or worsened P0/P1 gaps. This change re-bases the accepted conformance ledger to the live P0/P1 gap set: 135 entries carried, the 30 stale entries deleted rather than re-dated, none waived, and the tranche-review bar (zero open packages of any severity on a tranche's members) unchanged.",
+      "code": "",
+      "created_at": "2026-11-29T06:32:16.881042+00:00",
+      "id": "01a22601-1d0b-73a6-b811-89ddb962a78a",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "cost": "none.",
+          "risk": "low — the ledger shrinks only; no P0/P1 gap is waived, and any gap the record still carries stays an entry with its rework disposition.",
+          "schedule": "none — no date or cadence changes; entries keep their expiry 2027-02-18.",
+          "scope": "docs/evidence/conformance-baseline.json re-accepted from 165 to 135 entries at the live gap set; the 30 retired entries name no live gap (tranche-4 members closed, tranche 5 authorised, the tranche-8 PI cadence landed, P0's four delivery documents published)."
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "Re-baseline the conformance ledger at the tranche-4 exit",
+      "updated_at": "2026-11-29T06:32:20.783291+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+      "body": "Since the tranche-4 exit re-baseline (change 01a22601-1d0b), the live record closed B8's benefit profile and baseline gaps: benefit_baseline_placeholder:B8 and benefit_profile_incomplete:B8 now name no live gap, and the audit derives 423 packages (was 427). This change retires exactly those two entries from the accepted ledger: 133 entries carried, none added, none re-dispositioned, none waived; the rework dispositions and the tranche bar are unchanged.",
+      "code": "",
+      "created_at": "2026-11-29T07:57:14.319936+00:00",
+      "id": "01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "cost": "none.",
+          "risk": "low — the ledger shrinks only; no P0/P1 gap is waived.",
+          "schedule": "none — no date or cadence changes; entries keep their expiry 2027-02-18.",
+          "scope": "docs/evidence/conformance-baseline.json 135 -> 133 entries; the two retired entries name no live gap."
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "Re-baseline the conformance ledger at B8's benefit closures",
+      "updated_at": "2026-11-29T07:57:18.703215+00:00",
       "version": 1
     },
     {

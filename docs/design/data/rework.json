@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-11-28T21:46:42.497739+00:00",
-  "git_sha": "6de52d8bbe0c53fefee5f904c9fe10d8170af87a",
+  "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:T12",
@@ -18647,122 +18647,6 @@
       "title": "Delivery artefact absent: user-stories"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check benefit_baseline_placeholder:programme",
-      "apply_to": "PLATFORM",
-      "artefact": "benefit_profile.baseline",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "Every benefit carries a numeric baseline, a measurement method and a measured date",
-          "met": false
-        },
-        {
-          "item": "The audit reports zero benefit_baseline_placeholder gaps",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "msp.json",
-          "rule": "benefit_baseline_placeholder",
-          "source": "snapshot",
-          "subjects": [
-            "B8"
-          ]
-        }
-      ],
-      "key": "benefit_baseline_placeholder:programme",
-      "kind": "RECORD",
-      "owner_project": "T12",
-      "rule": "benefit_baseline_placeholder",
-      "scope": "programme",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "measurement record is missing value, measured_at",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "B8"
-        }
-      ],
-      "title": "Measure the benefit baselines"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check benefit_profile_incomplete:programme",
-      "apply_to": "PLATFORM",
-      "artefact": "benefit_profile",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "Every benefit profile carries all six mandatory field groups",
-          "met": false
-        },
-        {
-          "item": "The audit reports zero benefit_profile_incomplete gaps",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "msp.json",
-          "rule": "benefit_profile_incomplete",
-          "source": "snapshot",
-          "subjects": [
-            "B8"
-          ]
-        }
-      ],
-      "key": "benefit_profile_incomplete:programme",
-      "kind": "RECORD",
-      "owner_project": "T12",
-      "rule": "benefit_profile_incomplete",
-      "scope": "programme",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "missing operational_area, benefits-map edge",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "B8"
-        }
-      ],
-      "title": "Complete the benefit profiles"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:S06b",
       "apply_to": "PLATFORM",
       "artefact": "closure_review",
@@ -22280,228 +22164,6 @@
                 }
               ],
               "rule": "std-msp-benefit-transition-b6",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P1",
-          "subject": "PLATFORM"
-        }
-      ],
-      "title": "MSP artefact absent: benefit-transition"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-msp-benefit-transition-b7:PLATFORM",
-      "apply_to": "PLATFORM",
-      "artefact": "benefit-transition",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-msp-benefit-transition-b7: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Deliberated cross-department decisions from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-msp-benefit-transition-b7",
-              "section": "Baseline measurement",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ],
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-msp-benefit-transition-b7",
-              "section": "Readiness",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ],
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-msp-benefit-transition-b7",
-              "section": "Transition",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ],
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-msp-benefit-transition-b7",
-              "section": "Post-transition measurement",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ],
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-msp-benefit-transition-b7",
-              "section": "Legacy retirement",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ],
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-msp-benefit-transition-b7",
-          "source": "audit"
-        }
-      ],
-      "key": "std-msp-benefit-transition-b7:PLATFORM",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "std-msp-benefit-transition-b7",
-      "scope": "PLATFORM",
-      "severity": "P1",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The benefit-transition artefact for Deliberated cross-department decisions is absent; missing required sections: Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-msp-benefit-transition-b7",
-                  "section": "Baseline measurement",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ],
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-msp-benefit-transition-b7",
-                  "section": "Readiness",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ],
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-msp-benefit-transition-b7",
-                  "section": "Transition",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ],
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-msp-benefit-transition-b7",
-                  "section": "Post-transition measurement",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ],
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-msp-benefit-transition-b7",
-                  "section": "Legacy retirement",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ],
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-msp-benefit-transition-b7",
               "source": "audit"
             }
           ],
@@ -35756,106 +35418,6 @@
                 }
               ],
               "rule": "std-msp-benefit-evaluation-b6",
-              "source": "audit"
-            }
-          ],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "PLATFORM"
-        }
-      ],
-      "title": "MSP artefact partial: benefit-evaluation"
-    },
-    {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-msp-benefit-evaluation-b7:PLATFORM",
-      "apply_to": "PLATFORM",
-      "artefact": "benefit-evaluation",
-      "baseline": null,
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "std-msp-benefit-evaluation-b7: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Deliberated cross-department decisions from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "evidence": [
-            {
-              "artefact": "std-msp-benefit-evaluation-b7",
-              "section": "Actuals and variance",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            },
-            {
-              "artefact": "std-msp-benefit-evaluation-b7",
-              "section": "Decision",
-              "snapshot": [
-                [
-                  "msp.json",
-                  "/benefit_transitions",
-                  0
-                ]
-              ],
-              "source": "artefact"
-            }
-          ],
-          "rule": "std-msp-benefit-evaluation-b7",
-          "source": "audit"
-        }
-      ],
-      "key": "std-msp-benefit-evaluation-b7:PLATFORM",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "std-msp-benefit-evaluation-b7",
-      "scope": "PLATFORM",
-      "severity": "P2",
-      "spec": "§8.3",
-      "standard": "MSP",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "The benefit-evaluation artefact for Deliberated cross-department decisions is partial; missing required sections: Actuals and variance, Decision.",
-          "disposition": "rework",
-          "evidence": [
-            {
-              "evidence": [
-                {
-                  "artefact": "std-msp-benefit-evaluation-b7",
-                  "section": "Actuals and variance",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                },
-                {
-                  "artefact": "std-msp-benefit-evaluation-b7",
-                  "section": "Decision",
-                  "snapshot": [
-                    [
-                      "msp.json",
-                      "/benefit_transitions",
-                      0
-                    ]
-                  ],
-                  "source": "artefact"
-                }
-              ],
-              "rule": "std-msp-benefit-evaluation-b7",
               "source": "audit"
             }
           ],
@@ -51883,14 +51445,14 @@
   "scorecard": {
     "MSP": {
       "findings": 0,
-      "gaps": 86,
+      "gaps": 84,
       "p0": 16,
-      "p1": 67,
+      "p1": 65,
       "p2": 3,
-      "packages": 95,
+      "packages": 91,
       "rules": 13,
-      "rules_clean": 5,
-      "rules_with_gaps": 8,
+      "rules_clean": 7,
+      "rules_with_gaps": 6,
       "suppressed": 0
     },
     "PMP": {
@@ -51946,29 +51508,29 @@
   "summary": {
     "by_kind": {
       "CODE": 11,
-      "RECORD": 416
+      "RECORD": 412
     },
     "by_severity": {
       "P0": 44,
-      "P1": 239,
-      "P2": 144
+      "P1": 236,
+      "P2": 143
     },
     "by_standard": {
       "Delivery": 64,
-      "MSP": 95,
+      "MSP": 91,
       "PMP": 70,
       "SAFe": 16,
       "SPEC": 18,
       "TOGAF": 164
     },
     "by_status": {
-      "open": 427
+      "open": 423
     },
     "duplicates": 0,
-    "open": 427,
-    "packages": 427,
+    "open": 423,
+    "packages": 423,
     "resolved": 217,
-    "subjects": 437,
+    "subjects": 433,
     "suppressed": 0
   }
 }

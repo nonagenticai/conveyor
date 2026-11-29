@@ -1,11 +1,11 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `6de52d8bbe0c53fefee5f904c9fe10d8170af87a` generated `2026-11-28T21:46:42.497739+00:00` from `docs/design/data`.
+Snapshot: `ebd4c3c89f385728e58cb29b3ffdbf9e32bad549` generated `2026-11-28T21:46:42.497739+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 16 |
-| P1 | 119 |
+| P1 | 117 |
 | P2 | 10 |
 | P3 | 0 |
 
@@ -36,8 +36,6 @@ Snapshot: `6de52d8bbe0c53fefee5f904c9fe10d8170af87a` generated `2026-11-28T21:46
 | `backlog_refinement_missing` | `tranche 6` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 7` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 9` | P1 | the tranche has no refinement cadence for its period |
-| `benefit_baseline_placeholder` | `B8` | P1 | measurement record is missing value, measured_at |
-| `benefit_profile_incomplete` | `B8` | P1 | missing operational_area, benefits-map edge |
 | `closed_without_closure_review` | `S06b` | P1 | project is closed but its closure review is not published |
 | `closed_without_closure_review` | `S06c` | P1 | project is closed but its closure review is not published |
 | `closed_without_closure_review` | `S06d` | P1 | project is closed but its closure review is not published |
