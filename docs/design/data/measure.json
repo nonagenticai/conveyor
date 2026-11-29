@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-28T21:46:42.497739+00:00",
+  "generated_at": "2026-11-29T09:37:40.302903+00:00",
   "inference": {
     "by_caller": [
       {
         "caller_kind": "agent_run",
-        "calls": 687,
-        "total_tokens": 10037930
+        "calls": 695,
+        "total_tokens": 10138606
       },
       {
         "caller_kind": "other",
@@ -53,6 +53,16 @@
         "prompt_tokens": 0,
         "total_tokens": 0,
         "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "card_id": "01a226cf-c833-7156-84a7-216b4a062c3b",
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
+        "unpriced_calls": 0
       }
     ],
     "by_model": [
@@ -82,11 +92,11 @@
       },
       {
         "cache_hits": 0,
-        "calls": 613,
-        "completion_tokens": 223339,
+        "calls": 621,
+        "completion_tokens": 225660,
         "model": "local-llm",
-        "prompt_tokens": 8846330,
-        "total_tokens": 9069669
+        "prompt_tokens": 8944685,
+        "total_tokens": 9170345
       },
       {
         "cache_hits": 0,
@@ -115,13 +125,13 @@
     ],
     "by_project": [
       {
-        "calls": 0,
-        "completion_tokens": 0,
-        "cost_usd": "0",
-        "priced_calls": 0,
+        "calls": 8,
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
         "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
-        "prompt_tokens": 0,
-        "total_tokens": 0,
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
         "unpriced_calls": 0
       },
       {
@@ -137,15 +147,15 @@
     ],
     "totals": {
       "cache_hit_calls": 0,
-      "cache_miss_calls": 698,
+      "cache_miss_calls": 706,
       "cache_write_calls": 0,
-      "calls": 706,
-      "completion_tokens": 232932,
-      "cost_usd": 1.501826,
+      "calls": 714,
+      "completion_tokens": 235253,
+      "cost_usd": 1.516246,
       "non_ok_calls": 0,
-      "prompt_tokens": 9807716,
+      "prompt_tokens": 9906071,
       "tool_cost_usd": 0.00036,
-      "total_tokens": 10040648,
+      "total_tokens": 10141324,
       "unknown_cache_calls": 8,
       "unpriced_calls": 84
     }
