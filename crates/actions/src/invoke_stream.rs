@@ -74,9 +74,6 @@ impl CompletionAssembler {
     /// wrote a terminal `no_attempt` for a call the model never served (#1017, measured: five
     /// calls of ~1100 s each with zero prompt and completion tokens).
     pub fn failure(&self) -> Option<String> {
-        if let Some(error) = &self.error {
-            return Some(error.clone());
-        }
         // ⚠️ The terminator alone is NOT the signal: the router synthesises `data: [DONE]` when the
         // upstream provider hits a clean EOF before any token (`completions.rs:1113-1117,
         // provider/openai.rs:337-342`), so the measured zero-token failure arrives WITH `[DONE]`.
@@ -91,8 +88,15 @@ impl CompletionAssembler {
                 .iter()
                 .any(|field| usage.get(*field).and_then(Value::as_u64).unwrap_or(0) > 0)
         });
+        // SERVED WINS over an error frame. The router's measured contract puts `{"error":…}` before
+        // any token, but if a stream ever delivered content and then failed, the caller has an
+        // answer and a retry would bill the same tokens twice
+        // (`an_error_after_served_content_is_still_a_served_answer`).
         if served || billed {
             return None;
+        }
+        if let Some(error) = &self.error {
+            return Some(error.clone());
         }
         Some(String::from(
             "the stream carried no content, no tool calls and no usage",
@@ -413,6 +417,26 @@ mod tests {
             ],
         );
         assert_eq!(assembler.failure().as_deref(), Some("upstream_error"));
+    }
+
+    #[test]
+    fn an_error_after_served_content_is_still_a_served_answer() {
+        // Not a shape the router produces — its error frames precede any token — but the
+        // precedence is deliberate: content already delivered is an answer, and a retry would
+        // bill the same tokens twice.
+        let mut assembler = CompletionAssembler::default();
+        feed_all(
+            &mut assembler,
+            &[
+                r#"data: {"choices":[{"index":0,"delta":{"content":"par"},"finish_reason":null}]}"#,
+                r#"data: {"error":{"message":"upstream reset","type":"upstream_error"}}"#,
+            ],
+        );
+        assert_eq!(assembler.failure(), None);
+        assert_eq!(
+            assembler.finish()["choices"][0]["message"]["content"],
+            "par"
+        );
     }
 
     #[test]
