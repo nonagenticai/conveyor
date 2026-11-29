@@ -266,12 +266,12 @@ test("a lane can be renamed and moved, and each sends the lane id", async ({ pag
   const rename = page.getByRole("dialog", { name: "Rename lane" });
   await expect(rename.locator('input[name="name"]')).toHaveValue("Queue");
   await rename.getByRole("button", { name: "Submit" }).click();
-  await expect.poll(() => sent.update?.id).toBe(LANE_ID);
+  await expect.poll(() => sent.update?.input?.id).toBe(LANE_ID);
 
   await page.getByRole("button", { name: "Move lane" }).click();
   const move = page.getByRole("dialog", { name: "Move lane" });
   await move.getByRole("button", { name: "Submit" }).click();
-  await expect.poll(() => sent.move?.id).toBe(LANE_ID);
+  await expect.poll(() => sent.move?.input?.id).toBe(LANE_ID);
 });
 
 test("a card's label is added and removed with the board's own label", async ({ page }) => {
@@ -289,7 +289,7 @@ test("a card's label is added and removed with the board's own label", async ({ 
   await page.getByRole("button", { name: "Add label" }).click();
   await page.getByRole("dialog", { name: "Add label" }).getByRole("button", { name: "Submit" }).click();
   await expect
-    .poll(() => [sent["cards.add_label"]?.card_id, sent["cards.add_label"]?.label_id])
+    .poll(() => [sent["cards.add_label"]?.input?.card_id, sent["cards.add_label"]?.input?.label_id])
     .toEqual([CARD.id, LABEL_ID]);
 
   await page.getByRole("button", { name: "Remove label" }).click();
@@ -298,7 +298,7 @@ test("a card's label is added and removed with the board's own label", async ({ 
     .getByRole("button", { name: "Submit" })
     .click();
   await expect
-    .poll(() => [sent["cards.remove_label"]?.card_id, sent["cards.remove_label"]?.label_id])
+    .poll(() => [sent["cards.remove_label"]?.input?.card_id, sent["cards.remove_label"]?.input?.label_id])
     .toEqual([CARD.id, LABEL_ID]);
 });
 
@@ -313,11 +313,13 @@ test("a field value is set, and clearing it is destructive", async ({ page }) =>
   await page.goto(`/board/${BOARD_ID}`);
 
   await page.getByRole("button", { name: "Set value" }).click();
-  await page
-    .getByRole("dialog", { name: "Set field value" })
-    .getByRole("button", { name: "Submit" })
-    .click();
-  await expect.poll(() => [set?.card_id, set?.custom_field_id]).toEqual([CARD.id, FIELD_ID]);
+  const setDialog = page.getByRole("dialog", { name: "Set field value" });
+  // `content` is required and is the point of the action; the form correctly refuses an empty one.
+  await setDialog.getByLabel(/^Content/).fill("3");
+  await setDialog.getByRole("button", { name: "Submit" }).click();
+  await expect
+    .poll(() => [set?.input?.card_id, set?.input?.custom_field_id, set?.input?.content])
+    .toEqual([CARD.id, FIELD_ID, 3]);
 
   // `custom_fields.clear_value` is effect = "destructive": the sheet demands an approval id.
   await page.getByRole("button", { name: "Clear value" }).click();
@@ -351,7 +353,7 @@ test("a card archived in this session is offered for unarchive", async ({ page }
     .getByRole("dialog", { name: "Unarchive card" })
     .getByRole("button", { name: "Submit" })
     .click();
-  await expect.poll(() => unarchived?.id).toBe(CARD.id);
+  await expect.poll(() => unarchived?.input?.id).toBe(CARD.id);
 });
 
 test("with the verbs absent from the manifest, none of the new controls render", async ({ page }) => {
