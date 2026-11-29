@@ -478,6 +478,86 @@ async fn a_call_falls_back_to_a_published_workflow() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_step_resolves_a_catalogue_workflow() {
+    // The workflow this call resolves is NOT created through the API: it is the row
+    // `seed/processes/workflows/catalogue.yaml` publishes when the catalogue is installed. That is
+    // the limb `v1-s13-1` asks for — a reusable sequence a process names by key.
+    let (pg, running, seeded) = fixture().await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary the loader's processes hang off");
+    let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped catalogue");
+    assert!(
+        counts.workflows > 0,
+        "the catalogue publishes its reusable sequences: {counts:?}"
+    );
+    let catalogue_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM workflow
+          WHERE tenant_id = $1 AND key = 'flow.card-note' AND status = 'published'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the catalogue published flow.card-note");
+
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let sop = publish_sop(&running, "callcatalogue.parent", "always").await;
+
+    let parent = create_process(
+        &running,
+        "callcatalogue-parent",
+        json!([{
+            "kind": "call",
+            "child_process_key": "flow.card-note",
+            "procedure_id": sop,
+            "input_template": {"card_id": "{{card.id}}", "body": "a note"},
+        }]),
+    )
+    .await;
+    publish(&running, &parent).await;
+    let run = start(&running, &card, "callcatalogue-parent").await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+    let kids = children(&pg, &seeded, &run).await;
+    assert_eq!(
+        kids.len(),
+        1,
+        "the catalogue workflow was started as a child"
+    );
+    let (kid, kid_status, parent_run, step_id, depth) = &kids[0];
+    assert_eq!(*parent_run, Some(Uuid::parse_str(&run).unwrap()));
+    assert!(step_id.is_some());
+    assert_eq!(*depth, 1);
+    assert_eq!(kid_status, "running");
+    assert_eq!(
+        workflow_id(&pg, &seeded, &kid.to_string()).await,
+        Some(catalogue_id),
+        "the child is the catalogue's own published workflow row"
+    );
+
+    // The workflow engine's own tests drive its nodes; the parent's poll only needs a terminal
+    // child status.
+    sqlx::query(
+        "UPDATE run SET status = 'succeeded', finished_at = now(),
+                        version = version + 1 WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(*kid)
+    .execute(&pg.super_pool)
+    .await
+    .expect("finish the workflow child");
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+    let (status, _input, out, error, judge) = step_row(&pg, &seeded, &run, 1, 1).await;
+    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(out["child_status"], json!("succeeded"));
+    assert_eq!(judge["decision"], json!("accept"), "{judge}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_child_continues_the_parent_and_never_fires_err_card() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&running).await;
