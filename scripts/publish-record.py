@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import pathlib
@@ -89,6 +90,11 @@ def main() -> int:
         document["snapshot_git_sha"] = previous_sha
     document["git_sha"] = source_sha
     document["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+    # The record hashes itself; restamping above invalidates the generator's hash. Recomputed the
+    # same way `generate-standards.py` does: sha256 over the canonical JSON without the field.
+    document.pop("payload_sha256", None)
+    canonical = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    document["payload_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     path.write_text(
         json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
