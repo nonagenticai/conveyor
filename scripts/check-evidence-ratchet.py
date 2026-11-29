@@ -2,9 +2,10 @@
 """Refuse a merge that increases the programme's required evidence gap.
 
 `docs/design/data/standards.js` is the committed scorecard. This check reads it at a base git ref
-and at the head and fails when the number of **required due-absent** artefacts grows. Optional
-rows (`mandatory: false`) and rows outside the declared scope (`scheduled` / `excluded`) are
-reported but never gated: they are visible work, not conformity debt.
+and at the head and fails when the number of **required due-absent** artefacts grows, and — by the
+owner's 2026-11-29 "everything declared" decision (#1010 P3) — when the number of **optional
+due-absent** artefacts grows. Rows outside the declared scope (`scheduled` / `excluded`) are
+reported but never gated: they are not yet due.
 
 A standard change that adds a required row is therefore refused unless the same change also
 evidences it, or declares the row scheduled. That is the ratchet the v4 expansion (#920) lacked:
@@ -107,12 +108,38 @@ def compare(base: dict[str, Any], head: dict[str, Any], report: bool = True) -> 
             f"{before['required_absent']} -> {after['required_absent']}; "
             f"optional_absent {before['optional_absent']} -> {after['optional_absent']}"
         )
-    if after["required_absent"] <= before["required_absent"]:
-        return 0
-    if not report:
+    if after["required_absent"] > before["required_absent"]:
+        if not report:
+            return 1
+        grown_categories(base, head, required=True)
+        print(
+            "check-evidence-ratchet: required due-absent grew by "
+            f"{after['required_absent'] - before['required_absent']}. Evidence the new rows in "
+            "this change, or declare them `scheduled`; do not raise the denominator.",
+            file=sys.stderr,
+        )
         return 1
-    old = absent_by_category(base, required=True)
-    new = absent_by_category(head, required=True)
+    # #1010 P3 (owner decision 2026-11-29): the declared set is the target — required AND
+    # optional — so the optional tier may shrink or hold, never grow. There is no rebase escape
+    # for it until the declared gap is zero.
+    if after["optional_absent"] > before["optional_absent"]:
+        if not report:
+            return 1
+        grown_categories(base, head, required=False)
+        print(
+            "check-evidence-ratchet: optional due-absent grew by "
+            f"{after['optional_absent'] - before['optional_absent']}. Evidence the new optional "
+            "rows in this change or declare them `scheduled`; the declared set only shrinks.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def grown_categories(base: dict[str, Any], head: dict[str, Any], required: bool) -> None:
+    """Print the optional/required categories whose absent count grew, largest first."""
+    old = absent_by_category(base, required=required)
+    new = absent_by_category(head, required=required)
     grew = [
         (key, amount)
         for key, amount in new.items()
@@ -120,13 +147,6 @@ def compare(base: dict[str, Any], head: dict[str, Any], report: bool = True) -> 
     ]
     for (standard, category), amount in sorted(grew, key=lambda row: (-row[1], row[0])):
         print(f"  +{amount} {standard}/{category}", file=sys.stderr)
-    print(
-        "check-evidence-ratchet: required due-absent grew by "
-        f"{after['required_absent'] - before['required_absent']}. Evidence the new rows in this "
-        "change, or declare them `scheduled`; do not raise the denominator.",
-        file=sys.stderr,
-    )
-    return 1
 
 
 def gap_digest(document: dict[str, Any]) -> str:
@@ -240,6 +260,14 @@ def self_test() -> None:
             ("TOGAF", "phase-a", "scheduled", "absent", True),
         ]
     )
+    optional_reduced = make(
+        [
+            ("MSP", "vision", "due", "absent", True),
+            ("PMP", "brief", "due", "evidenced", False),
+            ("PMP", "wbs", "due", "evidenced", True),
+            ("TOGAF", "phase-a", "scheduled", "absent", True),
+        ]
+    )
     before = counts(base)
     assert before == {
         "required_due": 2,
@@ -248,7 +276,10 @@ def self_test() -> None:
         "optional_absent": 1,
     }, before
     assert compare(base, equal, report=False) == 0, "an equal count passes"
-    assert compare(base, optional_growth, report=False) == 0, "optional growth never gates"
+    assert compare(base, optional_growth, report=False) == 1, (
+        "optional growth fails (#1010 P3: the declared set only shrinks)"
+    )
+    assert compare(base, optional_reduced, report=False) == 0, "a lower optional count passes"
     assert compare(base, growth, report=False) == 1, "required growth fails"
     assert compare(base, reduced, report=False) == 0, "a reduction passes"
     assert compare(growth, base, report=False) == 0, "a reduction from the other direction passes"
