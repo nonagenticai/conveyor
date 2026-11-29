@@ -8,9 +8,9 @@
     {
       "number": 1005,
       "title": "walk: re-freeze the census over procedures.ingest_batch \u2014 main's walk is red after #946",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1005",
-      "updatedAt": "2026-11-29T11:47:16Z",
+      "updatedAt": "2026-11-29T12:43:30Z",
       "labels": [
         {
           "name": "unit",
@@ -48,9 +48,9 @@
     {
       "number": 1003,
       "title": "fix(e2e): the delivery spec's done-move proof uses the keyboard path, not a flaky drag",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1003",
-      "updatedAt": "2026-11-29T11:41:46Z",
+      "updatedAt": "2026-11-29T12:52:05Z",
       "labels": [
         {
           "name": "unit",
@@ -126,15 +126,15 @@
       "title": "standards: the record stamps its standard and generation, and optional sections stop downgrading a row",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/997",
-      "updatedAt": "2026-11-29T08:56:17Z",
+      "updatedAt": "2026-11-29T12:52:09Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         }
       ],
       "readiness": {
@@ -238,7 +238,7 @@
       "title": "fix: a completed unit says Completed, never Closed",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/992",
-      "updatedAt": "2026-11-29T11:20:49Z",
+      "updatedAt": "2026-11-29T12:52:23Z",
       "labels": [
         {
           "name": "unit",
@@ -799,7 +799,7 @@
       "title": "programme: the tranche-5 exit \u2014 the v4 residue to zero and the review that authorises tranche 6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/958",
-      "updatedAt": "2026-11-29T12:13:37Z",
+      "updatedAt": "2026-11-29T12:50:26Z",
       "labels": [
         {
           "name": "unit",
@@ -1640,7 +1640,7 @@
       "title": "walk: the board screen's seven missing write verbs",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/912",
-      "updatedAt": "2026-11-29T07:59:17Z",
+      "updatedAt": "2026-11-29T12:52:17Z",
       "labels": [
         {
           "name": "unit",
@@ -3434,7 +3434,7 @@
       "title": "S4 \u2014 Gemba Walk: retained V1, the slice-gate audit, P6 parity gate and hardening",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/817",
-      "updatedAt": "2026-11-29T08:55:47Z",
+      "updatedAt": "2026-11-29T12:45:33Z",
       "labels": [
         {
           "name": "unit",
