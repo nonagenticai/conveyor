@@ -87,6 +87,27 @@ test("the cockpit renders the card, its runs and its approvals with the policy",
   await expect(approvals.getByRole("button", { name: "Decide" })).toBeVisible();
 });
 
+// #1031: a failed policy read is unknown, not the client's guess. The old fallback displayed
+// "required/forbidden" as if it were the tenant's policy.
+test("a failed policy read is unknown, not a fabricated policy", async ({ page }) => {
+  await stubCard(page);
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the policy read failed",
+      }),
+    }),
+  );
+  await page.goto(`/card/${CARD_ID}`);
+  const approvals = page.getByTestId("cockpit-approvals");
+  await expect(approvals).toContainText("unknown");
+  await expect(approvals).not.toContainText("required · self forbidden");
+});
+
 test("a card with no run and no approval says so", async ({ page }) => {
   await stubCard(page, CARD, [], []);
   await page.goto(`/card/${CARD_ID}`);

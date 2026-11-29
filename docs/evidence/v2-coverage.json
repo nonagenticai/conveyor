@@ -615,7 +615,7 @@
         "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)",
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)",
-        "actions: tools.* found (tools.get, tools.list, tools.probe…)"
+        "actions: tools.* found (tools.contract_check, tools.get, tools.list…)"
       ]
     },
     {

@@ -583,6 +583,7 @@
     "toolkits.publish",
     "toolkits.register_mcp",
     "tools.call",
+    "tools.contract_check",
     "tools.dispatch",
     "tools.get",
     "tools.list",

@@ -7538,6 +7538,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             404,
         ),
+        // v1-p119-1 (#976): the contract check names a published tool; an unknown one is the
+        // same typed 404 the catalogue reads answer.
+        expecting(
+            plain(
+                "tools.contract_check",
+                json!({"tool": "missing.missing", "observed": {}}),
+                None,
+            ),
+            404,
+        ),
         expecting(
             plain(
                 "tool_bindings.create",

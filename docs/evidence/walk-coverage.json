@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "c7abcf71f5b253f47fca2fcdf3cc254398ad616d",
+    "git_sha": "686ef2ceb79c02746cea6abbe69b8de0c17ad07e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -6893,21 +6893,6 @@
       "status": "schema-rendered"
     },
     {
-      "name": "procedures.convert_source",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 300000,
-      "scopes": [
-        "processes:write"
-      ],
-      "metadata_complete": true,
-      "status": "schema-rendered"
-    },
-    {
       "name": "procedures.create",
       "source": "attr",
       "kind": "internal",
@@ -9366,6 +9351,21 @@
       "timeout_ms": 300000,
       "scopes": null,
       "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "tools.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
       "status": "schema-rendered"
     },
     {
