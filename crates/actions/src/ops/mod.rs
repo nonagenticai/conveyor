@@ -45,6 +45,28 @@ pub mod writes;
 /// The service key the refusals name.
 pub const SERVICE: &str = "ops";
 
+/// The `ops.*` actions that reach the cluster's own API for a named namespace (T7, #958).
+///
+/// Nine actions: the five reads over the Kubernetes API (`ops.ci_status` is GitHub, and the
+/// `ops.host_*` family is a bare-metal agent, so none of those belongs here) and the four gated
+/// writes. They are the actions the `ops` toolkit publishes (`seed/toolkits/ops.json`), so the
+/// broker is allowed to dispatch them as internal destinations — and the broker takes each call's
+/// namespace from the tenant's binding, never from the caller.
+pub fn is_cluster_destination(action: &str) -> bool {
+    matches!(
+        action,
+        "ops.pods"
+            | "ops.deployments"
+            | "ops.events"
+            | "ops.logs"
+            | "ops.flux_status"
+            | "ops.restart"
+            | "ops.scale"
+            | "ops.rollback"
+            | "ops.flag_flip"
+    )
+}
+
 /// The default page for every list read.
 pub const DEFAULT_LIMIT: u32 = 100;
 
