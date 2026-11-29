@@ -113,8 +113,9 @@ approver before closing. `rework-project.py` refuses a close without `content.cl
 `content.closure_review`, which the pack carries.
 
 T5's three CODE packages (`v1-p119-1`, `v1-p93-1`, `v1-w1b-3`) are carried by #962, #975 and #976
-respectively (the owner's 2026-11-28 split); the receipt is green only when they land and the closure
-gate is decided, and the pack does not pretend to clear them.
+respectively (the owner's 2026-11-28 split); #962's `v1-p93-1` landed at `8588c1edf` (PR #978), so the
+receipt is green only when #975 and #976 land and the closure gate is decided, and the pack does not
+pretend to clear them.
 
 ## Record readiness (replay record, schema 110)
 
@@ -213,7 +214,7 @@ fixed.
 | scope | P0 | P1 | cleared by |
 |---|---|---|---|
 | S12 | 1 | 4 | `project_in_unauthorised_tranche` by authorisation only; `unpublished_declared_output` and `mandatory_artefacts` by the pack's documents, outputs and close-gate set; `closed_without_closure_review` and `closure_outputs_undeclared` by the factory's steps 3/8/11 — the closure and its review are now authored, #965 having landed at `9ef678e0f` |
-| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1`, `v1-p93-1`, `v1-w1b-3` by #976, #962 and #975 respectively |
+| T5 | 1 | 5 | `project_in_unauthorised_tranche` by authorisation only; `contract_missing` and `mandatory_artefacts` by the pack; the two closure checks by the factory's steps 3/8/11 (the output already passes); `v1-p119-1` by #976, `v1-w1b-3` by #975, and `v1-p93-1` by #962 (landed at `8588c1edf`) |
 | `tranche-10` | 0 | 2 | `pi_cadence_missing` and `backlog_refinement_missing` by the four cadence rows and the refinement record above |
 
 The P0 is not a pack's to discharge: only the programme owner's gate decision authorises the
@@ -262,7 +263,8 @@ regenerated after this file's edits (`build-docs --check` 567/0).
 The exit gate refuses too, as a preparation must: `python3 scripts/check-tranche-exit.py --tranche 10
 --snapshot /tmp/snap-10/data --json-out /tmp/tr10/tranche-exit-preview.json` → exit 1, with both
 members `stale` — their 2026-11-25 receipts (`37f99108`) are read against the `5389ef2b6` pin. The
-execution slice replaces them at one sha once #962, #975 and #976 land and both closure gates are decided.
+execution slice replaces them at one sha once #975 and #976 land (#962 landed at `8588c1edf`) and both
+closure gates are decided.
 
 ## Delivery gates
 
@@ -392,3 +394,57 @@ reproduce S12 12 failures and T5 11 (`T5-closure-outputs` passing); the batch dr
 exactly the planned-tranche line; the exit gate refuses with both receipts stale; board.py 0/0;
 `build-docs --check` 567/0; `check-docs` 12; `check-data` 48; `promote-record --check` 524;
 `git diff --check` clean.
+
+## Fourth review round (2026-11-29, after #962 landed)
+
+Measured 2026-11-29. **#962 closed at 2026-11-28T20:58:29Z; PR #978 (head `28889b9ed`) merged
+at `8588c1edf` (20:58:28Z)**; the PR's checks were 19 passing and 2 skipped. A6's exact predicted test,
+`crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured`,
+is on `main@19042b246`; the unit's own DoD records 6 passed / 0 failed at `28889b9ed` (PR #978).
+The other two carriers are unchanged and still open: **#975** at `issue/975-kata-tenant` @
+`3e2116f86` (its test `kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant` present; its
+handoff waits on #976's `0112` for the ledger vector) and **#976** at
+`issue/976-kata-contract-instrument` @ `c5260978f` (its test
+`kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument` present);
+neither has a PR. All three predicted targets now exist in code — A6 on main, A7/A8 on their
+branches — so the acceptance table is verified against files, not only the issues' text.
+
+`origin/main` moved from `a4d049ee7` to `19042b246`: six commits — #978, #983 (the lane cap),
+#982 (the chooser) and three automated registry refreshes (#977, #984, #985). No spec, seed,
+standard, manifest or acceptance input changed; the refreshes are generated data. The execution
+slice still merges/rebase before its re-snapshot. The authorisation chain is unchanged:
+#854 (tr4→5, PR #986 open), #958 (tr5→6) and #959 (tr6→7) are open; #755's P1 waits on #959 and
+its later slices review tr8–tr12, so the tranche-9 review that authorises tranche 10 is still
+several slices away.
+
+The rework register is derived, not stored: `scripts/rework_register.py` re-runs the conformance
+audit at the snapshot, and `check_rework_resolution` skips only a package whose derived status is
+`resolved`/`closed`. So the merge does not itself resolve `v1-p93-1:T5`; the package clears when
+the execution's re-derived snapshot reports it, which is the same instrument the receipt already
+uses. The pinned preview therefore still names all three packages — that is the pin, not a pack
+defect.
+
+Corrections (old → new):
+
+| input | old | new |
+|---|---|---|
+| `rework-content-T5.json` charter, SoAW text and document, requirements catalogue and its intro, user stories, acceptance criteria (Gherkin, verify commands, results, status), DoR dependency row, DoD rows and merge sentence, issue register, assumption register, delivery-contract compliance, Phase-G finding PG-3, project brief, evidence output, closure, closure review | "#962 is open / to create / until they land / not met" | "#962 landed at `8588c1edf` (PR #978; 6 passed / 0 failed at `28889b9ed`); the remaining blocker is #975/#976" |
+| `tr10/cadence_tranche-10_pi_meta.json` O2 | "green once the three code units (#962, #975, #976) land" | "green once #975 and #976 land (#962 landed at `8588c1edf`)" |
+| `tr10/document_pi-plan_tranche-10.json` O2, O4, Plan, Evidence | the three-unit land/exit sentences | #975/#976, with #962 landed |
+| `tr10/document_pi-objectives_tranche-10.json` O2, O4, Measurement, Evidence | the three-unit land/exit sentences | #975/#976, with #962 landed |
+| `tr10/cadence_tranche-10_refinement_meta.json` re-estimate | the pin's roster with "now carried by #962, #975 and #976" | the same pin count, with "`v1-p93-1` landed at `8588c1edf`" |
+| `pi-plan.json`, `pi-objectives.json` (authored bodies) | the round-3 text | the corrected inputs, byte-equal (verified) |
+| `refinement-wsjf.json` (authored body) | the S12 re-estimate kept "stay open until #965 lands and the closure review is authored" | the input's "clear when the factory declares and publishes this pack's closure review (steps 3 and 8) and decides the closure gate (step 11)"; `why` and both re-estimates now equal the input's (verified) |
+| issue #964 | "#755/#962/#975/#976 open"; the P3/P4 rows and requirement text | "#962 closed (PR #978); #975/#976 open"; the remaining two named |
+
+The `cadences.json` readback is **not** edited: it is the dated 16:09 record of what the record
+held before rounds 2–4. Its "three CODE packages (#962)" text is history, and this table is the
+old → new.
+
+Measured at the fourth round's head: both content checks exit 0 with `--closes true`; the previews
+reproduce S12 12 failures and T5 11 (`T5-closure-outputs` passing) — the same lists as the third
+round, `closed-on-red` included — because the record and the manifest are untouched; the batch dry
+run refuses with exactly `tranche 10 is 'planned'; only authorised/closed/in_review may be
+reworked`; the exit gate refuses with both receipts stale at `37f99108` against the `5389ef2b6`
+pin; board.py `--dor` and `--contract` 0/0; `build-docs --check` 567/0; `check-docs` 12;
+`check-data` 48; `promote-record --check` 524; `git diff --check` clean.
