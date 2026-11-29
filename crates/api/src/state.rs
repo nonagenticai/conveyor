@@ -28,6 +28,9 @@ pub struct AppState {
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
     /// `design/data/issues.json`.
     pub issues: std::sync::Arc<crate::issues::IssuesCache>,
+    /// The live standards record (#1022): the publisher's rolling ref, held for 30 s, serving the
+    /// pack's `design/data/standards.{json,js}`.
+    pub record: std::sync::Arc<crate::record::RecordCache>,
     pub metrics: Metrics,
 }
 
@@ -56,6 +59,7 @@ impl AppState {
             services,
             design: std::sync::Arc::new(crate::design::DesignCache::new()),
             issues: std::sync::Arc::new(crate::issues::IssuesCache::new()),
+            record: std::sync::Arc::new(crate::record::RecordCache::new()),
             metrics: Metrics::install(),
         })
     }
