@@ -151,6 +151,48 @@ impl Fixture {
             .await
     }
 
+    /// A call that omits the namespace entirely: the binding supplies it (#958).
+    async fn call_without_namespace(&self) -> (u16, Value) {
+        self.running
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({
+                    "run_id": self.run_id,
+                    "tool": "ops.pods",
+                    "input": {"label_selector": "app=conveyor"},
+                }),
+                None,
+                None,
+                None,
+            )
+            .await
+    }
+
+    /// Grant a binding that names no namespace.
+    async fn bind_without_namespace(&self) -> Value {
+        let (status, body) = self
+            .running
+            .invoke(
+                "tool_bindings.create",
+                "dev:alice",
+                json!({
+                    "run_id": self.run_id,
+                    "toolkit_key": "ops",
+                    "effect_ceiling": "read",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 200,
+            "bind the ops toolkit without a namespace: {body}"
+        );
+        output(&body).clone()
+    }
+
     /// Every `tool_call` row of the run, with the resolved tool's own key.
     async fn ledger(&self) -> Vec<(Option<Uuid>, String, String, String, String, Option<i32>)> {
         let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
@@ -185,7 +227,9 @@ async fn the_binding_namespace_reaches_the_destination_and_one_ledger_row() {
     support::set_env("OPS_CA_PATH", "/nonexistent/conveyor-test-ca.pem");
     fixture.bind("conveyor").await;
 
-    let (status, body) = fixture.call("conveyor").await;
+    // The caller omits the namespace: the binding supplies it, and the injection happens before
+    // the schema is validated (deleting the injection turns this into a 422).
+    let (status, body) = fixture.call_without_namespace().await;
     assert_eq!(status, 200, "the bound call: {body}");
     let out = output(&body);
     assert_eq!(out["namespace"], json!("conveyor"), "{body}");
@@ -269,4 +313,29 @@ async fn a_binding_namespace_outside_the_name_shape_is_refused() {
         .await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["errors"][0]["field"], json!("namespace"), "{body}");
+}
+
+/// P1.4 — a binding that names no namespace cannot dispatch a cluster tool: the refusal is typed,
+/// before any destination call and before any ledger row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_binding_without_a_namespace_is_refused_before_anything() {
+    let _serial = ENV.lock().await;
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+    support::set_env("OPS_API_URL", &stub.base);
+    support::set_env("OPS_TOKEN", "test-token");
+    support::set_env("OPS_CA_PATH", "/nonexistent/conveyor-test-ca.pem");
+    fixture.bind_without_namespace().await;
+
+    let (status, body) = fixture.call_without_namespace().await;
+    assert_eq!(status, 409, "an unbound namespace is refused: {body}");
+    assert_eq!(body["type"], json!("tool_not_ready"), "{body}");
+    assert!(
+        fixture.ledger().await.is_empty(),
+        "a refused call writes no ledger row"
+    );
+    assert!(
+        stub.paths().is_empty(),
+        "a refused call reaches no destination"
+    );
 }

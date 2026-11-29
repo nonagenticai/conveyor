@@ -375,21 +375,11 @@ async fn invoke_call(
         ));
     }
 
-    let errors = validate_input(&tool.input_schema, &call.input);
-    if !errors.is_empty() {
-        return Err(invalid_tool_input(
-            format!(
-                "the input does not match {} version {}",
-                call.tool, tool.toolkit_version
-            ),
-            errors,
-        ));
-    }
-
     // #958 (T7): a cluster-destination tool takes its namespace from the binding, never from the
-    // caller. The schema still requires the caller to name one, so a mismatch is a typed refusal
-    // before any destination call and before any ledger row; a match is overwritten with the
-    // binding's own value, and the destination's approval target is then computed from it.
+    // caller. The binding's value is injected BEFORE the schema is validated, so the binding
+    // supplies the namespace a cluster tool requires: a caller may omit it, a call that names a
+    // different namespace is refused here (before any destination call and any ledger row), and
+    // the destination's approval target is computed from the binding-scoped input.
     if tool.toolkit_key == crate::ops::SERVICE
         && crate::ops::is_cluster_destination(&tool.handler_action)
     {
@@ -400,9 +390,10 @@ async fn invoke_call(
                 call.tool
             )));
         };
-        match call.input.get("namespace").and_then(Value::as_str) {
-            Some(caller) if caller == namespace => {}
-            Some(caller) => {
+        match call.input.get("namespace") {
+            None => {}
+            Some(Value::String(caller)) if caller == namespace => {}
+            Some(Value::String(caller)) => {
                 return Err(ActionError::new(
                     403,
                     "tool_namespace_forbidden",
@@ -412,18 +403,27 @@ async fn invoke_call(
                     ),
                 ));
             }
-            None => {
-                // Every cluster tool's schema requires a namespace; keeping the refusal typed
-                // means a future schema change cannot dispatch the caller's absence.
+            Some(_) => {
                 return Err(invalid_tool_input(
-                    format!("{} requires a namespace", call.tool),
-                    vec![field("namespace", "required")],
+                    format!("{} names a namespace that is not a string", call.tool),
+                    vec![field("namespace", "type")],
                 ));
             }
         }
         if let Value::Object(input) = &mut call.input {
             input.insert("namespace".to_owned(), Value::String(namespace.to_owned()));
         }
+    }
+
+    let errors = validate_input(&tool.input_schema, &call.input);
+    if !errors.is_empty() {
+        return Err(invalid_tool_input(
+            format!(
+                "the input does not match {} version {}",
+                call.tool, tool.toolkit_version
+            ),
+            errors,
+        ));
     }
 
     // #958: a cluster-destination tool is gated by its own action, not a second time here. The
