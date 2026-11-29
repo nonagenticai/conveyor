@@ -38,11 +38,11 @@ B (acts,    `status:blocked` whose EVERY named blocker is positively `closed` ->
 C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — the reaper's
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
-D (reports) the active-lane count: an issue with a live `issue/<n>-*` branch or an open PR
-            whose head is one, counted once per issue. Above the cap of four the count, the
-            excess and the lane issue numbers are named; at or under it the count is named.
-            A `status:claimed` issue with neither is a reservation, not a lane. Reporting
-            only: draining a lane is its owning session's decision.
+D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
+            one, counted once per issue, with every lane named and its idle-ladder state. There
+            is no cap — the owner withdrew the four-lane limit on 2026-11-29. A
+            `status:claimed` issue with neither is a reservation, not a lane. Reporting only:
+            draining a lane is its owning session's decision.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
@@ -144,8 +144,6 @@ BLOCKER_LINE_RE = re.compile(
 ISSUE_REF_RE = re.compile(r"#(\d+)")
 
 STALE_CLAIM_HOURS = 48
-# Rule D's cap: at most four delivery lanes may be active at once (owner decision, 2026-11-28).
-LANE_CAP = 4
 # `03-DELIVERY.md` "Idle ladder": a lane with no push and no comment for 12 h is named for
 # `status:blocked` + a handoff, at 24 h it is a reaper candidate, at 48 h it is adoptable by
 # the next session. Rule C's 48 h case is the separate label-only claim, not a lane.
@@ -280,44 +278,26 @@ def lane_idles(numbers, issues, prs, now) -> list[dict]:
     return idles
 
 
-def lane_report(numbers, cap: int = LANE_CAP) -> dict:
-    """Rule D's verdict: the active-lane count, the cap, and the excess above it.
+def lane_report(numbers) -> dict:
+    """The queue report: the active-lane count and the lane issue numbers.
 
-    `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the verdict
-    is deterministic whatever order the evidence arrived in. `excess` is how many lanes must
-    drain to reach the cap; `over_cap` drives the report's wording.
+    `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
+    is deterministic whatever order the evidence arrived in. There is no cap: the owner
+    withdrew the four-lane limit on 2026-11-29, and the board shows the queue instead.
     """
     lanes = sorted(set(numbers))
-    excess = len(lanes) - cap
-    return {
-        "numbers": lanes,
-        "count": len(lanes),
-        "cap": cap,
-        "excess": max(0, excess),
-        "over_cap": excess > 0,
-    }
+    return {"numbers": lanes, "count": len(lanes)}
 
 
 def lane_lines(lanes: dict, idles=()) -> list[str]:
-    """Rule D's report: the count always; above the cap, the excess and the lane numbers.
+    """The queue report: the count, every lane, and each lane's idle-ladder state.
 
     `idles` is `lane_idles`' output: each lane at or past 12 h is named with its ladder state
     so the board says what the lane owes (a block + handoff, reap, or adopt), not just a number.
     """
-    if lanes["over_cap"]:
-        lines = [
-            f"## Rule D — over-cap: {lanes['count']} active lane(s) "
-            f"(cap {lanes['cap']}, excess {lanes['excess']})",
-            "- over-cap: " + ", ".join(f"#{number}" for number in lanes["numbers"]),
-        ]
-    elif lanes["count"] == lanes["cap"]:
-        lines = [
-            f"## Rule D — at the cap: {lanes['count']} active lane(s) (cap {lanes['cap']})"
-        ]
-    else:
-        lines = [
-            f"## Rule D — under-cap: {lanes['count']} active lane(s) (cap {lanes['cap']})"
-        ]
+    lines = [f"## Queue — {lanes['count']} active lane(s)"]
+    for number in lanes["numbers"]:
+        lines.append(f"- lane #{number}")
     for idle in idles:
         lines.append(
             f"- idle #{idle['number']} — {idle['hours']} h idle ({idle['state']})"
@@ -1020,43 +1000,15 @@ def self_test() -> int:
                 f"reports {got_reports} != {want_reports})"
             )
 
-    # Rule D: the cap of four active lanes. Five is over-cap by one and names its lanes;
-    # four or fewer is not over-cap and names the count. A lane is a live `issue/<n>-*`
-    # branch or an open PR on one, counted once per issue -- never a label alone.
+    # The queue report: the count and every active lane, with no cap. A lane is a live
+    # `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label alone.
     lane_cases = [
-        (
-            "five lanes -> over-cap, excess 1, every lane named",
-            [950, 951, 952, 953, 954],
-            {
-                "numbers": [950, 951, 952, 953, 954],
-                "count": 5,
-                "cap": 4,
-                "excess": 1,
-                "over_cap": True,
-            },
-        ),
-        (
-            "four lanes -> at the cap, count 4, no excess",
-            [950, 951, 952, 953],
-            {
-                "numbers": [950, 951, 952, 953],
-                "count": 4,
-                "cap": 4,
-                "excess": 0,
-                "over_cap": False,
-            },
-        ),
-        (
-            "two lanes -> under-cap, count 2",
-            [950, 951],
-            {
-                "numbers": [950, 951],
-                "count": 2,
-                "cap": 4,
-                "excess": 0,
-                "over_cap": False,
-            },
-        ),
+        ("five lanes -> count 5", [950, 951, 952, 953, 954],
+         {"numbers": [950, 951, 952, 953, 954], "count": 5}),
+        ("four lanes -> count 4", [950, 951, 952, 953],
+         {"numbers": [950, 951, 952, 953], "count": 4}),
+        ("two lanes -> count 2", [950, 951],
+         {"numbers": [950, 951], "count": 2}),
     ]
     for name, numbers, want in lane_cases:
         total += 1
@@ -1084,22 +1036,14 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
 
-    # The printed report is the acceptance: over-cap must name the excess and the lanes,
-    # under-cap must name the count.
-    over_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
-    under_text = "\n".join(lane_lines(lane_report([950, 951])))
+    # The printed report is the acceptance: the count and every lane are named, with no cap.
+    lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
     total += 1
-    if "excess 1" in over_text and all(f"#{n}" in over_text for n in range(950, 955)):
-        print("ok: rule D — over-cap output names the excess and every lane")
+    if "5 active lane(s)" in lane_text and all(f"lane #{n}" in lane_text for n in range(950, 955)):
+        print("ok: rule D — the queue output names the count and every lane")
     else:
         failures += 1
-        print(f"FAIL: rule D — over-cap output {over_text!r}")
-    total += 1
-    if "under-cap: 2 active lane(s)" in under_text:
-        print("ok: rule D — under-cap output names the count")
-    else:
-        failures += 1
-        print(f"FAIL: rule D — under-cap output {under_text!r}")
+        print(f"FAIL: rule D — queue output {lane_text!r}")
 
     # Rule D's idle ladder. 12 h names the lane for `status:blocked` + a handoff, 24 h is a
     # reaper candidate, 48 h is adoptable; under 12 h is a working lane and is not listed. The
@@ -1167,7 +1111,7 @@ def self_test() -> int:
     )
     total += 1
     if (
-        "under-cap: 2 active lane(s)" in idle_text
+        "2 active lane(s)" in idle_text
         and "- idle #950 — 13 h idle (12 h: status:blocked + handoff)" in idle_text
         and "- idle #951 — 30 h idle (24 h: reaper candidate)" in idle_text
         and "#952" not in idle_text
@@ -1507,8 +1451,9 @@ def main() -> int:
 
     now = dt.datetime.now(dt.timezone.utc)
     fixes, reports = plan(issues, prs, branches, blocker_states(args.repo), now)
-    # Rule D reads the same branch and PR evidence twice: once per issue above, and once as
-    # the lane set. It is report-only, so it never adds a fix and never changes the exit code.
+    # The queue report reads the same branch and PR evidence twice: once per issue above, and
+    # once as the lane set. It is report-only, so it never adds a fix and never changes the exit
+    # code.
     # The idle ladder reads the same `now` and the same issue/PR timestamps: no extra call.
     lane_numbers = active_lanes(branches, prs)
     lanes = lane_report(lane_numbers)

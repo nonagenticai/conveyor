@@ -474,6 +474,10 @@ mod tests {
                 // Renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is
                 // unchanged.
                 (113, "kata tenant".to_owned()),
+                // #972 (CONTRACT §17, owner ruling 2026-11-29): the agent loop's wall-clock
+                // ceiling is 1200 s, and the table's CHECK is the database's copy of it
+                // (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113).
+                (114, "agent timeout bound".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

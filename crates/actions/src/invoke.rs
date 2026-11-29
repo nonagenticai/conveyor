@@ -1723,6 +1723,99 @@ async fn send_metered(
     }
 }
 
+/// Send a METERED request whose body is an SSE stream, and fold the stream into the response
+/// document the caller expects.
+///
+/// Same detached-drain contract as [`send_metered`]: an elapsed action timeout or a dropped caller
+/// future still drains the stream, so the router books the usage of a generation it served. The
+/// fold itself is [`read_stream`].
+async fn send_metered_stream(
+    builder: reqwest::RequestBuilder,
+    timeout: Duration,
+) -> Result<ExternalResponse, ()> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let out = read_stream(builder, timeout).await;
+        let _ = tx.send(out);
+    });
+    match tokio::time::timeout(timeout, rx).await {
+        // The receiver is dropped and the task drains; the action still reports its timeout.
+        Err(_) | Ok(Err(_)) => Err(()),
+        Ok(Ok(out)) => Ok(out),
+    }
+}
+
+/// Read an SSE body to its terminator and return the assembled `chat.completion` document.
+///
+/// A non-2xx answer is returned as-is: the caller's error mapping needs the upstream body. A
+/// stream that closes without `data: [DONE]` is assembled from what arrived, and the call's own
+/// deadline ends the fold the same way — a generation already served is never discarded.
+async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> ExternalResponse {
+    let deadline = tokio::time::Instant::now() + timeout;
+    let mut response = builder.send().await?;
+    let status = response.status();
+    if !status.is_success() {
+        return response.bytes().await.map(|body| (status, body));
+    }
+    // A service that answers the streamed request with an ordinary document (a stub, or a router
+    // that honours the body but not the media type) is passed through untouched: the transport
+    // streams only what is actually SSE.
+    let event_stream = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/event-stream"));
+    if !event_stream {
+        return response.bytes().await.map(|body| (status, body));
+    }
+    let mut assembler = crate::invoke_stream::CompletionAssembler::default();
+    let mut pending: Vec<u8> = Vec::new();
+    loop {
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        match tokio::time::timeout(remaining, response.chunk()).await {
+            Err(_) => break,
+            Ok(Err(error)) => return Err(error),
+            Ok(Ok(None)) => break,
+            Ok(Ok(Some(chunk))) => {
+                pending.extend_from_slice(&chunk);
+                drain_sse_lines(&mut pending, &mut assembler);
+                if assembler.done() {
+                    break;
+                }
+            }
+        }
+    }
+    // A last line the stream did not terminate with a newline still folds.
+    if !pending.is_empty() {
+        let text = String::from_utf8_lossy(&pending);
+        assembler.feed_line(text.as_ref());
+    }
+    if assembler.malformed() > 0 {
+        tracing::warn!(
+            malformed = assembler.malformed(),
+            "a streamed model answer carried chunks the fold could not read"
+        );
+    }
+    let document = assembler.finish();
+    let body = serde_json::to_vec(&document).unwrap_or_else(|_| b"{}".to_vec());
+    Ok((status, bytes::Bytes::from(body)))
+}
+
+/// Feed every complete line in `pending` to the fold, keeping an incomplete tail for the next read.
+fn drain_sse_lines(
+    pending: &mut Vec<u8>,
+    assembler: &mut crate::invoke_stream::CompletionAssembler,
+) {
+    while let Some(position) = pending.iter().position(|byte| *byte == b'\n') {
+        let line: Vec<u8> = pending.drain(..=position).collect();
+        let text = String::from_utf8_lossy(&line);
+        assembler.feed_line(text.trim_end_matches('\n'));
+    }
+}
+
 /// Send an UNMETERED request under the action timeout. A timeout abandons the call: there is no
 /// provider work already paid for, and a background spend is not wanted.
 async fn send_once(
@@ -2060,6 +2153,11 @@ async fn invoke_external(
     // The transcription host answers only text, so the uploaded WAV's own duration is the only
     // length the ledger can price. Measured before the bytes are moved into the multipart part.
     let mut upload_units: Option<Decimal> = None;
+    // A streamed model completion: the inference service's only declared action family. The body
+    // asks for SSE and the response is folded back into the non-streamed document (#972).
+    let streams_completion = call.service == crate::integrations::inference::SERVICE
+        && call.method == "POST"
+        && call.captures_usage;
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -2101,7 +2199,15 @@ async fn invoke_external(
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let body = external_body(call, &input);
+            let mut body = external_body(call, &input);
+            if streams_completion {
+                // A model call asks for SSE: the public path's CDN answers 524 to an origin that
+                // stays silent for ~100 s, and the largest generations take longer (#972). The
+                // fold in `invoke_stream` returns the same non-streamed document.
+                if let Some(object) = body.as_mut().and_then(Value::as_object_mut) {
+                    object.insert("stream".to_owned(), Value::Bool(true));
+                }
+            }
             match (method, body) {
                 ("POST", Some(body)) => client.post(url.as_str()).json(&body),
                 ("POST", None) => client.post(url.as_str()),
@@ -2173,7 +2279,11 @@ async fn invoke_external(
     // `LocalLlmMeteringCoverageLow` at 0.75. Unmetered actions keep the old behaviour.
     let timeout = Duration::from_millis(u64::from(timeout_ms));
     let result = if call.captures_usage {
-        send_metered(builder, timeout).await
+        if streams_completion {
+            send_metered_stream(builder, timeout).await
+        } else {
+            send_metered(builder, timeout).await
+        }
     } else {
         send_once(builder, timeout).await
     };

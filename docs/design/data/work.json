@@ -4122,6 +4122,42 @@
         "channel": "internal",
         "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
       }
+    },
+    {
+      "approval_id": "01a2220f-6bee-73a9-bc6b-b6a6844641e9",
+      "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_name": "FR Test",
+      "created_at": "2026-11-29T10:03:10.364662+00:00",
+      "decided_by_kind": "human",
+      "decision": "approve",
+      "id": "01a226c2-30a9-7ae5-80a6-f3a6e303d573",
+      "via": {
+        "channel": "web"
+      }
+    },
+    {
+      "approval_id": "01a2220f-6449-7730-9ab1-44de32490966",
+      "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_name": "FR Test",
+      "created_at": "2026-11-29T10:03:12.994482+00:00",
+      "decided_by_kind": "human",
+      "decision": "approve",
+      "id": "01a226c2-3aef-7b4c-83ba-2f54b01133da",
+      "via": {
+        "channel": "web"
+      }
+    },
+    {
+      "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
+      "approver_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "approver_name": "FR Test",
+      "created_at": "2026-11-29T10:03:17.769927+00:00",
+      "decided_by_kind": "human",
+      "decision": "approve",
+      "id": "01a226c2-4f60-704c-acb2-24d1073dc79b",
+      "via": {
+        "channel": "web"
+      }
     }
   ],
   "approvals": [
@@ -6596,9 +6632,9 @@
       "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "required_decisions": 1,
       "run_id": null,
-      "status": "pending",
-      "updated_at": "2026-11-26T21:17:02.616725+00:00",
-      "version": 1
+      "status": "approved",
+      "updated_at": "2026-11-29T10:03:17.769927+00:00",
+      "version": 2
     },
     {
       "card_id": null,
@@ -7227,9 +7263,9 @@
       "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "required_decisions": 1,
       "run_id": null,
-      "status": "pending",
-      "updated_at": "2026-11-28T12:09:23.772406+00:00",
-      "version": 1
+      "status": "approved",
+      "updated_at": "2026-11-29T10:03:12.994482+00:00",
+      "version": 2
     },
     {
       "card_id": "01a1ffeb-3da6-7093-a936-be6c79576976",
@@ -7245,9 +7281,9 @@
       "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "required_decisions": 1,
       "run_id": null,
-      "status": "pending",
-      "updated_at": "2026-11-28T12:09:25.710585+00:00",
-      "version": 1
+      "status": "approved",
+      "updated_at": "2026-11-29T10:03:10.364662+00:00",
+      "version": 2
     },
     {
       "card_id": "01a1ffeb-4900-7007-b262-2e7959803552",
@@ -28006,8 +28042,8 @@
       "rule": null,
       "severity": null,
       "unit_key": null,
-      "updated_at": "2026-11-27T13:49:51.455995+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T10:18:01.099222+00:00",
+      "version": 5
     },
     {
       "archived_at": null,
@@ -28033,6 +28069,31 @@
       "unit_key": null,
       "updated_at": "2026-11-28T12:10:26.763595+00:00",
       "version": 3
+    },
+    {
+      "archived_at": null,
+      "assignee_id": null,
+      "assignee_name": null,
+      "board_id": "01a1d3e7-aedf-7a3d-b14e-ee5133cfcfde",
+      "card_type_id": "01a1f2a5-894f-7b79-9d59-aa940e6d50d4",
+      "created_at": "2026-11-29T10:18:01.115694+00:00",
+      "created_by": null,
+      "due_at": null,
+      "id": "01a226cf-c833-7156-84a7-216b4a062c3b",
+      "issue": null,
+      "list_changed_at": "2026-11-29T10:18:01.115694+00:00",
+      "list_id": "01a1d3e7-af77-7a06-93e6-3ca7ffeebe15",
+      "name": "Coach: T13 spend-budget probe 2026-11-27",
+      "parent_card_id": null,
+      "plan": null,
+      "position": 3072,
+      "process_key": null,
+      "rework_key": null,
+      "rule": null,
+      "severity": null,
+      "unit_key": null,
+      "updated_at": "2026-11-29T10:18:01.115694+00:00",
+      "version": 1
     }
   ],
   "comments": [
@@ -33257,7 +33318,7 @@
       "version": 1
     }
   ],
-  "generated_at": "2026-11-28T21:46:42.497739+00:00",
+  "generated_at": "2026-11-29T09:37:40.302903+00:00",
   "lists": [
     {
       "board_id": "01a1d3e7-473e-7ccb-88ca-dbbc10d8e5e5",
@@ -36284,7 +36345,7 @@
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },
     {
-      "last_activity_at": "2026-11-28T21:40:27.809556+00:00",
+      "last_activity_at": "2026-11-29T10:19:24.875556+00:00",
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "started_at": "2026-11-13T07:55:11.729458+00:00"
     },
@@ -49605,6 +49666,60 @@
       "started_at": "2026-11-16T10:36:52.472548+00:00",
       "status": "succeeded",
       "updated_at": "2026-11-16T10:36:54.1832+00:00"
+    },
+    {
+      "action": "agent.run",
+      "attempt": 1,
+      "created_at": "2026-11-29T10:18:01.115694+00:00",
+      "duration_ms": null,
+      "finished_at": "2026-11-29T10:18:43.211334+00:00",
+      "id": "01a226cf-c861-77ad-9f00-74921a8d6523",
+      "input_hash": null,
+      "node_id": null,
+      "output_hash": null,
+      "position": 1,
+      "procedure_version": 1,
+      "process_step_id": "01a1f2a6-567e-7706-be1d-fd6ff5ba2e52",
+      "run_id": "01a226cf-c85c-78cb-99c4-d87caac1f83a",
+      "started_at": "2026-11-29T10:18:02.178297+00:00",
+      "status": "failed",
+      "updated_at": "2026-11-29T10:18:43.211334+00:00"
+    },
+    {
+      "action": "agent.run",
+      "attempt": 2,
+      "created_at": "2026-11-29T10:18:43.211334+00:00",
+      "duration_ms": null,
+      "finished_at": "2026-11-29T10:19:24.875556+00:00",
+      "id": "01a226d0-6cba-763b-ac59-f58eeecaaeb7",
+      "input_hash": null,
+      "node_id": null,
+      "output_hash": null,
+      "position": 1,
+      "procedure_version": 1,
+      "process_step_id": "01a1f2a6-567e-7706-be1d-fd6ff5ba2e52",
+      "run_id": "01a226cf-c85c-78cb-99c4-d87caac1f83a",
+      "started_at": "2026-11-29T10:18:44.162877+00:00",
+      "status": "failed",
+      "updated_at": "2026-11-29T10:19:24.875556+00:00"
+    },
+    {
+      "action": "coach.remedy",
+      "attempt": 1,
+      "created_at": "2026-11-29T10:18:01.115694+00:00",
+      "duration_ms": null,
+      "finished_at": "2026-11-29T10:19:24.875556+00:00",
+      "id": "01a226cf-c864-794b-8f3e-9e682b42605f",
+      "input_hash": null,
+      "node_id": null,
+      "output_hash": null,
+      "position": 2,
+      "procedure_version": null,
+      "process_step_id": "01a1f2a6-569b-75ef-bdaa-946490ccecfa",
+      "run_id": "01a226cf-c85c-78cb-99c4-d87caac1f83a",
+      "started_at": null,
+      "status": "skipped",
+      "updated_at": "2026-11-29T10:19:24.875556+00:00"
     }
   ],
   "runs": [
@@ -57745,6 +57860,28 @@
       "step_id": null,
       "updated_at": "2026-11-27T13:49:58.604904+00:00",
       "version": 2,
+      "workflow_id": null,
+      "workflow_step_id": null
+    },
+    {
+      "attempt": 1,
+      "capability_agent_id": "01a1f2a6-48a3-737e-a232-bb5dd7f32c64",
+      "capability_id": "01a1d039-0cfd-71e9-99ed-2c1e8707de00",
+      "card_id": "01a226cf-c833-7156-84a7-216b4a062c3b",
+      "created_at": "2026-11-29T10:18:01.115694+00:00",
+      "depth": 0,
+      "error_class": "process_step_failed",
+      "finished_at": "2026-11-29T10:19:24.875556+00:00",
+      "id": "01a226cf-c85c-78cb-99c4-d87caac1f83a",
+      "parent_run_id": null,
+      "process_id": "01a1f2a6-5647-79e5-86eb-f4a703ac658f",
+      "process_version": 1,
+      "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+      "started_at": "2026-11-29T10:18:01.115694+00:00",
+      "status": "failed",
+      "step_id": null,
+      "updated_at": "2026-11-29T10:19:24.875556+00:00",
+      "version": 3,
       "workflow_id": null,
       "workflow_step_id": null
     }

@@ -312,8 +312,8 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "8d82c8b2632794fd7707b64b2af40adaa37f40d239e6e2031dc394a5e01f70e8",
-      "bytes": 19451,
+      "sha256": "08ece8f36d6aaad0eeb6a61ff671ac92fdd33d79705a45b162024d4352c71ff5",
+      "bytes": 17764,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -708,8 +708,8 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "8d82c8b2632794fd7707b64b2af40adaa37f40d239e6e2031dc394a5e01f70e8",
-      "bytes": 19451,
+      "sha256": "08ece8f36d6aaad0eeb6a61ff671ac92fdd33d79705a45b162024d4352c71ff5",
+      "bytes": 17764,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -5033,6 +5033,33 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
+      "title": "The walk's accessibility record (W7)",
+      "path": "docs/evidence/walk-a11y.html",
+      "source": "docs/evidence/walk-a11y.md",
+      "section": "Evidence",
+      "sha256": "03deaef808840db96757518c7a12d98171b7fc8e6bae108a336b3f87d43ebbc2",
+      "bytes": 4701,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-a11y.md"
+    },
+    {
+      "title": "The walk's slice-gate audit (W6)",
+      "path": "docs/evidence/walk-gate-audit.html",
+      "source": "docs/evidence/walk-gate-audit.md",
+      "section": "Evidence",
+      "sha256": "11f78ed4c0d6e064b6cf288e4ea49ec911934541774638e219099f8fc63b13e9",
+      "bytes": 7756,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-gate-audit.md"
+    },
+    {
+      "title": "The walk's performance record (W7)",
+      "path": "docs/evidence/walk-perf.html",
+      "source": "docs/evidence/walk-perf.md",
+      "section": "Evidence",
+      "sha256": "2b93f3e6835244bad754ad98c2cbe11f1fc5009469c3588c7d940b44f9393885",
+      "bytes": 5107,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-perf.md"
+    },
+    {
       "title": "GEMBA-WALK — the epic publish (deployment-gated)",
       "path": "docs/evidence/walk-record/publish-epic-deferred.html",
       "source": "docs/evidence/walk-record/publish-epic-deferred.md",
@@ -5082,8 +5109,8 @@
       "path": "docs/plans/01-CONTRACT.html",
       "source": "docs/plans/01-CONTRACT.md",
       "section": "Plans",
-      "sha256": "fa88fff60ac4ce1850206a934ecb66634f56aa13758d6c9e64a3c5097c37dd55",
-      "bytes": 93802,
+      "sha256": "f2320967dd4230f94897edb4be05cd2b40004cc0a6b8cf32ef709f352c29038d",
+      "bytes": 93844,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/01-CONTRACT.md"
     },
     {
@@ -5145,8 +5172,8 @@
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "63b66c3fb561807a7ebafb95e2b9119c878db55716e1b9a59a2c8ba6c67ac028",
-      "bytes": 30042,
+      "sha256": "1b2648cf4bd38975088c3bd27d0ae2861a2068ecf1bb5bd9219758550229e828",
+      "bytes": 29780,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {
@@ -5190,8 +5217,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "362fa3d61d80a436770a11c02b82f3d15539d7c348a6f05b2de51c2193ecf00b",
-      "bytes": 31172,
+      "sha256": "d62d189f161a5149eaa6154a1a2c506471a20a9ae707ee0212ce3e0594280c78",
+      "bytes": 34279,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -5613,8 +5640,8 @@
       "path": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.html",
       "source": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md",
       "section": "Plans",
-      "sha256": "d396a46870747f01609dac7d307b526e45b9491ce82596c12f182a135fc4b0a8",
-      "bytes": 15000,
+      "sha256": "8d11bda2a0544305011d8b5e3d6b3b8ba3c523e19dc8bc70b10e7e59538e1807",
+      "bytes": 19176,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md"
     },
     {
@@ -5634,6 +5661,24 @@
       "sha256": "62544ed7f1882d1c2f97564c062e7923ef9254fc1f171b995888e803f6c68753",
       "bytes": 3825,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
+    },
+    {
+      "title": "GEMBA-WALK — Closure review (GW-A9)",
+      "path": "docs/plans/inception/GEMBA-WALK/closure-review.html",
+      "source": "docs/plans/inception/GEMBA-WALK/closure-review.md",
+      "section": "Plans",
+      "sha256": "e80bd0301cf20898d3d26cdcc25da487d68562d185164d280e3027dac764df7f",
+      "bytes": 1970,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/closure-review.md"
+    },
+    {
+      "title": "GEMBA-WALK — Statement of intent",
+      "path": "docs/plans/inception/GEMBA-WALK/statement-of-intent.html",
+      "source": "docs/plans/inception/GEMBA-WALK/statement-of-intent.md",
+      "section": "Plans",
+      "sha256": "463ea734a8bb988aa46eb943c5bd1a27676e14be7667514f388f3fddb29f3b97",
+      "bytes": 1002,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/statement-of-intent.md"
     },
     {
       "title": "Inception record",
