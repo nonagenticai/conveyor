@@ -194,7 +194,7 @@ async fn a_non_human_approving_decision_cannot_adopt() {
     let mut new = NewApproval::new("kata.adopt", "action");
     new.required_decisions = 1;
     new.meta = json!({"target": format!("kata/{kata_id}")});
-    let approval = insert_approval_tx(&mut *tx, anchor.seeded.tenant, &new)
+    let approval = insert_approval_tx(&mut tx, anchor.seeded.tenant, &new)
         .await
         .expect("insert the adoption gate");
     let agent_id: Uuid = sqlx::query_scalar(
