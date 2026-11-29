@@ -24,6 +24,26 @@ test("without knowledge.query the screen is the plan gate naming it", async ({ p
   await expect(page.getByText(/knowledge\.query is not in this role's manifest/)).toBeVisible();
 });
 
+// #1051: a granted query runs without capabilities.list.
+test("a query without capabilities.list sends no capability_id", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route: any) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "capabilities.list");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  let sent: any;
+  await page.route("**/api/actions/knowledge.query/invocations", (route: any) => {
+    sent = route.request().postDataJSON();
+    return json(route, { items: [] });
+  });
+  await page.goto("/knowledge");
+  await page.getByLabel("Knowledge query").fill("requisition");
+  await page.getByRole("button", { name: "Query" }).click();
+  await expect.poll(() => sent?.input?.query).toBe("requisition");
+  expect(sent?.input?.capability_id).toBeUndefined();
+});
+
 test("a query renders its results", async ({ page }) => {
   await page.route("**/api/actions/capabilities.list/invocations", (route: any) => json(route, { items: [CAPABILITY] }));
   await page.route("**/api/actions/knowledge.query/invocations", (route: any) => json(route, { items: [RESULT] }));
