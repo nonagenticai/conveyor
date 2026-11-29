@@ -5982,8 +5982,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.html",
       "source": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md",
       "section": "Plans",
-      "sha256": "8d11bda2a0544305011d8b5e3d6b3b8ba3c523e19dc8bc70b10e7e59538e1807",
-      "bytes": 19176,
+      "sha256": "f517f83a4afe4f72c1a6d731f65df07fcfd5a41fbb81b2e79be6633326a6bf3c",
+      "bytes": 20590,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md"
     },
     {
@@ -5994,6 +5994,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "d2ff4e28b67e4e509641e167a11ea40f2a19f3d466a932aadb04257276a4a631",
       "bytes": 10177,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md"
+    },
+    {
+      "title": "GEMBA-WALK — Project baseline",
+      "path": "docs/plans/inception/GEMBA-WALK/09-project-baseline.html",
+      "source": "docs/plans/inception/GEMBA-WALK/09-project-baseline.md",
+      "section": "Plans",
+      "sha256": "d396d3482287cef8c9c5662de919c194f614c5abdf39f1242b376d9c409e1dd4",
+      "bytes": 1768,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/09-project-baseline.md"
     },
     {
       "title": "GEMBA-WALK — inception record",
