@@ -85,6 +85,8 @@ async fn publish_one(
     let meta = json!({
         "content_hash": hash,
         "health_path": entry.health_path,
+        // T7 (#958): the probe reads this to know an internal toolkit has no HTTP destination.
+        "destination": entry.destination.as_deref().unwrap_or("external"),
     });
 
     match latest {

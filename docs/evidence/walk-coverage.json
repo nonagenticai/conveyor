@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-29",
-    "git_sha": "686ef2ceb79c02746cea6abbe69b8de0c17ad07e",
+    "git_sha": "b423665ac003896e86fab51348a3d4140ff179cb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 639,
-    "attrs": 611,
+    "actions": 640,
+    "attrs": 612,
     "manual": 28
   },
   "method": {
@@ -25,10 +25,10 @@
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 639,
+    "actions_total": 640,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 639
+    "actions_schema_rendered": 640
   },
   "routes": [
     {
@@ -6893,6 +6893,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "procedures.convert_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 300000,
+      "scopes": [
+        "processes:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "procedures.create",
       "source": "attr",
       "kind": "internal",
@@ -10204,8 +10219,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 639,
-    "census_actions": 639,
+    "live_actions": 640,
+    "census_actions": 640,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],

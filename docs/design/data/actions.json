@@ -417,6 +417,7 @@
     "principles.list_conflicts",
     "principles.transition",
     "principles.update",
+    "procedures.convert_source",
     "procedures.create",
     "procedures.get",
     "procedures.ingest_batch",
