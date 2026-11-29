@@ -272,7 +272,7 @@ def main() -> int:
         assert ok and "NOT CHECKED" in reason, reason
         return ok, reason
 
-    override_reason = "owner-approved parallel release window for 950"
+    override_reason = "owner-approved parallel release window for #950"
 
     def lane_cap_override_audited():
         directory = tempfile.mkdtemp(prefix="lane-cap-log-")
@@ -302,6 +302,39 @@ def main() -> int:
                 ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
             assert not ok, reason
             assert not os.path.exists(log), "a rejected override must not be audited"
+            return ok, reason
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)
+
+    def lane_cap_override_wrong_issue_denied():
+        directory = tempfile.mkdtemp(prefix="lane-cap-log-")
+        log = os.path.join(directory, "lane-cap-overrides.log")
+        try:
+            with env(
+                CONVEYOR_LANE_CAP_OVERRIDE=(
+                    "owner-directed tranches 0-2 record rework #996; remove once pushed"
+                )
+            ), patched(OVERRIDE_LOG=log), lane_fixture({901, 902, 903, 904}):
+                ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
+            assert not ok, reason
+            assert "names this issue" in reason, reason
+            assert not os.path.exists(log), "a reason for another issue must not be audited"
+            return ok, reason
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)
+
+    def lane_cap_override_names_issue_allowed():
+        directory = tempfile.mkdtemp(prefix="lane-cap-log-")
+        log = os.path.join(directory, "lane-cap-overrides.log")
+        try:
+            with env(
+                CONVEYOR_LANE_CAP_OVERRIDE="owner-approved parallel release window for #950"
+            ), patched(OVERRIDE_LOG=log), lane_fixture({901, 902, 903, 904}):
+                ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
+            assert ok, reason
+            with open(log, encoding="utf-8") as fh:
+                audit = fh.read()
+            assert "issue/950-lane-cap" in audit and "#950" in audit, audit
             return ok, reason
         finally:
             shutil.rmtree(directory, ignore_errors=True)
@@ -453,6 +486,8 @@ def main() -> int:
         ("lane_cap_fails_open_ls_remote", lane_cap_fails_open_ls_remote, True),
         ("lane_cap_override_audited", lane_cap_override_audited, True),
         ("lane_cap_override_short_denied", lane_cap_override_short_denied, False),
+        ("lane_cap_override_wrong_issue_denied", lane_cap_override_wrong_issue_denied, False),
+        ("lane_cap_override_names_issue_allowed", lane_cap_override_names_issue_allowed, True),
         ("lane_cap_allows_same_issue", lane_cap_allows_same_issue, True),
         ("lane_cap_non_issue_allowed", lane_cap_non_issue_allowed, True),
         ("lane_cap_checkout_denied", lane_cap_checkout_denied, False),

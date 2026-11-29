@@ -22,8 +22,9 @@ ALLOWED:
   * fewer than four OTHER active lanes (the new branch is the fourth at most),
   * a branch whose issue number equals the current branch's (`issue/950-a` -> `issue/950-b` is a
     second worktree for the same lane),
-  * `CONVEYOR_LANE_CAP_OVERRIDE` with a reason of at least 20 characters — allowed and appended to
-    `~/.claude/logs/lane-cap-overrides.log` with the timestamp, branch and reason,
+  * `CONVEYOR_LANE_CAP_OVERRIDE` with a reason of at least 20 characters **that names this issue
+    as `#<n>`** — allowed and appended to `~/.claude/logs/lane-cap-overrides.log` with the
+    timestamp, branch and reason; a reason for another issue is not an authorization,
   * every command that does not create a unit branch, and every other repository.
 
 FAILS OPEN, visibly ("NOT CHECKED"), when `gh` or `git ls-remote` errors or times out: a wrong
@@ -441,9 +442,19 @@ def _audit_override(branch: str, reason: str) -> None:
         pass  # an unwritable audit trail must not veto the override the operator wrote
 
 
-def _override_reason() -> str | None:
+def _override_reason(issue: int) -> str | None:
+    """The audited override, only when it names THIS issue as `#<n>`.
+
+    A reason is prose a session writes; an inherited or copied reason for another issue is not
+    an authorization for this one. Measured 2026-11-29: the `#996` reason created
+    `issue/992-completed-not-closed`. `#950` must not admit `#951` or `#9500`.
+    """
     reason = (os.environ.get(OVERRIDE_ENV) or "").strip()
-    return reason if len(reason) >= MIN_OVERRIDE else None
+    if len(reason) < MIN_OVERRIDE:
+        return None
+    if not re.search(rf"(?:^|[^0-9])#{issue}(?![0-9])", reason):
+        return None
+    return reason
 
 
 def _git_invocation(tokens: list[str]) -> tuple[str | None, list[str]] | None:
@@ -615,7 +626,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if _current_issue(target) == own:
             continue  # a second worktree for the lane already checked out
 
-        override = _override_reason()
+        override = _override_reason(own)
         if override is not None:
             _audit_override(branch, override)
             continue
@@ -641,7 +652,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "last handoff. A handed-off or blocked lane is released and is not listed. "
                 "Drain before add: finish, merge or hand off a lane above, then create the "
                 f"branch. When a fifth lane is genuinely required, set `{OVERRIDE_ENV}` to a "
-                f"written reason of at least {MIN_OVERRIDE} characters; the override is audited.\n\n"
+                f"written reason of at least {MIN_OVERRIDE} characters that names this issue "
+                f"(`#<n>`); the override is audited and a reason for another issue is refused.\n\n"
                 "Protocol: docs/plans/03-DELIVERY.md § CI budget."
             )
     return True, "no fifth-lane branch creation found"
