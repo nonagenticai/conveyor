@@ -658,7 +658,7 @@ def self_test_compose(gen) -> None:
         # unbounded dump that the documents.compose cap refuses. The mutant that drops the bound,
         # or that ignores the template override, dies here.
         snapshot["msp"]["register_items"] = [
-            {"id": f"i{n}", "kind": "issue", "title": f"Issue {n}", "status": "open"}
+            {"id": f"i{n:02d}", "kind": "issue", "title": f"Issue {n:02d}", "status": "open"}
             for n in range(1, 21)
         ]
         standard["templates"]["bounded"] = {
@@ -674,7 +674,7 @@ def self_test_compose(gen) -> None:
         assert '"Issue 12"' in body and '"Issue 13"' not in body, body
         standard["templates"]["bounded"]["item_limit"] = 3
         body = compose(gen, standard, snapshot, root, "bounded", "programme", "pg1")["body"]
-        assert '"Issue 3"' in body and '"Issue 4"' not in body, body
+        assert '"Issue 03"' in body and '"Issue 04"' not in body, body
         snapshot["msp"]["register_items"] = [
             {"id": "i1", "kind": "issue", "title": "One issue", "status": "open"}
         ]
