@@ -12,13 +12,21 @@
 //!
 //! Failure is explicit, never invented. No token, or a GitHub error with no warm snapshot,
 //! serves the committed file and says so (`source: "file"`, `stale: true`, `age_seconds` from
-//! the file's mtime). A PR map built from the paginated pull list marks `merged`/`mergedAt`; an
-//! issue with no linked PR carries `merged: false` and `mergedAt: null` — never a claim that it
+//! the file's mtime). Every issue row carries `prs` — the pull requests that name it, with their
+//! state and merge fact; an issue with no linked PR carries an empty list, never a claim that it
 //! was not delivered.
 //!
-//! Bounded: at most [`MAX_CALLS`] GitHub calls per refresh, a page-1 ETag that turns an
+//! A refresh that cannot finish is an **error**: the sweep counts its pages, and a budget that
+//! runs out while the last page was full serves the previous snapshot marked stale rather than a
+//! silently short map (#1045).
+//!
+//! The signed-in body adds `queue`: every open pull request with its merge state, draft flag,
+//! auto-merge armed flag and check rollup, fetched in one GraphQL call on demand — the public
+//! `/design/data/issues.json` never pays for it.
+//!
+//! Bounded: at most [`MAX_CALLS`] REST calls per registry refresh, a page-1 ETag that turns an
 //! unchanged registry into one conditional request, and one paginated pull list — never one
-//! call per issue.
+//! call per issue. The queue is one GraphQL call per [`TTL`].
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
@@ -37,10 +45,11 @@ use crate::state::AppState;
 /// How long a snapshot is served before GitHub is consulted again.
 pub const TTL: Duration = Duration::from_secs(30);
 
-/// The most GitHub calls one refresh may spend (issue pages plus pull pages). Five issue pages
-/// and five pull pages cover this repository's full registry; the headroom keeps a page-count
-/// change from truncating the pull map silently.
-pub const MAX_CALLS: usize = 12;
+/// The most GitHub calls one registry refresh may spend (issue pages plus pull pages). The
+/// registry is 1,034 objects today (461 issues + 573 pulls) = 11 issue pages + 6 pull pages;
+/// the headroom covers growth, and a refresh that still cannot finish is an error, never a
+/// silently short map.
+pub const MAX_CALLS: usize = 24;
 
 /// One page of GitHub's list endpoints.
 const PER_PAGE: usize = 100;
@@ -63,6 +72,8 @@ static BRANCH: LazyLock<regex::Regex> = LazyLock::new(|| {
 #[derive(Default)]
 pub struct IssuesCache {
     inner: Mutex<Option<Cached>>,
+    /// The signed-in open-PR queue; fetched on demand, never by the public route.
+    queue: Mutex<Option<QueueCached>>,
     client: Option<reqwest::Client>,
 }
 
@@ -72,6 +83,7 @@ impl IssuesCache {
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(None),
+            queue: Mutex::new(None),
             client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))
                 .build()
@@ -129,6 +141,38 @@ impl Cached {
         })
     }
 }
+
+/// One open-PR queue snapshot: the rows, when they were read, and the honest error when the
+/// queue could not be read at all (never an empty list presented as "no open PRs").
+#[derive(Clone)]
+struct QueueCached {
+    rows: Arc<Vec<Value>>,
+    /// Pushed `issue/<n>-` branches with no open pull — a claim with no review yet.
+    claims: Arc<Vec<Value>>,
+    generated_at: DateTime<Utc>,
+    stale: bool,
+    error: Option<String>,
+    last_attempt: Instant,
+    built: Instant,
+}
+
+impl QueueCached {
+    fn body(&self) -> Value {
+        json!({
+            "schema": "issue-queue/v1",
+            "generated_at": self.generated_at.to_rfc3339(),
+            "stale": self.stale,
+            "age_seconds": self.built.elapsed().as_secs(),
+            "error": self.error,
+            "pulls": self.rows.as_ref(),
+            "claims": self.claims.as_ref(),
+        })
+    }
+}
+
+/// The open-PR queue in one call: merge state, draft flag, auto-merge, the check rollup, and the
+/// pushed `issue/` branches (so a claim with no PR is visible).
+const QUEUE_QUERY: &str = r#"query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:50,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number title url isDraft state createdAt updatedAt headRefName mergeStateStatus mergeable autoMergeRequest{enabledAt} statusCheckRollup{state} closingIssuesReferences(first:5){nodes{number}}}} refs(refPrefix:"refs/heads/issue/",first:100){nodes{name target{... on Commit{committedDate}}}}}}"#;
 
 /// The registry body, its `stale` flag and its age in seconds.
 ///
@@ -193,8 +237,10 @@ async fn fetch_github(
     let mut issues: Vec<Value> = Vec::new();
     let mut etag: Option<String> = None;
     let mut page = 1usize;
+    let mut truncated = false;
     loop {
         if calls >= MAX_CALLS {
+            truncated = true;
             break;
         }
         let url =
@@ -247,6 +293,9 @@ async fn fetch_github(
         }
         page += 1;
     }
+    if truncated {
+        return Err(format!("issues truncated at {MAX_CALLS} calls"));
+    }
     if issues.is_empty() {
         return Err("github returned no issues".to_owned());
     }
@@ -256,8 +305,10 @@ async fn fetch_github(
     // stay inside MAX_CALLS for this repository.
     let mut pulls: Vec<Value> = Vec::new();
     let mut page = 1usize;
+    let mut truncated = false;
     loop {
         if calls >= MAX_CALLS {
+            truncated = true;
             break;
         }
         let url = format!(
@@ -288,14 +339,36 @@ async fn fetch_github(
         page += 1;
     }
 
-    let mut merged: HashMap<u64, String> = HashMap::new();
+    if truncated {
+        return Err(format!("pulls truncated at {MAX_CALLS} calls"));
+    }
+
+    // Every pull that names an issue, merged or open: the tree needs "in review" as much as
+    // "merged", and an issue with no pull carries an empty list — never a claim it was not
+    // delivered.
+    let mut prs_by_issue: HashMap<u64, Vec<Value>> = HashMap::new();
     for pull in &pulls {
-        let Some(merged_at) = pull["merged_at"].as_str() else {
+        let Some(number) = pull["number"].as_u64() else {
             continue;
         };
-        for number in referenced_issues(pull) {
-            merged.insert(number, merged_at.to_owned());
+        let entry = json!({
+            "number": number,
+            "url": pull["html_url"].clone(),
+            "state": pull["state"].clone(),
+            "merged": pull["merged_at"].is_string(),
+            "mergedAt": pull["merged_at"].clone(),
+            "createdAt": pull["created_at"].clone(),
+            "updatedAt": pull["updated_at"].clone(),
+        });
+        for issue_number in referenced_issues(pull) {
+            prs_by_issue
+                .entry(issue_number)
+                .or_default()
+                .push(entry.clone());
         }
+    }
+    for prs in prs_by_issue.values_mut() {
+        prs.sort_by_key(|pr| pr["number"].as_u64().unwrap_or(0));
     }
 
     let mut rows: Vec<Value> = Vec::new();
@@ -321,20 +394,30 @@ async fn fetch_github(
                     .collect()
             })
             .unwrap_or_default();
-        let (is_merged, merged_at) = match merged.get(&number) {
-            Some(at) => (true, Value::String(at.clone())),
+        let (is_merged, merged_at) = match prs_by_issue.get(&number) {
+            Some(prs) => {
+                let merged = prs
+                    .iter()
+                    .find(|pr| pr["merged"].as_bool() == Some(true))
+                    .map(|pr| pr["mergedAt"].clone())
+                    .unwrap_or(Value::Null);
+                (merged.is_string(), merged)
+            }
             None => (false, Value::Null),
         };
+        let prs = prs_by_issue.get(&number).cloned().unwrap_or_default();
         rows.push(json!({
             "number": number,
             "title": redact_title(issue["title"].as_str().unwrap_or("")),
             "state": issue["state"].clone(),
             "state_reason": issue["state_reason"].clone(),
             "url": issue["html_url"].clone(),
+            "createdAt": issue["created_at"].clone(),
             "updatedAt": issue["updated_at"].clone(),
             "labels": labels,
             "merged": is_merged,
             "mergedAt": merged_at,
+            "prs": prs,
         }));
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row["number"].as_u64().unwrap_or(0)));
@@ -425,6 +508,156 @@ fn redact_title(title: &str) -> String {
     IPV6.replace_all(&text, "[redacted-ip]").into_owned()
 }
 
+/// The signed-in open-PR queue body, refreshed at most once per [`TTL`].
+///
+/// Only the signed-in route calls this: the public pack's `design/data/issues.json` is served
+/// from [`registry`] and never spends a GraphQL call. A failed refresh keeps the previous rows
+/// marked stale, or answers `error` — never an empty list that reads as "no open PRs".
+pub async fn queue(state: &AppState) -> Value {
+    let mut guard = state.issues.queue.lock().await;
+    if let Some(cached) = guard.as_ref()
+        && cached.last_attempt.elapsed() < TTL
+    {
+        return cached.body();
+    }
+    let previous = guard.clone();
+    let fresh = match refresh_queue(state, previous.as_ref()).await {
+        Ok(cached) => cached,
+        Err(error) => {
+            tracing::warn!(%error, "the open-PR queue could not be refreshed");
+            match previous {
+                Some(mut stale) => {
+                    stale.stale = true;
+                    stale.last_attempt = Instant::now();
+                    stale
+                }
+                None => QueueCached {
+                    rows: Arc::new(Vec::new()),
+                    claims: Arc::new(Vec::new()),
+                    generated_at: Utc::now(),
+                    stale: true,
+                    error: Some(error),
+                    last_attempt: Instant::now(),
+                    built: Instant::now(),
+                },
+            }
+        }
+    };
+    let body = fresh.body();
+    *guard = Some(fresh);
+    body
+}
+
+async fn refresh_queue(
+    state: &AppState,
+    _previous: Option<&QueueCached>,
+) -> Result<QueueCached, String> {
+    let token = state
+        .config
+        .github_read_token
+        .as_ref()
+        .map(|secret| secret.expose().trim().to_owned())
+        .filter(|token| !token.is_empty())
+        .ok_or_else(|| "no read token".to_owned())?;
+    let client = state
+        .issues
+        .client
+        .as_ref()
+        .ok_or_else(|| "no HTTP client".to_owned())?;
+    let base = state.config.github_api_base.trim_end_matches('/');
+    let response = client
+        .post(format!("{base}/graphql"))
+        .bearer_auth(&token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header(header::USER_AGENT, "conveyor")
+        .json(&json!({
+            "query": QUEUE_QUERY,
+            "variables": { "owner": OWNER, "name": REPO },
+        }))
+        .send()
+        .await
+        .map_err(|error| format!("queue: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("queue: {}", response.status()));
+    }
+    let payload: Value = response
+        .json()
+        .await
+        .map_err(|error| format!("queue: {error}"))?;
+    if let Some(errors) = payload.get("errors") {
+        return Err(format!("queue: {errors}"));
+    }
+    let nodes = payload["data"]["repository"]["pullRequests"]["nodes"]
+        .as_array()
+        .ok_or_else(|| "queue: no pull nodes".to_owned())?;
+    let mut rows = Vec::with_capacity(nodes.len());
+    let mut open_heads: Vec<String> = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        if let Some(head) = node["headRefName"].as_str() {
+            open_heads.push(head.to_owned());
+        }
+        let issues: Vec<Value> = node["closingIssuesReferences"]["nodes"]
+            .as_array()
+            .map(|nodes| {
+                nodes
+                    .iter()
+                    .filter_map(|issue| issue["number"].as_u64())
+                    .map(|number| json!({ "number": number }))
+                    .collect()
+            })
+            .unwrap_or_default();
+        rows.push(json!({
+            "number": node["number"].clone(),
+            "title": redact_title(node["title"].as_str().unwrap_or("")),
+            "url": node["url"].clone(),
+            "state": node["state"].clone(),
+            "isDraft": node["isDraft"].clone(),
+            "mergeStateStatus": node["mergeStateStatus"].clone(),
+            "mergeable": node["mergeable"].clone(),
+            "armed": node["autoMergeRequest"].is_object(),
+            "checks": node["statusCheckRollup"]["state"].clone(),
+            "head": node["headRefName"].clone(),
+            "createdAt": node["createdAt"].clone(),
+            "updatedAt": node["updatedAt"].clone(),
+            "issues": issues,
+        }));
+    }
+    // A pushed issue branch with no open pull is a claim, not a queue row; it is shown so a
+    // session's claim is visible and an abandoned one can be reaped.
+    let mut claims = Vec::new();
+    for reference in payload["data"]["repository"]["refs"]["nodes"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let Some(name) = reference["name"].as_str() else {
+            continue;
+        };
+        if open_heads.iter().any(|head| head == name) {
+            continue;
+        }
+        let issue = BRANCH
+            .captures(name)
+            .and_then(|captures| captures.get(1))
+            .and_then(|number| number.as_str().parse::<u64>().ok());
+        claims.push(json!({
+            "branch": name,
+            "issue": issue,
+            "at": reference["target"]["committedDate"].clone(),
+        }));
+    }
+    claims.sort_by(|a, b| b["at"].as_str().cmp(&a["at"].as_str()));
+    Ok(QueueCached {
+        rows: Arc::new(rows),
+        claims: Arc::new(claims),
+        generated_at: Utc::now(),
+        stale: false,
+        error: None,
+        last_attempt: Instant::now(),
+        built: Instant::now(),
+    })
+}
+
 /// The live registry, signed in.
 #[utoipa::path(
     get,
@@ -436,7 +669,8 @@ fn redact_title(title: &str) -> String {
     )
 )]
 pub async fn issues(State(state): State<AppState>, _caller: Caller) -> Json<Value> {
-    let (body, _stale, _age) = registry(&state).await;
+    let (mut body, _stale, _age) = registry(&state).await;
+    body["queue"] = queue(&state).await;
     Json(body)
 }
 

@@ -200,6 +200,9 @@ window.ConveyorConsole = (function () {
     return parsed && typeof parsed === "object" && "output" in parsed ? parsed.output : parsed;
   }
 
+  // The last full registry body this page read: the rows, their provenance, and — signed in —
+  // the queue the server builds from the same cache (#1045).
+  let lastRegistry = null;
   async function issues() {
     // Signed in: the live route. Signed out: the pack's committed path, which the server now
     // serves from the same live cache — so a signed-out page still makes no `/api/` request.
@@ -209,7 +212,18 @@ window.ConveyorConsole = (function () {
       throw new ConsoleError(response.status, { title: "Issue registry unavailable", detail: `GET ${path} answered ${response.status}` }, path);
     }
     const data = await response.json();
+    lastRegistry = data && typeof data === "object" ? data : null;
     return Array.isArray(data.issues) ? data.issues : [];
+  }
+
+  /** The last registry body: `source`, `stale`, `age_seconds` and the rows (#1045). */
+  function registry() {
+    return lastRegistry;
+  }
+
+  /** The signed-in open-PR queue (`pulls`, `claims`), or null when signed out (#1045). */
+  function queue() {
+    return lastRegistry && lastRegistry.queue ? lastRegistry.queue : null;
   }
 
   /* ------------------------------------------------------------------ sign-in */
@@ -426,6 +440,8 @@ window.ConveyorConsole = (function () {
     get,
     action,
     issues,
+    registry,
+    queue,
     /** Where an operator signs in; the public site links here. */
     consoleUrl: () => PUBLIC_CONSOLE,
     ConsoleError,
