@@ -47,10 +47,16 @@ benefit_ids = [
     p['id'] for p in msp.get('benefit_profiles', [])
     if p.get('programme_id') == programme_id
 ]
+# Measured 2026-11-29: the five tranche-5 members own no `risk` rows (S08 carries one issue
+# and T7 one change), so a member-only filter refuses every review. The store resolves a cited
+# risk by `project.programme_id` (`resolve_tranche_review_evidence_tx`), so the class is the
+# programme's risk register — the rule this script's docstring states. The members' own
+# register rows ride under `detail.risk.member_register`.
+programme_project_ids = {p['id'] for p in prog['projects']}
 member_ids = {p['id'] for p in prog['projects'] if p['key'] in members}
 risk_ids = [
     r['id'] for r in msp.get('register_items', [])
-    if r.get('kind') == 'risk' and r.get('project_id') in member_ids
+    if r.get('kind') == 'risk' and r.get('project_id') in programme_project_ids
 ]
 for name, ids in (('baselines', baseline_ids), ('benefit_status', benefit_ids),
                   ('risk_register', risk_ids)):
@@ -69,6 +75,12 @@ profiles = msp.get('benefit_profiles', [])
 realisation = msp.get('benefit_realisation') or []
 items = msp.get('register_items', [])
 risks = [x for x in items if x.get('kind') == 'risk']
+member_register = {key: {} for key in members}
+for x in items:
+    key = id2key.get(x.get('project_id'))
+    if key in member_register:
+        kind = str(x.get('kind'))
+        member_register[key][kind] = member_register[key].get(kind, 0) + 1
 tranches = msp.get('tranches', [])
 tranche_row = next((t for t in tranches if t.get('number') == 5), {})
 tr6_row = next((t for t in tranches if t.get('number') == 6), {})
@@ -94,6 +106,7 @@ print(json.dumps({
             'rows': len(items),
             'risks': len(risks),
             'open': sum(1 for x in items if x.get('status') == 'open'),
+            'member_register': member_register,
         },
         'programme_id': programme_id,
         'tranche_5': {'id': tranche_row.get('id'), 'state': tranche_row.get('state'),
