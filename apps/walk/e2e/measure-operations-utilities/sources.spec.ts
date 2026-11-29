@@ -92,8 +92,9 @@ test("the capability read sends the flattened paging shape the action accepts", 
   await page.goto("/knowledge/sources");
   await expect(page.getByRole("heading", { name: "Sources & retrieval", level: 1 })).toBeVisible();
   // The read fires as the screen mounts, so poll rather than assume it has already landed.
-  await expect.poll(() => sent?.limit).toBe(100);
-  expect(sent?.page).toBeUndefined();
+  // The client posts `{ input }` (src/api/client.js); the action's input is the flattened PageIn.
+  await expect.poll(() => sent?.input?.limit).toBe(100);
+  expect(sent?.input?.page).toBeUndefined();
 });
 
 // #910. `knowledge.query` requires `capability_id`. With `capabilities.list` absent the client has
@@ -117,9 +118,11 @@ test("a query with no capability is refused locally, and nothing is sent", async
   expect(queried).toBe(false);
 });
 
-// #910. `AuthoringAssetsIn` flattens `PageIn` too (authoring/mod.rs:242-243) — my first pass
-// wrongly recorded it as nested and left the call alone. The same flattened shape is asserted here.
-test("the intake catalogue read sends the flattened paging shape too", async ({ page }) => {
+// #910. The sources screen's intake read takes the app's own shape — `{}`
+// (apps/web/src/screens/sources.rs:53) — and must never wrap it in a nested `page`:
+// `AuthoringAssetsIn` flattens `PageIn` (authoring/mod.rs:242-243), so a nested page is silently
+// ignored and the server default applies.
+test("the intake catalogue read carries no nested page envelope", async ({ page }) => {
   await grant(page, "authoring.assets");
   await page.route("**/api/actions/capabilities.list/invocations", (route: any) =>
     json(route, { items: [CAPABILITY] }),
@@ -131,6 +134,6 @@ test("the intake catalogue read sends the flattened paging shape too", async ({ 
   });
   await page.goto("/knowledge/sources");
   await expect(page.getByTestId("sources-assets")).toContainText("the hiring SOP");
-  await expect.poll(() => sent?.limit).toBe(100);
-  expect(sent?.page).toBeUndefined();
+  expect(sent?.input).toEqual({});
+  expect(sent?.input?.page).toBeUndefined();
 });
