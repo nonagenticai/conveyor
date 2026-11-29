@@ -1154,7 +1154,7 @@
   ],
   "snapshot": {
     "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+    "git_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
     "path": "data",
     "tenant": "nonagentic"
   },

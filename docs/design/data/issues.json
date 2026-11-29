@@ -883,15 +883,15 @@
       "title": "web: the work-package spec on the card, board and plan screens",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/936",
-      "updatedAt": "2026-11-28T12:02:19Z",
+      "updatedAt": "2026-11-29T07:59:45Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "programme",
@@ -921,9 +921,9 @@
     {
       "number": 935,
       "title": "app: the work-package spec \u2014 story, Gherkin scenarios, INVEST DoR, derived DoD",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/935",
-      "updatedAt": "2026-11-28T20:17:49Z",
+      "updatedAt": "2026-11-29T07:58:16Z",
       "labels": [
         {
           "name": "unit",
@@ -1376,7 +1376,7 @@
       "title": "walk: the board screen's seven missing write verbs",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/912",
-      "updatedAt": "2026-11-28T14:06:08Z",
+      "updatedAt": "2026-11-29T07:59:17Z",
       "labels": [
         {
           "name": "unit",

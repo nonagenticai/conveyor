@@ -1,11 +1,11 @@
 {
   "audited_at": "2026-11-28",
-  "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+  "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
   "findings": [
     {
       "acceptance": "std-pmp-change-control-s06: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S06-control-plane.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -78,7 +78,7 @@
     {
       "acceptance": "std-pmp-change-control-s06b: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S06b-agent-direct-interface.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -151,7 +151,7 @@
     {
       "acceptance": "std-pmp-change-control-s06c: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S06c-mcp-tasks.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -224,7 +224,7 @@
     {
       "acceptance": "std-pmp-change-control-s06d: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S06d-connector-standard.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -297,7 +297,7 @@
     {
       "acceptance": "std-pmp-change-control-s08: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S08-governance-modelling.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -370,7 +370,7 @@
     {
       "acceptance": "std-pmp-change-control-s10: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S10-copilot-ag-ui.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -443,7 +443,7 @@
     {
       "acceptance": "std-pmp-change-control-s11: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S11-procedures.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -516,7 +516,7 @@
     {
       "acceptance": "std-pmp-change-control-s13: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S13-n8n-engine.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -589,7 +589,7 @@
     {
       "acceptance": "std-pmp-change-control-s15: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -662,7 +662,7 @@
     {
       "acceptance": "std-pmp-change-control-s16: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S16-inference-audit.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -735,7 +735,7 @@
     {
       "acceptance": "std-pmp-change-control-s17: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S17-benchmark-harness.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -808,7 +808,7 @@
     {
       "acceptance": "std-pmp-change-control-s19: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Plan: docs/plans/slices/S19-eval-builder.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -881,7 +881,7 @@
     {
       "acceptance": "std-pmp-change-control-t17: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -954,7 +954,7 @@
     {
       "acceptance": "std-pmp-change-control-t19f: evidence the missing section(s) Change requests, Impact, Decisions of Change Control — Follow-on: docs/plans/T19F-meeting-bindings.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "change-control",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "change-control",
       "evidence": [
         {
@@ -1027,7 +1027,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s06: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S06-control-plane.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1138,7 +1138,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s06b: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S06b-agent-direct-interface.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1249,7 +1249,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s06c: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S06c-mcp-tasks.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1360,7 +1360,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s06d: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S06d-connector-standard.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1471,7 +1471,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s08: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S08-governance-modelling.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1582,7 +1582,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s10: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S10-copilot-ag-ui.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1693,7 +1693,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s11: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S11-procedures.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1804,7 +1804,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s13: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S13-n8n-engine.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -1915,7 +1915,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s15: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2026,7 +2026,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s16: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S16-inference-audit.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2137,7 +2137,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s17: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S17-benchmark-harness.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2248,7 +2248,7 @@
     {
       "acceptance": "std-pmp-project-baseline-s19: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Plan: docs/plans/slices/S19-eval-builder.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2359,7 +2359,7 @@
     {
       "acceptance": "std-pmp-project-baseline-t17: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2470,7 +2470,7 @@
     {
       "acceptance": "std-pmp-project-baseline-t19f: evidence the missing section(s) Scope, Schedule, Cost, Approval of Project Baseline — Follow-on: docs/plans/T19F-meeting-bindings.md from msp.json#/project_baselines, work.json#/approvals, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-baseline",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-baseline",
       "evidence": [
         {
@@ -2581,7 +2581,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-gemba-walk: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -2686,7 +2686,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s06: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -2791,7 +2791,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s06b: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -2896,7 +2896,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s06c: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3001,7 +3001,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s06d: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3106,7 +3106,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s08: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3211,7 +3211,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s10: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3316,7 +3316,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s11: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3421,7 +3421,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s13: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3526,7 +3526,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s15: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3631,7 +3631,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s16: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3736,7 +3736,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3841,7 +3841,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-s19: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -3946,7 +3946,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-t17: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -4051,7 +4051,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-t19f: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -4156,7 +4156,7 @@
     {
       "acceptance": "std-delivery-acceptance-criteria-t7: evidence the missing section(s) Scenarios, Verify commands, Results, Status of Acceptance Criteria — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "acceptance-criteria",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "acceptance-criteria",
       "evidence": [
         {
@@ -4261,7 +4261,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-gemba-walk: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4354,7 +4354,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s06: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4447,7 +4447,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s06b: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4540,7 +4540,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s06c: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4633,7 +4633,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s06d: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4726,7 +4726,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s08: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4819,7 +4819,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s10: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -4912,7 +4912,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s11: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5005,7 +5005,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s13: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5098,7 +5098,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s15: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5191,7 +5191,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s16: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5284,7 +5284,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s17: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5377,7 +5377,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-s19: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5470,7 +5470,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-t17: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5563,7 +5563,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-t19f: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5656,7 +5656,7 @@
     {
       "acceptance": "std-delivery-definition-of-done-t7: evidence the missing section(s) Acceptance criteria, Evidence at completion, Repo gate, Merge and closure of Definition Of Done — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-done",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-done",
       "evidence": [
         {
@@ -5749,7 +5749,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-gemba-walk: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -5881,7 +5881,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s06: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6013,7 +6013,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s06b: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6145,7 +6145,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s06c: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6277,7 +6277,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s06d: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6409,7 +6409,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s08: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6541,7 +6541,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s10: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6673,7 +6673,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s11: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6805,7 +6805,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s13: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -6937,7 +6937,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s15: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7069,7 +7069,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s16: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7201,7 +7201,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s17: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7333,7 +7333,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-s19: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7465,7 +7465,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-t17: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7597,7 +7597,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-t19f: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7729,7 +7729,7 @@
     {
       "acceptance": "std-delivery-definition-of-ready-t7: evidence the missing section(s) Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies of Definition Of Ready — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "definition-of-ready",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "definition-of-ready",
       "evidence": [
         {
@@ -7861,7 +7861,7 @@
     {
       "acceptance": "std-delivery-user-stories-gemba-walk: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -7966,7 +7966,7 @@
     {
       "acceptance": "std-delivery-user-stories-s06: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S06-control-plane.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8071,7 +8071,7 @@
     {
       "acceptance": "std-delivery-user-stories-s06b: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S06b-agent-direct-interface.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8176,7 +8176,7 @@
     {
       "acceptance": "std-delivery-user-stories-s06c: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S06c-mcp-tasks.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8281,7 +8281,7 @@
     {
       "acceptance": "std-delivery-user-stories-s06d: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S06d-connector-standard.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8386,7 +8386,7 @@
     {
       "acceptance": "std-delivery-user-stories-s08: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S08-governance-modelling.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8491,7 +8491,7 @@
     {
       "acceptance": "std-delivery-user-stories-s10: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S10-copilot-ag-ui.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8596,7 +8596,7 @@
     {
       "acceptance": "std-delivery-user-stories-s11: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S11-procedures.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8701,7 +8701,7 @@
     {
       "acceptance": "std-delivery-user-stories-s13: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S13-n8n-engine.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8806,7 +8806,7 @@
     {
       "acceptance": "std-delivery-user-stories-s15: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -8911,7 +8911,7 @@
     {
       "acceptance": "std-delivery-user-stories-s16: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S16-inference-audit.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9016,7 +9016,7 @@
     {
       "acceptance": "std-delivery-user-stories-s17: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S17-benchmark-harness.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9121,7 +9121,7 @@
     {
       "acceptance": "std-delivery-user-stories-s19: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Plan: docs/plans/slices/S19-eval-builder.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9226,7 +9226,7 @@
     {
       "acceptance": "std-delivery-user-stories-t17: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9331,7 +9331,7 @@
     {
       "acceptance": "std-delivery-user-stories-t19f: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — Follow-on: docs/plans/T19F-meeting-bindings.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9436,7 +9436,7 @@
     {
       "acceptance": "std-delivery-user-stories-t7: evidence the missing section(s) Personas, Stories, Scenarios, Verify of User Stories — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "user-stories",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "user-stories",
       "evidence": [
         {
@@ -9541,7 +9541,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b1: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Auditable decisions from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -9660,7 +9660,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b2: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Less bespoke tooling from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -9779,7 +9779,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b3: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Self-development from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -9898,7 +9898,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b4: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Public collaboration from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -10017,7 +10017,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b5: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — One model from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -10136,7 +10136,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b6: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Predictable delivery from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -10255,7 +10255,7 @@
     {
       "acceptance": "std-msp-benefit-transition-b8: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -10374,7 +10374,7 @@
     {
       "acceptance": "std-pmp-closure-review-gemba-walk: evidence the missing section(s) Outcome vs acceptance, Evidence, Open items, Decision of Closure Review — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "closure-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "closure-review",
       "evidence": [
         {
@@ -10455,7 +10455,7 @@
     {
       "acceptance": "std-pmp-project-brief-p0: evidence the missing section(s) Outcome, Boundary, Reuse sources, Inception units, Dependencies, Acceptance, Capabilities, Plan of Project Brief — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-brief",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-brief",
       "evidence": [
         {
@@ -10588,7 +10588,7 @@
     {
       "acceptance": "std-pmp-project-brief-spec-v2: evidence the missing section(s) Outcome, Boundary, Reuse sources, Inception units, Dependencies, Acceptance, Capabilities, Plan of Project Brief — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-brief",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-brief",
       "evidence": [
         {
@@ -10721,7 +10721,7 @@
     {
       "acceptance": "std-pmp-project-registers-s06: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S06-control-plane.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -10828,7 +10828,7 @@
     {
       "acceptance": "std-pmp-project-registers-s13: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S13-n8n-engine.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -10935,7 +10935,7 @@
     {
       "acceptance": "std-pmp-project-registers-s15: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -11042,7 +11042,7 @@
     {
       "acceptance": "std-pmp-project-registers-s17: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S17-benchmark-harness.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -11149,7 +11149,7 @@
     {
       "acceptance": "std-pmp-project-registers-s19: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S19-eval-builder.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -11256,7 +11256,7 @@
     {
       "acceptance": "std-pmp-project-registers-t17: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -11363,7 +11363,7 @@
     {
       "acceptance": "std-pmp-project-registers-t19f: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits, Changes of Project Registers — Follow-on: docs/plans/T19F-meeting-bindings.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -11470,7 +11470,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s06b: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S06b-agent-direct-interface.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11538,7 +11538,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s06c: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S06c-mcp-tasks.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11606,7 +11606,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s06d: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S06d-connector-standard.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11674,7 +11674,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s08: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S08-governance-modelling.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11742,7 +11742,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s10: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S10-copilot-ag-ui.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11810,7 +11810,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s11: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S11-procedures.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11878,7 +11878,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s13: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S13-n8n-engine.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -11946,7 +11946,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s16: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S16-inference-audit.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -12014,7 +12014,7 @@
     {
       "acceptance": "std-pmp-project-wbs-s17: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — Plan: docs/plans/slices/S17-benchmark-harness.md from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -12082,7 +12082,7 @@
     {
       "acceptance": "std-pmp-project-wbs-t17: evidence the missing section(s) Work packages, Acceptance, Status of Project Wbs — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from msp.json#/wbs_nodes, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-wbs",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-wbs",
       "evidence": [
         {
@@ -12150,7 +12150,7 @@
     {
       "acceptance": "std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Kata candidates of Inspect Adapt — conveyor buildout from seed/output-standard.json#inspect-adapt, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "inspect-adapt",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "inspect-adapt",
       "evidence": [
         {
@@ -12192,7 +12192,7 @@
     {
       "acceptance": "std-safe-safe-art-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Shared configuration, Published document of Safe Art — conveyor buildout from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "safe-art",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "safe-art",
       "evidence": [
         {
@@ -12247,7 +12247,7 @@
     {
       "acceptance": "std-togaf-benefits-diagram-design-publish: evidence the missing section(s) Goals and outcomes, Measures, Benefits and sub-benefits of Benefits Diagram — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefits-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefits-diagram",
       "evidence": [
         {
@@ -12315,7 +12315,7 @@
     {
       "acceptance": "std-togaf-benefits-diagram-gemba-walk: evidence the missing section(s) Goals and outcomes, Measures, Benefits and sub-benefits of Benefits Diagram — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefits-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefits-diagram",
       "evidence": [
         {
@@ -12383,7 +12383,7 @@
     {
       "acceptance": "std-togaf-benefits-diagram-p0: evidence the missing section(s) Goals and outcomes, Measures, Benefits and sub-benefits of Benefits Diagram — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefits-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefits-diagram",
       "evidence": [
         {
@@ -12451,7 +12451,7 @@
     {
       "acceptance": "std-togaf-benefits-diagram-platform: evidence the missing section(s) Goals and outcomes, Measures, Benefits and sub-benefits of Benefits Diagram — Programme-level unit (plan: docs/plans/development-process-speed.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefits-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefits-diagram",
       "evidence": [
         {
@@ -12519,7 +12519,7 @@
     {
       "acceptance": "std-togaf-benefits-diagram-spec-v2: evidence the missing section(s) Goals and outcomes, Measures, Benefits and sub-benefits of Benefits Diagram — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefits-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefits-diagram",
       "evidence": [
         {
@@ -12587,7 +12587,7 @@
     {
       "acceptance": "std-togaf-candidate-solutions-design-publish: evidence the missing section(s) Candidates, Criteria, Options rejected of Candidate Solutions — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "candidate-solutions",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "candidate-solutions",
       "evidence": [
         {
@@ -12655,7 +12655,7 @@
     {
       "acceptance": "std-togaf-candidate-solutions-gemba-walk: evidence the missing section(s) Candidates, Criteria, Options rejected of Candidate Solutions — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "candidate-solutions",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "candidate-solutions",
       "evidence": [
         {
@@ -12723,7 +12723,7 @@
     {
       "acceptance": "std-togaf-candidate-solutions-p0: evidence the missing section(s) Candidates, Criteria, Options rejected of Candidate Solutions — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "candidate-solutions",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "candidate-solutions",
       "evidence": [
         {
@@ -12791,7 +12791,7 @@
     {
       "acceptance": "std-togaf-candidate-solutions-platform: evidence the missing section(s) Candidates, Criteria, Options rejected of Candidate Solutions — Programme-level unit (plan: docs/plans/development-process-speed.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "candidate-solutions",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "candidate-solutions",
       "evidence": [
         {
@@ -12859,7 +12859,7 @@
     {
       "acceptance": "std-togaf-candidate-solutions-spec-v2: evidence the missing section(s) Candidates, Criteria, Options rejected of Candidate Solutions — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "candidate-solutions",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "candidate-solutions",
       "evidence": [
         {
@@ -12927,7 +12927,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-platform: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Programme-level unit (plan: docs/plans/development-process-speed.md) from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13020,7 +13020,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s06: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S06-control-plane.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13113,7 +13113,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s06b: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S06b-agent-direct-interface.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13206,7 +13206,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s06c: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S06c-mcp-tasks.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13299,7 +13299,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s06d: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S06d-connector-standard.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13392,7 +13392,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s08: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S08-governance-modelling.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13485,7 +13485,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s10: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S10-copilot-ag-ui.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13578,7 +13578,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s11: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S11-procedures.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13671,7 +13671,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s13: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S13-n8n-engine.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13764,7 +13764,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s15: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13857,7 +13857,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s16: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S16-inference-audit.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -13950,7 +13950,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s17: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S17-benchmark-harness.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -14043,7 +14043,7 @@
     {
       "acceptance": "std-togaf-delivery-contract-s19: evidence the missing section(s) Commitments, Compliance method, Approval of Delivery Contract — Plan: docs/plans/slices/S19-eval-builder.md from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "delivery-contract",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "delivery-contract",
       "evidence": [
         {
@@ -14136,7 +14136,7 @@
     {
       "acceptance": "std-togaf-project-context-diagram-design-publish: evidence the missing section(s) Context, Affected organisation, Affected systems of Project Context Diagram — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-context-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-context-diagram",
       "evidence": [
         {
@@ -14204,7 +14204,7 @@
     {
       "acceptance": "std-togaf-project-context-diagram-gemba-walk: evidence the missing section(s) Context, Affected organisation, Affected systems of Project Context Diagram — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-context-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-context-diagram",
       "evidence": [
         {
@@ -14272,7 +14272,7 @@
     {
       "acceptance": "std-togaf-project-context-diagram-p0: evidence the missing section(s) Context, Affected organisation, Affected systems of Project Context Diagram — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-context-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-context-diagram",
       "evidence": [
         {
@@ -14340,7 +14340,7 @@
     {
       "acceptance": "std-togaf-project-context-diagram-platform: evidence the missing section(s) Context, Affected organisation, Affected systems of Project Context Diagram — Programme-level unit (plan: docs/plans/development-process-speed.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-context-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-context-diagram",
       "evidence": [
         {
@@ -14408,7 +14408,7 @@
     {
       "acceptance": "std-togaf-project-context-diagram-spec-v2: evidence the missing section(s) Context, Affected organisation, Affected systems of Project Context Diagram — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-context-diagram",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-context-diagram",
       "evidence": [
         {
@@ -14476,7 +14476,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b1: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Auditable decisions from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14531,7 +14531,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b2: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Less bespoke tooling from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14586,7 +14586,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b3: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Self-development from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14641,7 +14641,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b4: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Public collaboration from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14696,7 +14696,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b5: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — One model from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14751,7 +14751,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b6: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Predictable delivery from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14806,7 +14806,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b8: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -14861,7 +14861,7 @@
     {
       "acceptance": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Current, intermediate and target states of Blueprint — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "blueprint",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "blueprint",
       "evidence": [
         {
@@ -14903,7 +14903,7 @@
     {
       "acceptance": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Licensing frame, Options, including doing nothing, Investment appraisal and cash flow of Business Case — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "business-case",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "business-case",
       "evidence": [
         {
@@ -14971,7 +14971,7 @@
     {
       "acceptance": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Cost, timescale and effort of Programme Brief — conveyor buildout from artefacts.json#/governed_assets, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "programme-brief",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "programme-brief",
       "evidence": [
         {
@@ -15013,7 +15013,7 @@
     {
       "acceptance": "std-pmp-closure-review-p0: evidence the missing section(s) Outcome vs acceptance, Evidence, Open items, Decision of Closure Review — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "closure-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "closure-review",
       "evidence": [
         {
@@ -15094,7 +15094,7 @@
     {
       "acceptance": "std-pmp-project-registers-design-publish: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15188,7 +15188,7 @@
     {
       "acceptance": "std-pmp-project-registers-gemba-walk: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15269,7 +15269,7 @@
     {
       "acceptance": "std-pmp-project-registers-p0: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15350,7 +15350,7 @@
     {
       "acceptance": "std-pmp-project-registers-platform: evidence the missing section(s) Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/plans/development-process-speed.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15418,7 +15418,7 @@
     {
       "acceptance": "std-pmp-project-registers-s00: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S00-usage-inventory.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15512,7 +15512,7 @@
     {
       "acceptance": "std-pmp-project-registers-s01: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S01-ui-spike.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15606,7 +15606,7 @@
     {
       "acceptance": "std-pmp-project-registers-s02: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S02-skeleton.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15700,7 +15700,7 @@
     {
       "acceptance": "std-pmp-project-registers-s03: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — Plan: docs/plans/slices/S03-domain-schema.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15781,7 +15781,7 @@
     {
       "acceptance": "std-pmp-project-registers-s06b: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S06b-agent-direct-interface.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15875,7 +15875,7 @@
     {
       "acceptance": "std-pmp-project-registers-s06c: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S06c-mcp-tasks.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -15969,7 +15969,7 @@
     {
       "acceptance": "std-pmp-project-registers-s06d: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S06d-connector-standard.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16063,7 +16063,7 @@
     {
       "acceptance": "std-pmp-project-registers-s08: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S08-governance-modelling.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16157,7 +16157,7 @@
     {
       "acceptance": "std-pmp-project-registers-s10: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S10-copilot-ag-ui.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16251,7 +16251,7 @@
     {
       "acceptance": "std-pmp-project-registers-s11: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S11-procedures.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16345,7 +16345,7 @@
     {
       "acceptance": "std-pmp-project-registers-s16: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits, Changes of Project Registers — Plan: docs/plans/slices/S16-inference-audit.md from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16439,7 +16439,7 @@
     {
       "acceptance": "std-pmp-project-registers-spec-v2: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — Programme-level unit (plan: docs/SPEC_V2.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16533,7 +16533,7 @@
     {
       "acceptance": "std-pmp-project-registers-t0: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T0 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16627,7 +16627,7 @@
     {
       "acceptance": "std-pmp-project-registers-t1: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T1 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16708,7 +16708,7 @@
     {
       "acceptance": "std-pmp-project-registers-t11: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T11 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16802,7 +16802,7 @@
     {
       "acceptance": "std-pmp-project-registers-t2: evidence the missing section(s) Risks, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T2 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16883,7 +16883,7 @@
     {
       "acceptance": "std-pmp-project-registers-t7: evidence the missing section(s) Risks, Issues, Assumptions, Dependencies, Benefits of Project Registers — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "project-registers",
       "evidence": [
         {
@@ -16977,7 +16977,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-design-publish: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -17024,7 +17024,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2021c-e7c2-7673-a38d-2a5914feb82a: evidence the missing section(s) Entries, Document of Architecture Artifact Instance — Solution Concept Diagram — T2 Decision ladder (Phase A) from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17079,7 +17079,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bb-cfc9-72ec-85f5-619bf730fff9: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Stakeholder map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17121,7 +17121,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bb-f6ea-7d99-b23f-4dc3dace459c: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Drivers, goals and objectives from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17163,7 +17163,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bc-1f7b-7703-bb2d-a0d8695d12bd: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Requirements catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17205,7 +17205,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bc-465a-7d83-b9c6-7c7b089d8b02: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17247,7 +17247,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bc-6b09-7785-ab85-5e72fc64997a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17289,7 +17289,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bc-92bd-71d7-964f-8d9761e78baa: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Data entity catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17331,7 +17331,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a210bc-b7e1-7a83-b322-81d74e0a903a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Technology standards from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17373,7 +17373,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-21b7-7221-a3b2-0d2523d791a0: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Business Capability Map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17428,7 +17428,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-31c7-75e2-94d7-ba6f911d65a7: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Data Entity/Data Component Catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17483,7 +17483,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-417c-7f50-969b-1b28cf8c3745: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Driver/Goal/Objective Catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17538,7 +17538,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-52e2-7a3c-b96d-16737ec0957e: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Principle Derivation Diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17593,7 +17593,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-62d5-7d0f-b6c0-34554fbfba10: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Principle Realization Diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17648,7 +17648,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-72f2-73b0-ae5f-a3fb44f0280f: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Principles Catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17703,7 +17703,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21af6-e936-745f-bc14-daba1c2a9634: evidence the missing section(s) Links, Document of Architecture Artifact Instance — GEMBA-WALK — Stakeholder Map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17758,7 +17758,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21bfa-9804-7a50-bbea-d6f669c7a9a0: evidence the missing section(s) Entries, Links of Architecture Artifact Instance — GEMBA-WALK — Requirements Catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17813,7 +17813,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21bfa-9e5a-7f80-b0b9-20244317b4c9: evidence the missing section(s) Entries, Links of Architecture Artifact Instance — GEMBA-WALK — Solution Concept Diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17868,7 +17868,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a21bfa-a48d-7e4a-a537-acb72da5e609: evidence the missing section(s) Entries, Links of Architecture Artifact Instance — GEMBA-WALK — Technology Standards Catalog from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -17923,7 +17923,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-p0: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -17970,7 +17970,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-platform: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Programme-level unit (plan: docs/plans/development-process-speed.md) from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18043,7 +18043,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s00: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S00-usage-inventory.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18090,7 +18090,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s01: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S01-ui-spike.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18137,7 +18137,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s02: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S02-skeleton.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18184,7 +18184,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s03: evidence the missing section(s) Document of Architecture Artifact — Plan: docs/plans/slices/S03-domain-schema.md from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18231,7 +18231,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s06: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S06-control-plane.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18304,7 +18304,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s06b: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S06b-agent-direct-interface.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18377,7 +18377,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s06c: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S06c-mcp-tasks.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18450,7 +18450,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s06d: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S06d-connector-standard.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18523,7 +18523,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s08: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S08-governance-modelling.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18596,7 +18596,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s10: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S10-copilot-ag-ui.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18669,7 +18669,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s11: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S11-procedures.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18742,7 +18742,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s13: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S13-n8n-engine.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18815,7 +18815,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s15: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18888,7 +18888,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s16: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S16-inference-audit.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -18961,7 +18961,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s17: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S17-benchmark-harness.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19034,7 +19034,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-s19: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — Plan: docs/plans/slices/S19-eval-builder.md from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19107,7 +19107,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-spec-v2: evidence the missing section(s) Document of Architecture Artifact — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19154,7 +19154,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t0: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T0 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19201,7 +19201,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t1: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T1 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19248,7 +19248,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t11: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T11 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19295,7 +19295,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t17: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19368,7 +19368,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t2: evidence the missing section(s) Document of Architecture Artifact — SPEC_V2 slice T2 (docs/SPEC_V2.md §12) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19415,7 +19415,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-t7: evidence the missing section(s) Metadata, Entries, Document of Architecture Artifact — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-artifact",
       "evidence": [
         {
@@ -19488,7 +19488,7 @@
     {
       "acceptance": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Waivers of Architecture Governance Log — Architecture capability — conveyor buildout from architecture.json#/waivers, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-governance-log",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "architecture-governance-log",
       "evidence": [
         {
@@ -19535,7 +19535,7 @@
     {
       "acceptance": "std-togaf-compliance-review-gemba-walk: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -19618,7 +19618,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s06: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S06-control-plane.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -19701,7 +19701,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s06b: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S06b-agent-direct-interface.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -19784,7 +19784,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s06c: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S06c-mcp-tasks.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -19867,7 +19867,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s06d: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S06d-connector-standard.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -19950,7 +19950,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s08: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S08-governance-modelling.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20033,7 +20033,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s10: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S10-copilot-ag-ui.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20116,7 +20116,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s11: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S11-procedures.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20199,7 +20199,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s13: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S13-n8n-engine.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20282,7 +20282,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s15: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S15-capability-knowledge-memory.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20365,7 +20365,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s16: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S16-inference-audit.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20448,7 +20448,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s17: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S17-benchmark-harness.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20531,7 +20531,7 @@
     {
       "acceptance": "std-togaf-compliance-review-s19: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — Plan: docs/plans/slices/S19-eval-builder.md from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20614,7 +20614,7 @@
     {
       "acceptance": "std-togaf-compliance-review-t17: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — SPEC_V2 slice T17 (docs/SPEC_V2.md §12) from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20697,7 +20697,7 @@
     {
       "acceptance": "std-togaf-compliance-review-t7: evidence the missing section(s) Relationship, Findings, Decision of Compliance Review — SPEC_V2 slice T7 (docs/SPEC_V2.md §12) from architecture.json#/compliance_reviews, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "compliance-review",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "compliance-review",
       "evidence": [
         {
@@ -20780,7 +20780,7 @@
     {
       "acceptance": "std-togaf-gap-analysis-design-publish: evidence the missing section(s) Baseline, Target of Gap Analysis — Programme-level unit (plan: docs/design/STUDIO-SPEC.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "gap-analysis",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "gap-analysis",
       "evidence": [
         {
@@ -20835,7 +20835,7 @@
     {
       "acceptance": "std-togaf-gap-analysis-gemba-walk: evidence the missing section(s) Baseline, Target of Gap Analysis — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "gap-analysis",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "gap-analysis",
       "evidence": [
         {
@@ -20890,7 +20890,7 @@
     {
       "acceptance": "std-togaf-gap-analysis-p0: evidence the missing section(s) Baseline, Target of Gap Analysis — Programme-level unit (plan: docs/plans/P0-programme-definition.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "gap-analysis",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "gap-analysis",
       "evidence": [
         {
@@ -20945,7 +20945,7 @@
     {
       "acceptance": "std-togaf-gap-analysis-platform: evidence the missing section(s) Baseline, Target of Gap Analysis — Programme-level unit (plan: docs/plans/development-process-speed.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "gap-analysis",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "gap-analysis",
       "evidence": [
         {
@@ -21000,7 +21000,7 @@
     {
       "acceptance": "std-togaf-gap-analysis-spec-v2: evidence the missing section(s) Baseline, Target of Gap Analysis — Programme-level unit (plan: docs/SPEC_V2.md) from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "gap-analysis",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "gap-analysis",
       "evidence": [
         {
@@ -21055,7 +21055,7 @@
     {
       "acceptance": "std-togaf-phase-b-platform-b: evidence the missing section(s) Contract and gate of Phase B — PLATFORM — B from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-b",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-b",
       "evidence": [
         {
@@ -21102,7 +21102,7 @@
     {
       "acceptance": "std-togaf-phase-c-platform-c: evidence the missing section(s) Contract and gate of Phase C — PLATFORM — C from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-c",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-c",
       "evidence": [
         {
@@ -21149,7 +21149,7 @@
     {
       "acceptance": "std-togaf-phase-d-platform-d: evidence the missing section(s) Contract and gate of Phase D — PLATFORM — D from architecture.json#/contracts, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-d",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-d",
       "evidence": [
         {
@@ -21196,7 +21196,7 @@
     {
       "acceptance": "std-togaf-phase-e-design-publish-e: evidence the missing section(s) Evidence, Gap analysis, Candidate solutions, Project context diagram, Benefits diagram of Phase E — DESIGN-PUBLISH — E from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-e",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-e",
       "evidence": [
         {
@@ -21300,7 +21300,7 @@
     {
       "acceptance": "std-togaf-phase-e-gemba-walk-e: evidence the missing section(s) Evidence, Gap analysis, Candidate solutions, Project context diagram, Benefits diagram of Phase E — GEMBA-WALK — E from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-e",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-e",
       "evidence": [
         {
@@ -21404,7 +21404,7 @@
     {
       "acceptance": "std-togaf-phase-e-p0-e: evidence the missing section(s) Evidence, Gap analysis, Candidate solutions, Project context diagram, Benefits diagram of Phase E — P0 — E from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-e",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-e",
       "evidence": [
         {
@@ -21508,7 +21508,7 @@
     {
       "acceptance": "std-togaf-phase-e-platform-e: evidence the missing section(s) Contract and gate, Evidence, Gap analysis, Candidate solutions, Project context diagram, Benefits diagram of Phase E — PLATFORM — E from architecture.json#/contracts, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-e",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-e",
       "evidence": [
         {
@@ -21630,7 +21630,7 @@
     {
       "acceptance": "std-togaf-phase-e-spec-v2-e: evidence the missing section(s) Evidence, Gap analysis, Candidate solutions, Project context diagram, Benefits diagram of Phase E — SPEC-V2 — E from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-e",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-e",
       "evidence": [
         {
@@ -21734,7 +21734,7 @@
     {
       "acceptance": "std-togaf-phase-f-design-publish-f: evidence the missing section(s) Evidence of Phase F — DESIGN-PUBLISH — F from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-f",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-f",
       "evidence": [
         {
@@ -21786,7 +21786,7 @@
     {
       "acceptance": "std-togaf-phase-f-gemba-walk-f: evidence the missing section(s) Evidence of Phase F — GEMBA-WALK — F from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-f",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-f",
       "evidence": [
         {
@@ -21838,7 +21838,7 @@
     {
       "acceptance": "std-togaf-phase-f-p0-f: evidence the missing section(s) Evidence of Phase F — P0 — F from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-f",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-f",
       "evidence": [
         {
@@ -21890,7 +21890,7 @@
     {
       "acceptance": "std-togaf-phase-f-platform-f: evidence the missing section(s) Evidence of Phase F — PLATFORM — F from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-f",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-f",
       "evidence": [
         {
@@ -21942,7 +21942,7 @@
     {
       "acceptance": "std-togaf-phase-f-spec-v2-f: evidence the missing section(s) Evidence of Phase F — SPEC-V2 — F from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-f",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-f",
       "evidence": [
         {
@@ -21994,7 +21994,7 @@
     {
       "acceptance": "std-togaf-phase-g-gemba-walk-g: evidence the missing section(s) Evidence of Phase G — GEMBA-WALK — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22051,7 +22051,7 @@
     {
       "acceptance": "std-togaf-phase-g-s06-g: evidence the missing section(s) Evidence of Phase G — S06 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22108,7 +22108,7 @@
     {
       "acceptance": "std-togaf-phase-g-s06b-g: evidence the missing section(s) Evidence of Phase G — S06b — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22165,7 +22165,7 @@
     {
       "acceptance": "std-togaf-phase-g-s06c-g: evidence the missing section(s) Evidence of Phase G — S06c — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22222,7 +22222,7 @@
     {
       "acceptance": "std-togaf-phase-g-s06d-g: evidence the missing section(s) Evidence of Phase G — S06d — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22279,7 +22279,7 @@
     {
       "acceptance": "std-togaf-phase-g-s08-g: evidence the missing section(s) Evidence of Phase G — S08 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22336,7 +22336,7 @@
     {
       "acceptance": "std-togaf-phase-g-s10-g: evidence the missing section(s) Evidence of Phase G — S10 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22393,7 +22393,7 @@
     {
       "acceptance": "std-togaf-phase-g-s11-g: evidence the missing section(s) Evidence of Phase G — S11 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22450,7 +22450,7 @@
     {
       "acceptance": "std-togaf-phase-g-s13-g: evidence the missing section(s) Evidence of Phase G — S13 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22507,7 +22507,7 @@
     {
       "acceptance": "std-togaf-phase-g-s15-g: evidence the missing section(s) Evidence of Phase G — S15 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22564,7 +22564,7 @@
     {
       "acceptance": "std-togaf-phase-g-s16-g: evidence the missing section(s) Evidence of Phase G — S16 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22621,7 +22621,7 @@
     {
       "acceptance": "std-togaf-phase-g-s17-g: evidence the missing section(s) Evidence of Phase G — S17 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22678,7 +22678,7 @@
     {
       "acceptance": "std-togaf-phase-g-s19-g: evidence the missing section(s) Evidence of Phase G — S19 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22735,7 +22735,7 @@
     {
       "acceptance": "std-togaf-phase-g-t17-g: evidence the missing section(s) Evidence of Phase G — T17 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22792,7 +22792,7 @@
     {
       "acceptance": "std-togaf-phase-g-t7-g: evidence the missing section(s) Evidence of Phase G — T7 — G from architecture.json#/compliance_reviews, architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-g",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-g",
       "evidence": [
         {
@@ -22849,7 +22849,7 @@
     {
       "acceptance": "std-togaf-phase-h-design-publish-h: evidence the missing section(s) Evidence of Phase H — DESIGN-PUBLISH — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-h",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-h",
       "evidence": [
         {
@@ -22901,7 +22901,7 @@
     {
       "acceptance": "std-togaf-phase-h-gemba-walk-h: evidence the missing section(s) Evidence of Phase H — GEMBA-WALK — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-h",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-h",
       "evidence": [
         {
@@ -22953,7 +22953,7 @@
     {
       "acceptance": "std-togaf-phase-h-p0-h: evidence the missing section(s) Evidence of Phase H — P0 — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-h",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-h",
       "evidence": [
         {
@@ -23005,7 +23005,7 @@
     {
       "acceptance": "std-togaf-phase-h-platform-h: evidence the missing section(s) Evidence of Phase H — PLATFORM — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-h",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-h",
       "evidence": [
         {
@@ -23057,7 +23057,7 @@
     {
       "acceptance": "std-togaf-phase-h-spec-v2-h: evidence the missing section(s) Evidence of Phase H — SPEC-V2 — H from architecture.json#/artifacts, artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "phase-h",
-      "audited_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+      "audited_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
       "category": "phase-h",
       "evidence": [
         {

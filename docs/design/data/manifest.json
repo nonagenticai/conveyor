@@ -2,10 +2,10 @@
   "feedback_url": "https://github.com/nonagenticai/conveyor/discussions",
   "files": [
     {
-      "bytes": 16098,
+      "bytes": 16142,
       "path": "actions.json",
       "records": 0,
-      "sha256": "a4cae4e3ffd1140c7a855d9a0591b0fe92fc86d3b027ff31b08ca78131c0b4fb"
+      "sha256": "6e231d63c9a6b29000ccb41aa57db5e87918a8bddbc81696d28f2cce03fb3da3"
     },
     {
       "bytes": 2920070,
@@ -23,19 +23,19 @@
       "bytes": 1833224,
       "path": "config.json",
       "records": 2257,
-      "sha256": "76b1505b391d1b6333a3b18f587148f3e01f5995f92087c2f0c2f0d4ed9c32be"
+      "sha256": "02d6a7dc09222223aabae16c9ef9c9ef01e3079051bfb8bde4b4eb5f545bfd5a"
     },
     {
       "bytes": 36851,
       "path": "conformance.json",
       "records": 0,
-      "sha256": "24f4160d69cd365ddec3d29057e95742f2031e8cc628a5b3ceb0b01d13b37741"
+      "sha256": "a5e084d8826b4db7a35b6f9ca00fbb70763b09099344227156f2bbfcc7df2d6a"
     },
     {
       "bytes": 19451,
       "path": "conformance.md",
       "records": 0,
-      "sha256": "769bdb7a8699c749266b7cbe80cca8bcf76ffbaed2b2a4a493c0038208de5801"
+      "sha256": "8d82c8b2632794fd7707b64b2af40adaa37f40d239e6e2031dc394a5e01f70e8"
     },
     {
       "bytes": 29532,
@@ -71,7 +71,7 @@
       "bytes": 401899,
       "path": "issues.json",
       "records": 440,
-      "sha256": "d4aa6299e30ea12579d401b8dcc7c4c6d3f42ff19b543a75186da4e5166ed6a2"
+      "sha256": "f076eb8563037a8e716c3bbeb23a6a0006fe3255b1388873bb0c2a7a677af052"
     },
     {
       "bytes": 4022,
@@ -107,7 +107,7 @@
       "bytes": 515019,
       "path": "programme.json",
       "records": 55,
-      "sha256": "01d25588d2d9aba7da3b680bc5b5b77cb0514bc8df1a3d685cd1d4b648968911"
+      "sha256": "6d769e253072fb7c259b020497b4564b70b881537cfe1072f60699d189d9ed04"
     },
     {
       "bytes": 441713,
@@ -125,13 +125,13 @@
       "bytes": 1721895,
       "path": "rework.js",
       "records": 0,
-      "sha256": "63cda2f66b9c472d539f6f61fc0023b31f46e4a9d77b3f91d07ab93574379008"
+      "sha256": "fdacf51c91b8404d1d350241051d2a2fd136496421ced6eb7db8188c82eec9a3"
     },
     {
       "bytes": 1721869,
       "path": "rework.json",
       "records": 423,
-      "sha256": "d60a9cec4f6e82834831b84d7479b93d482fbbc2988fd667ffea990333a535ac"
+      "sha256": "1da3f22d2730942c0b825266dc4e27b132f13f63898788f64b2d8aa6a6fbee9a"
     },
     {
       "bytes": 223,
@@ -143,19 +143,19 @@
       "bytes": 8064467,
       "path": "snapshot.js",
       "records": 0,
-      "sha256": "fc916c44a5fc00690a3ab014b8b07cb7bef83a2682088a2d32b1911a1d27b5d0"
+      "sha256": "1abd70b7b6b9fe250ba8ded4638c71b06a77f7d7ab89dec7c1eba28bac18d8fc"
     },
     {
       "bytes": 7998871,
       "path": "standards.js",
       "records": 0,
-      "sha256": "4c5883b198371585e8a6c7764b7d09520282e36c3b1baaeb380be9757fbef026"
+      "sha256": "cb8a4ec916447d56c95eeb7b7915d64c9c6f6dea5d9732f07e83019e4ee9adb5"
     },
     {
       "bytes": 7998842,
       "path": "standards.json",
       "records": 0,
-      "sha256": "655a94ddc72e8fcd1d515067c0d1e2cbbadfdb8f7e43bdf69a8b0496c5507544"
+      "sha256": "a50f33213b96dc801140508e5d49bf7a8d8d721aa18d5557cb1b141e0d85f57d"
     },
     {
       "bytes": 2088773,
@@ -165,7 +165,7 @@
     }
   ],
   "generated_at": "2026-11-28T21:46:42.497739+00:00",
-  "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
+  "git_sha": "3812976ed328c873e811db17ed54e6b4b46d780d",
   "migration": {
     "description": "eval run instrument digest",
     "version": 111
