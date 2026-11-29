@@ -163,7 +163,7 @@
     {
       "bytes": 23313,
       "path": "docs/design/data/conformance.md",
-      "sha256": "58c9c21e63382919df5b381260e9cc6633040a1c9fb97f52d16ee9cf9d1663b3"
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf"
     },
     {
       "bytes": 10927,
@@ -513,7 +513,7 @@
     {
       "bytes": 23313,
       "path": "docs/evidence/conformance-gap-register.md",
-      "sha256": "58c9c21e63382919df5b381260e9cc6633040a1c9fb97f52d16ee9cf9d1663b3"
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf"
     },
     {
       "bytes": 33072,
@@ -1716,6 +1716,16 @@
       "sha256": "bcdc051e358717417cba1b679a5eb133f512f75b0b1fe74920509611da0acc2e"
     },
     {
+      "bytes": 3345,
+      "path": "docs/evidence/rework/tr02/acts.md",
+      "sha256": "9085a4f387f6c59b1713e81fada834ac342669d7ab82c97bd08300d6d70ae277"
+    },
+    {
+      "bytes": 2405,
+      "path": "docs/evidence/rework/tr02/p3-remaining.md",
+      "sha256": "bf90288d39785859a826a9b5ce7273fcfc1aaeb65d39bca4f676c1248678c769"
+    },
+    {
       "bytes": 1564,
       "path": "docs/evidence/rework/tr3-cadences.md",
       "sha256": "bc971218428530a4924787e059f58fccce3194b8a8d2dea4093320aeb2c9ad07"
@@ -1746,9 +1756,9 @@
       "sha256": "a63136f8953dd645d439f5b438ee4c0e00d2281c154b4ae149e243e2098228fc"
     },
     {
-      "bytes": 2004,
+      "bytes": 3858,
       "path": "docs/evidence/rework/tranche-3/t13-standards.md",
-      "sha256": "63ee7e004d84b8d5dec2b8a29888b9fe84c3f32b54997370fb25e8294d1ee9d9"
+      "sha256": "5874c0d221cfe06a5e4a03c3e993c9e8ac6ca3925f2270c6dd5da97fbbdff5bd"
     },
     {
       "bytes": 6277,
@@ -2426,9 +2436,9 @@
       "sha256": "13ff55fd014b32d4f0464e37b3624e2e37883d91450bd6a0cbf9701d9edff76e"
     },
     {
-      "bytes": 28928,
+      "bytes": 30042,
       "path": "docs/plans/03-DELIVERY.md",
-      "sha256": "5d5da70135b2ede7d964f4c6feb71cc91ab6d85336bbe830c86808dc868204db"
+      "sha256": "63b66c3fb561807a7ebafb95e2b9119c878db55716e1b9a59a2c8ba6c67ac028"
     },
     {
       "bytes": 10911,
@@ -2448,7 +2458,7 @@
     {
       "bytes": 9961,
       "path": "docs/plans/07-BDD-DELIVERY.md",
-      "sha256": "52fd5b6748e4566a331a8eaf29c2bc6f6625f34945d7532514a51df4065c7106"
+      "sha256": "76bd412e76d3baa9c0b2730d6f1bf5a900b5af31ce45ef1ec1be0dd5b8f7db62"
     },
     {
       "bytes": 31172,
@@ -2886,9 +2896,9 @@
       "sha256": "7a923f572c995f29cf1a9a6f27721a889cfea273c4786a211e4f8670109aa1df"
     },
     {
-      "bytes": 30282,
+      "bytes": 33605,
       "path": "docs/plans/slices/S15-capability-knowledge-memory.md",
-      "sha256": "9067a85b1b1d9537a588c523d3e41d3ec6ffa23aaf0b96b1cc2a4956e30ec3cd"
+      "sha256": "60c075594f241001eab461237c2d0276ef725871952384277d886617e3b83134"
     },
     {
       "bytes": 24524,
@@ -2921,6 +2931,6 @@
       "sha256": "5ca548a564b535110d1b351e1adcc8538bd03587bd4e184897b50748d7a2f53a"
     }
   ],
-  "generated_at": "2026-11-28T17:09:25.880434+00:00",
+  "generated_at": "2026-11-29T12:52:54.061931+00:00",
   "schema": "design-snapshot/v1"
 }

@@ -312,8 +312,8 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
-      "bytes": 23313,
+      "sha256": "368d5bd172b285db0eed04dcbf895af3823b53105f22db3cc07091b546c4d31a",
+      "bytes": 17662,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -708,8 +708,8 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
-      "bytes": 23313,
+      "sha256": "368d5bd172b285db0eed04dcbf895af3823b53105f22db3cc07091b546c4d31a",
+      "bytes": 17662,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -3096,6 +3096,24 @@
       "sha256": "bcdc051e358717417cba1b679a5eb133f512f75b0b1fe74920509611da0acc2e",
       "bytes": 2443,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/s04-phase-g.md"
+    },
+    {
+      "title": "The tranches 0–2 rework — P2 acts (2026-11-29)",
+      "path": "docs/evidence/rework/tr02/acts.html",
+      "source": "docs/evidence/rework/tr02/acts.md",
+      "section": "Evidence",
+      "sha256": "9085a4f387f6c59b1713e81fada834ac342669d7ab82c97bd08300d6d70ae277",
+      "bytes": 3345,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/acts.md"
+    },
+    {
+      "title": "P3 — the twelve member packs (in progress)",
+      "path": "docs/evidence/rework/tr02/p3-remaining.html",
+      "source": "docs/evidence/rework/tr02/p3-remaining.md",
+      "section": "Evidence",
+      "sha256": "bf90288d39785859a826a9b5ce7273fcfc1aaeb65d39bca4f676c1248678c769",
+      "bytes": 2405,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/p3-remaining.md"
     },
     {
       "title": "Tranche-3 SAFe cadences — evidence",

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P3 — the twelve member packs (in progress) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/p3-remaining.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p3--the-twelve-member-packs-in-progress">P3 — the twelve member packs (in progress)</h1>
+<h2 id="done-this-slice">Done this slice</h2>
+<ul>
+<li>The four v4 Delivery documents for S00 published; their four <code>std-delivery-*</code> findings cleared in the regenerated standards audit.</li>
+<li>24 further documents published (project-registers and architecture-artefact indexes for the twelve). They add the members' published packs, but they <strong>do not</strong> close those two rules: the finding's evidence source is <code>msp.json#/register_items</code> and <code>architecture.json#/artifacts</code>, i.e. record rows, not documents. Stated so the next session does not repeat the attempt.</li>
+<li><code>docs/evidence/standards-findings.json</code> regenerated from the live snapshot (454 → 267 findings), and the audit re-run against it.</li>
+</ul>
+<h2 id="measured">Measured</h2>
+<ul>
+<li>Register: 593 → <strong>393</strong> open programme-wide.</li>
+<li>Scoped to the twelve: 139 → <strong>75</strong>.</li>
+<li>The drop includes both the published documents and the stale-findings correction: the checked-in findings file was 454 against a live 267, so the audit had been reading findings for documents that were already published.</li>
+</ul>
+<h2 id="remaining--75-packages-and-each-ones-source">Remaining — 75 packages, and each one's source</h2>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th style="text-align: right;">Count</th>
+<th>Source of the required evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>std-pmp-project-registers-*</code></td>
+<td style="text-align: right;">12</td>
+<td><code>msp.json#/register_items</code> — create the member's register rows (risks, issues, assumptions, dependencies, benefits, changes as its finding names)</td>
+</tr>
+<tr>
+<td>TOGAF benefits diagram / candidate solutions / project context / gap analysis</td>
+<td style="text-align: right;">16</td>
+<td><code>architecture.json</code> artefacts of those types per project (DESIGN-PUBLISH, P0, PLATFORM, SPEC-V2)</td>
+</tr>
+<tr>
+<td>TOGAF phase rows (B, C, D, E, F, H)</td>
+<td style="text-align: right;">14</td>
+<td>phase artefacts/evidence per phase</td>
+</tr>
+<tr>
+<td>MSP benefit transitions b1–b8 and evaluations b1–b8</td>
+<td style="text-align: right;">15</td>
+<td><code>msp.json#/benefit_transitions</code> and the evaluation rows</td>
+</tr>
+<tr>
+<td><code>mandatory_artefacts</code> (S00, S01, S02, T0, T1, T11, T2)</td>
+<td style="text-align: right;">7</td>
+<td>the seven TOGAF artefact sets per project in <code>architecture.json</code></td>
+</tr>
+<tr>
+<td><code>std-safe-inspect-adapt</code>, <code>std-safe-safe-art</code></td>
+<td style="text-align: right;">2</td>
+<td>the SAFe artefacts on PLATFORM</td>
+</tr>
+<tr>
+<td>MSP programme brief, business case, blueprint</td>
+<td style="text-align: right;">3</td>
+<td>the programme-level artefacts on PLATFORM</td>
+</tr>
+<tr>
+<td><code>std-togaf-delivery-contract-platform</code>, <code>architecture-governance-log</code>, <code>architecture-artifact-instance</code></td>
+<td style="text-align: right;">3</td>
+<td>contract/artefact rows</td>
+</tr>
+<tr>
+<td><code>std-pmp-project-brief-spec-v2</code>, <code>std-pmp-closure-review-p0</code></td>
+<td style="text-align: right;">2</td>
+<td>documents of those categories</td>
+</tr>
+<tr>
+<td><code>std-togaf-architecture-artifact-platform</code></td>
+<td style="text-align: right;">1</td>
+<td>artefact rows</td>
+</tr>
+</tbody>
+</table>
+<p><code>scoped-after-p3.json</code> carries the exact 75 keys.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tr02/p3-remaining.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
