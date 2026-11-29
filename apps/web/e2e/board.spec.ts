@@ -304,6 +304,51 @@ test("more than 50 projects page instead of hiding the tail", async ({ page, req
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+// S12 empty/error: the index is the only board screen with an empty text. The detail board
+// always renders its lanes (a card-less board shows empty lanes, not a message), so there is
+// no detail empty state to assert; its failure path is the shell's error panel below.
+test("a tenant with no projects says so instead of an empty board index", async ({ page }) => {
+  // The index reads one page of projects over REST (`load_projects`), not an action: an empty
+  // page is what a tenant with no project work receives.
+  await page.route(
+    (url) => url.pathname === "/api/projects" && url.searchParams.get("include") === "boards",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], next_cursor: null }),
+      }),
+  );
+
+  await page.goto("/boards");
+  await expect(page.getByRole("heading", { name: "Board", exact: true })).toBeVisible();
+  await expect(page.getByText("No projects yet.")).toBeVisible();
+  await expect(page.locator(".project")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("a failed project read is the board index's error panel", async ({ page }) => {
+  // The same REST page read, failing: the resource surfaces it through `ErrorPanel`.
+  await page.route(
+    (url) => url.pathname === "/api/projects" && url.searchParams.get("include") === "boards",
+    (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "internal",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "the project store is unavailable",
+        }),
+      }),
+  );
+
+  await page.goto("/boards");
+  await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(page.locator(".panel.problem")).toContainText("the project store is unavailable");
+});
+
 // P2.2: the authoring verbs the board declares — a label, a lane and an unarchive — each
 // round-trip through their actions. The card row has no label pill, so the label's proof is
 // the card's own API row; the lane and the unarchive are visible on the screen.
