@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a21a39-c867-720b-b440-0b8a9b04d907 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a2282d-7925-7975-959d-de33a644da65 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "S06-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a21a39-aa69-7167-8696-e615aa3b012f approved by board decision 01a21a39-aae9-7d90-9069-b0576ed463d4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a2282c-bc53-7053-b3cf-3ba75a7ad2e0 approved by board decision 01a2282c-c7f3-7ba5-a852-517ab25004e6 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S06-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a21a3b-e8a9-7ab6-ba8f-227e0edc4ad6 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a2282e-403b-75ff-acbe-1a1a270bc583 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S06-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a216d1-1913-70dd-8f69-c8ad230f2364 and refinement 01a216d1-1a40-7246-ba5e-254b8c0986fe for tranche-5",
+      "detail": "PI cadence 01a22213-eb3e-7446-a435-853a6784c02b and refinement 01a22214-01a1-7e17-b901-c08d4b6964e4 for tranche-5",
       "id": "S06-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -106,7 +106,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d1-1dde-7519-a046-d30c934c6fb6 carries a statement and evidence from the tranche-5 retro",
+      "detail": "lesson 01a22214-3f1f-7f35-936a-b8c2003e3601 carries a statement and evidence from the tranche-5 retro",
       "id": "S06-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -151,16 +151,16 @@
   ],
   "failures": [],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-11-27T08:38:39.149328+00:00",
+  "generated_at": "2026-11-29T16:45:41.641216+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
   "project": "S06",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-27T08:37:46.833305+00:00",
-    "git_sha": "f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c",
-    "path": "retained-snapshot/f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c"
+    "generated_at": "2026-11-29T16:45:20.362971+00:00",
+    "git_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2",
+    "path": "retained-snapshot/9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
   },
   "verdict": "green",
   "warnings": []
