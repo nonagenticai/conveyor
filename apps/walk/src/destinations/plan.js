@@ -267,6 +267,8 @@ async function board(ctx, id) {
               ctx.shell.openAction("lists.update", {
                 title: "Rename lane",
                 initial: { id: laneId, name: text(lane, "name") },
+                // lists.update replaces an existing row: the server answers 412 without If-Match.
+                ifMatch: lane?.version,
                 onDone: load,
               }),
           }),
@@ -282,6 +284,7 @@ async function board(ctx, id) {
               ctx.shell.openAction("lists.move", {
                 title: "Move lane",
                 initial: { id: laneId },
+                ifMatch: lane?.version,
                 onDone: load,
               }),
           }),
@@ -355,11 +358,17 @@ async function board(ctx, id) {
                   ctx.shell.openAction("cards.archive", {
                     title: "Archive card",
                     initial: { id: cardId },
+                    ifMatch: version,
                     // The server exposes no archived-card read (api/board.rs is live-only), so an
                     // archived card is remembered for this session exactly as apps/web does
                     // (screens/boards.rs:544,1123). It is what "Unarchive" can offer.
-                    onDone: () => {
-                      archived.push({ id: cardId, name: text(card, "name") });
+                    onDone: (result) => {
+                      // The archive bumps the row's version, so the id alone cannot unarchive it.
+                      archived.push({
+                        id: cardId,
+                        name: text(card, "name"),
+                        version: result?.output?.version ?? result?.version,
+                      });
                       load();
                     },
                   }),
@@ -385,6 +394,7 @@ async function board(ctx, id) {
                     ctx.shell.openAction(name, {
                       title: verb,
                       initial: { card_id: cardId, label_id: pick.value },
+                      ifMatch: version,
                       onDone: load,
                     }),
                 }),
@@ -451,6 +461,7 @@ async function board(ctx, id) {
                 ctx.shell.openAction("cards.unarchive", {
                   title: "Unarchive card",
                   initial: { id: card.id },
+                  ifMatch: card.version,
                   onDone: () => {
                     const at = archived.findIndex((entry) => entry.id === card.id);
                     if (at >= 0) archived.splice(at, 1);
