@@ -5143,7 +5143,7 @@
     "unknown_targets": [],
     "untyped": 168
   },
-  "generated_at": "2026-11-29T09:37:40.302903+00:00",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
   "lessons": [
     {
       "cadence_id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
@@ -12414,6 +12414,376 @@
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:22:18.762222+00:00",
+      "id": "01a22778-8212-7562-ba51-1e8456d57f19",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Every planned feature enters the rebuild with a stable id and a named acceptance"
+          },
+          {
+            "code": "",
+            "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Zero-usage surface is dropped rather than ported"
+          },
+          {
+            "code": "",
+            "id": "01a22778-66e7-77f9-837f-e138987a938d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The measurement depends on read-only access to master Postgres and Loki"
+          },
+          {
+            "code": "",
+            "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used"
+          },
+          {
+            "code": "",
+            "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The two adjacent 24-hour windows represent ordinary traffic"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The execution census covers three days, so it cannot answer quarterly use"
+          },
+          {
+            "code": "",
+            "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Planka's database cannot evidence usage: four boards and five test cards"
+          },
+          {
+            "code": "",
+            "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A surface dropped by decision may still receive live traffic after sign-off"
+          },
+          {
+            "code": "",
+            "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A used id that no later slice builds would break S14's 100 % gate"
+          },
+          {
+            "code": "",
+            "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-88b6-7b2b-a9bc-829aeadcaddc",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Zero-usage surface dropped, one id source for every slice"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-8261-7493-8000-5b0cd0acfe01",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: S00 is the dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-7bf5-7c5d-972c-e02364a1d38a",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The source systems' durable and sampled evidence is reachable"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-758f-7007-a532-f0c8668106bb",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue is recorded at project level"
+          },
+          {
+            "code": "",
+            "id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "P1",
+            "status": "open",
+            "title": "Usage evidence is incomplete, so a used operation could be dropped"
+          },
+          {
+            "code": "U5-CHG-S00",
+            "id": "01a20200-7fca-7da3-8f84-be7af377c451",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 5,
+            "id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+            "job_size": 12,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The usage inventory and its evidence record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:22:18.762222+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:22:23.400463+00:00",
+      "id": "01a22778-9431-7b7e-868c-34495277eeb5",
+      "kind": "cost",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Every planned feature enters the rebuild with a stable id and a named acceptance"
+          },
+          {
+            "code": "",
+            "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Zero-usage surface is dropped rather than ported"
+          },
+          {
+            "code": "",
+            "id": "01a22778-66e7-77f9-837f-e138987a938d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The measurement depends on read-only access to master Postgres and Loki"
+          },
+          {
+            "code": "",
+            "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used"
+          },
+          {
+            "code": "",
+            "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The two adjacent 24-hour windows represent ordinary traffic"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The execution census covers three days, so it cannot answer quarterly use"
+          },
+          {
+            "code": "",
+            "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Planka's database cannot evidence usage: four boards and five test cards"
+          },
+          {
+            "code": "",
+            "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A surface dropped by decision may still receive live traffic after sign-off"
+          },
+          {
+            "code": "",
+            "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A used id that no later slice builds would break S14's 100 % gate"
+          },
+          {
+            "code": "",
+            "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-88b6-7b2b-a9bc-829aeadcaddc",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Zero-usage surface dropped, one id source for every slice"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-8261-7493-8000-5b0cd0acfe01",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: S00 is the dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-7bf5-7c5d-972c-e02364a1d38a",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The source systems' durable and sampled evidence is reachable"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-758f-7007-a532-f0c8668106bb",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue is recorded at project level"
+          },
+          {
+            "code": "",
+            "id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "P1",
+            "status": "open",
+            "title": "Usage evidence is incomplete, so a used operation could be dropped"
+          },
+          {
+            "code": "U5-CHG-S00",
+            "id": "01a20200-7fca-7da3-8f84-be7af377c451",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 5,
+            "id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+            "job_size": 12,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The usage inventory and its evidence record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:22:23.400463+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
       "created_at": "2026-11-21T17:39:52.695711+00:00",
       "id": "01a1ff31-72ec-766e-8ad3-227d927f64ab",
       "kind": "scope",
@@ -18470,6 +18840,455 @@
       "version": 1
     },
     {
+      "baseline_ref": null,
+      "body": "S00 measures the used surface from durable and sampled evidence. If the sampling misses a used operation, the signed parity baseline would drop it and a later slice would not port it. The plan's gate (zero-usage features dropped, not ported) is only as good as the measurement window.",
+      "code": "",
+      "created_at": "2026-11-29T12:52:08.788649+00:00",
+      "id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-49e5-76cb-9ef9-3e0fed097e97"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P1",
+      "status": "open",
+      "title": "Usage evidence is incomplete, so a used operation could be dropped",
+      "updated_at": "2026-11-29T12:52:08.788649+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S00 delivered its signed parity baseline and closed; no open issue is recorded against it. Programme issues are tracked on PLATFORM.",
+      "code": "",
+      "created_at": "2026-11-29T12:52:45.795292+00:00",
+      "id": "01a2275d-758f-7007-a532-f0c8668106bb",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-49e5-76cb-9ef9-3e0fed097e97"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue is recorded at project level",
+      "updated_at": "2026-11-29T12:52:45.795292+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S00's measurement depends on the source systems' durable and sampled evidence being reachable for the measurement window.",
+      "code": "",
+      "created_at": "2026-11-29T12:52:47.45045+00:00",
+      "id": "01a2275d-7bf5-7c5d-972c-e02364a1d38a",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-49e5-76cb-9ef9-3e0fed097e97"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The source systems' durable and sampled evidence is reachable",
+      "updated_at": "2026-11-29T12:52:47.45045+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Every later slice cites S00's signed parity baseline; S00 itself has no upstream dependency.",
+      "code": "",
+      "created_at": "2026-11-29T12:52:49.097417+00:00",
+      "id": "01a2275d-8261-7493-8000-5b0cd0acfe01",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-49e5-76cb-9ef9-3e0fed097e97"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: S00 is the dependency root",
+      "updated_at": "2026-11-29T12:52:49.097417+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S00 drops zero-usage surface rather than porting it, and every later slice cites one signed parity file instead of a private list.",
+      "code": "",
+      "created_at": "2026-11-29T12:52:50.699219+00:00",
+      "id": "01a2275d-88b6-7b2b-a9bc-829aeadcaddc",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-49e5-76cb-9ef9-3e0fed097e97"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Zero-usage surface dropped, one id source for every slice",
+      "updated_at": "2026-11-29T12:52:50.699219+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory was sampled on 2026-11-07 and 2026-11-08, and the rework note records that the live sources have moved on and that a re-measurement is not recoverable. This retrospective row, dated 2026-11-26, records the limit instead of hiding it: the 1,300 rows and their four statuses stand as the signed record of those two windows, not as a live measurement.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:53.905136+00:00",
+      "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/S00.md — the dated-sample residual",
+          "docs/plans/slices/S00-usage-inventory.md §10"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "medium",
+      "status": "open",
+      "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts",
+      "updated_at": "2026-11-29T13:21:53.905136+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The sign-off states that every used id will be built at cutover and every dropped id will not, and S14 gates on 100 % of used. The 218 used rows therefore become obligations for the slices that inherit them. This retrospective row records that a used id left unbuilt is a delivery failure at S14 rather than a defect in the inventory, so the id is not quietly reclassified after the fact.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:56.706404+00:00",
+      "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §5"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "A used id that no later slice builds would break S14's 100 % gate",
+      "updated_at": "2026-11-29T13:21:56.706404+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan treats an A-class hit on a decision-dropped surface as a contradiction that stops the run, and the sign-off on 2026-11-08 recorded none. This retrospective row keeps the rule live: if a caller later reaches a dropped surface, the contradiction is raised rather than absorbed, because a decision-drop outranks usage and a silent reversal would undo the rebuild's boundary.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:59.12949+00:00",
+      "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §9"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "A surface dropped by decision may still receive live traffic after sign-off",
+      "updated_at": "2026-11-29T13:21:59.12949+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan records the starting state as five test cards and trap 3 as an empty Planka with four boards. Row counts there are not usage evidence (D3), so Planka surfaces are classified from call sites and from the openapi path set rather than from traffic or from stored rows. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:01.688913+00:00",
+      "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §2 and §8"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "Planka's database cannot evidence usage: four boards and five test cards",
+      "updated_at": "2026-11-29T13:22:01.688913+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "execution_entity holds three days and 470 rows. The plan records this as trap 2 and class C corroborates only: it can show a recent execution and can never stand alone as a used row. The inventory therefore reports recent execution as corroboration and leaves older use unmeasured, which this retrospective records on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:03.686234+00:00",
+      "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §2 and §8"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "The execution census covers three days, so it cannot answer quarterly use",
+      "updated_at": "2026-11-29T13:22:03.686234+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan's precedence puts decision-drops ahead of usage and makes an A-class hit on a dropped surface a contradiction that stops the run. The 2026-11-08 sign-off proceeded, which assumes that no reachable caller hit one. This retrospective assumption, recorded 2026-11-26, states the condition under which the sign-off remains valid.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:05.802511+00:00",
+      "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction",
+      "updated_at": "2026-11-29T13:22:05.802511+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory rests on two Loki samples, on 2026-11-07 and 2026-11-08, each with a positive control above zero. The assumption is that those two days are ordinary rather than exceptional: the control proves the collector was alive, not that the traffic was typical. A rare event inside or outside the windows is outside what the inventory can see, and this retrospective records that on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:07.716457+00:00",
+      "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The two adjacent 24-hour windows represent ordinary traffic",
+      "updated_at": "2026-11-29T13:22:07.716457+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan makes parity/parity.yaml the only list: slices reference parity_ids rather than restating surface, and S14 gates on 100 % of used. The dependency runs one way, from the inventory to the slices, so a change to a used or dropped row after sign-off would require a new signed contract rather than an edit in a consuming slice. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:09.618826+00:00",
+      "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used",
+      "updated_at": "2026-11-29T13:22:09.618826+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory reads the master Postgres directly as postgres, never through PgBouncer, and it reads the Loki samples through the istio-proxy logs. It depends on that access being read-only and on the samples being retained long enough to be captured twice. This retrospective row records the dependency on 2026-11-26 and notes that the run writes nothing to either.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:11.81284+00:00",
+      "id": "01a22778-66e7-77f9-837f-e138987a938d",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The measurement depends on read-only access to master Postgres and Loki",
+      "updated_at": "2026-11-29T13:22:11.81284+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory measures before the rebuild, so the 244 dropped rows are surface the programme does not owe. Dropping them at the inventory rather than after a port keeps the rebuild bounded to what is used or plausibly used, which is the benefit D2/R5 names in the plan. This retrospective row links the benefit to the signed contract on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:13.933881+00:00",
+      "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §9"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Zero-usage surface is dropped rather than ported",
+      "updated_at": "2026-11-29T13:22:13.933881+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Each used row carries a P-NNNN id and an acceptance string of the form test:, e2e: or probe:, and every later slice consumes those ids from one list. The benefit is that a feature cannot enter the rebuild anonymously or leave it without a named check: S14 gates on 100 % of used, and the id it gates on was allocated once at the inventory. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:16.391859+00:00",
+      "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §9"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every planned feature enters the rebuild with a stable id and a named acceptance",
+      "updated_at": "2026-11-29T13:22:16.391859+00:00",
+      "version": 1
+    },
+    {
       "baseline_ref": "01a1ff31-72ec-766e-8ad3-227d927f64ab",
       "body": "Change request: rebuild S01's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the record is taken through the full lifecycle, and the project is re-closed through the gates.\n\nImpact: scope - the project's record and declared outputs are rebuilt and republished. Schedule - no change to the delivery tranche; the work runs in its rework batch. Cost - no separate cost baseline; the rework runs inside the existing programme tranche. Quality - every owned finding is executed or waived by a named owner, and the acceptance manifest is re-run at the closing head.\n\nDecision: accepted by the programme owner's standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, recorded in #526.",
       "code": "U5-CHG-S01",
@@ -18520,6 +19339,148 @@
       "version": 1
     },
     {
+      "baseline_ref": null,
+      "body": "The delivered scope of S01 is the scope its plan records (`docs/plans/slices/S01-ui-spike.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:52.386116+00:00",
+      "id": "01a2275e-79d2-7843-8c9d-bd6489d32fd0",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-4c73-7466-9057-1c0f35b43b88"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:53:52.386116+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability S01 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:53:54.295638+00:00",
+      "id": "01a2275e-8134-7f21-abbb-bc7ffeafa9d2",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-4c73-7466-9057-1c0f35b43b88"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:53:54.295638+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S01 has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:55.9116+00:00",
+      "id": "01a2275e-8769-7b6d-9e46-1435cf0e979c",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-4c73-7466-9057-1c0f35b43b88"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:53:55.9116+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No issue was recorded against S01 before this rework; programme issues are tracked on PLATFORM. This row records the absence explicitly.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:57.598112+00:00",
+      "id": "01a2275e-8e02-794b-83e6-40e86c291849",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-4c73-7466-9057-1c0f35b43b88"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No issue row recorded at project level",
+      "updated_at": "2026-11-29T12:53:57.598112+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for S01. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:59.32416+00:00",
+      "id": "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-4c73-7466-9057-1c0f35b43b88"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:53:59.32416+00:00",
+      "version": 1
+    },
+    {
       "baseline_ref": "01a1ff85-faae-7c2e-b897-fe957985ca78",
       "body": "Change request: rebuild S02's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the record is taken through the full lifecycle, and the project is re-closed through the gates.\n\nImpact: scope - the project's record and declared outputs are rebuilt and republished. Schedule - no change to the delivery tranche; the work runs in its rework batch. Cost - no separate cost baseline; the rework runs inside the existing programme tranche. Quality - every owned finding is executed or waived by a named owner, and the acceptance manifest is re-run at the closing head.\n\nDecision: accepted by the programme owner's standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, recorded in #526.",
       "code": "U5-CHG-S02",
@@ -18567,6 +19528,148 @@
       "status": "accepted",
       "title": "Retrospective MSP/TOGAF/SAFe rework of S02 under the #526 scope change",
       "updated_at": "2026-11-22T06:45:38.446695+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The delivered scope of S02 is the scope its plan records (`docs/plans/slices/S02-skeleton.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:01.023573+00:00",
+      "id": "01a2275e-9ba1-701a-bdae-9fc9546ed5dc",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-4ef6-7f70-a05d-99f6967506b6"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:01.023573+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability S02 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:02.8787+00:00",
+      "id": "01a2275e-a297-711e-8a8e-1c2f343720c0",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-4ef6-7f70-a05d-99f6967506b6"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:02.8787+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S02 depends on the output of S00 as recorded in `meta.depends_on`.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:04.435242+00:00",
+      "id": "01a2275e-a8b3-7527-b3ca-6b75601d1c17",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-4ef6-7f70-a05d-99f6967506b6"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Depends on S00",
+      "updated_at": "2026-11-29T12:54:04.435242+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #2 in the issue registry. No issue is open against S02's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:06.121327+00:00",
+      "id": "01a2275e-af8d-747e-af0c-9d2bba1aba12",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-4ef6-7f70-a05d-99f6967506b6"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #2",
+      "updated_at": "2026-11-29T12:54:06.121327+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for S02. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:07.987501+00:00",
+      "id": "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-4ef6-7f70-a05d-99f6967506b6"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:07.987501+00:00",
       "version": 1
     },
     {
@@ -18643,6 +19746,120 @@
       "status": "accepted",
       "title": "Retrospective MSP/TOGAF/SAFe rework of S03 under the #526 scope change",
       "updated_at": "2026-11-22T07:34:36.878165+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The delivered scope of S03 is the scope its plan records (`docs/plans/slices/S03-domain-schema.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:09.595812+00:00",
+      "id": "01a2275e-bcda-75b8-a021-df9f15463607",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-5174-70a8-aa8d-f871440b021a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:09.595812+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability S03 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:11.618063+00:00",
+      "id": "01a2275e-c4bf-74b2-8031-eed37476fe49",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-5174-70a8-aa8d-f871440b021a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:11.618063+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "S03 depends on the output of S02 as recorded in `meta.depends_on`.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:13.544026+00:00",
+      "id": "01a2275e-cc60-7188-aa7a-66605020de34",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-5174-70a8-aa8d-f871440b021a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Depends on S02",
+      "updated_at": "2026-11-29T12:54:13.544026+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for S03. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:15.242858+00:00",
+      "id": "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-5174-70a8-aa8d-f871440b021a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:15.242858+00:00",
       "version": 1
     },
     {
@@ -20531,6 +21748,148 @@
     },
     {
       "baseline_ref": null,
+      "body": "The delivered scope of T0 is the scope its plan records (`docs/SPEC_V2.md#12`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:25.354998+00:00",
+      "id": "01a2275e-fa70-70df-b062-1038331533e9",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-8d12-7486-a33d-3520a1cf2b3a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:25.354998+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability T0 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:27.116179+00:00",
+      "id": "01a2275f-018d-753d-9c08-a7a534309758",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-8d12-7486-a33d-3520a1cf2b3a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:27.116179+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "T0 has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:28.888669+00:00",
+      "id": "01a2275f-083f-75d7-8f3a-738e97220cac",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-8d12-7486-a33d-3520a1cf2b3a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:54:28.888669+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #34 in the issue registry. No issue is open against T0's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:30.597866+00:00",
+      "id": "01a2275f-0eed-7313-be08-815298250774",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-8d12-7486-a33d-3520a1cf2b3a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #34",
+      "updated_at": "2026-11-29T12:54:30.597866+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for T0. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:32.310205+00:00",
+      "id": "01a2275f-15d2-768e-a64d-de1caaccc2e0",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-8d12-7486-a33d-3520a1cf2b3a"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:32.310205+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
       "body": "Closed in an unauthorised tranche before the tranche review; accepted by the delegate as a retrospective exception under the standing delegation. The project is reworked in its batch and re-closed through the gates.",
       "code": "U3-EXC-T1",
       "created_at": "2026-11-21T01:15:44.617007+00:00",
@@ -20607,6 +21966,148 @@
     },
     {
       "baseline_ref": null,
+      "body": "The delivered scope of T1 is the scope its plan records (`docs/SPEC_V2.md#12`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:34.16025+00:00",
+      "id": "01a2275f-1cf6-72b3-97e8-98417dfbe763",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:34.16025+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability T1 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:35.915518+00:00",
+      "id": "01a2275f-23c5-7423-ba20-efc296851b0e",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:35.915518+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "T1 depends on the output of T0, P0 as recorded in `meta.depends_on`.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:37.740961+00:00",
+      "id": "01a2275f-2ac8-7619-9284-ed11836ff1cb",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Depends on T0, P0",
+      "updated_at": "2026-11-29T12:54:37.740961+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #72, #744, #746, #762 in the issue registry. No issue is open against T1's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:39.398209+00:00",
+      "id": "01a2275f-319f-72bb-bc2a-d6e283f44544",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #72, #744, #746, #762",
+      "updated_at": "2026-11-29T12:54:39.398209+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for T1. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:41.290656+00:00",
+      "id": "01a2275f-38c2-7890-9191-fedcbab384e9",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-8f93-7c67-aa1d-7abb523b2eb1"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:41.290656+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
       "body": "Closed in an unauthorised tranche before the tranche review; accepted by the delegate as a retrospective exception under the standing delegation. The project is reworked in its batch and re-closed through the gates.",
       "code": "U3-EXC-T2",
       "created_at": "2026-11-21T01:16:00.361572+00:00",
@@ -20679,6 +22180,120 @@
       "status": "accepted",
       "title": "Retrospective MSP/TOGAF/SAFe rework of T2 under the #526 scope change",
       "updated_at": "2026-11-22T07:34:55.786488+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The delivered scope of T2 is the scope its plan records (`docs/SPEC_V2.md#12`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:51.849619+00:00",
+      "id": "01a2275f-6212-7a44-acf0-4173492d8a17",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-921c-734a-9051-997816a7b1a3"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:51.849619+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability T2 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:53.649834+00:00",
+      "id": "01a2275f-68fd-7d66-8f54-e5a0536e98d6",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-921c-734a-9051-997816a7b1a3"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:53.649834+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "T2 depends on the output of T1, P0 as recorded in `meta.depends_on`.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:55.333375+00:00",
+      "id": "01a2275f-6f99-7c78-9ded-00d8c22cd0b2",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-921c-734a-9051-997816a7b1a3"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Depends on T1, P0",
+      "updated_at": "2026-11-29T12:54:55.333375+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for T2. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:57.148888+00:00",
+      "id": "01a2275f-76a1-7d76-918a-13e47b3eae8d",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-921c-734a-9051-997816a7b1a3"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:57.148888+00:00",
       "version": 1
     },
     {
@@ -22402,6 +24017,148 @@
     },
     {
       "baseline_ref": null,
+      "body": "The delivered scope of T11 is the scope its plan records (`docs/SPEC_V2.md#12`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:43.024392+00:00",
+      "id": "01a2275f-3f73-7e16-a0a4-ece980d40af3",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-a938-7c4d-87e2-e290ea6c7870"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:43.024392+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability T11 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:44.650198+00:00",
+      "id": "01a2275f-4617-7c11-b50b-b6d8ea38e340",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-a938-7c4d-87e2-e290ea6c7870"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:44.650198+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "T11 depends on the output of P0 as recorded in `meta.depends_on`.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:46.511231+00:00",
+      "id": "01a2275f-4d1d-744c-9f0c-ac78e73fea32",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-a938-7c4d-87e2-e290ea6c7870"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Depends on P0",
+      "updated_at": "2026-11-29T12:54:46.511231+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #84, #458 in the issue registry. No issue is open against T11's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:48.295106+00:00",
+      "id": "01a2275f-5445-7d25-83e7-a8773d4030dd",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-a938-7c4d-87e2-e290ea6c7870"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #84, #458",
+      "updated_at": "2026-11-29T12:54:48.295106+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for T11. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:50.100047+00:00",
+      "id": "01a2275f-5b29-7119-94f2-185abe0e4135",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-a938-7c4d-87e2-e290ea6c7870"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:50.100047+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
       "body": "Closed in an unauthorised tranche before the tranche review; accepted by the delegate as a retrospective exception under the standing delegation. The project is reworked in its batch and re-closed through the gates.",
       "code": "U3-EXC-T13",
       "created_at": "2026-11-21T01:16:08.144356+00:00",
@@ -23772,6 +25529,148 @@
     },
     {
       "baseline_ref": null,
+      "body": "The delivered scope of DESIGN-PUBLISH is the scope its plan records (`docs/design/STUDIO-SPEC.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:32.454007+00:00",
+      "id": "01a2275e-2bec-7978-9e9b-e26f60198769",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-bacc-7007-a63c-8036215771fc"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:53:32.454007+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability DESIGN-PUBLISH delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:53:34.152964+00:00",
+      "id": "01a2275e-3264-7a27-9121-2200f241cf88",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-bacc-7007-a63c-8036215771fc"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:53:34.152964+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "DESIGN-PUBLISH has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:35.806979+00:00",
+      "id": "01a2275e-38fd-7e1e-be2d-2ece4fa903c9",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-bacc-7007-a63c-8036215771fc"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:53:35.806979+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #32, #33, #36, #37, #89, #97, #103, #149 in the issue registry. No issue is open against DESIGN-PUBLISH's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:37.497364+00:00",
+      "id": "01a2275e-3f78-7455-80b2-80c24c2834f4",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-bacc-7007-a63c-8036215771fc"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #32, #33, #36, #37, #89, #97, #103, #149",
+      "updated_at": "2026-11-29T12:53:37.497364+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for DESIGN-PUBLISH. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:39.154292+00:00",
+      "id": "01a2275e-45f5-7268-b55d-4656bde47b19",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-bacc-7007-a63c-8036215771fc"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:53:39.154292+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
       "body": "The one-organisation-loop proof (issue #88, T12) has no test and T5/T6 are proposed. The programme's viability verdict must not claim V2 acceptance; tranche 12 cannot record a continue on unbuilt work.",
       "code": "",
       "created_at": "2026-11-21T19:50:28.723073+00:00",
@@ -24123,6 +26022,90 @@
       "version": 1
     },
     {
+      "baseline_ref": null,
+      "body": "The delivered scope of PLATFORM is the scope its plan records (`docs/plans/development-process-speed.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:47.423891+00:00",
+      "id": "01a2275e-663d-7dd9-aafa-32cced21190f",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-becc-7bdc-b396-9bdccf5c89f9"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:53:47.423891+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability PLATFORM delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:53:49.032241+00:00",
+      "id": "01a2275e-6c7e-7910-923d-8be16de775d7",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-becc-7bdc-b396-9bdccf5c89f9"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:53:49.032241+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "PLATFORM has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:50.77916+00:00",
+      "id": "01a2275e-735b-7942-bf63-3968e08bce9a",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-becc-7bdc-b396-9bdccf5c89f9"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:53:50.77916+00:00",
+      "version": 1
+    },
+    {
       "baseline_ref": "01a1ff42-ba64-7670-b694-99bb4b1354e5",
       "body": "Change request: rebuild SPEC-V2's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the record is taken through the full lifecycle, and the project is re-closed through the gates.\n\nImpact: scope - the project's record and declared outputs are rebuilt and republished. Schedule - no change to the delivery tranche; the work runs in its rework batch. Cost - no separate cost baseline; the rework runs inside the existing programme tranche. Quality - every owned finding is executed or waived by a named owner, and the acceptance manifest is re-run at the closing head.\n\nDecision: accepted by the programme owner's standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, recorded in #526.",
       "code": "U5-CHG-SPEC-V2",
@@ -24170,6 +26153,148 @@
       "status": "accepted",
       "title": "Retrospective MSP/TOGAF/SAFe rework of SPEC-V2 under the #526 scope change",
       "updated_at": "2026-11-22T06:45:47.129531+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The delivered scope of SPEC-V2 is the scope its plan records (`docs/SPEC_V2.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:16.95837+00:00",
+      "id": "01a2275e-d9a2-77e4-8ea8-2868215797fd",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1d3e7-c2ae-7c7a-996e-be0b31569164"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:54:16.95837+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability SPEC-V2 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:54:18.699122+00:00",
+      "id": "01a2275e-e074-7f7a-a5e8-1061f0abc3a7",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1d3e7-c2ae-7c7a-996e-be0b31569164"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:54:18.699122+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "SPEC-V2 has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:20.325091+00:00",
+      "id": "01a2275e-e6d3-7a8d-b710-8d831d7e2d96",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1d3e7-c2ae-7c7a-996e-be0b31569164"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:54:20.325091+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project's delivery is tracked by #24 in the issue registry. No issue is open against SPEC-V2's own acceptance; the registry carries the state of each.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:21.996353+00:00",
+      "id": "01a2275e-ed87-7997-8002-55c8e685f408",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [
+          "01a1d3e7-c2ae-7c7a-996e-be0b31569164"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": "P2",
+      "status": "closed",
+      "title": "No open issue against this project's acceptance; delivery tracked by #24",
+      "updated_at": "2026-11-29T12:54:21.996353+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for SPEC-V2. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:54:23.686289+00:00",
+      "id": "01a2275e-f3dd-7acb-9a94-ae5cec0eff69",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1d3e7-c2ae-7c7a-996e-be0b31569164"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:54:23.686289+00:00",
       "version": 1
     },
     {
@@ -24531,6 +26656,120 @@
       "status": "approved",
       "title": "Re-baseline the conformance ledger at B8's benefit closures",
       "updated_at": "2026-11-29T07:57:18.703215+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The delivered scope of P0 is the scope its plan records (`docs/plans/P0-programme-definition.md`); later changes are recorded as change rows against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:40.784678+00:00",
+      "id": "01a2275e-4c4e-7466-9e9c-db4deca26e31",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [
+          "01a1e24b-3e5c-78f5-8629-d71afa10edee"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "The project's plan remains the accepted basis for its delivered scope",
+      "updated_at": "2026-11-29T12:53:40.784678+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The capability P0 delivers is recorded in the programme's benefit profiles and map. No project-level benefit measurement is recorded; measurement is the benefits manager's (#853).",
+      "code": "",
+      "created_at": "2026-11-29T12:53:42.373743+00:00",
+      "id": "01a2275e-5288-7707-bb31-cf70e19bc416",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [
+          "01a1e24b-3e5c-78f5-8629-d71afa10edee"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "Programme-level benefit; no project-level measurement recorded",
+      "updated_at": "2026-11-29T12:53:42.373743+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "P0 has no upstream dependency (`meta.depends_on` is empty); later projects depend on it.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:44.064434+00:00",
+      "id": "01a2275e-593c-77fa-a760-9b104c6c51eb",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [
+          "01a1e24b-3e5c-78f5-8629-d71afa10edee"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "accepted",
+      "title": "None upstream: dependency root",
+      "updated_at": "2026-11-29T12:53:44.064434+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "No project-level risk was recorded for P0. The programme risk register carries the programme's risks; this row records the absence explicitly rather than leaving the section empty.",
+      "code": "",
+      "created_at": "2026-11-29T12:53:45.712869+00:00",
+      "id": "01a2275e-5f9c-7135-bffe-61825be10a1e",
+      "impact": 1,
+      "kind": "risk",
+      "links": {
+        "cards": [
+          "01a1e24b-3e5c-78f5-8629-d71afa10edee"
+        ],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "programme office"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": "2026-12-31",
+      "severity": "P2",
+      "status": "accepted",
+      "title": "No project-level risk row was recorded before this rework",
+      "updated_at": "2026-11-29T12:53:45.712869+00:00",
       "version": 1
     },
     {
