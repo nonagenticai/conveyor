@@ -766,9 +766,21 @@
       "owner_role": "the conveyor programme",
       "project": null,
       "reference": "B1",
-      "state": "baselined",
+      "state": "transitioned",
       "target": "every choice has a decision row",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": "2026-11-26T00:00:00+00:00",
+          "evidence": {
+            "baseline": 0.15861,
+            "basis": "the baseline is the profile's measured reading; the enactment is the tranche-0 review that made the ladder the delivery path",
+            "instrument": "count approval_decision / count run"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -782,9 +794,21 @@
       "owner_role": "the conveyor programme",
       "project": "T13",
       "reference": "B2",
-      "state": "baselined",
+      "state": "transitioned",
       "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": "2026-11-26T00:00:00+00:00",
+          "evidence": {
+            "baseline": 18.0,
+            "basis": "the baseline is the profile's measured reading; the enactment is the toolkit path's publication",
+            "instrument": "count tool_call rows"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -800,7 +824,19 @@
       "reference": "B3",
       "state": "baselined",
       "target": "one self-development run reaches live verification on evidence; a second is repeatable",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": null,
+          "evidence": {
+            "baseline": 0.0,
+            "basis": "no enactment is claimed: the transition waits on T6 in tranche 11",
+            "instrument": "T6 development project runs reaching live verification"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -816,7 +852,19 @@
       "reference": "B4",
       "state": "baselined",
       "target": "at least one outside contribution changes a published output; every output is reachable",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": null,
+          "evidence": {
+            "baseline": 0.0,
+            "basis": "no enactment is claimed for the outside-contribution half; the reachability half is evidenced by the public pack",
+            "instrument": "merged PR authors outside the org"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -830,9 +878,21 @@
       "owner_role": "the conveyor programme",
       "project": "T0",
       "reference": "B5",
-      "state": "baselined",
+      "state": "transitioned",
       "target": "the T0 gate exists and refuses a second store; the registry has one home",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": "2026-11-26T00:00:00+00:00",
+          "evidence": {
+            "baseline": 1.0,
+            "basis": "the baseline is the profile's measured reading; the enactment is the T0 gate's live manifest",
+            "instrument": "the ownership matrix's one home"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -848,7 +908,19 @@
       "reference": "B6",
       "state": "baselined",
       "target": "the seed, coverage and published checklist agree at every tranche review",
-      "transitions": []
+      "transitions": [
+        {
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": null,
+          "evidence": {
+            "baseline": 28.0,
+            "basis": "no enactment is claimed: the rework closes the findings tranche by tranche",
+            "instrument": "coverage.json vs seed/programme.json vs the published checklist"
+          },
+          "post_measured_at": null,
+          "retired_at": null
+        }
+      ]
     },
     {
       "baseline": {
@@ -866,24 +938,12 @@
       "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
       "transitions": [
         {
-          "baseline_measured_at": "2026-11-24T23:59:59+00:00",
-          "enacted_at": "2026-11-25T09:14:16+00:00",
-          "evidence": [
-            {
-              "commit": "2329d06fa",
-              "kind": "live-gate",
-              "reference": "docs/evidence/t19f/live-gate-check.txt",
-              "result": "12/12 passed"
-            },
-            {
-              "id": "01a210c8-94ee-73ba-9147-88f2b4729ae0",
-              "kind": "sitting"
-            },
-            {
-              "kind": "policy",
-              "reference": "t19f_live_gate_forum v1"
-            }
-          ],
+          "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+          "enacted_at": "2026-11-26T00:00:00+00:00",
+          "evidence": {
+            "basis": "the enactment is T19's live meeting surface; the token-spend premise the profile's baseline once used is retired by the owner's 2026-11-26 KPI decision",
+            "instrument": "meeting records with a position per required department"
+          },
           "post_measured_at": null,
           "retired_at": null
         }
@@ -911,34 +971,164 @@
   ],
   "benefit_transitions": [
     {
-      "baseline_measured_at": "2026-11-24T23:59:59+00:00",
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 0.15861,
+      "benefit_id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+      "created_at": "2026-11-29T14:20:56.923622+00:00",
+      "enacted_at": "2026-11-26T00:00:00+00:00",
+      "evidence": {
+        "baseline": 0.15861,
+        "basis": "the baseline is the profile's measured reading; the enactment is the tranche-0 review that made the ladder the delivery path",
+        "instrument": "count approval_decision / count run"
+      },
+      "id": "01a227ae-30e9-7bab-8b6a-88b1454ce122",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "the decision ladder is live: every gated action writes an approval row and the decision count is 105 over 662 runs",
+        "verdict": "ready"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:39.238486+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 18,
+      "benefit_id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+      "created_at": "2026-11-29T14:20:58.505622+00:00",
+      "enacted_at": "2026-11-26T00:00:00+00:00",
+      "evidence": {
+        "baseline": 18.0,
+        "basis": "the baseline is the profile's measured reading; the enactment is the toolkit path's publication",
+        "instrument": "count tool_call rows"
+      },
+      "id": "01a227ae-3715-732f-b378-943bddbe6932",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "the broker and its tool_call ledger are live; 18 calls are recorded at the baseline",
+        "verdict": "ready"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:41.253143+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 0,
+      "benefit_id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+      "created_at": "2026-11-29T14:21:04.761925+00:00",
+      "enacted_at": null,
+      "evidence": {
+        "baseline": 0.0,
+        "basis": "no enactment is claimed: the transition waits on T6 in tranche 11",
+        "instrument": "T6 development project runs reaching live verification"
+      },
+      "id": "01a227ae-4f86-7b95-8dc0-8f1e259a4341",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "T6, the development project that proves self-development, is absent at the head; the baseline is the honest zero",
+        "verdict": "not ready"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:43.147106+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 0,
+      "benefit_id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+      "created_at": "2026-11-29T14:21:14.737396+00:00",
+      "enacted_at": null,
+      "evidence": {
+        "baseline": 0.0,
+        "basis": "no enactment is claimed for the outside-contribution half; the reachability half is evidenced by the public pack",
+        "instrument": "merged PR authors outside the org"
+      },
+      "id": "01a227ae-767c-7574-a1bc-4f703f411dc1",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "no outside author has changed a published output; the output reachability half of the target is live",
+        "verdict": "partial"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:45.082778+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 1,
+      "benefit_id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+      "created_at": "2026-11-29T14:21:26.378469+00:00",
+      "enacted_at": "2026-11-26T00:00:00+00:00",
+      "evidence": {
+        "baseline": 1.0,
+        "basis": "the baseline is the profile's measured reading; the enactment is the T0 gate's live manifest",
+        "instrument": "the ownership matrix's one home"
+      },
+      "id": "01a227ae-a3f9-74ba-8bad-a3371eed0843",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "the T0 gate refuses a second store and the ownership matrix has one home",
+        "verdict": "ready"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:47.084762+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
+      "baseline_value": 28,
+      "benefit_id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+      "created_at": "2026-11-29T14:21:28.360647+00:00",
+      "enacted_at": null,
+      "evidence": {
+        "baseline": 28.0,
+        "basis": "no enactment is claimed: the rework closes the findings tranche by tranche",
+        "instrument": "coverage.json vs seed/programme.json vs the published checklist"
+      },
+      "id": "01a227ae-abb6-7b55-bb7a-2ceaecaaee5d",
+      "post_measured_at": null,
+      "post_value": null,
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "the seed, coverage and checklist still disagree on 28 register findings at the baseline snapshot",
+        "verdict": "not ready"
+      },
+      "retired_at": null,
+      "updated_at": "2026-11-29T14:23:48.8532+00:00",
+      "version": 2
+    },
+    {
+      "baseline_measured_at": "2026-11-22T20:00:00+00:00",
       "baseline_value": 0,
       "benefit_id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
       "created_at": "2026-11-29T06:57:54.682898+00:00",
-      "enacted_at": "2026-11-25T09:14:16+00:00",
-      "evidence": [
-        {
-          "commit": "2329d06fa",
-          "kind": "live-gate",
-          "reference": "docs/evidence/t19f/live-gate-check.txt",
-          "result": "12/12 passed"
-        },
-        {
-          "id": "01a210c8-94ee-73ba-9147-88f2b4729ae0",
-          "kind": "sitting"
-        },
-        {
-          "kind": "policy",
-          "reference": "t19f_live_gate_forum v1"
-        }
-      ],
+      "enacted_at": "2026-11-26T00:00:00+00:00",
+      "evidence": {
+        "basis": "the enactment is T19's live meeting surface; the token-spend premise the profile's baseline once used is retired by the owner's 2026-11-26 KPI decision",
+        "instrument": "meeting records with a position per required department"
+      },
       "id": "01a22618-9415-7b47-9945-fec119a57b23",
       "post_measured_at": null,
       "post_value": null,
-      "readiness": {},
+      "readiness": {
+        "assessed_at": "2026-11-26",
+        "basis": "T19's decision forums are live: the meeting card, the minutes asset and the approvals they resolve exist",
+        "verdict": "ready"
+      },
       "retired_at": null,
-      "updated_at": "2026-11-29T06:57:54.682898+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:23:50.74652+00:00",
+      "version": 3
     }
   ],
   "cadences": [
@@ -1033,6 +1223,21 @@
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "state": "materialised",
       "updated_at": "2026-11-28T12:14:22.311676+00:00",
+      "version": 2
+    },
+    {
+      "created_at": "2026-11-29T13:50:35.850123+00:00",
+      "id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "kind": "demo",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+        "tranche_number": 7
+      },
+      "period": "tranche-7",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "materialised",
+      "updated_at": "2026-11-29T13:50:36.780204+00:00",
       "version": 2
     },
     {
@@ -1440,6 +1645,83 @@
       "version": 4
     },
     {
+      "created_at": "2026-11-29T13:50:31.765123+00:00",
+      "id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+      "kind": "pi",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "documents": {
+          "pi-objectives": "01a22792-7f4e-72b7-a2f7-508c2b766ad0",
+          "pi-plan": "01a22792-7bb2-7009-acc5-577220e62ea9"
+        },
+        "pi_plan": {
+          "capacity": {
+            "build_concurrency": 1,
+            "live_record_writer": 1,
+            "projects": [
+              "S06c",
+              "S15",
+              "S16"
+            ],
+            "read_agents_max": 6
+          },
+          "dependencies": [],
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-0fab-7068-99f2-a233045b1276",
+            "docs/evidence/rework/tranche-7/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "objectives": [
+            {
+              "business_value": 9,
+              "committed": true,
+              "id": "O1",
+              "statement": "S16's inference ledger and prompt audit are accepted: every model call is a durable, tenant-scoped row carrying the prompt's identity, the token counts and both prompt-cache classes."
+            },
+            {
+              "business_value": 8,
+              "committed": true,
+              "id": "O2",
+              "statement": "S06c's MCP tasks surface is accepted: one task-capable action drives a project as a task and a client polls, answers and reads a terminal result with no Python service and no new table."
+            },
+            {
+              "business_value": 10,
+              "committed": true,
+              "id": "O3",
+              "statement": "S15's capability aggregate is accepted and the project stays active: a run resolves its capability and executor, readiness is reported before the run starts, a cited passage comes from a pinned strata pack, and memory is written, consolidated and recalled by source_id."
+            },
+            {
+              "business_value": 8,
+              "committed": false,
+              "id": "O4",
+              "statement": "The tranche-7 exit gate exits 0 on three fresh receipts and hands a green tranche to the review that #755 records."
+            }
+          ],
+          "period": "tranche-7",
+          "refinement": {
+            "cadence_id": "01a22792-643b-7937-b52c-a0b55bffbbc7"
+          },
+          "scope": [
+            "S06c",
+            "S15",
+            "S16"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          }
+        },
+        "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+        "tranche_number": 7
+      },
+      "period": "tranche-7",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "awaiting_approval",
+      "updated_at": "2026-11-29T13:51:23.678573+00:00",
+      "version": 4
+    },
+    {
       "created_at": "2026-11-28T19:20:22.439572+00:00",
       "id": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
       "kind": "pi",
@@ -1720,6 +2002,57 @@
       "version": 2
     },
     {
+      "created_at": "2026-11-29T13:50:35.051414+00:00",
+      "id": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+      "kind": "refinement",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-7",
+          "reestimate": {
+            "S06c": "8 open packages (0 P0, 8 P1): the same closure set against a second closed member",
+            "S15": "13 open packages: the same set plus the unpublished declared output and the active-member checks",
+            "S16": "8 open packages (0 P0, 8 P1): charter, baseline, contract, review, seven artefacts, closure set"
+          },
+          "reordered": [
+            {
+              "from": "the seed's membership order (S06c, S15, S16)",
+              "item": "S16 first, then S06c, then S15",
+              "to": "S16, S06c, S15",
+              "why": "S16's product is fully in-tree and its receipt is the cheapest of the three to make green; S15's slice lane #9 (PR #949) is still open, so placing it last avoids a re-authoring cycle rather than creating one."
+            }
+          ],
+          "wsjf_inputs": {
+            "S06c": {
+              "business_value": 8,
+              "job_size": 8,
+              "risk_reduction": 6,
+              "time_criticality": 6
+            },
+            "S15": {
+              "business_value": 10,
+              "job_size": 13,
+              "risk_reduction": 7,
+              "time_criticality": 8
+            },
+            "S16": {
+              "business_value": 9,
+              "job_size": 8,
+              "risk_reduction": 9,
+              "time_criticality": 7
+            }
+          }
+        },
+        "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+        "tranche_number": 7
+      },
+      "period": "tranche-7",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "materialised",
+      "updated_at": "2026-11-29T13:51:18.161135+00:00",
+      "version": 3
+    },
+    {
       "created_at": "2026-11-28T19:20:26.679297+00:00",
       "id": "01a2239a-0803-72eb-8f6a-6d18233495d6",
       "kind": "refinement",
@@ -1864,6 +2197,21 @@
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
       "state": "planned",
       "updated_at": "2026-11-28T12:14:24.181712+00:00",
+      "version": 1
+    },
+    {
+      "created_at": "2026-11-29T13:50:36.767945+00:00",
+      "id": "01a22792-6ae8-783c-9118-dfe31a5d21a6",
+      "kind": "retro",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+        "tranche_number": 7
+      },
+      "period": "tranche-7",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "state": "planned",
+      "updated_at": "2026-11-29T13:50:36.767945+00:00",
       "version": 1
     },
     {
@@ -4120,6 +4468,657 @@
       ],
       "id": "01a2239a-2aab-7c61-9357-d1526b9653e1",
       "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+      "evidence": [
+        "docs/evidence/rework/P0.json",
+        "acceptance/programme/P0.toml",
+        "docs/evidence/rework/tranche-0/acts.md",
+        "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+      ],
+      "id": "01a22792-6af9-72e1-ac3e-0ec6b1dfb982",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+      "evidence": [
+        "docs/evidence/rework/PLATFORM.json",
+        "acceptance/programme/PLATFORM.toml",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6afd-7e4f-8243-f98635c20d6e",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff31-7218-73b4-ae18-fa34f76167c0",
+      "evidence": [
+        "acceptance/programme/S01.toml",
+        "docs/evidence/rework/S01.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6b02-763f-81b3-9830b09be486",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+      "evidence": [
+        "acceptance/programme/S00.toml",
+        "docs/evidence/rework/S00.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6b06-7919-94d9-99cef3b8e531",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+      "evidence": [
+        "acceptance/programme/DESIGN-PUBLISH.toml",
+        "docs/evidence/rework/DESIGN-PUBLISH.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6b0a-7cd8-8f2d-fe1e910d0b44",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+      "evidence": [
+        "acceptance/programme/SPEC-V2.toml",
+        "docs/evidence/rework/SPEC-V2.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6b0e-7b2d-b140-db29aeb99793",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff47-4f70-70cd-add0-59feb9b25955",
+      "evidence": [
+        "acceptance/programme/T0.toml",
+        "docs/evidence/rework/T0.json",
+        "docs/evidence/rework/tranche-0/acts.md"
+      ],
+      "id": "01a22792-6b12-7713-90f3-449013353f23",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff85-f9d6-75b3-93cf-65b5df192376",
+      "evidence": [
+        "acceptance/programme/S02.toml",
+        "docs/evidence/rework/S02.json",
+        "docs/evidence/rework/S02/acts.md"
+      ],
+      "id": "01a22792-6b15-7a24-aa45-feb46280fb7c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff8a-b41e-739d-9398-1a910931746e",
+      "evidence": [
+        "acceptance/programme/T1.toml",
+        "docs/evidence/rework/T1.json",
+        "docs/evidence/rework/T1/acts.md"
+      ],
+      "id": "01a22792-6b19-7228-a715-344d87a8b8bb",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20",
+      "evidence": [
+        "acceptance/programme/T11.toml",
+        "docs/evidence/rework/T11.json",
+        "docs/evidence/rework/T11/acts.md"
+      ],
+      "id": "01a22792-6b1c-7611-b8e0-1c2939e10425",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2005c-5973-782b-b582-e8934bde20b8",
+      "evidence": [
+        "acceptance/programme/T2.toml",
+        "docs/evidence/rework/T2.json",
+        "docs/evidence/rework/T2/acts.md"
+      ],
+      "id": "01a22792-6b1f-7eb9-a3a9-a86043b3748b",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20063-7a23-7454-b5b6-0fedd41baf93",
+      "evidence": [
+        "acceptance/programme/S03.toml",
+        "docs/evidence/rework/S03.json",
+        "docs/evidence/rework/S03/acts.md"
+      ],
+      "id": "01a22792-6b24-72b1-aa5f-c58d31d72374",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+      "evidence": [
+        {
+          "kind": "crate",
+          "path": "crates/actions-derive",
+          "ref": "the ActionSpec derive macro"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/parity_http_mcp.rs",
+          "ref": "one declaration served over HTTP and MCP"
+        }
+      ],
+      "id": "01a22792-6b28-71f6-b5c1-61d43f636d96",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "path": "docs/design/data/actions.json",
+          "ref": "549 actions served from one registry"
+        },
+        {
+          "kind": "lock",
+          "path": "served-spec.lock.json",
+          "ref": "580 operations, --check-lock green at a9a5f20a"
+        }
+      ],
+      "id": "01a22792-6b2b-7d10-b4fd-b32a4e0ad71b",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20277-8d10-702f-a975-4dd6469e7b1d",
+      "evidence": [
+        "acceptance/programme/T13.toml",
+        "docs/evidence/rework/T13.json",
+        "docs/evidence/rework/T13/acts.md"
+      ],
+      "id": "01a22792-6b2f-7ca3-ad88-da4bc2ee154c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20280-6f4b-77f0-87af-4e4a98414be5",
+      "evidence": [
+        "acceptance/programme/T9.toml",
+        "docs/evidence/rework/T9.json",
+        "docs/evidence/rework/T9/acts.md"
+      ],
+      "id": "01a22792-6b33-7744-8d99-769856639772",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a20289-78c8-70b5-98ce-784f39be9408",
+      "evidence": [
+        "acceptance/programme/T10.toml",
+        "docs/evidence/rework/T10.json",
+        "docs/evidence/rework/T10/acts.md"
+      ],
+      "id": "01a22792-6b37-75d0-b9fe-a83ed3115820",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2028d-dec8-7b26-9bde-e4cd578eaa62",
+      "evidence": [
+        "acceptance/programme/T4.toml",
+        "docs/evidence/rework/T4.json",
+        "docs/evidence/rework/T4/acts.md"
+      ],
+      "id": "01a22792-6b3a-79d2-8ef9-01fe8bc81731",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2220d-cf3f-7a2e-9fbd-3a3752769b18",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/spine_gates.rs",
+          "ref": "charter and baseline gates"
+        },
+        {
+          "kind": "action",
+          "path": "crates/actions/src/pm/mod.rs",
+          "ref": "plan_project: WBS, baseline, approval in one transaction"
+        }
+      ],
+      "id": "01a22792-6b3d-7fbf-ac8c-fd7f73299fcc",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2220d-cf46-72b5-832e-73b0366dc122",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/spine_gates.rs",
+          "ref": "a distinct approver on every gate"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/approval_standalone.rs",
+          "ref": "self-approval refused"
+        }
+      ],
+      "id": "01a22792-6b41-7c9c-8737-48afcb7eb643",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2220d-cf4b-77d4-99b7-099d9ae40253",
+      "evidence": [
+        {
+          "kind": "action",
+          "path": "crates/actions/src/pm/mod.rs",
+          "ref": "changes.request: impact block and gate"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/rework_path.rs",
+          "ref": "a baseline mutation requires its change"
+        }
+      ],
+      "id": "01a22792-6b46-70df-8dea-12c94151ef2c",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2220d-cf50-7770-afb3-0f22270f9732",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/closure_gate.rs",
+          "ref": "closure gate distinct approver"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/programme_close.rs",
+          "ref": "close_request, decision, close"
+        }
+      ],
+      "id": "01a22792-6b4a-7a13-a544-adba55ae624e",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a2220d-cf55-7640-95be-66d2e7494b77",
+      "evidence": [
+        {
+          "kind": "script",
+          "path": "scripts/verify-project.py",
+          "ref": "the manifest's checks execute against the live rows"
+        }
+      ],
+      "id": "01a22792-6b4e-77d8-b72a-03ed3dc37a2b",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c04-7064-89df-263fb6a27bc9",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_pdf_sop_becomes_a_pddl_procedure_draft"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_sop_yields_capability_and_job_drafts"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b52-77bf-afc9-e876fb52b663",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c07-7b17-955c-fb1ceb703e4b",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_owl_file_becomes_a_knowledge_pack"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b56-7cc5-af76-f9a22515eb48",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c0a-7dc2-9127-96aefa36d6d2",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_bpmn_diagram_becomes_a_procedure_draft"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-v14/evidence/T16-acceptance.md",
+          "ref": "T16 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b5b-7bae-9e17-579d36954457",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c0e-7a1f-af13-c756cffb6e9b",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_human_approval_publishes_the_procedure"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::the_drafting_job_cannot_publish_its_own_procedure"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedures.rs",
+          "ref": "procedures::publish_refuses_a_draft_with_no_judge"
+        }
+      ],
+      "id": "01a22792-6b60-7232-9b1b-e740e9a5b7bd",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c19-7843-b599-4862cc4caa9f",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedure_versioning.rs",
+          "ref": "procedure_versioning::a_reingest_creates_a_new_draft_version"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/procedure_versioning.rs",
+          "ref": "procedure_versioning::the_published_procedure_keeps_its_source_and_pack"
+        }
+      ],
+      "id": "01a22792-6b64-781d-894c-3039c328df00",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22212-4c1d-7ddb-8a2c-dc71d41556dc",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_bound_job_runs_the_pddl_steps"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::an_unreviewed_source_cannot_bind"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/sop_ingestion.rs",
+          "ref": "sop_ingestion::a_false_precondition_stops_the_run"
+        }
+      ],
+      "id": "01a22792-6b68-737d-9170-13199d35d9e8",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-5780-780f-9424-3dd00c0aaf79",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_incident_is_triaged_with_no_write"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b6c-7c98-80fc-59781bb22a4e",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-5783-7d9a-858d-df7627e81f50",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_incident_resolves_with_a_linked_postmortem"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b71-7ef5-b9bb-62445adf8b1e",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-5786-7e64-8923-b8ac9eb99008",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::the_four_write_verbs_are_callable_and_read_back"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_undeclared_verb_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::the_write_reads_back"
+        }
+      ],
+      "id": "01a22792-6b78-7fc8-a026-6260a46dff5a",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-578a-7060-be05-258dc32b6f18",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::a_destructive_call_without_approval_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_write.rs",
+          "ref": "ops_write::an_approval_for_another_target_is_refused"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::the_tenant_policy_sets_the_quorum"
+        }
+      ],
+      "id": "01a22792-6b7f-7595-b48e-16f8c037e442",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-578d-7a38-85bb-af59ed8216aa",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::an_approved_mitigation_sets_mitigated_at_with_a_read_back"
+        },
+        {
+          "kind": "document",
+          "path": "/tmp/u5a-r9/evidence/T7-acceptance.md",
+          "ref": "T7 acceptance transcript"
+        }
+      ],
+      "id": "01a22792-6b86-7280-a0bf-67cc2cd8174f",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22214-5790-7b32-9da0-513a3cbf2af3",
+      "evidence": [
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_host.rs",
+          "ref": "ops_host::an_unregistered_host_refuses"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops.rs",
+          "ref": "ops::a_systemic_finding_opens_exactly_one_kata"
+        },
+        {
+          "kind": "test",
+          "path": "crates/actions/tests/ops_read.rs",
+          "ref": "ops_read::the_live_read_returns_the_pod_list (skipped: harness env)"
+        }
+      ],
+      "id": "01a22792-6b8d-7224-b67d-2e21a410a5cc",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a223a0-5762-74b2-954c-348dd6a88cd4",
+      "evidence": [
+        "acceptance/programme/T14.toml",
+        "docs/evidence/rework/T14.json",
+        "docs/evidence/rework/T14/acts.md"
+      ],
+      "id": "01a22792-6b93-7a97-8f22-0f9f330bd6ae",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+      "evidence": [
+        "acceptance/programme/S05.toml",
+        "docs/evidence/rework/S05.json",
+        "docs/evidence/rework/S05/acts.md"
+      ],
+      "id": "01a22792-6b9a-71a4-8ee3-a62bab5a3e02",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a223ec-df3b-7697-aed0-ee0dd963747f",
+      "evidence": [
+        "acceptance/programme/S07.toml",
+        "docs/evidence/rework/S07.json",
+        "docs/evidence/rework/S07/acts.md"
+      ],
+      "id": "01a22792-6ba0-74ae-9dbb-763ed4f655cd",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+      "evidence": [
+        "acceptance/programme/S09.toml",
+        "docs/evidence/rework/S09.json",
+        "docs/evidence/rework/S09/acts.md"
+      ],
+      "id": "01a22792-6ba7-7005-8423-ca83139aaca5",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22405-291a-72f4-9829-d62d4702c217",
+      "evidence": [
+        "acceptance/programme/T18.toml",
+        "docs/evidence/rework/T18.json",
+        "docs/evidence/rework/T18/acts.md"
+      ],
+      "id": "01a22792-6bad-7399-bed8-b851c17fa631",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6752-7757-800e-3f4a35c95177",
+      "credited_at": "2026-11-29T13:50:36.780204+00:00",
+      "deliverable_id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+      "evidence": [
+        "acceptance/programme/T19.toml",
+        "docs/evidence/rework/T19.json",
+        "docs/evidence/rework/T19/acts.md"
+      ],
+      "id": "01a22792-6bb3-7461-85f3-dda5aa80c4ad",
+      "version": 1
     }
   ],
   "dependencies": {
@@ -5143,7 +6142,7 @@
     "unknown_targets": [],
     "untyped": 168
   },
-  "generated_at": "2026-11-29T12:52:54.061931+00:00",
+  "generated_at": "2026-11-29T14:24:04.450312+00:00",
   "lessons": [
     {
       "cadence_id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
@@ -5615,6 +6614,54 @@
       "state": "proposed",
       "statement": "A closed project missing its closure review and missing its artefacts is one closure: the review is published only after the pack artefacts exist, so a tranche pack must carry both in one pass rather than closing twice.",
       "updated_at": "2026-11-28T19:20:58.153072+00:00",
+      "version": 1
+    },
+    {
+      "cadence_id": "01a22792-6ae8-783c-9118-dfe31a5d21a6",
+      "created_at": "2026-11-29T13:51:30.07049+00:00",
+      "evidence": [
+        {
+          "kind": "path",
+          "value": "scripts/verify-project.py#_published_for_period"
+        },
+        {
+          "kind": "path",
+          "value": "docs/evidence/rework/tranche-7/pi-documents-unit.json"
+        }
+      ],
+      "finding_key": "k1",
+      "id": "01a22793-3b28-7286-99bf-69bcab1919f5",
+      "independent_count": 2,
+      "meta": {},
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "source": "retro",
+      "state": "proposed",
+      "statement": "An output composed without `unit` is published but invisible to its period check: `documents.compose` carries the planning period in `unit`, and `verify-project.py::_published_for_period` reads the literal token `tranche-N` from the title or unit. Tranche 7's two PI rows were composed with a null unit and a title saying 'tranche 7', so every member's `pi_plan` and `pi_objectives` checks would have been red; every tranche 0-6 row carries `unit: tranche-N`. Compose the period into `unit` at creation, and verify the rendered `outputs.js` before the factory run.",
+      "updated_at": "2026-11-29T13:51:30.07049+00:00",
+      "version": 1
+    },
+    {
+      "cadence_id": null,
+      "created_at": "2026-11-29T14:25:31.29662+00:00",
+      "evidence": [
+        "issue#526",
+        "docs/evidence/rework/PLATFORM.json",
+        "scripts/rework-project.py"
+      ],
+      "finding_key": "L-PLATFORM-1",
+      "id": "01a227b2-60a9-73ba-84bb-6037c2fcf23f",
+      "independent_count": 3,
+      "meta": {
+        "kata_candidate": {
+          "signature": "enum-mirrors-check",
+          "title": "Keep the domain vocabulary identical to the database CHECK"
+        }
+      },
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "source": "retro",
+      "state": "proposed",
+      "statement": "A vocabulary the database accepts but the domain cannot parse turns every list into a 500: the governed-asset kinds had to be brought to the CHECK's 26 before the platform's first read, and the lesson is to keep the enum and the CHECK one list.",
+      "updated_at": "2026-11-29T14:25:31.29662+00:00",
       "version": 1
     }
   ],
@@ -12414,6 +13461,376 @@
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:22:18.762222+00:00",
+      "id": "01a22778-8212-7562-ba51-1e8456d57f19",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Every planned feature enters the rebuild with a stable id and a named acceptance"
+          },
+          {
+            "code": "",
+            "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Zero-usage surface is dropped rather than ported"
+          },
+          {
+            "code": "",
+            "id": "01a22778-66e7-77f9-837f-e138987a938d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The measurement depends on read-only access to master Postgres and Loki"
+          },
+          {
+            "code": "",
+            "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used"
+          },
+          {
+            "code": "",
+            "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The two adjacent 24-hour windows represent ordinary traffic"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The execution census covers three days, so it cannot answer quarterly use"
+          },
+          {
+            "code": "",
+            "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Planka's database cannot evidence usage: four boards and five test cards"
+          },
+          {
+            "code": "",
+            "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A surface dropped by decision may still receive live traffic after sign-off"
+          },
+          {
+            "code": "",
+            "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A used id that no later slice builds would break S14's 100 % gate"
+          },
+          {
+            "code": "",
+            "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-88b6-7b2b-a9bc-829aeadcaddc",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Zero-usage surface dropped, one id source for every slice"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-8261-7493-8000-5b0cd0acfe01",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: S00 is the dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-7bf5-7c5d-972c-e02364a1d38a",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The source systems' durable and sampled evidence is reachable"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-758f-7007-a532-f0c8668106bb",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue is recorded at project level"
+          },
+          {
+            "code": "",
+            "id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "P1",
+            "status": "open",
+            "title": "Usage evidence is incomplete, so a used operation could be dropped"
+          },
+          {
+            "code": "U5-CHG-S00",
+            "id": "01a20200-7fca-7da3-8f84-be7af377c451",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 5,
+            "id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+            "job_size": 12,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The usage inventory and its evidence record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:22:18.762222+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:22:23.400463+00:00",
+      "id": "01a22778-9431-7b7e-868c-34495277eeb5",
+      "kind": "cost",
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Every planned feature enters the rebuild with a stable id and a named acceptance"
+          },
+          {
+            "code": "",
+            "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Zero-usage surface is dropped rather than ported"
+          },
+          {
+            "code": "",
+            "id": "01a22778-66e7-77f9-837f-e138987a938d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The measurement depends on read-only access to master Postgres and Loki"
+          },
+          {
+            "code": "",
+            "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used"
+          },
+          {
+            "code": "",
+            "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The two adjacent 24-hour windows represent ordinary traffic"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction"
+          },
+          {
+            "code": "",
+            "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The execution census covers three days, so it cannot answer quarterly use"
+          },
+          {
+            "code": "",
+            "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "Planka's database cannot evidence usage: four boards and five test cards"
+          },
+          {
+            "code": "",
+            "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A surface dropped by decision may still receive live traffic after sign-off"
+          },
+          {
+            "code": "",
+            "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A used id that no later slice builds would break S14's 100 % gate"
+          },
+          {
+            "code": "",
+            "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-88b6-7b2b-a9bc-829aeadcaddc",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Zero-usage surface dropped, one id source for every slice"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-8261-7493-8000-5b0cd0acfe01",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: S00 is the dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-7bf5-7c5d-972c-e02364a1d38a",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The source systems' durable and sampled evidence is reachable"
+          },
+          {
+            "code": "",
+            "id": "01a2275d-758f-7007-a532-f0c8668106bb",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue is recorded at project level"
+          },
+          {
+            "code": "",
+            "id": "01a2275c-e500-7d69-8f0c-9706aeca454a",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "P1",
+            "status": "open",
+            "title": "Usage evidence is incomplete, so a used operation could be dropped"
+          },
+          {
+            "code": "U5-CHG-S00",
+            "id": "01a20200-7fca-7da3-8f84-be7af377c451",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of S00 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 5,
+            "id": "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb",
+            "job_size": 12,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The usage inventory and its evidence record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:22:23.400463+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
       "created_at": "2026-11-21T17:39:52.695711+00:00",
       "id": "01a1ff31-72ec-766e-8ad3-227d927f64ab",
       "kind": "scope",
@@ -17307,6 +18724,304 @@
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:50:42.747725+00:00",
+      "id": "01a22792-825d-7c15-8c67-7bdc3337cd42",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22792-7b0a-7566-a013-0be528e1624a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Public collaboration: the studio design is publicly readable"
+          },
+          {
+            "code": "",
+            "id": "01a22792-73fb-7f43-8ba8-3b180494e945",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The live window depends on U7's republish"
+          },
+          {
+            "code": "",
+            "id": "01a22792-6d78-794f-b8df-35356b160297",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The republish from live rows restores the public window"
+          },
+          {
+            "code": "",
+            "id": "01a22792-664d-7aeb-aee1-26dfa9f6eb7d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "Four mandatory packages remain unresolved P0/P1 at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a22792-5f01-7b7a-bb7a-badb0b693078",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-25 acceptance record is red on the mandatory artefact standard"
+          },
+          {
+            "code": "",
+            "id": "01a22792-5834-7772-b00b-8ff7e75f8530",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The live public window is narrower than the committed pack"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-45f5-7268-b55d-4656bde47b19",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-3f78-7455-80b2-80c24c2834f4",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue against this project's acceptance; delivery tracked by #32, #33, #36, #37, #89, #97, #103, #149"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-38fd-7e1e-be2d-2ece4fa903c9",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-3264-7a27-9121-2200f241cf88",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-2bec-7978-9e9b-e26f60198769",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "",
+            "id": "01a2220c-e221-75a7-afc0-45ae72069f12",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Record the B4 benefit baseline"
+          },
+          {
+            "code": "U5-CHG-DESIGN-PUBLISH",
+            "id": "01a20200-26e0-71ea-b81a-e5da0e806aea",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of DESIGN-PUBLISH under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+            "job_size": 3,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "Publish the studio design pack and its retrospective closure record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:50:42.747725+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T13:50:46.068073+00:00",
+      "id": "01a22792-8f51-7bbd-866f-642e60b435b3",
+      "kind": "cost",
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+        "register": [
+          {
+            "code": "",
+            "id": "01a22792-7b0a-7566-a013-0be528e1624a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Public collaboration: the studio design is publicly readable"
+          },
+          {
+            "code": "",
+            "id": "01a22792-73fb-7f43-8ba8-3b180494e945",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The live window depends on U7's republish"
+          },
+          {
+            "code": "",
+            "id": "01a22792-6d78-794f-b8df-35356b160297",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The republish from live rows restores the public window"
+          },
+          {
+            "code": "",
+            "id": "01a22792-664d-7aeb-aee1-26dfa9f6eb7d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "Four mandatory packages remain unresolved P0/P1 at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a22792-5f01-7b7a-bb7a-badb0b693078",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The 2026-11-25 acceptance record is red on the mandatory artefact standard"
+          },
+          {
+            "code": "",
+            "id": "01a22792-5834-7772-b00b-8ff7e75f8530",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The live public window is narrower than the committed pack"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-45f5-7268-b55d-4656bde47b19",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-3f78-7455-80b2-80c24c2834f4",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue against this project's acceptance; delivery tracked by #32, #33, #36, #37, #89, #97, #103, #149"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-38fd-7e1e-be2d-2ece4fa903c9",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-3264-7a27-9121-2200f241cf88",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-2bec-7978-9e9b-e26f60198769",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "",
+            "id": "01a2220c-e221-75a7-afc0-45ae72069f12",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Record the B4 benefit baseline"
+          },
+          {
+            "code": "U5-CHG-DESIGN-PUBLISH",
+            "id": "01a20200-26e0-71ea-b81a-e5da0e806aea",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of DESIGN-PUBLISH under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a1ff3e-50d7-74e4-bf2c-5e866b75cc86",
+            "job_size": 3,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 8,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "Publish the studio design pack and its retrospective closure record"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T13:50:46.068073+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
       "created_at": "2026-11-21T11:23:26.290608+00:00",
       "id": "01a1fdd8-cff3-7cd9-9535-26fed3d5836b",
       "kind": "scope",
@@ -17374,6 +19089,490 @@
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:21:32.438122+00:00",
+      "id": "01a227ae-bbb2-7b42-8807-63bf246bfd05",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+        "register": [
+          {
+            "code": "B-PLATFORM-01",
+            "id": "01a227ad-ac01-7cdd-bb0f-c00fd1e64330",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "B1 Auditable decisions: every choice has a decision row"
+          },
+          {
+            "code": "D-PLATFORM-01",
+            "id": "01a227ad-a4b4-7949-a395-2cb8977c8401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every delivery tranche depends on the platform's CI, registry and Postgres paths"
+          },
+          {
+            "code": "A-PLATFORM-01",
+            "id": "01a227ad-9d75-78ef-a8ec-81aa6a4d6687",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The replay record is the programme's working record until the rework is promoted"
+          },
+          {
+            "code": "I-PLATFORM-01",
+            "id": "01a227ad-954c-7370-b282-3b63c1e01f2d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live public window lags the committed pack until the next publish"
+          },
+          {
+            "code": "R-PLATFORM-02",
+            "id": "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The standby has not been promoted in a drill, so the recovery path is documented but unproven"
+          },
+          {
+            "code": "R-PLATFORM-01",
+            "id": "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The platform's dependency on a single CI node is a single point of failure for every tranche"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-735b-7942-bf63-3968e08bce9a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-6c7e-7910-923d-8be16de775d7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-663d-7dd9-aafa-32cced21190f",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "R17",
+            "id": "01a22211-1272-7232-b2d2-cd852d65c43b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Tranches 5 and 10-13 cannot deliver on proposed projects"
+          },
+          {
+            "code": "R16",
+            "id": "01a22211-0a1c-76fe-a7c0-67f6cc9f4b6c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six benefit baselines are placeholders"
+          },
+          {
+            "code": "R15",
+            "id": "01a22211-0256-7b7c-9720-542a4a196b94",
+            "impact": 5,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "V2 acceptance (#88/T12) remains open"
+          },
+          {
+            "code": "U5-ACCEPTANCE-STANDARD",
+            "id": "01a2029f-8e2e-78de-bc99-119da42fdfbf",
+            "impact": null,
+            "kind": "change",
+            "severity": "P1",
+            "status": "open",
+            "title": "Change: the enhanced acceptance standard (gates executed, no deferrals)"
+          },
+          {
+            "code": "U5-NO-DEFERRALS",
+            "id": "01a2029f-5a5f-70aa-be13-029435893a40",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "No deferrals — every finding executes by owner decision (2026-11-22)"
+          },
+          {
+            "code": "U5-CHG-PLATFORM",
+            "id": "01a20200-562e-7a53-9fcd-e136048a00fb",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of PLATFORM under the #526 scope change"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Tranches 5 and 10-13 cannot deliver on proposed projects"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six benefit baselines are placeholders"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+            "impact": 5,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "V2 acceptance (#88/T12) remains open"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "CI and runners available"
+          },
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 2.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "Registry and ingress available"
+          },
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 3.0,
+            "risk_reduction": 3,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "Postgres primary, backups and restore"
+          },
+          {
+            "business_value": 2,
+            "id": "01a1fdd8-cf24-737d-a364-b0bdc88eac00",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 4.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "Shared workflows and archetypes"
+          },
+          {
+            "business_value": 5,
+            "id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+            "job_size": 6,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 5.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The standing platform record — charter, baseline and the estate verification"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:21:32.438122+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:21:36.453945+00:00",
+      "id": "01a227ae-cb62-7ce4-b65a-4187ca0579ad",
+      "kind": "cost",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+        "register": [
+          {
+            "code": "B-PLATFORM-01",
+            "id": "01a227ad-ac01-7cdd-bb0f-c00fd1e64330",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "B1 Auditable decisions: every choice has a decision row"
+          },
+          {
+            "code": "D-PLATFORM-01",
+            "id": "01a227ad-a4b4-7949-a395-2cb8977c8401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every delivery tranche depends on the platform's CI, registry and Postgres paths"
+          },
+          {
+            "code": "A-PLATFORM-01",
+            "id": "01a227ad-9d75-78ef-a8ec-81aa6a4d6687",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The replay record is the programme's working record until the rework is promoted"
+          },
+          {
+            "code": "I-PLATFORM-01",
+            "id": "01a227ad-954c-7370-b282-3b63c1e01f2d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live public window lags the committed pack until the next publish"
+          },
+          {
+            "code": "R-PLATFORM-02",
+            "id": "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The standby has not been promoted in a drill, so the recovery path is documented but unproven"
+          },
+          {
+            "code": "R-PLATFORM-01",
+            "id": "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The platform's dependency on a single CI node is a single point of failure for every tranche"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-735b-7942-bf63-3968e08bce9a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-6c7e-7910-923d-8be16de775d7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-663d-7dd9-aafa-32cced21190f",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "R17",
+            "id": "01a22211-1272-7232-b2d2-cd852d65c43b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Tranches 5 and 10-13 cannot deliver on proposed projects"
+          },
+          {
+            "code": "R16",
+            "id": "01a22211-0a1c-76fe-a7c0-67f6cc9f4b6c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six benefit baselines are placeholders"
+          },
+          {
+            "code": "R15",
+            "id": "01a22211-0256-7b7c-9720-542a4a196b94",
+            "impact": 5,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "V2 acceptance (#88/T12) remains open"
+          },
+          {
+            "code": "U5-ACCEPTANCE-STANDARD",
+            "id": "01a2029f-8e2e-78de-bc99-119da42fdfbf",
+            "impact": null,
+            "kind": "change",
+            "severity": "P1",
+            "status": "open",
+            "title": "Change: the enhanced acceptance standard (gates executed, no deferrals)"
+          },
+          {
+            "code": "U5-NO-DEFERRALS",
+            "id": "01a2029f-5a5f-70aa-be13-029435893a40",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "No deferrals — every finding executes by owner decision (2026-11-22)"
+          },
+          {
+            "code": "U5-CHG-PLATFORM",
+            "id": "01a20200-562e-7a53-9fcd-e136048a00fb",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of PLATFORM under the #526 scope change"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Tranches 5 and 10-13 cannot deliver on proposed projects"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six benefit baselines are placeholders"
+          },
+          {
+            "code": "",
+            "id": "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+            "impact": 5,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "V2 acceptance (#88/T12) remains open"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "CI and runners available"
+          },
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 2.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "Registry and ingress available"
+          },
+          {
+            "business_value": 3,
+            "id": "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 3.0,
+            "risk_reduction": 3,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "Postgres primary, backups and restore"
+          },
+          {
+            "business_value": 2,
+            "id": "01a1fdd8-cf24-737d-a364-b0bdc88eac00",
+            "job_size": 1,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 4.0,
+            "risk_reduction": 2,
+            "status": "open",
+            "time_criticality": 2,
+            "title": "Shared workflows and archetypes"
+          },
+          {
+            "business_value": 5,
+            "id": "01a1ff24-a6c6-7504-a811-0fecfbc460f6",
+            "job_size": 6,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 5.0,
+            "risk_reduction": 3,
+            "status": "accepted",
+            "time_criticality": 5,
+            "title": "The standing platform record — charter, baseline and the estate verification"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:21:36.453945+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
       "created_at": "2026-11-21T17:58:45.10455+00:00",
       "id": "01a1ff42-ba64-7670-b694-99bb4b1354e5",
       "kind": "scope",
@@ -17398,6 +19597,394 @@
         ]
       },
       "taken_at": "2026-11-21T17:58:45.10455+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:12:35.857994+00:00",
+      "id": "01a227a6-8bbb-730f-9376-3f9e5fb47498",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+        "register": [
+          {
+            "code": "",
+            "id": "01a227a6-8379-7477-8255-722f7052beb1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A measurable benefit rather than a wished one"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-7b70-7171-8dcb-354546aad140",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Auditability at the level of a single decision"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-7403-70f1-9edd-27ff27730315",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The board and cadence binding to meetings depends on T19F"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-6c78-76e1-b197-d828b583fac1",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every meta-job depends on the organisation and tool spines"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-656f-79ed-a5c6-45ac7b6d09c2",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The plan remains the active plan the records cite"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-5ef9-705a-96f1-9fe8ead8e717",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-17 closure stays unattributed"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-57ee-74bd-96df-cac555c214b4",
+            "impact": null,
+            "kind": "issue",
+            "severity": "low",
+            "status": "open",
+            "title": "The spec grew after the rework record"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-517c-704c-bb1a-f5b6d8c94c29",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "D61, D62 and D63 are proposed, not accepted"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Meeting theatre after the 2026-11-22 ruling"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-4488-7070-a42b-f8b73e509c7a",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The decision trail drifts back into prompts"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Gates that cannot fail"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-3773-7131-8bd7-a154d01db578",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The organisation spine ships before any tenant uses it"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-f3dd-7acb-9a94-ae5cec0eff69",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-ed87-7997-8002-55c8e685f408",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue against this project's acceptance; delivery tracked by #24"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-e6d3-7a8d-b710-8d831d7e2d96",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-e074-7f7a-a5e8-1061f0abc3a7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-d9a2-77e4-8ea8-2868215797fd",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "U5-CHG-SPEC-V2",
+            "id": "01a20200-f9a9-7e37-af71-c4cf15ca9b71",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of SPEC-V2 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 13,
+            "id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+            "job_size": 20,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 13,
+            "status": "accepted",
+            "time_criticality": 8,
+            "title": "SPEC V2 — the organisational operating model published and adopted (docs/SPEC_V2.md, D28–D63)"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:12:35.857994+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:12:39.848075+00:00",
+      "id": "01a227a6-9b43-72c4-a937-dd7ea204b294",
+      "kind": "cost",
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+        "register": [
+          {
+            "code": "",
+            "id": "01a227a6-8379-7477-8255-722f7052beb1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A measurable benefit rather than a wished one"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-7b70-7171-8dcb-354546aad140",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Auditability at the level of a single decision"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-7403-70f1-9edd-27ff27730315",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The board and cadence binding to meetings depends on T19F"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-6c78-76e1-b197-d828b583fac1",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every meta-job depends on the organisation and tool spines"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-656f-79ed-a5c6-45ac7b6d09c2",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The plan remains the active plan the records cite"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-5ef9-705a-96f1-9fe8ead8e717",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-17 closure stays unattributed"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-57ee-74bd-96df-cac555c214b4",
+            "impact": null,
+            "kind": "issue",
+            "severity": "low",
+            "status": "open",
+            "title": "The spec grew after the rework record"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-517c-704c-bb1a-f5b6d8c94c29",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "D61, D62 and D63 are proposed, not accepted"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Meeting theatre after the 2026-11-22 ruling"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-4488-7070-a42b-f8b73e509c7a",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The decision trail drifts back into prompts"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Gates that cannot fail"
+          },
+          {
+            "code": "",
+            "id": "01a227a6-3773-7131-8bd7-a154d01db578",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The organisation spine ships before any tenant uses it"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-f3dd-7acb-9a94-ae5cec0eff69",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-ed87-7997-8002-55c8e685f408",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "closed",
+            "title": "No open issue against this project's acceptance; delivery tracked by #24"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-e6d3-7a8d-b710-8d831d7e2d96",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-e074-7f7a-a5e8-1061f0abc3a7",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-d9a2-77e4-8ea8-2868215797fd",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "U5-CHG-SPEC-V2",
+            "id": "01a20200-f9a9-7e37-af71-c4cf15ca9b71",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "accepted",
+            "title": "Retrospective MSP/TOGAF/SAFe rework of SPEC-V2 under the #526 scope change"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 13,
+            "id": "01a1ff42-b98c-754c-9931-882afc2043c3",
+            "job_size": 20,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 13,
+            "status": "accepted",
+            "time_criticality": 8,
+            "title": "SPEC V2 — the organisational operating model published and adopted (docs/SPEC_V2.md, D28–D63)"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:12:39.848075+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -17439,6 +20026,448 @@
         ]
       },
       "taken_at": "2026-11-21T01:21:28.099656+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:01:31.482586+00:00",
+      "id": "01a2279c-6889-75ce-ab7e-4b5db3667811",
+      "kind": "schedule",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+        "register": [
+          {
+            "code": "",
+            "id": "01a2279c-60b7-7a42-ba49-7443d3c5a415",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "B1 Auditable decisions: every choice has a decision row"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-58b8-78c4-b9d9-15770fdd98ad",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every delivery project's governing brief depends on this definition set"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-511b-7168-93b9-71e33679deab",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The replay record is the programme's working record until the rework is promoted"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-49dd-73b1-b9ff-42d41c9a8ca2",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "P0 was closed with no declared closure outputs at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Benefit realisation is unproven until a transition is exercised end to end"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-3ab3-7be0-b157-4457151f3127",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The definition set is red on the mandatory artefact standard at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-5f9c-7135-bffe-61825be10a1e",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-593c-77fa-a760-9b104c6c51eb",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-5288-7707-bb31-cf70e19bc416",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-4c4e-7466-9e9c-db4deca26e31",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "",
+            "id": "01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline the conformance ledger at B8's benefit closures"
+          },
+          {
+            "code": "",
+            "id": "01a22601-1d0b-73a6-b811-89ddb962a78a",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline the conformance ledger at the tranche-4 exit"
+          },
+          {
+            "code": "",
+            "id": "01a22276-4e2f-7d53-a623-be37356008f0",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-base the evidence ratchet to the live record's first truthful reading"
+          },
+          {
+            "code": "",
+            "id": "01a22231-f3a8-7d32-b3ae-cd285927b149",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-accept the conformance baseline after the tranche-3 review"
+          },
+          {
+            "code": "",
+            "id": "01a2222f-6003-7073-9458-c9188a948a2c",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Accept the conformance baseline at the output standard v4"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Complete the benefit records: B7 link, B7 conditions, and the baseline measurement fields"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-9586-77bd-bdf9-16e16b2d4d7f",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-key the architecture decision register to its grammar"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-3b3e-77ea-a85f-1f9556460f8e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Seed the architecture decision register"
+          },
+          {
+            "code": "",
+            "id": "01a2220c-729d-74d1-a49d-660161eca19e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Record the six benefit profile baselines and six field groups"
+          },
+          {
+            "code": "U3-REBASELINE",
+            "id": "01a1fbb2-06fd-71ac-9503-6696c218549c",
+            "impact": 0,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline tranches 9–13 to the accepted management baseline v2"
+          },
+          {
+            "code": "",
+            "id": "01a1fbb0-8d6a-73c8-9d78-7024e80222b5",
+            "impact": null,
+            "kind": "issue",
+            "severity": null,
+            "status": "accepted",
+            "title": "schema probe — delete me"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+            "job_size": 15,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 5,
+            "status": "accepted",
+            "time_criticality": 8,
+            "title": "Programme definition and architecture capability"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:01:31.482586+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T14:01:35.743476+00:00",
+      "id": "01a2279c-7920-7272-ba4d-4c4aca7cd094",
+      "kind": "cost",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+        "register": [
+          {
+            "code": "",
+            "id": "01a2279c-60b7-7a42-ba49-7443d3c5a415",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "B1 Auditable decisions: every choice has a decision row"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-58b8-78c4-b9d9-15770fdd98ad",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "Every delivery project's governing brief depends on this definition set"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-511b-7168-93b9-71e33679deab",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The replay record is the programme's working record until the rework is promoted"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-49dd-73b1-b9ff-42d41c9a8ca2",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "P0 was closed with no declared closure outputs at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Benefit realisation is unproven until a transition is exercised end to end"
+          },
+          {
+            "code": "",
+            "id": "01a2279c-3ab3-7be0-b157-4457151f3127",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The definition set is red on the mandatory artefact standard at the 2026-11-25 record"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-5f9c-7135-bffe-61825be10a1e",
+            "impact": 1,
+            "kind": "risk",
+            "severity": "P2",
+            "status": "accepted",
+            "title": "No project-level risk row was recorded before this rework"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-593c-77fa-a760-9b104c6c51eb",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "accepted",
+            "title": "None upstream: dependency root"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-5288-7707-bb31-cf70e19bc416",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "accepted",
+            "title": "Programme-level benefit; no project-level measurement recorded"
+          },
+          {
+            "code": "",
+            "id": "01a2275e-4c4e-7466-9e9c-db4deca26e31",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "accepted",
+            "title": "The project's plan remains the accepted basis for its delivered scope"
+          },
+          {
+            "code": "",
+            "id": "01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline the conformance ledger at B8's benefit closures"
+          },
+          {
+            "code": "",
+            "id": "01a22601-1d0b-73a6-b811-89ddb962a78a",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline the conformance ledger at the tranche-4 exit"
+          },
+          {
+            "code": "",
+            "id": "01a22276-4e2f-7d53-a623-be37356008f0",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-base the evidence ratchet to the live record's first truthful reading"
+          },
+          {
+            "code": "",
+            "id": "01a22231-f3a8-7d32-b3ae-cd285927b149",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-accept the conformance baseline after the tranche-3 review"
+          },
+          {
+            "code": "",
+            "id": "01a2222f-6003-7073-9458-c9188a948a2c",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Accept the conformance baseline at the output standard v4"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Complete the benefit records: B7 link, B7 conditions, and the baseline measurement fields"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-9586-77bd-bdf9-16e16b2d4d7f",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-key the architecture decision register to its grammar"
+          },
+          {
+            "code": "",
+            "id": "01a2220d-3b3e-77ea-a85f-1f9556460f8e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Seed the architecture decision register"
+          },
+          {
+            "code": "",
+            "id": "01a2220c-729d-74d1-a49d-660161eca19e",
+            "impact": null,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Record the six benefit profile baselines and six field groups"
+          },
+          {
+            "code": "U3-REBASELINE",
+            "id": "01a1fbb2-06fd-71ac-9503-6696c218549c",
+            "impact": 0,
+            "kind": "change",
+            "severity": null,
+            "status": "approved",
+            "title": "Re-baseline tranches 9–13 to the accepted management baseline v2"
+          },
+          {
+            "code": "",
+            "id": "01a1fbb0-8d6a-73c8-9d78-7024e80222b5",
+            "impact": null,
+            "kind": "issue",
+            "severity": null,
+            "status": "accepted",
+            "title": "schema probe — delete me"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7",
+            "job_size": 15,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 5,
+            "status": "accepted",
+            "time_criticality": 8,
+            "title": "Programme definition and architecture capability"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T14:01:35.743476+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -18609,6 +21638,313 @@
       "status": "accepted",
       "title": "Zero-usage surface dropped, one id source for every slice",
       "updated_at": "2026-11-29T12:52:50.699219+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory was sampled on 2026-11-07 and 2026-11-08, and the rework note records that the live sources have moved on and that a re-measurement is not recoverable. This retrospective row, dated 2026-11-26, records the limit instead of hiding it: the 1,300 rows and their four statuses stand as the signed record of those two windows, not as a live measurement.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:53.905136+00:00",
+      "id": "01a22778-20f4-720c-b25e-6dd03cc1047a",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/S00.md — the dated-sample residual",
+          "docs/plans/slices/S00-usage-inventory.md §10"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "medium",
+      "status": "open",
+      "title": "The dated samples cannot be re-measured, so a later reader cannot reproduce the counts",
+      "updated_at": "2026-11-29T13:21:53.905136+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The sign-off states that every used id will be built at cutover and every dropped id will not, and S14 gates on 100 % of used. The 218 used rows therefore become obligations for the slices that inherit them. This retrospective row records that a used id left unbuilt is a delivery failure at S14 rather than a defect in the inventory, so the id is not quietly reclassified after the fact.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:56.706404+00:00",
+      "id": "01a22778-2be7-7c27-a6ce-9da58de8f069",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §5"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "A used id that no later slice builds would break S14's 100 % gate",
+      "updated_at": "2026-11-29T13:21:56.706404+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan treats an A-class hit on a decision-dropped surface as a contradiction that stops the run, and the sign-off on 2026-11-08 recorded none. This retrospective row keeps the rule live: if a caller later reaches a dropped surface, the contradiction is raised rather than absorbed, because a decision-drop outranks usage and a silent reversal would undo the rebuild's boundary.",
+      "code": "",
+      "created_at": "2026-11-29T13:21:59.12949+00:00",
+      "id": "01a22778-355c-7cb8-bc17-575c24ee9635",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §9"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "low",
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "A surface dropped by decision may still receive live traffic after sign-off",
+      "updated_at": "2026-11-29T13:21:59.12949+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan records the starting state as five test cards and trap 3 as an empty Planka with four boards. Row counts there are not usage evidence (D3), so Planka surfaces are classified from call sites and from the openapi path set rather than from traffic or from stored rows. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:01.688913+00:00",
+      "id": "01a22778-3f5b-7d7a-b18a-3b8e6f960622",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §2 and §8"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "Planka's database cannot evidence usage: four boards and five test cards",
+      "updated_at": "2026-11-29T13:22:01.688913+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "execution_entity holds three days and 470 rows. The plan records this as trap 2 and class C corroborates only: it can show a recent execution and can never stand alone as a used row. The inventory therefore reports recent execution as corroboration and leaves older use unmeasured, which this retrospective records on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:03.686234+00:00",
+      "id": "01a22778-4729-75c5-b0f9-3210fe9f37ec",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §2 and §8"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "The execution census covers three days, so it cannot answer quarterly use",
+      "updated_at": "2026-11-29T13:22:03.686234+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan's precedence puts decision-drops ahead of usage and makes an A-class hit on a dropped surface a contradiction that stops the run. The 2026-11-08 sign-off proceeded, which assumes that no reachable caller hit one. This retrospective assumption, recorded 2026-11-26, states the condition under which the sign-off remains valid.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:05.802511+00:00",
+      "id": "01a22778-4f6d-7aed-9ad0-9efc1018d1c4",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "No active caller reaches a decision-dropped surface, so the sign-off carried no contradiction",
+      "updated_at": "2026-11-29T13:22:05.802511+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory rests on two Loki samples, on 2026-11-07 and 2026-11-08, each with a positive control above zero. The assumption is that those two days are ordinary rather than exceptional: the control proves the collector was alive, not that the traffic was typical. A rare event inside or outside the windows is outside what the inventory can see, and this retrospective records that on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:07.716457+00:00",
+      "id": "01a22778-56e7-717a-9a4f-bf0ac49f8885",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The two adjacent 24-hour windows represent ordinary traffic",
+      "updated_at": "2026-11-29T13:22:07.716457+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan makes parity/parity.yaml the only list: slices reference parity_ids rather than restating surface, and S14 gates on 100 % of used. The dependency runs one way, from the inventory to the slices, so a change to a used or dropped row after sign-off would require a new signed contract rather than an edit in a consuming slice. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:09.618826+00:00",
+      "id": "01a22778-5e55-765d-88f7-37e47acaca93",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every later slice depends on parity_ids, and S14 gates on 100 % of used",
+      "updated_at": "2026-11-29T13:22:09.618826+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory reads the master Postgres directly as postgres, never through PgBouncer, and it reads the Loki samples through the istio-proxy logs. It depends on that access being read-only and on the samples being retained long enough to be captured twice. This retrospective row records the dependency on 2026-11-26 and notes that the run writes nothing to either.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:11.81284+00:00",
+      "id": "01a22778-66e7-77f9-837f-e138987a938d",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The measurement depends on read-only access to master Postgres and Loki",
+      "updated_at": "2026-11-29T13:22:11.81284+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The inventory measures before the rebuild, so the 244 dropped rows are surface the programme does not owe. Dropping them at the inventory rather than after a port keeps the rebuild bounded to what is used or plausibly used, which is the benefit D2/R5 names in the plan. This retrospective row links the benefit to the signed contract on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:13.933881+00:00",
+      "id": "01a22778-6f31-76f8-8686-32f19f8c2347",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §9"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Zero-usage surface is dropped rather than ported",
+      "updated_at": "2026-11-29T13:22:13.933881+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Each used row carries a P-NNNN id and an acceptance string of the form test:, e2e: or probe:, and every later slice consumes those ids from one list. The benefit is that a feature cannot enter the rebuild anonymously or leave it without a named check: S14 gates on 100 % of used, and the id it gates on was allocated once at the inventory. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:22:16.391859+00:00",
+      "id": "01a22778-78ca-7b4d-b6be-0fc3a4f4ea23",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/plans/slices/S00-usage-inventory.md §1 and §9"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every planned feature enters the rebuild with a stable id and a named acceptance",
+      "updated_at": "2026-11-29T13:22:16.391859+00:00",
       "version": 1
     },
     {
@@ -24817,7 +28153,7 @@
     {
       "baseline_ref": "01a1ff3e-51c4-75b1-9db1-a2f729dd10b8",
       "body": "Replayed from docs/evidence/record/journal.jsonl (natural key change:Record the B4 benefit baseline); the recorded request carried no rationale. Impact: {\"scope\": \"B4 public collaboration baseline and groups\"}",
-      "code": "",
+      "code": "CH-DESIGN-PUBLISH-069f12",
       "created_at": "2026-11-28T12:06:39.371562+00:00",
       "id": "01a2220c-e221-75a7-afc0-45ae72069f12",
       "impact": null,
@@ -24847,8 +28183,8 @@
       "severity": null,
       "status": "approved",
       "title": "Record the B4 benefit baseline",
-      "updated_at": "2026-11-28T12:06:46.1135+00:00",
-      "version": 2
+      "updated_at": "2026-11-29T13:52:02.504019+00:00",
+      "version": 3
     },
     {
       "baseline_ref": null,
@@ -24990,6 +28326,174 @@
       "status": "accepted",
       "title": "No project-level risk row was recorded before this rework",
       "updated_at": "2026-11-29T12:53:39.154292+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The rework note records 102 outputs live against 165 in the committed pack at 2026-11-21, and the project-brief URL returns 404 live until the republish from live rows runs. This retrospective row, dated 2026-11-26, records the measured gap and assigns no fix to this project; U7 owns the republish.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:31.979487+00:00",
+      "id": "01a22792-5834-7772-b00b-8ff7e75f8530",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/DESIGN-PUBLISH.md — the live window residual"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The live public window is narrower than the committed pack",
+      "updated_at": "2026-11-29T13:50:31.979487+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The acceptance record generated 2026-11-25T10:37:50Z at 37f99108 reports 12 mandatory artefact packages open and the project closed on a red manifest. This retrospective row records the state before the batch runs; the content pack authored 2026-11-26 supplies the missing E–H artefact bodies and does not itself clear the red.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:33.71896+00:00",
+      "id": "01a22792-5f01-7b7a-bb7a-badb0b693078",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/DESIGN-PUBLISH.json — the 2026-11-25 acceptance record"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The 2026-11-25 acceptance record is red on the mandatory artefact standard",
+      "updated_at": "2026-11-29T13:50:33.71896+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The acceptance record names std-togaf-benefits-diagram-design-publish, std-togaf-candidate-solutions-design-publish, std-togaf-phase-h-design-publish-h and std-togaf-project-context-diagram-design-publish as the unresolved P0/P1 packages, part of the 12 mandatory packages open. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:35.585582+00:00",
+      "id": "01a22792-664d-7aeb-aee1-26dfa9f6eb7d",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/DESIGN-PUBLISH.json — the failures array"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": "high",
+      "status": "open",
+      "title": "Four mandatory packages remain unresolved P0/P1 at the 2026-11-25 record",
+      "updated_at": "2026-11-29T13:50:35.585582+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "This retrospective assumption, recorded 2026-11-26, is that U7's republish from live rows closes the 102-to-165 gap and makes the project-brief URL resolve. If it does not, the benefit profile Public collaboration stays unrealised on the live estate and the risk above stands.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:37.422441+00:00",
+      "id": "01a22792-6d78-794f-b8df-35356b160297",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The republish from live rows restores the public window",
+      "updated_at": "2026-11-29T13:50:37.422441+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The public window depends on U7, which the rework note names as the owner of the republish from live rows. This project does not attempt the republish; its closure record and its benefit claim both depend on U7 completing it. Recorded retrospectively on 2026-11-26.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:39.084572+00:00",
+      "id": "01a22792-73fb-7f43-8ba8-3b180494e945",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The live window depends on U7's republish",
+      "updated_at": "2026-11-29T13:50:39.084572+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The benefit profile 01a1e9df-1592-79a5-839e-037d8fe4251b records Public collaboration. The pack publishes the studio design as documents and pages so it can be read outside the repository; this retrospective row, dated 2026-11-26, links the benefit to the published pack without claiming realisation while the window is 102 against 165.",
+      "code": "",
+      "created_at": "2026-11-29T13:50:40.897288+00:00",
+      "id": "01a22792-7b0a-7566-a013-0be528e1624a",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "01a1e9df-1592-79a5-839e-037d8fe4251b"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Public collaboration: the studio design is publicly readable",
+      "updated_at": "2026-11-29T13:50:40.897288+00:00",
       "version": 1
     },
     {
@@ -25273,18 +28777,20 @@
           "docs/SPEC_V2.md#12"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme owner under the #526 rework delegation"
+      },
       "owner_job_id": "01a1db6b-4f0c-7bd5-940f-3674a1ddf7fd",
       "probability": "high",
       "programme_id": null,
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "response": null,
-      "review_at": "2026-11-29",
+      "review_at": "2026-12-15",
       "severity": "high",
       "status": "open",
       "title": "V2 acceptance (#88/T12) remains open",
-      "updated_at": "2026-11-28T12:11:09.767197+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:24:51.702597+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -25302,18 +28808,20 @@
           "docs/evidence/conformance-gap-register.json"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme owner under the #526 rework delegation"
+      },
       "owner_job_id": "01a1db6b-4f1b-7180-86f8-f991cb9b78d0",
       "probability": "high",
       "programme_id": null,
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "response": null,
-      "review_at": "2026-11-29",
+      "review_at": "2026-12-15",
       "severity": "high",
       "status": "open",
       "title": "The six benefit baselines are placeholders",
-      "updated_at": "2026-11-28T12:11:11.761812+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:24:54.772191+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -25331,18 +28839,20 @@
           "https://github.com/nonagenticai/conveyor/issues/86"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme owner under the #526 rework delegation"
+      },
       "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
       "probability": "high",
       "programme_id": null,
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "response": null,
-      "review_at": "2026-11-29",
+      "review_at": "2026-12-15",
       "severity": "medium",
       "status": "open",
       "title": "Tranches 5 and 10-13 cannot deliver on proposed projects",
-      "updated_at": "2026-11-28T12:11:13.877914+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:24:57.768332+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -25426,6 +28936,209 @@
       "status": "accepted",
       "title": "None upstream: dependency root",
       "updated_at": "2026-11-29T12:53:50.77916+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "ci-1 is the only CI node in the cluster; the hosted preflight carries the Rust verdict, but every service workflow still depends on ci-1's runner pool. A loss of ci-1 stalls the cluster-local CI path until the node returns or the workflows move. The risk is recorded, not waived: the hosted preflight is the fallback and the queue's cause has been addressed by the CI budget.",
+      "code": "R-PLATFORM-01",
+      "created_at": "2026-11-29T14:20:13.58118+00:00",
+      "id": "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "the platform owner under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The platform's dependency on a single CI node is a single point of failure for every tranche",
+      "updated_at": "2026-11-29T14:20:13.58118+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The Postgres standby on storage-1 is live and answers as a replica; no promotion has been exercised end to end. The nightly dump and its offsite relay exist, but a restore receipt from a real promotion is the evidence the platform owes. The risk is a gap in the gap matrix and a row here until the drill's receipt is published.",
+      "code": "R-PLATFORM-02",
+      "created_at": "2026-11-29T14:20:15.381285+00:00",
+      "id": "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {
+        "owner": "the platform owner under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The standby has not been promoted in a drill, so the recovery path is documented but unproven",
+      "updated_at": "2026-11-29T14:20:15.381285+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The committed design pack can be ahead of the deployed snapshot between publishes. The rework's publish step closes the gap; until it runs, a reader of the public site sees the previous state. The issue is recorded against this rework and closed by the publish, not by hand-editing the pack.",
+      "code": "I-PLATFORM-01",
+      "created_at": "2026-11-29T14:20:17.091794+00:00",
+      "id": "01a227ad-954c-7370-b282-3b63c1e01f2d",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "The live public window lags the committed pack until the next publish",
+      "updated_at": "2026-11-29T14:20:17.091794+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The rework writes through the product's actions against the replay base rebuilt from the production dump on 2026-11-26. The assumption is that the replay is the record of work until the promotion unit replays these acts into the live database; if it is not, the receipts prove a copy rather than the programme. The assumption is recorded so the promotion unit can discharge it.",
+      "code": "A-PLATFORM-01",
+      "created_at": "2026-11-29T14:20:19.180538+00:00",
+      "id": "01a227ad-9d75-78ef-a8ec-81aa6a4d6687",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The replay record is the programme's working record until the rework is promoted",
+      "updated_at": "2026-11-29T14:20:19.180538+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "A delivery project's build, image and database path all run through the platform. This row records that tranches 1–13 depend on the platform's four work packages remaining live and its endpoints stable; a platform change that breaks a path blocks a tranche rather than one project.",
+      "code": "D-PLATFORM-01",
+      "created_at": "2026-11-29T14:20:21.035793+00:00",
+      "id": "01a227ad-a4b4-7949-a395-2cb8977c8401",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every delivery tranche depends on the platform's CI, registry and Postgres paths",
+      "updated_at": "2026-11-29T14:20:21.035793+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The benefit profile 01a1e9de-4e4f-757e-a8c8-bf3522e5adcf records B1 Auditable decisions, measured at 0.15861 approval decisions per run on 2026-11-22. This retrospective row links the platform's contribution — the decision ladder's live path — to the profile without claiming realisation; the transition record carries the baseline and the readiness.",
+      "code": "B-PLATFORM-01",
+      "created_at": "2026-11-29T14:20:22.90518+00:00",
+      "id": "01a227ad-ac01-7cdd-bb0f-c00fd1e64330",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [
+          "01a202a6-c20c-7079-9e0e-488009d21e86"
+        ],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "B1 Auditable decisions: every choice has a decision row",
+      "updated_at": "2026-11-29T14:20:22.90518+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": "01a1fdd8-cff3-7cd9-9535-26fed3d5836b",
+      "body": "The retrospective rework completes the project's record: its work packages carry acceptance and evidence, its register rows are owned and dated, and the probe rows are retired. This change authorises those edits against the approved scope baseline.",
+      "code": "",
+      "created_at": "2026-11-29T14:25:02.238188+00:00",
+      "id": "01a227b1-ef30-70a8-b855-8df47c1ba0fc",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the record fixes' WBS acceptance and evidence"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework's record fixes",
+      "updated_at": "2026-11-29T14:25:03.941896+00:00",
       "version": 1
     },
     {
@@ -25622,7 +29335,344 @@
     },
     {
       "baseline_ref": null,
-      "body": "",
+      "body": "The plan names over-abstraction as R1: four wf_* types served nothing, the generator was deleted, and an aggregate with no caller is cost without benefit. This retrospective row, dated 2026-11-26, records the risk that the job catalogue, release and binding are built before a real tenant's jobs exercise them; P10 is the mitigation — a table exists because a named procedure uses it and a metric reads it, and an unused aggregate is removed rather than defended.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:14.313401+00:00",
+      "id": "01a227a6-3773-7131-8bd7-a154d01db578",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §14 R1 over-abstraction; P10 and D40"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The organisation spine ships before any tenant uses it",
+      "updated_at": "2026-11-29T14:12:14.313401+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan names governance theatre as R5: a gate that has never refused anything in a full programme cycle is a broken gate, not a healthy one. This row records the risk that the model's gates are recorded without negative tests and pass by default, which would make the evidence a formality; the mitigation is a negative test per gate and the governance audit's never-refused flag.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:16.001523+00:00",
+      "id": "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §14 R5; §5.4 no gate that cannot fail"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "Gates that cannot fail",
+      "updated_at": "2026-11-29T14:12:16.001523+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan names LLM decision creep as R4: routing or classification logic reappears in a prompt, and the recorded decision becomes a post-hoc narrative. This row records the risk against the four-rung ladder; the mitigation is the type boundary that gives a generation result no path to a state transition, a code-review rule per surface and a negative test that refuses the attempt.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:17.663728+00:00",
+      "id": "01a227a6-4488-7070-a42b-f8b73e509c7a",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §14 R4; P2 and §7.1"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The decision trail drifts back into prompts",
+      "updated_at": "2026-11-29T14:12:17.663728+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan names meeting theatre as R20: the calendar grows, decisions are claimed in conversation, attendance is courtesy and the minutes do not match what was decided. This row records the risk against D66; the mitigations are that every agenda item resolves a typed object, the outcome set is closed, quorum and the decision rule are policy, a commitment needs an owner and a date, a minute line must match a recorded position, and a forum with no decision over a cycle is retired.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:19.330547+00:00",
+      "id": "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §14 R20; D66 and §6.8"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "medium",
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "medium",
+      "status": "open",
+      "title": "Meeting theatre after the 2026-11-22 ruling",
+      "updated_at": "2026-11-29T14:12:19.330547+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan states that D61 (executor seam; external runtime deferred), D62 (MSP programme definition and benefits realization) and D63 (TOGAF ADM as an artefact-typed capability) are proposed, not accepted, and that §15.2 #21 stays open until D61 is accepted. This retrospective row, recorded 2026-11-26, keeps the status visible: the seven A–D artefacts and this pack's E–H set are assessed against the document as written, including those proposed statuses.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:20.979936+00:00",
+      "id": "01a227a6-517c-704c-bb1a-f5b6d8c94c29",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §15.1 D61, D62, D63; §15.2 #21"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": "medium",
+      "status": "open",
+      "title": "D61, D62 and D63 are proposed, not accepted",
+      "updated_at": "2026-11-29T14:12:20.979936+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The rework note is dated 2026-11-21 and records decisions D1–D63 as the evidence found. The plan now carries D64 and D65 (the real-UI rulings of 2026-11-22) and D66 (the meeting ruling of the same date). This row records the difference rather than back-dating it: the records of 2026-11-21 cannot have assessed decisions written the next day, and this pack of 2026-11-26 reads the plan as it stands.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:22.629768+00:00",
+      "id": "01a227a6-57ee-74bd-96df-cac555c214b4",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/SPEC-V2.md — the 2026-11-21 record",
+          "docs/SPEC_V2.md — §15.1 D64, D65, D66"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": "low",
+      "status": "open",
+      "title": "The spec grew after the rework record",
+      "updated_at": "2026-11-29T14:12:22.629768+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The rework note records that who closed the project on 2026-11-17 and why is not recoverable, because no approval row and no closure asset survive. This retrospective assumption, recorded 2026-11-26, is that the absence is accepted: the closure is stated as a fact of the record without a named decision-maker, and no reconstruction is asserted in its place.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:24.431943+00:00",
+      "id": "01a227a6-5ef9-705a-96f1-9fe8ead8e717",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The 2026-11-17 closure stays unattributed",
+      "updated_at": "2026-11-29T14:12:24.431943+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project row names `docs/SPEC_V2.md` as the plan with status active. This assumption, recorded 2026-11-26, is that the plan stays the source of truth for the A–D and E–H artefacts and for the slice sequence T0 to T19F, so a later revision that changed a decision would re-open the artefact that cites it rather than leaving the row stale.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:26.087205+00:00",
+      "id": "01a227a6-656f-79ed-a5c6-45ac7b6d09c2",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The plan remains the active plan the records cite",
+      "updated_at": "2026-11-29T14:12:26.087205+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan's dependency chain puts T0 before T1 before T2 before T3, with T6 after T5 and T13, and T7 after T2, T4 and T13. This retrospective row, recorded 2026-11-26, records that no meta-job can run as a position until the job catalogue and binding exist and the tool broker is in place, so the first three months are the spine rather than a role.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:27.885314+00:00",
+      "id": "01a227a6-6c78-76e1-b197-d828b583fac1",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every meta-job depends on the organisation and tool spines",
+      "updated_at": "2026-11-29T14:12:27.885314+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "T9 and T10 are measured built, and T19 starts after T1, T2 and T3 with its board convener testable because T9 is built. The explicit binding of the T9 board and the T10 cadence to T19's meeting types is T19F, measured 2026-11-24, and this row records that the remaining integration waits on that follow-on rather than on a rebuild of either slice.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:29.816611+00:00",
+      "id": "01a227a6-7403-70f1-9edd-27ff27730315",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The board and cadence binding to meetings depends on T19F",
+      "updated_at": "2026-11-29T14:12:29.816611+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The benefit the plan claims in §13 is that the organisation's work becomes auditable at the level of a single decision — which option, which confidence, which policy, which person, which evidence. This retrospective row, dated 2026-11-26, links the benefit to the model without claiming it realised: the decision ladder is specified in T2, and the measures that would show the benefit are computed from decision, approval and inference_call rows that the estate does not yet carry at scale.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:31.717657+00:00",
+      "id": "01a227a6-7b70-7171-8dcb-354546aad140",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §13; D30 and D37"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Auditability at the level of a single decision",
+      "updated_at": "2026-11-29T14:12:31.717657+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The plan's MSP rule is that a benefit without baseline, target, method and owner is not a benefit but a wish, and a benefit whose baseline was never measured cannot claim an improvement. This row records the sub-benefit that the model makes that rule enforceable: benefit_profile is the mandatory measurement record and benefit_link carries output to capability to operational outcome to benefit to objective, so the claim is a row rather than a narrative.",
+      "code": "",
+      "created_at": "2026-11-29T14:12:33.775768+00:00",
+      "id": "01a227a6-8379-7477-8255-722f7052beb1",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/SPEC_V2.md — §8.3; D62"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "A measurable benefit rather than a wished one",
+      "updated_at": "2026-11-29T14:12:33.775768+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Retired by the #526 rework on 2026-11-26: the row was a schema probe written during the store's early schema work, not a register item. It is cancelled rather than deleted so the record shows what happened; no published body should carry it after the republish.",
       "code": "",
       "created_at": "2026-11-21T01:20:13.977267+00:00",
       "id": "01a1fbb0-8d6a-73c8-9d78-7024e80222b5",
@@ -25641,10 +29691,10 @@
       "response": null,
       "review_at": null,
       "severity": null,
-      "status": "accepted",
+      "status": "cancelled",
       "title": "schema probe — delete me",
-      "updated_at": "2026-11-21T01:20:13.977267+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:24:48.659907+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
@@ -25681,7 +29731,7 @@
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "B1-B6 carry a placeholder baseline and incomplete groups; the measurements are in benefit_measurement. This change authorises the profile fields to cite the measured baselines.",
-      "code": "",
+      "code": "CH-P0-eca19e",
       "created_at": "2026-11-28T12:06:10.803014+00:00",
       "id": "01a2220c-729d-74d1-a49d-660161eca19e",
       "impact": null,
@@ -25715,13 +29765,13 @@
       "severity": null,
       "status": "approved",
       "title": "Record the six benefit profile baselines and six field groups",
-      "updated_at": "2026-11-28T12:06:20.457687+00:00",
-      "version": 3
+      "updated_at": "2026-11-29T14:05:09.848403+00:00",
+      "version": 4
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The architecture decision register has zero governed_asset(kind='adr') rows. This change authorises seeding every docs/decisions record and every SPEC_V2 D## decision through the decisions.* actions, with the linked approval recorded in meta until the register's own approval gate lands.",
-      "code": "",
+      "code": "CH-P0-460f8e",
       "created_at": "2026-11-28T12:07:02.189692+00:00",
       "id": "01a2220d-3b3e-77ea-a85f-1f9556460f8e",
       "impact": null,
@@ -25746,13 +29796,13 @@
       "severity": null,
       "status": "approved",
       "title": "Seed the architecture decision register",
-      "updated_at": "2026-11-28T12:07:05.493225+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:05:07.158736+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The seed wrote file-backed ADRs under filename-stem keys; the register grammar is adr-NNNN. This change authorises archiving the stem-keyed rows and re-seeding adr-0001..adr-0012, with the no-deferrals row keeping its delegation evidence on adr-0012.",
-      "code": "",
+      "code": "CH-P0-2d4d7f",
       "created_at": "2026-11-28T12:07:25.299384+00:00",
       "id": "01a2220d-9586-77bd-bdf9-16e16b2d4d7f",
       "impact": null,
@@ -25777,13 +29827,13 @@
       "severity": null,
       "status": "approved",
       "title": "Re-key the architecture decision register to its grammar",
-      "updated_at": "2026-11-28T12:07:28.734914+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:05:04.449391+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The baseline dicts carry value/unit/definition but not measured_at/method; B7 has no benefits-map edge and no preconditions. This change authorises completing those records under the programme-level profiles.",
-      "code": "",
+      "code": "CH-P0-a0bdfb",
       "created_at": "2026-11-28T12:07:30.530282+00:00",
       "id": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
       "impact": null,
@@ -25817,13 +29867,13 @@
       "severity": null,
       "status": "approved",
       "title": "Complete the benefit records: B7 link, B7 conditions, and the baseline measurement fields",
-      "updated_at": "2026-11-28T12:11:43.807577+00:00",
-      "version": 3
+      "updated_at": "2026-11-29T14:05:01.914758+00:00",
+      "version": 4
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The output standard v4 (232c0339d) added the delivery and analysis categories and the per-artefact pages; the live register now carries the v4 evidence debt explicitly. This change accepts the register as the published baseline so the record can be published at the deployed head e6c36e66, with every entry dispositioned rework / programme owner / expiry 2027-02-18; it names the v4 evidence campaign (#930) as the owner of the reduction and the ratchet (#928) as the line that prevents growth. The tranche-3 members are not part of the accepted debt: their receipts are green and their packages closed before this acceptance.",
-      "code": "",
+      "code": "CH-P0-948a2c",
       "created_at": "2026-11-28T12:44:19.809814+00:00",
       "id": "01a2222f-6003-7073-9458-c9188a948a2c",
       "impact": null,
@@ -25848,13 +29898,13 @@
       "severity": null,
       "status": "approved",
       "title": "Accept the conformance baseline at the output standard v4",
-      "updated_at": "2026-11-28T12:44:24.767049+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:04:59.123154+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The tranche-3 review (recorded 2026-11-28) closed tranche 3 and authorised tranche 4. That resolved the tranche-4 members' project_in_unauthorised_tranche P0 findings, so the accepted ledger must narrow: this change re-accepts the register at the post-review state under the same dispositions (rework, programme owner, expiry 2027-02-18), keeps the v4 evidence debt named to #930 and the ratchet #928, and leaves the tranche-3 members out of the ledger, since their receipts are green and their packages closed.",
-      "code": "",
+      "code": "CH-P0-27b149",
       "created_at": "2026-11-28T12:47:08.684914+00:00",
       "id": "01a22231-f3a8-7d32-b3ae-cd285927b149",
       "impact": null,
@@ -25879,13 +29929,13 @@
       "severity": null,
       "status": "approved",
       "title": "Re-accept the conformance baseline after the tranche-3 review",
-      "updated_at": "2026-11-28T12:47:15.35715+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:04:56.002584+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The live publish at e6c36e66 supersedes a committed design pack that carried 582 documents absent from the live record (staging-derived evidence: for example S05's 'Project Brief - S05 (retrospective, 2026-11-26)' 01a219d8-b0ef-7561-a551-1402074e92a7, which the live record does not hold; the live S05 brief is an unpublished 2026-11-15 draft). The truthful record reads required due-absent 222 to 301: 84 rows main's pack overstated, 5 resolved by the tranche-3 rework, and 4 genuinely new GEMBA-WALK delivery rows. This decision re-bases the ratchet on that measured reading, pinned to the published standards record's hash so any further growth still fails until it is evidenced or re-based again. The reduction remains #930's subject under the #928 rule.",
-      "code": "",
+      "code": "CH-P0-6008f0",
       "created_at": "2026-11-28T14:01:48.329254+00:00",
       "id": "01a22276-4e2f-7d53-a623-be37356008f0",
       "impact": null,
@@ -25910,13 +29960,13 @@
       "severity": null,
       "status": "approved",
       "title": "Re-base the evidence ratchet to the live record's first truthful reading",
-      "updated_at": "2026-11-28T14:01:54.614263+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:04:53.087425+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "The tranche-4 exit closed or reworked every package on its ten members, the tranche-4 review authorised tranche 5, and the tranche-8 readiness acts landed on the record. The strict publish gate therefore measured 30 baseline entries whose gap no longer exists and zero new or worsened P0/P1 gaps. This change re-bases the accepted conformance ledger to the live P0/P1 gap set: 135 entries carried, the 30 stale entries deleted rather than re-dated, none waived, and the tranche-review bar (zero open packages of any severity on a tranche's members) unchanged.",
-      "code": "",
+      "code": "CH-P0-62a78a",
       "created_at": "2026-11-29T06:32:16.881042+00:00",
       "id": "01a22601-1d0b-73a6-b811-89ddb962a78a",
       "impact": null,
@@ -25944,13 +29994,13 @@
       "severity": null,
       "status": "approved",
       "title": "Re-baseline the conformance ledger at the tranche-4 exit",
-      "updated_at": "2026-11-29T06:32:20.783291+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:04:50.301081+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
       "body": "Since the tranche-4 exit re-baseline (change 01a22601-1d0b), the live record closed B8's benefit profile and baseline gaps: benefit_baseline_placeholder:B8 and benefit_profile_incomplete:B8 now name no live gap, and the audit derives 423 packages (was 427). This change retires exactly those two entries from the accepted ledger: 133 entries carried, none added, none re-dispositioned, none waived; the rework dispositions and the tranche bar are unchanged.",
-      "code": "",
+      "code": "CH-P0-f0454e",
       "created_at": "2026-11-29T07:57:14.319936+00:00",
       "id": "01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
       "impact": null,
@@ -25978,8 +30028,8 @@
       "severity": null,
       "status": "approved",
       "title": "Re-baseline the conformance ledger at B8's benefit closures",
-      "updated_at": "2026-11-29T07:57:18.703215+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:04:47.321778+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -26093,6 +30143,174 @@
       "status": "accepted",
       "title": "No project-level risk row was recorded before this rework",
       "updated_at": "2026-11-29T12:53:45.712869+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The 2026-11-25 acceptance record reports P0 closed while its manifest is red: the closure outputs are undeclared, the eight E–H artefacts do not exist and several mandatory packages are open. This retrospective row records the state before the rework; the pack authors the missing content and does not claim the red cleared until the batch re-runs.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:19.784263+00:00",
+      "id": "01a2279c-3ab3-7be0-b157-4457151f3127",
+      "impact": 4,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/P0.json — the 2026-11-25 acceptance record"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "high",
+      "status": "open",
+      "title": "The definition set is red on the mandatory artefact standard at the 2026-11-25 record",
+      "updated_at": "2026-11-29T14:01:19.784263+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "Seven benefit profiles now carry measured baselines with evidence, but no profile has been through a transition and a post-transition measurement. The token-spend KPI is baselined and not yet measured after an improvement. This row records the gap; U6 owns the transition, and no realisation is claimed here.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:21.796121+00:00",
+      "id": "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+      "impact": 3,
+      "kind": "risk",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7"
+        ]
+      },
+      "meta": {
+        "owner": "the programme architect under the #526 rework delegation"
+      },
+      "owner_job_id": null,
+      "probability": "high",
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": "2026-12-15",
+      "severity": "medium",
+      "status": "open",
+      "title": "Benefit realisation is unproven until a transition is exercised end to end",
+      "updated_at": "2026-11-29T14:01:21.796121+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The project row carried an empty closure_outputs list although the closure review and the close gate existed. The rework declares the closure-review output and republishes it; this retrospective row records the defect the rework repairs.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:23.66604+00:00",
+      "id": "01a2279c-49dd-73b1-b9ff-42d41c9a8ca2",
+      "impact": null,
+      "kind": "issue",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "docs/evidence/rework/P0.json — the failures array"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": "high",
+      "status": "open",
+      "title": "P0 was closed with no declared closure outputs at the 2026-11-25 record",
+      "updated_at": "2026-11-29T14:01:23.66604+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The rework writes through the product's actions against the replay base rebuilt from the production dump on 2026-11-26. The assumption, recorded here, is that the replay is the record of work until the promotion unit replays these acts into the live database; if it is not, the receipts prove a copy rather than the programme.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:25.518252+00:00",
+      "id": "01a2279c-511b-7168-93b9-71e33679deab",
+      "impact": null,
+      "kind": "assumption",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "The replay record is the programme's working record until the rework is promoted",
+      "updated_at": "2026-11-29T14:01:25.518252+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "A delivery project's brief is the contract it is held to, and its brief cites the blueprint, the inception standard and the benefit profiles P0 publishes. This row records that the delivery rework in tranches 1–13 depends on P0's set remaining live and resolvable; a fork of the set would break every brief that cites it.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:27.465591+00:00",
+      "id": "01a2279c-58b8-78c4-b9d9-15770fdd98ad",
+      "impact": null,
+      "kind": "dependency",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "Every delivery project's governing brief depends on this definition set",
+      "updated_at": "2026-11-29T14:01:27.465591+00:00",
+      "version": 1
+    },
+    {
+      "baseline_ref": null,
+      "body": "The benefit profile `01a1e9de-4e4f-757e-a8c8-bf3522e5adcf` records B1 Auditable decisions, measured at 0.15861 approval decisions per run on 2026-11-22 and re-recorded with its evidence on 2026-11-26. This retrospective row links the benefit to its measured baseline without claiming realisation.",
+      "code": "",
+      "created_at": "2026-11-29T14:01:29.518275+00:00",
+      "id": "01a2279c-60b7-7a42-ba49-7443d3c5a415",
+      "impact": null,
+      "kind": "benefit",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf"
+        ]
+      },
+      "meta": {},
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "open",
+      "title": "B1 Auditable decisions: every choice has a decision row",
+      "updated_at": "2026-11-29T14:01:29.518275+00:00",
       "version": 1
     },
     {
@@ -28344,10 +32562,10 @@
       "id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
       "number": 1,
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-      "review_at": null,
+      "review_at": "2026-11-21T19:51:16.779077+00:00",
       "state": "closed",
-      "updated_at": "2026-11-21T19:51:16.779077+00:00",
-      "version": 3
+      "updated_at": "2026-11-29T14:25:34.463669+00:00",
+      "version": 4
     },
     {
       "authorisation_review_id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
@@ -28359,10 +32577,10 @@
       "id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
       "number": 2,
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-      "review_at": null,
+      "review_at": "2026-11-22T07:28:08.375579+00:00",
       "state": "closed",
-      "updated_at": "2026-11-22T07:28:08.375579+00:00",
-      "version": 5
+      "updated_at": "2026-11-29T14:25:28.600013+00:00",
+      "version": 6
     },
     {
       "authorisation_review_id": "01a20227-ca12-708d-b844-8ad4c08076bb",
@@ -29776,12 +33994,18 @@
       "version": 2
     },
     {
-      "acceptance": [],
+      "acceptance": [
+        "the ARC runner pool lists a live runner on ci-1",
+        "the hosted preflight returns a verdict at a pushed head"
+      ],
       "body": "",
       "business_value": 3,
-      "card_id": null,
+      "card_id": "01a227b1-fcf6-719d-a0ad-26c75cf12b86",
       "created_at": "2026-11-21T11:23:26.290608+00:00",
-      "evidence": [],
+      "evidence": [
+        "docs/plans/development-process-speed.md",
+        "the preflight run at the rework head"
+      ],
       "id": "01a1fdd8-cdf3-7108-aac5-0cec790e988d",
       "job_size": 1,
       "kind": "work_package",
@@ -29792,16 +34016,23 @@
       "status": "open",
       "time_criticality": 3,
       "title": "CI and runners available",
-      "updated_at": "2026-11-21T11:23:26.290608+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:25:08.104+00:00",
+      "version": 2
     },
     {
-      "acceptance": [],
+      "acceptance": [
+        "registry.example.com:5000 answers a pull",
+        "a hand push from registry-1 succeeds with the CA in place",
+        "the public window answers through the ingress"
+      ],
       "body": "",
       "business_value": 3,
-      "card_id": null,
+      "card_id": "01a227b2-105c-7224-a245-59bbb5c55b18",
       "created_at": "2026-11-21T11:23:26.290608+00:00",
-      "evidence": [],
+      "evidence": [
+        "the registry's CA and pull record",
+        "the public window probe"
+      ],
       "id": "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0",
       "job_size": 1,
       "kind": "work_package",
@@ -29812,16 +34043,23 @@
       "status": "open",
       "time_criticality": 2,
       "title": "Registry and ingress available",
-      "updated_at": "2026-11-21T11:23:26.290608+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:25:12.419399+00:00",
+      "version": 2
     },
     {
-      "acceptance": [],
+      "acceptance": [
+        "the primary reports pg_is_in_recovery false and the standby true",
+        "the nightly dump exists with its offsite relay",
+        "one restore drill reads the rows back"
+      ],
       "body": "",
       "business_value": 3,
-      "card_id": null,
+      "card_id": "01a227b2-21f2-7fe0-b755-1503667f5406",
       "created_at": "2026-11-21T11:23:26.290608+00:00",
-      "evidence": [],
+      "evidence": [
+        "the database recovery check",
+        "the restore drill's receipt"
+      ],
       "id": "01a1fdd8-cedd-74c2-bad5-a22aa9918c87",
       "job_size": 1,
       "kind": "work_package",
@@ -29832,16 +34070,22 @@
       "status": "open",
       "time_criticality": 3,
       "title": "Postgres primary, backups and restore",
-      "updated_at": "2026-11-21T11:23:26.290608+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:25:17.142905+00:00",
+      "version": 2
     },
     {
-      "acceptance": [],
+      "acceptance": [
+        "the service workflow is consumable unchanged",
+        "a consuming project's CI runs on it"
+      ],
       "body": "",
       "business_value": 2,
-      "card_id": null,
+      "card_id": "01a227b2-36c9-7ac3-8683-172295adca71",
       "created_at": "2026-11-21T11:23:26.290608+00:00",
-      "evidence": [],
+      "evidence": [
+        "the shared workflow revision",
+        "a consuming project's run"
+      ],
       "id": "01a1fdd8-cf24-737d-a364-b0bdc88eac00",
       "job_size": 1,
       "kind": "work_package",
@@ -29852,11 +34096,15 @@
       "status": "open",
       "time_criticality": 2,
       "title": "Shared workflows and archetypes",
-      "updated_at": "2026-11-21T11:23:26.290608+00:00",
-      "version": 1
+      "updated_at": "2026-11-29T14:25:22.712105+00:00",
+      "version": 2
     },
     {
-      "acceptance": [],
+      "acceptance": [
+        "the manifest's checks pass on a fresh snapshot",
+        "the deliverable's evidence list resolves",
+        "the standing rule is recorded: the platform does not close"
+      ],
       "body": "",
       "business_value": 5,
       "card_id": null,
@@ -29876,8 +34124,8 @@
       "status": "accepted",
       "time_criticality": 5,
       "title": "The standing platform record — charter, baseline and the estate verification",
-      "updated_at": "2026-11-21T17:26:00.466062+00:00",
-      "version": 2
+      "updated_at": "2026-11-29T14:25:25.48369+00:00",
+      "version": 3
     },
     {
       "acceptance": [],

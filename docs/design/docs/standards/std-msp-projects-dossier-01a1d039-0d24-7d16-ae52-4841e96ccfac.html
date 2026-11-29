@@ -41,7 +41,7 @@
         <div><dt>SPEC</dt><dd>§8.3</dd></div>
         <div><dt>Gate</dt><dd>not recorded</dd></div>
         <div><dt>Package</dt><dd><code>std-msp-projects-dossier-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-29T12:52:54.061931+00:00 · b971014e2cd3</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-29T14:24:04.450312+00:00 · 38d0ee3d2b37</dd></div>
       </dl>
       <h2>Projects</h2>
 <p class="std-intent">One row per project: key, output, tranche, status and plan.</p>
@@ -82,9 +82,12 @@
 <li>summary</li>
 </ul><h2>Delivery risks</h2>
 <p class="std-intent">The risks affecting delivery and the first check for each.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 66 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 79 row(s)</p>
 <ul>
 <li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
 <li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
@@ -93,9 +96,6 @@
 <li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 <li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
 <li>The plan §7 functional gate has no recorded run <span class="std-state">open</span></li>
-<li>The §5.6 relevance targets have no measured eval numbers <span class="std-state">open</span></li>
-<li>Both GIN indexes are dead if the trigram operators are not LEAKPROOF <span class="std-state">open</span></li>
-<li>The seven gate properties a to g have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul>
     </main>
   </body>

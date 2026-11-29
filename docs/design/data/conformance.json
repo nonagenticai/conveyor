@@ -1,8 +1,8 @@
 {
   "counts": {
     "P0": 16,
-    "P1": 99,
-    "P2": 10,
+    "P1": 90,
+    "P2": 8,
     "P3": 0
   },
   "excluded_test_projects": [],
@@ -174,14 +174,6 @@
       "rule": "backlog_refinement_missing",
       "severity": "P1",
       "subject": "tranche 6"
-    },
-    {
-      "detail": "the tranche has no refinement cadence for its period",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "backlog_refinement_missing",
-      "severity": "P1",
-      "subject": "tranche 7"
     },
     {
       "detail": "the tranche has no refinement cadence for its period",
@@ -445,30 +437,6 @@
       "evidence": null,
       "rule": "mandatory_artefacts",
       "severity": "P1",
-      "subject": "S00"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "S01"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "S02"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
       "subject": "S06"
     },
     {
@@ -605,30 +573,6 @@
       "evidence": null,
       "rule": "mandatory_artefacts",
       "severity": "P1",
-      "subject": "T0"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "T1"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "T11"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
       "subject": "T12"
     },
     {
@@ -646,14 +590,6 @@
       "rule": "mandatory_artefacts",
       "severity": "P1",
       "subject": "T17"
-    },
-    {
-      "detail": "missing approved artefacts: solution_concept",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "T2"
     },
     {
       "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
@@ -726,14 +662,6 @@
       "rule": "pi_cadence_missing",
       "severity": "P1",
       "subject": "tranche 6"
-    },
-    {
-      "detail": "the tranche carries projects but has no PI cadence for its period",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "pi_cadence_missing",
-      "severity": "P1",
-      "subject": "tranche 7"
     },
     {
       "detail": "the tranche carries projects but has no PI cadence for its period",
@@ -944,22 +872,6 @@
       "subject": "S06a"
     },
     {
-      "detail": "closed without a review date",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "tranche_plan",
-      "severity": "P2",
-      "subject": "tranche 1"
-    },
-    {
-      "detail": "closed without a review date",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "tranche_plan",
-      "severity": "P2",
-      "subject": "tranche 2"
-    },
-    {
       "detail": "no WBS node is published for the active project",
       "disposition": "rework",
       "evidence": null,
@@ -1009,8 +921,8 @@
     }
   ],
   "snapshot": {
-    "generated_at": "2026-11-29T12:52:54.061931+00:00",
-    "git_sha": "b971014e2cd385e1f10f1dfd7f6175e9cd326523",
+    "generated_at": "2026-11-29T14:24:04.450312+00:00",
+    "git_sha": "38d0ee3d2b3707ac0b53248a5221b2e1a63e3881",
     "path": "data",
     "tenant": "nonagentic"
   },

@@ -161,9 +161,9 @@
       "sha256": "ed3ef52ce9ba9cca194d7069693bf11a40fdc573443e92585c82c8117f66af2a"
     },
     {
-      "bytes": 23313,
+      "bytes": 17662,
       "path": "docs/design/data/conformance.md",
-      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf"
+      "sha256": "368d5bd172b285db0eed04dcbf895af3823b53105f22db3cc07091b546c4d31a"
     },
     {
       "bytes": 10927,
@@ -511,9 +511,9 @@
       "sha256": "8bf08b389880b52a141cf642b7ed3b34cdb7b7e27ade654a131fb7d9af0b3971"
     },
     {
-      "bytes": 23313,
+      "bytes": 16067,
       "path": "docs/evidence/conformance-gap-register.md",
-      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf"
+      "sha256": "4ff17d7126c25e29ca435b67288ba07077d18b5c6d9643caea429a44e3c99a9c"
     },
     {
       "bytes": 33072,
@@ -641,9 +641,9 @@
       "sha256": "47950a2528083fd6740fd8bfd5708abbeb955196872b9f30e5ba4d317738cacc"
     },
     {
-      "bytes": 327,
+      "bytes": 391,
       "path": "docs/evidence/rework/S00/acts.md",
-      "sha256": "167908da5a363f5e1ed9fefd99974f3cbc91ddc5cea25bbe2cc99238732aa604"
+      "sha256": "057ba1a67dd3aa9dd2181d0d5cecd42f7ca54a49d920ecaaac2635c07fac9cf8"
     },
     {
       "bytes": 997,
@@ -1716,9 +1716,9 @@
       "sha256": "bcdc051e358717417cba1b679a5eb133f512f75b0b1fe74920509611da0acc2e"
     },
     {
-      "bytes": 3345,
+      "bytes": 4030,
       "path": "docs/evidence/rework/tr02/acts.md",
-      "sha256": "9085a4f387f6c59b1713e81fada834ac342669d7ab82c97bd08300d6d70ae277"
+      "sha256": "6d3a525c8119f6361d343591aa2ea5661c4c1713bd4c225e74a4a50c67bdc43e"
     },
     {
       "bytes": 2405,
@@ -2816,9 +2816,9 @@
       "sha256": "aff1bb9c11aff26bf4eda2c84d16e50f8fbfbe2f327e120ed2a120184bcc07e4"
     },
     {
-      "bytes": 16946,
+      "bytes": 17464,
       "path": "docs/plans/slices/S03-domain-schema.md",
-      "sha256": "9a2335a54bf8d155f6ccbda7db2471717b497e9f025bbab0b97c8302839d93c6"
+      "sha256": "f3125bdd43cbee34e3280149ebcdbe0bdc23ce1bb1b35d93506ab95b51cadb85"
     },
     {
       "bytes": 17629,
@@ -2931,6 +2931,6 @@
       "sha256": "5ca548a564b535110d1b351e1adcc8538bd03587bd4e184897b50748d7a2f53a"
     }
   ],
-  "generated_at": "2026-11-29T12:52:54.061931+00:00",
+  "generated_at": "2026-11-29T14:24:04.450312+00:00",
   "schema": "design-snapshot/v1"
 }

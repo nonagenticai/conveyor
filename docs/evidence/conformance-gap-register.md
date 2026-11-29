@@ -1,12 +1,12 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52:54.061931+00:00` from `docs/design/data`.
+Snapshot: `38d0ee3d2b3707ac0b53248a5221b2e1a63e3881` generated `2026-11-29T14:24:04.450312+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 16 |
-| P1 | 99 |
-| P2 | 10 |
+| P1 | 90 |
+| P2 | 8 |
 | P3 | 0 |
 
 ## P0 and P1
@@ -34,7 +34,6 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | `backlog_refinement_missing` | `tranche 12` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 13` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 6` | P1 | the tranche has no refinement cadence for its period |
-| `backlog_refinement_missing` | `tranche 7` | P1 | the tranche has no refinement cadence for its period |
 | `backlog_refinement_missing` | `tranche 9` | P1 | the tranche has no refinement cadence for its period |
 | `closed_without_closure_review` | `S06b` | P1 | project is closed but its closure review is not published |
 | `closed_without_closure_review` | `S06c` | P1 | project is closed but its closure review is not published |
@@ -67,9 +66,6 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | `contract_missing` | `T6` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T7` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T8` | P1 | delivery project has no live architecture contract |
-| `mandatory_artefacts` | `S00` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `S01` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `S02` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S06` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S06b` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S06c` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
@@ -87,13 +83,9 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | `mandatory_artefacts` | `S19` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S20` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S21` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `T0` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `T1` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `T11` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T12` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T15` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T17` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
-| `mandatory_artefacts` | `T2` | P1 | missing approved artefacts: solution_concept |
 | `mandatory_artefacts` | `T5` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T6` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `T7` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
@@ -103,7 +95,6 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | `pi_cadence_missing` | `tranche 12` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 13` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 6` | P1 | the tranche carries projects but has no PI cadence for its period |
-| `pi_cadence_missing` | `tranche 7` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `pi_cadence_missing` | `tranche 9` | P1 | the tranche carries projects but has no PI cadence for its period |
 | `project_in_unauthorised_tranche` | `S14` | P1 | project is active in tranche 11 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S15` | P1 | project is active in tranche 7 whose state is 'planned' |
@@ -137,9 +128,9 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | GEMBA-WALK | active | 0 | 0 | 0 | 0 | 0 |
 | P0 | closed | 0 | 0 | 0 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
-| S00 | closed | 0 | 0 | 1 | 0 | 0 |
-| S01 | closed | 0 | 0 | 1 | 0 | 0 |
-| S02 | closed | 1 | 0 | 1 | 0 | 0 |
+| S00 | closed | 0 | 0 | 0 | 0 | 0 |
+| S01 | closed | 0 | 0 | 0 | 0 | 0 |
+| S02 | closed | 1 | 0 | 0 | 0 | 0 |
 | S03 | closed | 2 | 0 | 0 | 0 | 0 |
 | S04 | closed | 3 | 0 | 0 | 0 | 0 |
 | S05 | active | 4 | 0 | 0 | 0 | 0 |
@@ -164,10 +155,10 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | S20 | closed | 9 | 1 | 4 | 0 | 0 |
 | S21 | closed | 9 | 1 | 4 | 0 | 0 |
 | SPEC-V2 | closed | 0 | 0 | 0 | 0 | 0 |
-| T0 | closed | 0 | 0 | 1 | 0 | 0 |
-| T1 | closed | 1 | 0 | 1 | 0 | 0 |
+| T0 | closed | 0 | 0 | 0 | 0 | 0 |
+| T1 | closed | 1 | 0 | 0 | 0 | 0 |
 | T10 | closed | 4 | 0 | 0 | 0 | 0 |
-| T11 | closed | 1 | 0 | 1 | 0 | 0 |
+| T11 | closed | 1 | 0 | 0 | 0 | 0 |
 | T12 | closed | 13 | 2 | 3 | 0 | 0 |
 | T13 | closed | 3 | 0 | 0 | 0 | 0 |
 | T14 | closed | 4 | 0 | 0 | 0 | 0 |
@@ -177,7 +168,7 @@ Snapshot: `b971014e2cd385e1f10f1dfd7f6175e9cd326523` generated `2026-11-29T12:52
 | T18 | active | 4 | 0 | 0 | 0 | 0 |
 | T19 | closed | 4 | 0 | 0 | 0 | 0 |
 | T19F | active | 6 | 0 | 1 | 1 | 0 |
-| T2 | closed | 2 | 0 | 1 | 0 | 0 |
+| T2 | closed | 2 | 0 | 0 | 0 | 0 |
 | T3 | closed | 3 | 0 | 0 | 0 | 0 |
 | T4 | closed | 4 | 0 | 0 | 0 | 0 |
 | T5 | closed | 10 | 1 | 2 | 0 | 0 |

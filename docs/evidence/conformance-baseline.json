@@ -201,15 +201,6 @@
    "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit",
    "rule": "backlog_refinement_missing",
    "severity": "P1",
-   "subject": "tranche 7"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit",
-   "rule": "backlog_refinement_missing",
-   "severity": "P1",
    "subject": "tranche 9"
   },
   {
@@ -498,33 +489,6 @@
    "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
    "rule": "mandatory_artefacts",
    "severity": "P1",
-   "subject": "S00"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "S01"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "S02"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
    "subject": "S06"
   },
   {
@@ -675,33 +639,6 @@
    "disposition": "rework",
    "expires": "2027-02-18",
    "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "T0"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "T1"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "T11"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
    "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit",
    "rule": "mandatory_artefacts",
    "severity": "P1",
@@ -724,15 +661,6 @@
    "rule": "mandatory_artefacts",
    "severity": "P1",
    "subject": "T17"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-   "rule": "mandatory_artefacts",
-   "severity": "P1",
-   "subject": "T2"
   },
   {
    "disposition": "rework",
@@ -814,15 +742,6 @@
    "rule": "pi_cadence_missing",
    "severity": "P1",
    "subject": "tranche 6"
-  },
-  {
-   "disposition": "rework",
-   "expires": "2027-02-18",
-   "owner": "programme owner",
-   "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit",
-   "rule": "pi_cadence_missing",
-   "severity": "P1",
-   "subject": "tranche 7"
   },
   {
    "disposition": "rework",
