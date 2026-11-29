@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "S10 is accepted when a scripted agent session passes \u2014 the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system.",
-  "generated_at": "2026-11-29T18:37:31.962093+00:00",
+  "generated_at": "2026-11-29T18:43:40.506184+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S10.toml",
   "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
   "project": "S10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T18:35:42.771008+00:00",
-    "git_sha": "99a5de33bdb4046666aa17838d536715ed68b6c9",
-    "path": "retained-snapshot/99a5de33bdb4046666aa17838d536715ed68b6c9"
+    "generated_at": "2026-11-29T18:41:16.972737+00:00",
+    "git_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
+    "path": "retained-snapshot/1c3ac2cf1ad2b3027461c71cc8825b96254e2399"
   },
   "verdict": "green",
   "warnings": []

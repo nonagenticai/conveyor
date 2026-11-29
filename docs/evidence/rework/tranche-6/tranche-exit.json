@@ -1,12 +1,12 @@
 {
  "schema": "tranche-exit/v1",
  "tranche": 6,
- "snapshot_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+ "snapshot_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
  "members": [
   {
    "key": "S06a",
    "status": "archived",
-   "receipt_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+   "receipt_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
    "verdict": "green",
    "state": "green",
    "reason": "5 checks"
@@ -14,7 +14,7 @@
   {
    "key": "S06b",
    "status": "closed",
-   "receipt_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+   "receipt_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
    "verdict": "green",
    "state": "green",
    "reason": "18 checks"
@@ -22,7 +22,7 @@
   {
    "key": "S10",
    "status": "closed",
-   "receipt_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+   "receipt_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
    "verdict": "green",
    "state": "green",
    "reason": "18 checks"
@@ -30,7 +30,7 @@
   {
    "key": "S11",
    "status": "closed",
-   "receipt_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+   "receipt_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
    "verdict": "green",
    "state": "green",
    "reason": "18 checks"
@@ -38,7 +38,7 @@
   {
    "key": "T19F",
    "status": "active",
-   "receipt_sha": "cdd32ea2e951f937472c90ad513d4c4a42c75cff",
+   "receipt_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399",
    "verdict": "green",
    "state": "green",
    "reason": "17 checks"
