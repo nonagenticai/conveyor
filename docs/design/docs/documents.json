@@ -6419,6 +6419,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S21-message-construction.md"
     },
     {
+      "title": "The walk suite, locally",
+      "path": "docs/runbooks/walk-local-suite.html",
+      "source": "docs/runbooks/walk-local-suite.md",
+      "section": "Spec",
+      "sha256": "74070e2844463cb330711a480e44d5f28087c732c824d8abba3c36515aa7bf6e",
+      "bytes": 6242,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/walk-local-suite.md"
+    },
+    {
       "title": "Lean delivery certificates",
       "path": "docs/spec/lean/README.html",
       "source": "docs/spec/lean/README.md",

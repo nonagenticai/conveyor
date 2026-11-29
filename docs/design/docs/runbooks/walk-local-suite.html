@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The walk suite, locally · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/walk-local-suite.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-walk-suite-locally">The walk suite, locally</h1>
+<p><code>scripts/walk-local.sh</code> runs the walk's Playwright suite against a real conveyor server, Postgres 18 and Redis on loopback, then feeds the suite's JSON report to the P6 coverage instrument. It exists so a spec or world change gets its first verdict in about 1.4 minutes instead of after a full CI cycle. The values are copied from the walk CI job (<code>.github/workflows/walk.yml</code>): same images, ports, roles file, app env and instrument command.</p>
+<p>The estate forbids local Rust compilation (owner direction 2026-11-20), so the script never runs <code>cargo</code> or <code>wasm-bindgen</code>. It runs the published server image (<code>WALK_IMAGE</code> when set, else <code>ghcr.io/nonagenticai/conveyor:latest</code>) and downloads the published wasm bundle (<code>walk_world.js</code> + <code>walk_world_bg.wasm</code>) from <code>https://game.nonagentic.ai/pkg/</code> into the gitignored <code>apps/walk/pkg/</code>. CI builds both from source, so a local green proves the specs against the published server and wasm — not against an unmerged server change.</p>
+<p><strong>Name the build you tested.</strong> <code>up</code> prints the image reference and its digest. <code>latest</code> can lag the pod, so a green against a stale image certifies code that is not the code of record; pin the tag to the deployed build when that matters:</p>
+<pre><code>$ WALK_IMAGE=ghcr.io/nonagenticai/conveyor:sha-&lt;main short&gt; scripts/walk-local.sh up
+...
+image: ghcr.io/nonagenticai/conveyor:sha-abc1234
+digest: ghcr.io/nonagenticai/conveyor@sha256:...</code></pre>
+<p>The digest the deployment actually runs is its pod's <code>imageID</code>; the release check compares the two, never a remembered tag.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Docker running.</li>
+<li>Nothing else: <code>test</code> installs <code>apps/walk</code> dependencies with <code>npm ci</code> when <code>node_modules</code> is missing (a fresh worktree has none).</li>
+<li>A browser the config can launch. The config defaults to channel <code>chrome</code>; CI installs Chromium and sets <code>PLAYWRIGHT_CHANNEL=chromium</code>. Either have Chrome installed, or run <code>npx playwright install chromium</code> and export <code>PLAYWRIGHT_CHANNEL=chromium</code>.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<h3 id="up"><code>up</code></h3>
+<p>Starts the three containers, creates <code>conveyor_e2e</code> and its two roles if absent, runs <code>migrate --dev-seed</code>, waits for <code>/health/ready</code> and fetches the wasm. It leaves the stack running.</p>
+<pre><code>$ scripts/walk-local.sh up
+started conveyor-walk-local-pg
+started conveyor-walk-local-redis
+postgres ready on 127.0.0.1:55432
+redis ready on 127.0.0.1:56379
+created database conveyor_e2e
+roles loaded from scripts/db-roles.sql
+&lt;the migrate output&gt;
+migrate --dev-seed complete
+started conveyor-walk-local-app
+READY http://127.0.0.1:8930/health/ready
+fetching https://game.nonagentic.ai/pkg/walk_world.js
+fetching https://game.nonagentic.ai/pkg/walk_world_bg.wasm</code></pre>
+<p>Run again, it reuses what is there: <code>container conveyor-walk-local-pg already running</code>, <code>database conveyor_e2e already exists</code>, <code>have apps/walk/pkg/walk_world.js</code>.</p>
+<h3 id="test-playwright-args"><code>test [playwright args...]</code></h3>
+<p>Runs <code>npx playwright test</code> in <code>apps/walk</code> with <code>DEV_AUTH_TOKEN=dev:alice</code>, then the P6 instrument from the repo root. A red suite stops before the instrument and exits non-zero; so does the instrument.</p>
+<p>The report is deleted first, so the instrument can only ever certify <strong>this</strong> run, and a run that writes no report (a <code>--list</code>, or a custom <code>--reporter</code>) fails rather than passing on a stale file.</p>
+<p>Extra arguments are forwarded for a single spec — <code>scripts/walk-local.sh test e2e/wings/board.spec.ts</code> — but a filtered run <strong>skips</strong> the instrument and says so: the parity gate is <code>--require-verified</code>, and it fails every registered row whose spec did not run, so a filtered run could only ever print a red that means nothing. Use no arguments for the full gate.</p>
+<pre><code>$ scripts/walk-local.sh test
+Running 241 tests using 1 worker
+...
+  241 passed (1.5m)
+walk coverage: routes 56 (absent 0, registered 56, verified 56); actions 638 (...); gaps 0</code></pre>
+<p>Playwright's config starts <code>apps/walk/dev-server.mjs</code> on 8932 as the local origin and proxies <code>/api</code>, <code>/config.json</code> and <code>/health</code> same-origin to the server on 8930, forcing <code>Host: game.nonagentic.ai</code>. Leave <code>BASE_URL</code> unset locally: setting it disables that web server and points the suite at an external origin instead.</p>
+<h3 id="down"><code>down</code></h3>
+<p>Removes exactly the three <code>conveyor-walk-local-*</code> containers. It never touches another container and never prunes.</p>
+<pre><code>$ scripts/walk-local.sh down
+removed conveyor-walk-local-pg
+removed conveyor-walk-local-redis
+removed conveyor-walk-local-app</code></pre>
+<p>Running it again prints <code>no container conveyor-walk-local-pg</code> and so on.</p>
+<h3 id="status"><code>status</code></h3>
+<pre><code>$ scripts/walk-local.sh status
+ports: postgres 55432, redis 56379, server 8930 (loopback only)
+conveyor-walk-local-pg           running
+conveyor-walk-local-redis        running
+conveyor-walk-local-app          running
+health: http://127.0.0.1:8930/health/ready ready</code></pre>
+<h2 id="two-traps-that-make-a-green-suite-insufficient">Two traps that make a green suite insufficient</h2>
+<ol type="1">
+<li><strong><code>client.invoke</code> posts <code>{input: …}</code>.</strong> The browser client (<code>apps/walk/src/api/client.js</code>) POSTs <code>/api/actions/{name}/invocations</code> with the payload wrapped as <code>{"input": {...}}</code>. A spec or curl that posts the fields at the top level gets a 422; wrap them under <code>input</code>.</li>
+<li><strong>A control whose action the role lacks never renders.</strong> <code>GET /api/actions</code> is the role-filtered manifest, and the world draws controls only from it. Under <code>DEV_AUTH_TOKEN=dev:alice</code>, a control for an action her role does not hold is absent from the DOM, so a locator failure can mean "not granted", not "broken". A spec that needs such an action must intercept <code>**/api/actions</code> with <code>page.route(...)</code> and add the action to the returned <code>actions</code> array before navigating.</li>
+</ol>
+<h2 id="measured-baseline">Measured baseline</h2>
+<p><code>241 passed</code> in about 1.5 minutes on <code>main@036b101f9</code> against the deployed image digest, with the instrument reading 56 routes / 638 actions / 0 gaps. The test count follows the head (a wing's specs add or remove cases); the route and action counts are the census's, and those are the ones to treat as fixed.</p>
+<h2 id="ports-and-safety">Ports and safety</h2>
+<p>Loopback only: Postgres 55432, Redis 56379, server 8930. Port 6380 belongs to another repository's stack and is never used. If a container this script did not start publishes one of the three ports, <code>up</code> names it and exits non-zero rather than fighting it. Every subcommand is safe to run twice.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/runbooks/walk-local-suite.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
