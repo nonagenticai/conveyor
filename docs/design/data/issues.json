@@ -120,9 +120,9 @@
     {
       "number": 993,
       "title": "process: withdraw the four-lane cap (the owner never requested it)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/993",
-      "updatedAt": "2026-11-29T09:21:47Z",
+      "updatedAt": "2026-11-29T10:41:21Z",
       "labels": [
         {
           "name": "unit",
@@ -1065,9 +1065,9 @@
     {
       "number": 936,
       "title": "web: the work-package spec on the card, board and plan screens",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/936",
-      "updatedAt": "2026-11-29T09:45:39Z",
+      "updatedAt": "2026-11-29T10:41:21Z",
       "labels": [
         {
           "name": "unit",

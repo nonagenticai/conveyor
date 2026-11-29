@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-11-29T09:37:40.302903+00:00",
-  "git_sha": "702b1cf906d0bf916fc10a8b296c2218a09d2308",
+  "git_sha": "9c5e3a14f8ab98069e12fe9d2f5f6906646b0833",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:T12",
