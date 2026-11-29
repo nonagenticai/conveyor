@@ -868,7 +868,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // #842 adds two internal actions (`feedback.create|list`, the tenant's platform feedback):
     // 607 -> 609; external stays 25.
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
-    // Measured at the merged head: 635 actions, 610 internal + 25 external. The action dump
+    // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 610 -> 611 internal.
+    // Measured at the merged head: 636 actions, 611 internal + 25 external. The action dump
     // was regenerated from this same registry.
     assert_eq!((internal, external), (611, 25));
     println!(
