@@ -3083,8 +3083,10 @@ mod tests {
     struct Tail {
         finished: std::sync::atomic::AtomicBool,
         dropped: std::sync::atomic::AtomicBool,
-        /// Chunks the fake upstream has written — a test that must abort MID-BODY waits for the
-        /// first one, so a slow scheduler cannot let the body finish first (#1008).
+        /// Chunks the fake upstream has produced into the body channel (buffered, capacity 8) —
+        /// a test that must abort MID-BODY waits for the first one, so a slow scheduler cannot
+        /// let the body finish first; `!finished` with 20 chunks then proves the abort was mid-body
+        /// (#1008).
         sent: std::sync::atomic::AtomicUsize,
     }
 

@@ -14,7 +14,9 @@
 //! discriminator and reddened at 273 ms with no behavioural difference. The producer therefore
 //! emits one `stream.live` control frame the moment its replay loop exits; this test waits for it
 //! BEFORE the measured move, so afterwards the doorbell is the only thing that can deliver. The
-//! delivery bound is then a generous sanity ceiling (5 s), and the reader's patience exceeds it.
+//! subscription resumes from 0, so the replay is non-empty and the boundary's `last_event_id`
+//! proves it was emitted AFTER the replay, not merely before the move. The delivery bound is then
+//! a generous sanity ceiling (5 s), and the reader's patience exceeds it.
 //!
 //! It deliberately does **not** time the mover's request. Measured 2026-11-15 on a loaded box: the
 //! write alone took 300-370 ms and the property failed while delivery was tens of milliseconds, so
@@ -101,14 +103,21 @@ impl Sse {
     }
 
     /// Wait for the producer's live boundary: its replay loop has exited, so from this point
-    /// the doorbell is the only delivery source.
+    /// the doorbell is the only delivery source. Replayed event frames are consumed first.
     async fn wait_live(&mut self, patience: Duration) -> Frame {
-        let frame = self
-            .next(patience)
-            .await
-            .expect("the stream must announce its live boundary");
-        assert_eq!(frame.event, "stream.live", "the frame before the move");
-        frame
+        loop {
+            let frame = self
+                .next(patience)
+                .await
+                .expect("the stream must reach its live boundary");
+            if frame.event == "stream.live" {
+                return frame;
+            }
+            assert_ne!(
+                frame.event, "resync",
+                "no resync may precede the boundary here"
+            );
+        }
     }
 }
 
@@ -269,31 +278,33 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     let waiting = lanes["waiting"].clone();
     let card_id = create_card(&running, &board_id, &active, "Mover").await;
 
-    // The cursor a client resumes from: ""everything up to now"".
+    // The tenant's newest seq. The subscription below resumes from 0, so the replay is
+    // NON-empty and the boundary's position is provable (audit finding, 2026-11-29): a boundary
+    // emitted before the replay would carry 0, not this.
     let before = max_seq(&pg, seeded.tenant_id).await;
     // A second client, already subscribed, before the move happens.
     let mut stream = Sse::open(
         &running.base(),
         "dev:alice",
         &format!("board:{board_id}"),
-        Some(before),
+        Some(0),
     )
     .await;
 
     // STRUCTURAL PROOF OF LIFE: `stream.live` is emitted only after the producer's replay loop has
     // exited, so from here the doorbell is the only delivery source — a late replay page can no
-    // longer mask a dead doorbell (audit finding, 2026-11-29).
-    let boundary = stream.wait_live(Duration::from_secs(10)).await;
+    // longer mask a dead doorbell.
+    let boundary = stream.wait_live(Duration::from_secs(30)).await;
     assert_eq!(
         boundary.data["last_event_id"], before,
-        "the boundary names the replay's last seq (the subscription cursor)"
+        "the boundary names the last REPLAYED seq, so it was emitted after the replay"
     );
     // The cursor the replay half resumes from: everything up to, but not including, the move.
     let before_move = max_seq(&pg, seeded.tenant_id).await;
 
     move_card(&running, &card_id, &waiting, "\"1\"").await;
     let frame = stream
-        .next(Duration::from_secs(10))
+        .next(Duration::from_secs(30))
         .await
         .expect("the mover's 200 must be followed by a live frame");
     let delivered = chrono::Utc::now();
@@ -346,7 +357,7 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     )
     .await;
     let frame = replayed
-        .next_event(Duration::from_secs(10))
+        .next_event(Duration::from_secs(30))
         .await
         .expect("the replay must deliver the missed event");
     assert_eq!(frame.event, "card.moved");
