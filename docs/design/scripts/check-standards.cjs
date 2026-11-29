@@ -168,11 +168,14 @@ function validate(record, documentsRoot, registerKeys) {
   return errors;
 }
 
-function stampErrors(record, outputStandard, snapshot) {
+function stampFindings(record, outputStandard, snapshot) {
   // The record is a committed artefact served beside a live snapshot. It must carry the standard
-  // version it was generated under, a parseable generation time and the main sha, and it must not
-  // predate the snapshot it is served in. Without this, a stale record reads as current (#997).
+  // version it was generated under, a parseable generation time and the main sha — deterministic
+  // defects, and hard errors. A record generated before the snapshot it is served in is the
+  // honest-staleness class: the page shows it red, and this check reports it as a WARNING, never
+  // a hard failure, because a legitimate hand-repaired pack can carry an older stamp (#997).
   const errors = [];
+  const warnings = [];
   const summary = (record && record.summary) || {};
   if (summary.standard_version == null) {
     errors.push("the record carries no summary.standard_version");
@@ -191,11 +194,11 @@ function stampErrors(record, outputStandard, snapshot) {
   if (!String((record && record.git_sha) || "").trim()) errors.push("the record carries no git_sha");
   const snapshotAt = Date.parse((snapshot && snapshot.generated_at) || "");
   if (Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt) {
-    errors.push(
+    warnings.push(
       `the record was generated ${record.generated_at} before its snapshot ${snapshot.generated_at}`,
     );
   }
-  return errors;
+  return { errors, warnings };
 }
 
 function loadAssignment(directory, file, name) {
@@ -296,6 +299,7 @@ function selfTest() {
       { version: 4 },
       { generated_at: "2026-11-28T00:00:00Z" },
       true,
+      false,
     ],
     [
       "a record under another standard version",
@@ -303,13 +307,15 @@ function selfTest() {
       { version: 4 },
       { generated_at: "2026-11-28T00:00:00Z" },
       false,
+      false,
     ],
     [
       "a record older than its snapshot",
       { summary: { standard_version: 4 }, generated_at: "2026-11-27T00:00:00Z", git_sha: "a".repeat(40) },
       { version: 4 },
       { generated_at: "2026-11-28T00:00:00Z" },
-      false,
+      true,
+      true,
     ],
     [
       "a record with no git_sha",
@@ -317,20 +323,87 @@ function selfTest() {
       { version: 4 },
       { generated_at: "2026-11-28T00:00:00Z" },
       false,
+      false,
+    ],
+    [
+      "a record with no standard version",
+      { summary: {}, generated_at: "2026-11-29T00:00:00Z", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
+    ],
+    [
+      "a record with an unparseable generated_at",
+      { summary: { standard_version: 4 }, generated_at: "not-a-date", git_sha: "a".repeat(40) },
+      { version: 4 },
+      { generated_at: "2026-11-28T00:00:00Z" },
+      false,
+      false,
     ],
   ];
-  for (const [label, record, outputStandard, snapshot, expectValid] of stampCases) {
-    const valid = stampErrors(record, outputStandard, snapshot).length === 0;
-    if (valid !== expectValid) {
+  for (const [label, record, outputStandard, snapshot, expectValid, expectWarning] of stampCases) {
+    const finding = stampFindings(record, outputStandard, snapshot);
+    const valid = finding.errors.length === 0;
+    const warned = finding.warnings.length > 0;
+    if (valid !== expectValid || warned !== expectWarning) {
       failures += 1;
-      console.log(`check-standards: self-test FAILED to refuse ${label}`);
+      console.log(`check-standards: self-test FAILED on ${label}`);
     } else {
-      console.log(`check-standards: self-test ${expectValid ? "accepted" : "refused"} ${label}`);
+      console.log(
+        `check-standards: self-test ${expectValid ? "accepted" : "refused"}${expectWarning ? " with a warning" : ""} ${label}`,
+      );
     }
+  }
+  // End-to-end: run THIS script over a real temp pack, so deleting main()'s wiring cannot leave
+  // the self-test green while the gate is gone.
+  const e2e = path.join(tmp, "e2e");
+  const e2eData = path.join(e2e, "data");
+  fs.mkdirSync(e2eData, { recursive: true });
+  fs.mkdirSync(path.join(e2e, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(e2eData, "page.html"), pageBody);
+  const e2eRecord = base();
+  e2eRecord.summary.standard_version = 4;
+  e2eRecord.generated_at = "2026-11-29T00:00:00Z";
+  e2eRecord.git_sha = "a".repeat(40);
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  fs.writeFileSync(
+    path.join(e2eData, "output-standard.js"),
+    'window.CONVEYOR_OUTPUT_STANDARD = {"version":4};',
+  );
+  fs.writeFileSync(
+    path.join(e2eData, "snapshot.js"),
+    'window.CONVEYOR_SNAPSHOT = {"generated_at":"2026-11-28T00:00:00Z"};',
+  );
+  const runPack = () => {
+    const { spawnSync } = require("node:child_process");
+    return spawnSync(
+      process.execPath,
+      [__filename, "--data", e2eData, "--documents", e2e],
+      { encoding: "utf8" },
+    );
+  };
+  const accepted = runPack();
+  if (accepted.status !== 0) {
+    failures += 1;
+    console.log(`check-standards: self-test FAILED to accept an end-to-end valid pack: ${accepted.stdout}`);
+  } else {
+    console.log("check-standards: self-test accepted an end-to-end valid pack");
+  }
+  e2eRecord.summary.standard_version = 3;
+  fs.writeFileSync(path.join(e2eData, "standards.json"), JSON.stringify(e2eRecord));
+  const refused = runPack();
+  if (refused.status === 0) {
+    failures += 1;
+    console.log("check-standards: self-test FAILED to refuse an end-to-end version mismatch");
+  } else {
+    console.log("check-standards: self-test refused an end-to-end version mismatch");
   }
   fs.rmSync(tmp, { recursive: true, force: true });
   if (failures) return 1;
-  console.log(`check-standards: self-test ${cases.length + stampCases.length}/${cases.length + stampCases.length}`);
+  console.log(
+    `check-standards: self-test ${cases.length + stampCases.length + 2}/${cases.length + stampCases.length + 2}`,
+  );
   return 0;
 }
 
@@ -380,7 +453,9 @@ function main() {
   const errors = validate(record, root, registerKeys);
   const outputStandard = loadAssignment(dataDir, "output-standard.js", "CONVEYOR_OUTPUT_STANDARD");
   const snapshot = loadAssignment(dataDir, "snapshot.js", "CONVEYOR_SNAPSHOT");
-  errors.push(...stampErrors(record, outputStandard, snapshot));
+  const stamp = stampFindings(record, outputStandard, snapshot);
+  for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
+  errors.push(...stamp.errors);
   if (errors.length) {
     for (const error of errors) console.log(`check-standards: ERROR: ${error}`);
     return 1;
