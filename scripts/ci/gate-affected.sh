@@ -18,6 +18,7 @@
 # broad or the full suite is the acceptance.
 set -euo pipefail
 
+START=$SECONDS
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
@@ -216,7 +217,7 @@ echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 
 if [ "$failed" -ne 0 ]; then
-  echo "gate-affected: REFUSED — one or more checks above failed"
+  echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
   exit 1
 fi
-echo "gate-affected: OK — the PR may open"
+echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"
