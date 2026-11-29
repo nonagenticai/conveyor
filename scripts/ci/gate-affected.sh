@@ -74,7 +74,7 @@ stale_parts() {
 # The crate named by a missing/foreign-artifact error — a corrupted or cross-worktree artifact,
 # not a source defect. `clean -p <crate>` then one retry is the documented recovery.
 artifact_parts() {
-  sed -nE 's/.*extern location for ([A-Za-z0-9_-]+) does not exist.*/\1/p' | head -1
+  sed -nE 's/.*extern location for ([A-Za-z0-9_-]+) does not exist.*/\1/p' | head -1 || true
 }
 
 # Touch the Cargo-visible roots of a package directory, so the shared target cannot serve an
@@ -182,6 +182,18 @@ fi
 
 failed=0
 
+# ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
+# Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
+# (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
+# sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
+TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
+if [ -n "$TOUCH_FILES" ]; then
+  TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')" 2>/dev/null || true)"
+  if [ -n "$TOUCH_PKGS" ]; then
+    echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
+  fi
+fi
+
 run_guarded() {
   log="$(mktemp "${TMPDIR:-/tmp}/gate-affected.XXXXXX")"
   if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
@@ -191,6 +203,9 @@ run_guarded() {
   parts="$(stale_parts < "$log")"
   crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
   sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
+  # Capture this BEFORE any retry overwrites $log: a failed phantom retry must not hide the
+  # missing-artifact shape that a later attempt would recover from.
+  art="$(artifact_parts < "$log")"
   if [ -n "$crate" ] && [ -n "$sym" ] && ! git grep -qw -- "$sym"; then
     echo "STALE-ARTIFACT: '$sym' is absent from git grep; cleaning $crate and retrying once"
     "${CARGO_RUN[@]}" clean -p "$crate" >/dev/null 2>&1 || true
@@ -200,7 +215,6 @@ run_guarded() {
     fi
     cat "$log"
   fi
-  art="$(artifact_parts < "$log")"
   if [ -n "$art" ]; then
     echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; cleaning it and retrying once"
     "${CARGO_RUN[@]}" clean -p "$art" >/dev/null 2>&1 || true
@@ -219,7 +233,6 @@ if [ -n "$CHANGED" ]; then
   if [ -n "$PKGS" ]; then
     if [ -x "$GUARD" ]; then
       args=(); for p in $PKGS; do args+=(-p "$p"); done
-      echo "check 1: invalidated $(invalidate_packages $PKGS) root file(s) for $PKGS"
       echo "check 1: clippy -p $PKGS"
       run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings || failed=1
     else
@@ -263,7 +276,6 @@ $files"
         failed=1
       else
         args=(); for p in $PKGS; do args+=(-p "$p"); done
-        echo "check 2: invalidated $(invalidate_packages $PKGS) root file(s) for $PKGS"
         echo "check 2: cargo test -p $PKGS --lib --tests"
         run_guarded test "${args[@]}" --lib --tests || failed=1
       fi
