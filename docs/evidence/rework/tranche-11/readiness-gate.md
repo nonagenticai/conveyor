@@ -289,7 +289,9 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
 - **Gates at the merged tree (`05105bdde`), measured this run:**
   `build-docs.py --check` 598 sources / 0 failures; `check-docs.cjs` 12; `check-data.cjs` 465;
   `check-standards.cjs` 1300 artefacts (490 evidenced, 240 partial, 570 absent), exit 0;
-  the three content checkers exit 0 at `/tmp/snap-11`; `git diff --check` clean.
+  the three content checkers exit 0 at `/tmp/snap-11`; `git diff --check` clean. The page rebuild
+  this section itself requires was re-checked before its commit at `8f29e88f7`:
+  `build-docs.py --check` 598/0, `check-docs.cjs` 12, `check-standards.cjs` 1300, all exit 0.
 - **Pinned snapshot, deliberately.** The content checkers and the audit run at `/tmp/snap-11`,
   the 2026-11-28 snapshot the preparation was validated on. The record's *current* state is
   measured directly (below); a fresh snapshot is execution's re-pin, because the shared copy no
