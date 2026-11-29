@@ -11,6 +11,64 @@ async function settle(page: any) {
   });
 }
 
+// Both responsive rows must measure a **populated** board: on the dev seed `/boards` is the empty
+// state, so an unstubbed run proves nothing about the table that overflowed (measured 2026-11-29,
+// #1024). The fixture is the V1 board spec's own projects read.
+const PROJECT_ID = "00000000-0000-4000-8000-000000000090";
+const BOARD_ID = "00000000-0000-4000-8000-000000000091";
+const BOARD_PROJECT = {
+  project: { id: PROJECT_ID, key: "S4-BOARD", name: "S4 board project", status: "active" },
+  boards: [{ id: BOARD_ID, project_id: PROJECT_ID, name: "Delivery board", version: 2 }],
+};
+
+async function stubBoards(page: any) {
+  await page.route(/\/api\/projects\?limit=50&include=boards$/, (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [BOARD_PROJECT], next_cursor: null }),
+    }),
+  );
+  await page.route("**/api/actions/catalogues.list/invocations", (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [{ code: "delivery", label: "Delivery" }] } }),
+    }),
+  );
+  // The HUD's tenant select is sized by its longest option, and the live tenant's name is what
+  // made the shell 205 px wide at 195 CSS px (measured live 2026-11-29). The dev seed's name is
+  // short, so the spec stubs the live-length label or it could never see the defect.
+  await page.route("**/api/me", (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        principal: {
+          id: "00000000-0000-4000-8000-0000000000a1",
+          subject: "dev:alice",
+          display_name: "conveyor-e2e",
+        },
+        active_tenant: {
+          tenant_id: "00000000-0000-4000-8000-0000000000a2",
+          slug: "nonagentic",
+          name: "Non-Agentic AI",
+          role: "admin",
+        },
+        memberships: [
+          {
+            tenant_id: "00000000-0000-4000-8000-0000000000a2",
+            slug: "nonagentic",
+            name: "Non-Agentic AI",
+            role: "admin",
+          },
+        ],
+        is_super_admin: false,
+      }),
+    }),
+  );
+}
+
 test("the canvas is an image and is not in the tab order", async ({ page }) => {
   await page.goto("/");
   await settle(page);
@@ -38,6 +96,7 @@ test("the palette is reachable by keyboard and closes on Escape", async ({ page 
 
 test("at 390 px there is no horizontal scroll and the controls meet 44 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await stubBoards(page);
   await page.goto("/boards");
   await expect(page.getByRole("heading", { name: "Boards", level: 1 })).toBeVisible();
   const overflow = await page.evaluate(
@@ -67,17 +126,35 @@ test("at 390 px there is no horizontal scroll and the controls meet 44 px", asyn
 });
 
 test("at 200 % zoom there is no horizontal scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 780, height: 900 });
+  // Browser zoom halves the CSS viewport: a 390 px device at 200 % lays out at 195 CSS px.
+  // `document.documentElement.style.zoom = "2"` scales the paint without changing the layout
+  // viewport, which is the protocol walk-a11y.md rejected on 2026-11-28 (#1024).
+  await page.setViewportSize({ width: 195, height: 422 });
+  await stubBoards(page);
   await page.goto("/boards");
   await expect(page.getByRole("heading", { name: "Boards", level: 1 })).toBeVisible();
-  const overflow = await page.evaluate(() => {
-    document.documentElement.style.zoom = "2";
-    return document.documentElement.scrollWidth - window.innerWidth;
+  const result = await page.evaluate(() => {
+    const width = window.innerWidth;
+    const offenders = [...document.querySelectorAll("body *")]
+      .map((node) => {
+        const box = (node as HTMLElement).getBoundingClientRect();
+        const classes = (node.getAttribute("class") ?? "").slice(0, 48);
+        return {
+          tag: node.tagName.toLowerCase(),
+          cls: classes,
+          right: Math.round(box.right),
+          width: Math.round(box.width),
+        };
+      })
+      .filter((row) => row.right > width)
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 8);
+    return { overflow: document.documentElement.scrollWidth - width, offenders };
   });
-  expect(overflow, "horizontal overflow at 200 % zoom, in px").toBeLessThanOrEqual(1);
-  await page.evaluate(() => {
-    document.documentElement.style.zoom = "";
-  });
+  expect(
+    result.overflow,
+    `horizontal overflow at 200 % zoom (195 CSS px): ${JSON.stringify(result.offenders)}`,
+  ).toBeLessThanOrEqual(1);
 });
 
 test("ink on paper meets WCAG 2.2 AA", async ({ page }) => {

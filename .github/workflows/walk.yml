@@ -8,6 +8,12 @@ on:
     paths:
       - "apps/walk/**"
       - "crates/walk-world/**"
+      # The census reads the route table and the action registry: a change to either without the
+      # walk job would let the parity claim drift unseen (measured 2026-11-29, #1024).
+      - "apps/web/src/app.rs"
+      - "crates/actions/**"
+      - "scripts/build-v2-coverage.py"
+      - "docs/evidence/walk-census.json"
       - "crates/auth/**"
       - "crates/api/src/web.rs"
       - "crates/api/src/config.rs"
@@ -25,6 +31,10 @@ on:
     paths:
       - "apps/walk/**"
       - "crates/walk-world/**"
+      - "apps/web/src/app.rs"
+      - "crates/actions/**"
+      - "scripts/build-v2-coverage.py"
+      - "docs/evidence/walk-census.json"
       - ".github/workflows/walk.yml"
   workflow_dispatch:
 
