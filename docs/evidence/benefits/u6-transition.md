@@ -79,11 +79,20 @@ python3 scripts/audit-programme-conformance.py --snapshot /tmp/u6-snap/data \
 
 Result: the gap register carries **0** `benefit_profile_incomplete`, **0**
 `benefit_baseline_placeholder`, **0** `realized_without_transition` and **0** `transition_order`.
-The register's other 143 gaps are programme-wide (mandatory artefacts, unauthorised tranches,
+The register's other gaps are programme-wide (mandatory artefacts, unauthorised tranches,
 declared/unpublished outputs) and are unchanged by this unit.
 
-The snapshot was taken on the primary through the pod's own binary (688 files; manifest sha256
-`b3174f27…`), not from a stale checkout.
+Two runs, both on live snapshots taken through the pod's own binary (688 files each), not from a
+stale checkout:
+
+| Run | Head | Snapshot | The four benefit rules | Other gaps |
+|---|---|---|---|---|
+| 1 | `4e5b68bd3` | 2026-11-29T07:00Z, manifest `b3174f27…` | 0 / 0 / 0 / 0 | 143 |
+| 2 | `e0e9ae406` (main `571549651` merged, v4 audit) | 2026-11-29T08:58Z, manifest `6e8820db…` | 0 / 0 / 0 / 0 | 138 |
+
+Run 2 re-tests the same record with main's merged audit (the v4 evidence set and the INVEST/DoD
+contract); the benefit rules are unchanged, and the delta in the other gaps is other sessions'
+programme work, not this lane.
 
 ## Boundary
 

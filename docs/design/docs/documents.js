@@ -717,8 +717,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/benefits/u6-transition.html",
       "source": "docs/evidence/benefits/u6-transition.md",
       "section": "Evidence",
-      "sha256": "dab857a2ab622d12de27defb05d226589bcdd46895f4934eea1ec5e1f248be86",
-      "bytes": 5773,
+      "sha256": "0c8c86c39a2e121b3572103b6b7aea4ef890aa36b6ef07c134a87a0ea27c3eae",
+      "bytes": 6262,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/u6-transition.md"
     },
     {

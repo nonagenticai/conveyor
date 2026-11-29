@@ -185,8 +185,36 @@
 <pre class="sh"><code># A live snapshot through the deployed binary, then the audit against its data dir:
 python3 scripts/audit-programme-conformance.py --snapshot /tmp/u6-snap/data \
   --out /tmp/u6-audit --report</code></pre>
-<p>Result: the gap register carries <strong>0</strong> <code>benefit_profile_incomplete</code>, <strong>0</strong> <code>benefit_baseline_placeholder</code>, <strong>0</strong> <code>realized_without_transition</code> and <strong>0</strong> <code>transition_order</code>. The register's other 143 gaps are programme-wide (mandatory artefacts, unauthorised tranches, declared/unpublished outputs) and are unchanged by this unit.</p>
-<p>The snapshot was taken on the primary through the pod's own binary (688 files; manifest sha256 <code>b3174f27…</code>), not from a stale checkout.</p>
+<p>Result: the gap register carries <strong>0</strong> <code>benefit_profile_incomplete</code>, <strong>0</strong> <code>benefit_baseline_placeholder</code>, <strong>0</strong> <code>realized_without_transition</code> and <strong>0</strong> <code>transition_order</code>. The register's other gaps are programme-wide (mandatory artefacts, unauthorised tranches, declared/unpublished outputs) and are unchanged by this unit.</p>
+<p>Two runs, both on live snapshots taken through the pod's own binary (688 files each), not from a stale checkout:</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Head</th>
+<th>Snapshot</th>
+<th>The four benefit rules</th>
+<th>Other gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>4e5b68bd3</code></td>
+<td>2026-11-29T07:00Z, manifest <code>b3174f27…</code></td>
+<td>0 / 0 / 0 / 0</td>
+<td>143</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>e0e9ae406</code> (main <code>571549651</code> merged, v4 audit)</td>
+<td>2026-11-29T08:58Z, manifest <code>6e8820db…</code></td>
+<td>0 / 0 / 0 / 0</td>
+<td>138</td>
+</tr>
+</tbody>
+</table>
+<p>Run 2 re-tests the same record with main's merged audit (the v4 evidence set and the INVEST/DoD contract); the benefit rules are unchanged, and the delta in the other gaps is other sessions' programme work, not this lane.</p>
 <h2 id="boundary">Boundary</h2>
 <ul>
 <li><strong>P4.1 is not met.</strong> The transition is enacted with its baseline; the post-transition measurement is the first real cross-department meeting carrying a position per required department, and no such meeting exists yet. <code>post_measured_at</code> is null by design.</li>
