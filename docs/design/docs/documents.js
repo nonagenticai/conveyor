@@ -4380,8 +4380,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "bb73ed19caf9d3991bfe37fa77129234fe6d3ad664038740f2d5535329ce62c4",
-      "bytes": 29310,
+      "sha256": "47ede4c4801e34507b481fbd32e06a877d1bceb66f975f3204e67e9ae5541039",
+      "bytes": 29308,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {

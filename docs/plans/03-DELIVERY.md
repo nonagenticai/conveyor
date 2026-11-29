@@ -379,12 +379,13 @@ gh pr create --base main --head issue/N-<slug> \
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
-  one is the work in flight; a claimed issue with neither is a reservation. **There is no lane
-  cap:** the owner withdrew it on 2026-11-29 because he never asked for it, and a refusal cannot
-  see whether the queue is healthy. **Idle ladder, as a report:** a lane with no push and no
-  comment for 12 h is named by the board for `status:blocked` + a handoff, at 24 h it is a reaper
-  candidate, and at 48 h it is adoptable by the next session (`issue-pickup`). The console's queue
-  page shows every open PR, its blocker and its age; pressure is made visible, not fenced.
+  one is the work in flight; a claimed issue with neither is a reservation.
+  **There is no lane cap.** The owner withdrew it on 2026-11-29 because he never asked for it; a
+  refusal cannot see whether the queue is healthy. **Idle ladder, as a report:** a lane with no
+  push and no comment for 12 h is named by the board for `status:blocked` + a handoff, at 24 h it
+  is a reaper candidate, and at 48 h it is adoptable by the next session (`issue-pickup`). The
+  console's queue page shows every open PR, its blocker and its age; pressure is made visible,
+  not fenced.
 
 ## Handoff — mandatory when stopping before merge
 
