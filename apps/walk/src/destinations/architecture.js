@@ -76,7 +76,6 @@ export async function render(ctx) {
     body.replaceChildren();
     try {
       const models = await ctx.api.invoke("models.list", { page: { limit: 100 } }).then((r) => rows(r.output));
-      if (ctx.hasAction("model_views.generate")) actions.append(el("button", { class: "button", type: "button", text: "Generate a view", onClick: () => ctx.shell.openAction("model_views.generate", { title: "Generate a view", onDone: load }) }));
       status.textContent = models.length === 0 ? "" : `${models.length} model${models.length === 1 ? "" : "s"}`;
       if (models.length === 0) {
         body.append(el("div", { class: "empty" }, el("p", { text: "No model yet. This is the empty state, not an error." })));

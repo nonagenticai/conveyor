@@ -65,6 +65,18 @@ export async function render(ctx) {
 /** @param {any} ctx @param {string} id */
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
+
+  // #1049: the detail read is gated like its list.
+  if (!ctx.hasAction("process_maps.get")) {
+    section.append(
+      el("p", { class: "eyebrow" }, el("a", { href: "/build/process-map", text: "← All process maps" })),
+      el("div", { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "process_maps.get is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Process map" };
+  }
   try {
     const result = await ctx.api.invoke("process_maps.get", { map_id: id });
     const map = result.output ?? {};
