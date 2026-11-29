@@ -19,6 +19,10 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
    - Rust: `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the
      compile verdict is the repo's GitHub preflight (`gh workflow run preflight.yml --ref
      <branch>`), and the PR's CI is the final gate.
+   - Any code diff: `bash scripts/ci/gate-affected.sh` — the diff-scoped shard (clippy
+     `--all-targets` on the affected crates, a changed constant's old value across the tests
+     that still expect it, the migration tail against `origin/main`, the stale-rlib retry).
+     **The PR opens only when this exits 0.** `gate.sh` remains the full gate.
    - Docs/skills: `git diff --check` + every relative Markdown link resolves.
    Paste command, result and SHA. **No PR until green.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
