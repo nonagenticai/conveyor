@@ -1,0 +1,882 @@
+{
+ "generated_at": "2026-11-29T09:00Z",
+ "packages": [
+  {
+   "key": "closure_outputs_undeclared:P0",
+   "rule": "closure_outputs_undeclared",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "closure_outputs_undeclared:S00",
+   "rule": "closure_outputs_undeclared",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "closure_outputs_undeclared:S01",
+   "rule": "closure_outputs_undeclared",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "closure_outputs_undeclared:S02",
+   "rule": "closure_outputs_undeclared",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "closure_outputs_undeclared:S03",
+   "rule": "closure_outputs_undeclared",
+   "scope": "S03",
+   "severity": "P1"
+  },
+  {
+   "key": "closure_outputs_undeclared:SPEC-V2",
+   "rule": "closure_outputs_undeclared",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:S00",
+   "rule": "mandatory_artefacts",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:S01",
+   "rule": "mandatory_artefacts",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:S02",
+   "rule": "mandatory_artefacts",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:T0",
+   "rule": "mandatory_artefacts",
+   "scope": "T0",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:T1",
+   "rule": "mandatory_artefacts",
+   "scope": "T1",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:T11",
+   "rule": "mandatory_artefacts",
+   "scope": "T11",
+   "severity": "P1"
+  },
+  {
+   "key": "mandatory_artefacts:T2",
+   "rule": "mandatory_artefacts",
+   "scope": "T2",
+   "severity": "P1"
+  },
+  {
+   "key": "programme_outputs:P0",
+   "rule": "programme_outputs",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-design-publish:DESIGN-PUBLISH",
+   "rule": "std-delivery-acceptance-criteria-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-p0:P0",
+   "rule": "std-delivery-acceptance-criteria-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-platform:PLATFORM",
+   "rule": "std-delivery-acceptance-criteria-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-s00:S00",
+   "rule": "std-delivery-acceptance-criteria-s00",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-s01:S01",
+   "rule": "std-delivery-acceptance-criteria-s01",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-s02:S02",
+   "rule": "std-delivery-acceptance-criteria-s02",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-s03:S03",
+   "rule": "std-delivery-acceptance-criteria-s03",
+   "scope": "S03",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-spec-v2:SPEC-V2",
+   "rule": "std-delivery-acceptance-criteria-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-t0:T0",
+   "rule": "std-delivery-acceptance-criteria-t0",
+   "scope": "T0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-t11:T11",
+   "rule": "std-delivery-acceptance-criteria-t11",
+   "scope": "T11",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-t1:T1",
+   "rule": "std-delivery-acceptance-criteria-t1",
+   "scope": "T1",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-acceptance-criteria-t2:T2",
+   "rule": "std-delivery-acceptance-criteria-t2",
+   "scope": "T2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-design-publish:DESIGN-PUBLISH",
+   "rule": "std-delivery-definition-of-done-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-p0:P0",
+   "rule": "std-delivery-definition-of-done-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-platform:PLATFORM",
+   "rule": "std-delivery-definition-of-done-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-s00:S00",
+   "rule": "std-delivery-definition-of-done-s00",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-s01:S01",
+   "rule": "std-delivery-definition-of-done-s01",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-s02:S02",
+   "rule": "std-delivery-definition-of-done-s02",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-s03:S03",
+   "rule": "std-delivery-definition-of-done-s03",
+   "scope": "S03",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-spec-v2:SPEC-V2",
+   "rule": "std-delivery-definition-of-done-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-t0:T0",
+   "rule": "std-delivery-definition-of-done-t0",
+   "scope": "T0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-t11:T11",
+   "rule": "std-delivery-definition-of-done-t11",
+   "scope": "T11",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-t1:T1",
+   "rule": "std-delivery-definition-of-done-t1",
+   "scope": "T1",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-done-t2:T2",
+   "rule": "std-delivery-definition-of-done-t2",
+   "scope": "T2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-design-publish:DESIGN-PUBLISH",
+   "rule": "std-delivery-definition-of-ready-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-p0:P0",
+   "rule": "std-delivery-definition-of-ready-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-platform:PLATFORM",
+   "rule": "std-delivery-definition-of-ready-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-s00:S00",
+   "rule": "std-delivery-definition-of-ready-s00",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-s01:S01",
+   "rule": "std-delivery-definition-of-ready-s01",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-s02:S02",
+   "rule": "std-delivery-definition-of-ready-s02",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-s03:S03",
+   "rule": "std-delivery-definition-of-ready-s03",
+   "scope": "S03",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-spec-v2:SPEC-V2",
+   "rule": "std-delivery-definition-of-ready-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-t0:T0",
+   "rule": "std-delivery-definition-of-ready-t0",
+   "scope": "T0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-t11:T11",
+   "rule": "std-delivery-definition-of-ready-t11",
+   "scope": "T11",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-t1:T1",
+   "rule": "std-delivery-definition-of-ready-t1",
+   "scope": "T1",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-definition-of-ready-t2:T2",
+   "rule": "std-delivery-definition-of-ready-t2",
+   "scope": "T2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-design-publish:DESIGN-PUBLISH",
+   "rule": "std-delivery-user-stories-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-p0:P0",
+   "rule": "std-delivery-user-stories-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-platform:PLATFORM",
+   "rule": "std-delivery-user-stories-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-s00:S00",
+   "rule": "std-delivery-user-stories-s00",
+   "scope": "S00",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-s01:S01",
+   "rule": "std-delivery-user-stories-s01",
+   "scope": "S01",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-s02:S02",
+   "rule": "std-delivery-user-stories-s02",
+   "scope": "S02",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-s03:S03",
+   "rule": "std-delivery-user-stories-s03",
+   "scope": "S03",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-spec-v2:SPEC-V2",
+   "rule": "std-delivery-user-stories-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-t0:T0",
+   "rule": "std-delivery-user-stories-t0",
+   "scope": "T0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-t11:T11",
+   "rule": "std-delivery-user-stories-t11",
+   "scope": "T11",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-t1:T1",
+   "rule": "std-delivery-user-stories-t1",
+   "scope": "T1",
+   "severity": "P1"
+  },
+  {
+   "key": "std-delivery-user-stories-t2:T2",
+   "rule": "std-delivery-user-stories-t2",
+   "scope": "T2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b1:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b1",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b2:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b2",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b3:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b3",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b4:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b4",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b5:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b5",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b6:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b6",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b7:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b7",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-evaluation-b8:PLATFORM",
+   "rule": "std-msp-benefit-evaluation-b8",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-benefit-transition-b1:PLATFORM",
+   "rule": "std-msp-benefit-transition-b1",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b2:PLATFORM",
+   "rule": "std-msp-benefit-transition-b2",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b3:PLATFORM",
+   "rule": "std-msp-benefit-transition-b3",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b4:PLATFORM",
+   "rule": "std-msp-benefit-transition-b4",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b5:PLATFORM",
+   "rule": "std-msp-benefit-transition-b5",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b6:PLATFORM",
+   "rule": "std-msp-benefit-transition-b6",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b7:PLATFORM",
+   "rule": "std-msp-benefit-transition-b7",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-benefit-transition-b8:PLATFORM",
+   "rule": "std-msp-benefit-transition-b8",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-msp-business-case-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-msp-programme-brief-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-closure-review-p0:P0",
+   "rule": "std-pmp-closure-review-p0",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-closure-review-platform:PLATFORM",
+   "rule": "std-pmp-closure-review-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-pmp-project-brief-p0:P0",
+   "rule": "std-pmp-project-brief-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-pmp-project-brief-spec-v2:SPEC-V2",
+   "rule": "std-pmp-project-brief-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-pmp-project-registers-design-publish:DESIGN-PUBLISH",
+   "rule": "std-pmp-project-registers-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-p0:P0",
+   "rule": "std-pmp-project-registers-p0",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-platform:PLATFORM",
+   "rule": "std-pmp-project-registers-platform",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-s00:S00",
+   "rule": "std-pmp-project-registers-s00",
+   "scope": "S00",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-s01:S01",
+   "rule": "std-pmp-project-registers-s01",
+   "scope": "S01",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-s02:S02",
+   "rule": "std-pmp-project-registers-s02",
+   "scope": "S02",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-s03:S03",
+   "rule": "std-pmp-project-registers-s03",
+   "scope": "S03",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-spec-v2:SPEC-V2",
+   "rule": "std-pmp-project-registers-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-t0:T0",
+   "rule": "std-pmp-project-registers-t0",
+   "scope": "T0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-t11:T11",
+   "rule": "std-pmp-project-registers-t11",
+   "scope": "T11",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-t1:T1",
+   "rule": "std-pmp-project-registers-t1",
+   "scope": "T1",
+   "severity": "P2"
+  },
+  {
+   "key": "std-pmp-project-registers-t2:T2",
+   "rule": "std-pmp-project-registers-t2",
+   "scope": "T2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-safe-inspect-adapt-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-safe-safe-art-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-safe-safe-art-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH",
+   "rule": "std-togaf-architecture-artifact-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-instance-01a2021c-e7c2-7673-a38d-2a5914feb82a:T2",
+   "rule": "std-togaf-architecture-artifact-instance-01a2021c-e7c2-7673-a38d-2a5914feb82a",
+   "scope": "T2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-p0:P0",
+   "rule": "std-togaf-architecture-artifact-p0",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-platform:PLATFORM",
+   "rule": "std-togaf-architecture-artifact-platform",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-s00:S00",
+   "rule": "std-togaf-architecture-artifact-s00",
+   "scope": "S00",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-s01:S01",
+   "rule": "std-togaf-architecture-artifact-s01",
+   "scope": "S01",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-s02:S02",
+   "rule": "std-togaf-architecture-artifact-s02",
+   "scope": "S02",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-s03:S03",
+   "rule": "std-togaf-architecture-artifact-s03",
+   "scope": "S03",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-spec-v2:SPEC-V2",
+   "rule": "std-togaf-architecture-artifact-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-t0:T0",
+   "rule": "std-togaf-architecture-artifact-t0",
+   "scope": "T0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-t11:T11",
+   "rule": "std-togaf-architecture-artifact-t11",
+   "scope": "T11",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-t1:T1",
+   "rule": "std-togaf-architecture-artifact-t1",
+   "scope": "T1",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-artifact-t2:T2",
+   "rule": "std-togaf-architecture-artifact-t2",
+   "scope": "T2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
+   "rule": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH",
+   "rule": "std-togaf-benefits-diagram-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-benefits-diagram-p0:P0",
+   "rule": "std-togaf-benefits-diagram-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-benefits-diagram-platform:PLATFORM",
+   "rule": "std-togaf-benefits-diagram-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-benefits-diagram-spec-v2:SPEC-V2",
+   "rule": "std-togaf-benefits-diagram-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-candidate-solutions-design-publish:DESIGN-PUBLISH",
+   "rule": "std-togaf-candidate-solutions-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-candidate-solutions-p0:P0",
+   "rule": "std-togaf-candidate-solutions-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-candidate-solutions-platform:PLATFORM",
+   "rule": "std-togaf-candidate-solutions-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-candidate-solutions-spec-v2:SPEC-V2",
+   "rule": "std-togaf-candidate-solutions-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-delivery-contract-platform:PLATFORM",
+   "rule": "std-togaf-delivery-contract-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-gap-analysis-design-publish:DESIGN-PUBLISH",
+   "rule": "std-togaf-gap-analysis-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-gap-analysis-p0:P0",
+   "rule": "std-togaf-gap-analysis-p0",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-gap-analysis-platform:PLATFORM",
+   "rule": "std-togaf-gap-analysis-platform",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-gap-analysis-spec-v2:SPEC-V2",
+   "rule": "std-togaf-gap-analysis-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-b-platform-b:PLATFORM",
+   "rule": "std-togaf-phase-b-platform-b",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-c-platform-c:PLATFORM",
+   "rule": "std-togaf-phase-c-platform-c",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-d-platform-d:PLATFORM",
+   "rule": "std-togaf-phase-d-platform-d",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-e-design-publish-e:DESIGN-PUBLISH",
+   "rule": "std-togaf-phase-e-design-publish-e",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-e-p0-e:P0",
+   "rule": "std-togaf-phase-e-p0-e",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-e-platform-e:PLATFORM",
+   "rule": "std-togaf-phase-e-platform-e",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-e-spec-v2-e:SPEC-V2",
+   "rule": "std-togaf-phase-e-spec-v2-e",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-f-design-publish-f:DESIGN-PUBLISH",
+   "rule": "std-togaf-phase-f-design-publish-f",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-f-p0-f:P0",
+   "rule": "std-togaf-phase-f-p0-f",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-f-platform-f:PLATFORM",
+   "rule": "std-togaf-phase-f-platform-f",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-f-spec-v2-f:SPEC-V2",
+   "rule": "std-togaf-phase-f-spec-v2-f",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-h-design-publish-h:DESIGN-PUBLISH",
+   "rule": "std-togaf-phase-h-design-publish-h",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-h-p0-h:P0",
+   "rule": "std-togaf-phase-h-p0-h",
+   "scope": "P0",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-h-platform-h:PLATFORM",
+   "rule": "std-togaf-phase-h-platform-h",
+   "scope": "PLATFORM",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-phase-h-spec-v2-h:SPEC-V2",
+   "rule": "std-togaf-phase-h-spec-v2-h",
+   "scope": "SPEC-V2",
+   "severity": "P2"
+  },
+  {
+   "key": "std-togaf-project-context-diagram-design-publish:DESIGN-PUBLISH",
+   "rule": "std-togaf-project-context-diagram-design-publish",
+   "scope": "DESIGN-PUBLISH",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-project-context-diagram-p0:P0",
+   "rule": "std-togaf-project-context-diagram-p0",
+   "scope": "P0",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-project-context-diagram-platform:PLATFORM",
+   "rule": "std-togaf-project-context-diagram-platform",
+   "scope": "PLATFORM",
+   "severity": "P1"
+  },
+  {
+   "key": "std-togaf-project-context-diagram-spec-v2:SPEC-V2",
+   "rule": "std-togaf-project-context-diagram-spec-v2",
+   "scope": "SPEC-V2",
+   "severity": "P1"
+  },
+  {
+   "key": "v1-s03-2:S03",
+   "rule": "v1-s03-2",
+   "scope": "S03",
+   "severity": "P2"
+  }
+ ],
+ "snapshot": "live 2026-11-29T08:55Z"
+}
