@@ -1,11 +1,18 @@
 {
-  "body_sha256": "25e5fa162fb1725afc27eb5246ed3b7cf3e5d70da4424b42cd7f16da28220467",
+  "body_sha256": "ce840660d18c97a419127ead55437773272505d77a61e1f66e66b1ada2ca85a4",
   "category": "compliance-review",
   "headings": [
     {
       "heading": "Relationship",
       "required": true,
       "sources": [
+        {
+          "category": "compliance-review",
+          "count": 3,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        },
         {
           "category": "compliance-review",
           "count": 3,
@@ -26,6 +33,13 @@
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/compliance_reviews"
+        },
+        {
+          "category": "compliance-review",
+          "count": 3,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
         }
       ],
       "status": "evidenced"
@@ -39,6 +53,20 @@
           "count": 1,
           "file": "waiver_status",
           "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "compliance-review",
+          "count": 0,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/waivers"
+        },
+        {
+          "category": "compliance-review",
+          "count": 0,
+          "file": "",
+          "kind": "absence",
           "pointer": ""
         }
       ],
@@ -54,6 +82,13 @@
           "file": "governing_review",
           "kind": "computed",
           "pointer": ""
+        },
+        {
+          "category": "compliance-review",
+          "count": 3,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
         }
       ],
       "status": "evidenced"

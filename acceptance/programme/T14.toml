@@ -6,9 +6,9 @@ gate_checks = ["T14-project", "T14-baseline", "T14-charter", "T14-contract", "T1
 [[check]]
 id = "T14-project"
 check = "project"
-status = "active"
+status = "closed"
 severity = "P0"
-description = "T14 is active — held open by #688; the live toolkit probes cannot retire it, so closure is not part of this acceptance"
+description = "T14 is closed — first closed 2026-11-27 at version 13 on the live closure review 01a21ca3-bfd4-739f-828d-4972d2b801ea; re-closed live 2026-11-28 at version 15 on the retrospective closure review 01a223a0-ae4b-7140-9d46-346e4d071d1b, with scientific_processor as open item 1"
 
 [[check]]
 id = "T14-baseline"

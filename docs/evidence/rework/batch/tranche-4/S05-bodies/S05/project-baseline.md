@@ -12,8 +12,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:52:40.238769+00:00",
-      "id": "01a219d8-ad39-77c1-83f6-da901324441d",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
+      "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
       "kind": "scope",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "snapshot": {
@@ -22,7 +22,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S05-B3",
-            "id": "01a219d8-ac9d-73cf-9758-7d99d8411538",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -31,7 +31,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B2",
-            "id": "01a219d8-ac0a-778b-8e66-145431e0206b",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -40,7 +40,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B1",
-            "id": "01a219d8-ab5b-7c62-9da1-3ae8c9b952cc",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -49,7 +49,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D2",
-            "id": "01a219d8-aab0-72e7-98cd-00e76378760e",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -58,7 +58,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D1",
-            "id": "01a219d8-aa21-7bb6-b1c6-8f00bfeb1a87",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -67,7 +67,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A2",
-            "id": "01a219d8-a992-7cf2-8c55-cd7cf1d52f73",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -76,7 +76,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A1",
-            "id": "01a219d8-a8ff-7400-8cee-ec579f0b00e6",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -85,7 +85,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I2",
-            "id": "01a219d8-a847-711a-a1cc-e070482e5879",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -94,7 +94,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I1",
-            "id": "01a219d8-a7b2-71bb-ad4e-ec84c334b0bd",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
             "impact": null,
             "kind": "issue",
             "severity": "high",
@@ -103,7 +103,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R2",
-            "id": "01a219d8-a714-72fe-b1d9-6076461df613",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -112,7 +112,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R1",
-            "id": "01a219d8-a67c-75d1-a9a5-17a0c715b121",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -132,7 +132,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219d8-ad35-7c0b-9ab6-e69d1ff20407",
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -144,7 +144,437 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:52:40.238769+00:00",
+      "taken_at": "2026-11-28T20:46:16.020813+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
+      "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+      "kind": "scope",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:16.020813+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
+      "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:17.602686+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
+      "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
+      "kind": "cost",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:20.69712+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -166,8 +596,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:52:40.399838+00:00",
-      "id": "01a219d8-add8-7fad-8923-5836c04b16b0",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
+      "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
       "kind": "schedule",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "snapshot": {
@@ -176,7 +606,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S05-B3",
-            "id": "01a219d8-ac9d-73cf-9758-7d99d8411538",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -185,7 +615,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B2",
-            "id": "01a219d8-ac0a-778b-8e66-145431e0206b",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -194,7 +624,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B1",
-            "id": "01a219d8-ab5b-7c62-9da1-3ae8c9b952cc",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -203,7 +633,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D2",
-            "id": "01a219d8-aab0-72e7-98cd-00e76378760e",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -212,7 +642,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D1",
-            "id": "01a219d8-aa21-7bb6-b1c6-8f00bfeb1a87",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -221,7 +651,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A2",
-            "id": "01a219d8-a992-7cf2-8c55-cd7cf1d52f73",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -230,7 +660,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A1",
-            "id": "01a219d8-a8ff-7400-8cee-ec579f0b00e6",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -239,7 +669,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I2",
-            "id": "01a219d8-a847-711a-a1cc-e070482e5879",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -248,7 +678,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I1",
-            "id": "01a219d8-a7b2-71bb-ad4e-ec84c334b0bd",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
             "impact": null,
             "kind": "issue",
             "severity": "high",
@@ -257,7 +687,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R2",
-            "id": "01a219d8-a714-72fe-b1d9-6076461df613",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -266,7 +696,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R1",
-            "id": "01a219d8-a67c-75d1-a9a5-17a0c715b121",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -286,7 +716,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219d8-ad35-7c0b-9ab6-e69d1ff20407",
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -298,7 +728,437 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:52:40.399838+00:00",
+      "taken_at": "2026-11-28T20:46:17.602686+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
+      "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+      "kind": "scope",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:16.020813+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
+      "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:17.602686+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
+      "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
+      "kind": "cost",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:20.69712+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -320,8 +1180,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:52:40.79966+00:00",
-      "id": "01a219d8-af66-7cd1-96a9-35fba3636e76",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
+      "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
       "kind": "cost",
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "snapshot": {
@@ -330,7 +1190,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S05-B3",
-            "id": "01a219d8-ac9d-73cf-9758-7d99d8411538",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -339,7 +1199,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B2",
-            "id": "01a219d8-ac0a-778b-8e66-145431e0206b",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -348,7 +1208,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-B1",
-            "id": "01a219d8-ab5b-7c62-9da1-3ae8c9b952cc",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -357,7 +1217,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D2",
-            "id": "01a219d8-aab0-72e7-98cd-00e76378760e",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -366,7 +1226,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-D1",
-            "id": "01a219d8-aa21-7bb6-b1c6-8f00bfeb1a87",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -375,7 +1235,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A2",
-            "id": "01a219d8-a992-7cf2-8c55-cd7cf1d52f73",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -384,7 +1244,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-A1",
-            "id": "01a219d8-a8ff-7400-8cee-ec579f0b00e6",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -393,7 +1253,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I2",
-            "id": "01a219d8-a847-711a-a1cc-e070482e5879",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -402,7 +1262,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-I1",
-            "id": "01a219d8-a7b2-71bb-ad4e-ec84c334b0bd",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
             "impact": null,
             "kind": "issue",
             "severity": "high",
@@ -411,7 +1271,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R2",
-            "id": "01a219d8-a714-72fe-b1d9-6076461df613",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -420,7 +1280,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S05-R1",
-            "id": "01a219d8-a67c-75d1-a9a5-17a0c715b121",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -440,7 +1300,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219d8-ad35-7c0b-9ab6-e69d1ff20407",
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -452,7 +1312,437 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:52:40.79966+00:00",
+      "taken_at": "2026-11-28T20:46:20.69712+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
+      "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+      "kind": "scope",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:16.020813+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
+      "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:17.602686+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
+      "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
+      "kind": "cost",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:20.69712+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -473,14 +1763,14 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:52:40.238769+00:00",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219d8-ad3b-7cfd-b383-c7c185b1f818",
+      "id": "01a223e8-99e9-7b7f-9c00-963fb5c4f4e0",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219d8-ad39-77c1-83f6-da901324441d",
+        "baseline_id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
         "description": "Approve the scope baseline",
         "gate_policy": {
           "floor": 1,
@@ -492,19 +1782,19 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:52:48.843614+00:00",
+      "updated_at": "2026-11-28T20:46:51.496158+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:52:40.399838+00:00",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219d8-addc-7015-aaea-c4c6fbab8ad9",
+      "id": "01a223e8-a013-760c-a38e-ade084f857ed",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219d8-add8-7fad-8923-5836c04b16b0",
+        "baseline_id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
         "description": "Approve the schedule baseline",
         "gate_policy": {
           "floor": 1,
@@ -516,19 +1806,19 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:52:40.571838+00:00",
+      "updated_at": "2026-11-28T20:46:19.174192+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:52:40.79966+00:00",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219d8-af69-71ea-a6cd-3780e97ba875",
+      "id": "01a223e8-ac23-7a82-be72-6f2397943029",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219d8-af66-7cd1-96a9-35fba3636e76",
+        "baseline_id": "01a223e8-ac21-798a-a421-725b8a4d236c",
         "description": "Approve the cost baseline",
         "gate_policy": {
           "floor": 1,
@@ -540,10 +1830,440 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:52:40.944421+00:00",
+      "updated_at": "2026-11-28T20:46:22.299045+00:00",
       "version": 2
     }
   ],
   "source": "work.json#/approvals"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:16.020813+00:00",
+      "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+      "kind": "scope",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:16.020813+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:17.602686+00:00",
+      "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:17.602686+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:46:20.69712+00:00",
+      "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
+      "kind": "cost",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+        "register": [
+          {
+            "code": "S05-B3",
+            "id": "01a223e8-9355-7ac7-a953-738f572afc46",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "realized",
+            "title": "The re-close is decidable from the acceptance instrument's P0 checks"
+          },
+          {
+            "code": "S05-B2",
+            "id": "01a223e8-8d1b-7dee-9f5a-14aec268319e",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "One comment store and one membership model replace the Planka and fr duplication"
+          },
+          {
+            "code": "S05-B1",
+            "id": "01a223e8-8780-7f0e-9d95-2ba1b7dd818d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "The 280 board\u2194project lookup flows become one foreign-key read through the project_type matrix"
+          },
+          {
+            "code": "S05-D2",
+            "id": "01a223e8-81dd-7cd3-8bb8-502c89bbc0e4",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S12 and S06 consume the board surface; S05 never writes claims, assignee or stopwatch"
+          },
+          {
+            "code": "S05-D1",
+            "id": "01a223e8-7ba8-74c1-bdd5-ecc1d626ee9c",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S05 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S05-A2",
+            "id": "01a223e8-75ab-740b-9311-518ec8c10f06",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The live Planka database is test data and never gate evidence"
+          },
+          {
+            "code": "S05-A1",
+            "id": "01a223e8-6f93-73df-8d6f-45c1730a41f1",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S05"
+          },
+          {
+            "code": "S05-I2",
+            "id": "01a223e8-6a22-70d2-b80e-575b0733c940",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified"
+          },
+          {
+            "code": "S05-I1",
+            "id": "01a223e8-6418-7f9e-90e7-daf27133b4d8",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception"
+          },
+          {
+            "code": "S05-R2",
+            "id": "01a223e8-5e27-7d84-b26c-82615f7b9047",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter says planned while the project meta says built"
+          },
+          {
+            "code": "S05-R1",
+            "id": "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The six gate properties have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S05",
+            "id": "01a1fbad-0be3-7557-9402-cfb405a3147c",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S05)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223e8-99e0-73dc-8e5c-196b876e2c5e",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The board slice \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:46:20.69712+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
 }
 ```

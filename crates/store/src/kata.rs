@@ -26,7 +26,8 @@ const KATA_COLUMNS: &str = "id, tenant_id, job_binding_id, release_hash, signatu
                             target_surface, target_ref, status, instrument_version_id, prediction, \
                             threshold, baseline_version_id, created_by, version, created_at, \
                             updated_at, project_id, instrument_kind, instrument_id, \
-                            instrument_version, split, split_sha256, prediction_payload, base_ref";
+                            instrument_version, split, split_sha256, prediction_payload, base_ref, \
+                            target_tenant_id";
 
 /// The statuses that still own a signature (the partial unique index's predicate).
 const LIVE_STATUSES: &str =
@@ -65,6 +66,8 @@ pub struct KataRow {
     pub split_sha256: Option<String>,
     pub prediction_payload: Option<Value>,
     pub base_ref: Option<Value>,
+    /// The tenant the kata coaches — a pinned reference the kata never writes in (D-T5-6).
+    pub target_tenant_id: Option<Uuid>,
 }
 
 /// One immutable `kata_get` row.
@@ -155,6 +158,9 @@ pub struct NewKata {
     pub prediction_payload: Option<Value>,
     /// The target version the kata is measured against (the lane's field).
     pub base_ref: Option<Value>,
+    /// The tenant the kata coaches — a pinned reference (D-T5-6). NULL on a kata opened before
+    /// conveyor#975 and on the coach's pre-P4 path, which still opens in the coached tenant.
+    pub target_tenant_id: Option<Uuid>,
 }
 
 /// One kata's append-only revert (P2).
@@ -285,9 +291,9 @@ pub async fn open_tx(
              (tenant_id, job_binding_id, release_hash, signature, title, target_surface,
               target_ref, threshold, instrument_version_id, baseline_version_id, created_by,
               project_id, instrument_kind, instrument_id, instrument_version, split,
-              split_sha256, prediction_payload, base_ref)
+              split_sha256, prediction_payload, base_ref, target_tenant_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-                 $17, $18, $19)
+                 $17, $18, $19, $20)
          RETURNING {KATA_COLUMNS}"
     );
     // The unique index is P4.2's guarantee. A failed INSERT aborts the caller's transaction,
@@ -317,6 +323,7 @@ pub async fn open_tx(
         .bind(&new.split_sha256)
         .bind(&new.prediction_payload)
         .bind(&new.base_ref)
+        .bind(new.target_tenant_id)
         .fetch_one(&mut *conn)
         .await;
     match result {
@@ -1340,6 +1347,9 @@ pub async fn open_retro_candidate_tx(
                     split_sha256: None,
                     prediction_payload: Some(prediction.clone()),
                     base_ref: Some(target_ref.clone()),
+                    // The coach's kata still opens in the coached tenant; P4 re-homes it into
+                    // the kata tenant and pins the target then (conveyor#975).
+                    target_tenant_id: None,
                 },
             )
             .await?

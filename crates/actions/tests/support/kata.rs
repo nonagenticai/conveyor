@@ -28,6 +28,10 @@ pub struct Anchor {
     pub binding_id: Uuid,
     pub release_hash: String,
     pub job_id: Uuid,
+    /// The tenant the kata coaches — a pinned reference, never a write scope (D-T5-6).
+    pub target_tenant_id: Uuid,
+    /// The bearer the kata actions run as: the anchor tenant's own principal.
+    pub token: &'static str,
 }
 
 /// The organisation spine `kata.open` requires, on an already-seeded tenant.
@@ -38,15 +42,118 @@ pub struct Spine {
 }
 
 /// Seed `dev-a`, its organisation spine and one ACTIVE `internal_agent` binding.
+///
+/// This is the COACHED tenant (the T12 loop's fixture). A kata opened through that loop is
+/// re-homed to the kata tenant by P4; a fixture that opens one through `kata.open` uses
+/// [`kata_tenant`] instead.
 pub async fn anchor(pg: &Pg) -> Anchor {
     let seeded = seed(pg, "dev-a", "alice", "Alice").await;
     let spine = spine(pg, &seeded).await;
+    let target_tenant_id = seeded.tenant_id;
     Anchor {
         seeded,
         binding_id: spine.binding_id,
         release_hash: spine.release_hash,
         job_id: spine.job_id,
+        target_tenant_id,
+        token: "dev:alice",
     }
+}
+
+/// The kata tenant (`0113_kata_tenant.sql`) and a principal that holds a membership ONLY there —
+/// the actor every `kata.open` after conveyor#975 must be.
+///
+/// The tenant row comes from the migration, never from this fixture: an absent migration fails
+/// the test instead of passing on a fixture-made row. The coached tenant is a bare tenant row
+/// the kata pins, so a test can prove the kata names it without writing in it.
+pub async fn kata_tenant(pg: &Pg) -> Anchor {
+    let kata: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'kata'")
+        .fetch_one(&pg.owner)
+        .await
+        .expect("the kata tenant is seeded by 0113_kata_tenant.sql, not by this fixture");
+    let seeded = principal(pg, kata, "kata-coach", "Kata coach").await;
+    let spine = spine(pg, &seeded).await;
+    let target_tenant_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('coached-a', 'Coached tenant A')
+         ON CONFLICT (slug) DO UPDATE SET name = excluded.name
+         RETURNING id",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("the coached tenant");
+    Anchor {
+        seeded,
+        binding_id: spine.binding_id,
+        release_hash: spine.release_hash,
+        job_id: spine.job_id,
+        target_tenant_id,
+        token: "dev:kata-coach",
+    }
+}
+
+/// A dev principal whose ONLY membership is `tenant`, holding the active entitlement the
+/// licence gate reads — the same rows `seed` writes, without owning the tenant row.
+async fn principal(pg: &Pg, tenant_id: Uuid, login: &str, name: &str) -> Seeded {
+    let user_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name) VALUES ($1, $2, $3)
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET display_name = excluded.display_name
+         RETURNING id",
+    )
+    .bind(format!("dev:{login}"))
+    .bind(format!("{login}@dev.invalid"))
+    .bind(name)
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the kata principal");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scoped tx");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the kata membership");
+    sqlx::query(
+        "INSERT INTO app_licence (tenant_id, app_key, status, checked_at)
+         VALUES ($1, 'conveyor', 'active', now())
+         ON CONFLICT (tenant_id, app_key) DO UPDATE
+             SET status = 'active', checked_at = now()",
+    )
+    .bind(tenant_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the kata licence");
+    tx.commit().await.expect("commit the kata principal");
+    conveyor_store::seed::prompts_for_tenant(&pg.owner, tenant_id)
+        .await
+        .expect("seed the kata tenant's prompt catalogue");
+    Seeded {
+        tenant,
+        tenant_id,
+        user_id,
+    }
+}
+
+/// The second human the P3 adoption gate needs, acting in the kata tenant.
+pub const KATA_REVIEWER: &str = "dev:kata-reviewer";
+
+/// A second human in the kata tenant: the distinct approver P3's adoption gate requires.
+///
+/// P3 refuses an approving decision made by the kata's own actor (`created_by`) or by a
+/// non-human principal, and the store's `record_decision_tx` refuses the requester deciding
+/// their own gate — so proving the rule needs a person other than the kata's opener. Admin of
+/// the kata tenant (the role that holds `evals:approve`), with the active entitlement the
+/// licence gate reads: exactly the rows [`kata_tenant`]'s principal carries.
+pub async fn reviewer(pg: &Pg) -> Seeded {
+    let kata: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'kata'")
+        .fetch_one(&pg.owner)
+        .await
+        .expect("the kata tenant is seeded by 0113_kata_tenant.sql, not by this fixture");
+    principal(pg, kata, "kata-reviewer", "Kata reviewer").await
 }
 
 /// One ACTIVE `internal_agent` binding on an industry → department → job → release chain.
@@ -351,7 +458,7 @@ pub async fn open(
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": signature,
@@ -360,6 +467,7 @@ pub async fn open(
                 "target_ref": target_ref,
                 "instrument_version_id": instrument_version,
                 "threshold": threshold,
+                "target_tenant_id": anchor.target_tenant_id,
             }),
             None,
             None,
@@ -376,6 +484,7 @@ pub async fn open(
 /// Record the first four Gets, in the procedure's order.
 pub async fn to_proposed(
     running: &Running,
+    anchor: &Anchor,
     kata_id: &str,
     instrument_version: Uuid,
     candidate_ref: &str,
@@ -403,7 +512,7 @@ pub async fn to_proposed(
         ),
     ] {
         let (status, body) = running
-            .invoke(action, "dev:alice", input, None, None, None)
+            .invoke(action, anchor.token, input, None, None, None)
             .await;
         assert_eq!(status, 200, "{action}: {body}");
     }
@@ -428,6 +537,6 @@ pub async fn proposed(
         threshold,
     )
     .await;
-    to_proposed(running, &kata_id, instrument_version, candidate_ref).await;
+    to_proposed(running, anchor, &kata_id, instrument_version, candidate_ref).await;
     kata_id
 }

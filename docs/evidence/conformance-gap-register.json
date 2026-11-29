@@ -1,7 +1,7 @@
 {
   "counts": {
     "P0": 16,
-    "P1": 117,
+    "P1": 100,
     "P2": 10,
     "P3": 0
   },
@@ -293,46 +293,6 @@
       "evidence": null,
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
-      "subject": "P0"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S00"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S01"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S02"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S03"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
       "subject": "S06b"
     },
     {
@@ -422,14 +382,6 @@
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
       "subject": "S21"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "SPEC-V2"
     },
     {
       "detail": "delivery project has no live architecture contract",
@@ -792,94 +744,6 @@
       "subject": "tranche 9"
     },
     {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:architecture-artifact"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:architecture-design"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:change-control"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:compliance-review"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:delivery-contract"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:inception-analysis"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-baseline"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-brief"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-registers"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-wbs"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:statement-of-architecture-work"
-    },
-    {
       "detail": "project is active in tranche 11 whose state is 'planned'",
       "disposition": "rework",
       "evidence": null,
@@ -1153,8 +1017,8 @@
     }
   ],
   "snapshot": {
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "git_sha": "d1fd616c967121cb4008c39fd7be35acd479d7f6",
+    "generated_at": "2026-11-29T09:37:40.302903+00:00",
+    "git_sha": "702b1cf906d0bf916fc10a8b296c2218a09d2308",
     "path": "data",
     "tenant": "nonagentic"
   },

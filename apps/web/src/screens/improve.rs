@@ -5,6 +5,10 @@
 //! unmeasurable refusal is the server's own `422 kata_not_measurable`, shown with its sentence —
 //! the screen never pre-empts or rewrites it.
 //!
+//! conveyor#975: a kata opens only in tenant `kata` (the row and every Get live there), and the
+//! open form names the tenant the kata coaches as a pinned reference. The panel says both; the
+//! operator switches the active tenant in the top bar.
+//!
 //! Measured gaps, named: there is no `kata.list`, no interruption-list read and no lessons-list
 //! read in the registry, so each panel takes the id its action operates on and says so. No row
 //! is fabricated to fill a table.
@@ -57,6 +61,7 @@ struct Form {
     title: RwSignal<String>,
     surface: RwSignal<String>,
     target_ref: RwSignal<String>,
+    target_tenant: RwSignal<String>,
     instrument: RwSignal<String>,
     threshold: RwSignal<String>,
     interruption_id: RwSignal<String>,
@@ -82,6 +87,7 @@ impl Form {
             title: RwSignal::new(String::new()),
             surface: RwSignal::new("procedure".to_owned()),
             target_ref: RwSignal::new(String::new()),
+            target_tenant: RwSignal::new(String::new()),
             instrument: RwSignal::new(String::new()),
             threshold: RwSignal::new(String::new()),
             interruption_id: RwSignal::new(String::new()),
@@ -234,9 +240,17 @@ fn kata_panel(
         let signature = form.signature.get().trim().to_owned();
         let title = form.title.get().trim().to_owned();
         let target_ref = form.target_ref.get().trim().to_owned();
-        if binding.is_empty() || signature.is_empty() || title.is_empty() || target_ref.is_empty() {
+        let target_tenant = form.target_tenant.get().trim().to_owned();
+        if binding.is_empty()
+            || signature.is_empty()
+            || title.is_empty()
+            || target_ref.is_empty()
+            || target_tenant.is_empty()
+        {
             notice.set(Some(
-                "A kata needs its job binding, signature, title and target reference".to_owned(),
+                "A kata needs its job binding, signature, title, target reference and the target \
+                 tenant it coaches"
+                    .to_owned(),
             ));
             return;
         }
@@ -246,6 +260,9 @@ fn kata_panel(
             "title": title,
             "target_surface": form.surface.get(),
             "target_ref": target_ref,
+            // conveyor#975: the kata row lives in tenant `kata`; the tenant it coaches is a
+            // pinned reference, never a write scope.
+            "target_tenant_id": target_tenant,
         });
         let instrument = form.instrument.get().trim().to_owned();
         if !instrument.is_empty() {
@@ -318,6 +335,9 @@ fn kata_panel(
                         <input class="inp" aria-label="Target reference" prop:value=move || form.target_ref.get()
                             on:input=move |event| form.target_ref.set(input_value(&event))/></label>
                 </div>
+                <label class="field"><span>"Target tenant id — the tenant this kata coaches"</span>
+                    <input class="inp" aria-label="Target tenant id" prop:value=move || form.target_tenant.get()
+                        on:input=move |event| form.target_tenant.set(input_value(&event))/></label>
                 <div class="grid-2">
                     <label class="field"><span>"Instrument version id (required to open)"</span>
                         <input class="inp" aria-label="Instrument version id" prop:value=move || form.instrument.get()
@@ -327,6 +347,9 @@ fn kata_panel(
                             on:input=move |event| form.threshold.set(input_value(&event))/></label>
                 </div>
                 <button class="btn primary" on:click=open>"Open the kata"</button>
+                <p class="muted">
+                    "Switch the active tenant to kata first: the kata row and every Get are written there, and the caller must hold that tenant's membership. The target tenant is the tenant it coaches — a pinned reference the kata never writes in."
+                </p>
                 <p class="muted">
                     "Without a named instrument and a success threshold the server refuses with 422 kata_not_measurable and names every missing piece; nothing is written."
                 </p>

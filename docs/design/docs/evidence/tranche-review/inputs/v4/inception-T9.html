@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T9.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--t9-togaf-adm-capability-retrospective-2026-11-28">Inception Analysis — T9 TOGAF ADM capability (retrospective, 2026-11-28)</h1>
+<h2 id="current-state">Current state</h2>
+<p>The live row at the 2026-11-28 snapshot: <code>closed</code> at version 13, track <code>v2</code>, ADM phase <code>G</code>, plateau <code>capability</code>, tranche 4. The typed artefact repository, the phase-gated lifecycle, contracts, compliance and waivers, board and governance, maturity and skills, the architecture project type and the retrospective assembly. The v4 audit derives 47 open packages: mandatory_artefacts, std-delivery-acceptance-criteria-t9, std-delivery-definition-of-done-t9, std-delivery-definition-of-ready-t9, std-delivery-user-stories-t9, std-pmp-project-registers-t9, std-togaf-architecture-artifact-instance-01a2027e-b3fc-7af8-a4d2-53e0ba2cca67, std-togaf-architecture-artifact-instance-01a2027e-e784-7a23-9098-ca96a7610047, std-togaf-architecture-artifact-instance-01a2027f-1a9a-78d0-bddb-1f7d1898d3f8, std-togaf-architecture-artifact-instance-01a2027f-4e4b-72dc-88de-d3ae876995c3, std-togaf-architecture-artifact-instance-01a2027f-835a-7682-922b-a5ed89a1c39e, std-togaf-architecture-artifact-instance-01a2027f-b71a-753f-adec-3d7c8185de80, std-togaf-architecture-artifact-instance-01a2027f-e9b2-7af9-9758-acc4947a9122.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>docs/SPEC_V2.md</code> §12, the T9 row: the Preliminary phase set, the architecture project type, phases A–H, delivery-project compliance and waivers, and the gate text echoed in the project meta. - The architecture row of the SPEC_V2 capability table: the ADM surface at <code>/design/adm</code>, verified by <code>adm.spec.ts</code>. - <code>seed/output-standard.json</code>: the publication categories and the required sections for architecture-artifact, project-brief, evidence and statement-of-architecture-work. - The Preliminary publications: architecture principles 01a1f2dc-db53-7729-b0f1-686bcf81a1e4, tailored ADM profile 01a1f2dd-0583-73fe-a8b5-7d1166116f4a, artefact standard 01a1f2dd-1e74-77e9-8b11-1ab87a0db7fa and the principles catalogue artefact 01a1f2dd-3623-701c-b0ba-169d83d7907a. - The governance record: the SoAW pages 01a1f2dd-5c13-73b9-845e-3f1673585e1e and 01a2023e-4e59-75ad-b2ab-fd7d014511d2, the compliance review 01a1f360-3420-73f4-8f42-b636a32c29c1, the waiver 01a1f2e0-d72c-776e-b137-a48ad1560663, the maturity assessment 01a1f2dd-74a7-739d-96e9-edc665a7b847 and the skills assessment 01a1f2dd-99d8-74fa-9f71-b02b976b4521. - The tranche-4 row 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce and its authorising review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Out of scope: re-running the runtime acceptance of the <code>/design/adm</code> surface, superseding any of the three recorded compliance reviews, and re-closing T9. The project must not fork the artefact standard into a second repository, invent a parallel status source, or turn the superseded Statement of Architecture Work 01a1f2c2-0e1a-787f-9011-46b424d1ec71 into a live contract again; the record's live/superseded states are the boundary. The Phase-G review records the level <code>compliant</code> for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>T9-R1: The plan fragment and the measured status are never reconciled — The row records meta.plan_status: draft against meta.measured_status: built, and the plan path docs/SPEC_V2.md#12 is a draft fragment rather than a standalone plan file; the charter, the evidence Gap and the Phase-G review all carry that difference as open rather than resolved. A reader can therefore mistake the draft plan for an accepted one.</li>
+<li>T9-R2: The phase gate's refusal is declared but has no measured runtime run — The gate in the project meta and the seven approved A–D artefacts are exercised in the record, but no runtime run of the /design/adm surface or of adm.spec.ts is in the facts, and the Business Capability Map records that no runtime run of the phase gates is recorded. A production phase could therefore pass a gate that has never refused anything outside this pack's checker.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/inception-T9.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -699,13 +699,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s00.html",
-        "sha256": "105ecab8eb4c41c994437bf1ba4039386dc6354b7de69f344227e26dd2b79f4e"
+        "sha256": "05178d9476278e1ba69d3de30939fcab153c4d8aae8856af31682c7731ed31cf"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-delivery-acceptance-criteria-s00",
       "level": "project",
@@ -723,12 +723,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "acceptance-criteria",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-455b-7485-b119-0dcc51b36b21",
                   "title": "Acceptance criteria — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0650-723c-a723-258e615ec5a3",
+                  "title": "Acceptance criteria — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -747,12 +751,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "acceptance-criteria",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-455b-7485-b119-0dcc51b36b21",
                   "title": "Acceptance criteria — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0650-723c-a723-258e615ec5a3",
+                  "title": "Acceptance criteria — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -771,12 +779,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "acceptance-criteria",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-455b-7485-b119-0dcc51b36b21",
                   "title": "Acceptance criteria — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0650-723c-a723-258e615ec5a3",
+                  "title": "Acceptance criteria — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -795,12 +807,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "acceptance-criteria",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-455b-7485-b119-0dcc51b36b21",
                   "title": "Acceptance criteria — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0650-723c-a723-258e615ec5a3",
+                  "title": "Acceptance criteria — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -9196,13 +9212,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s00.html",
-        "sha256": "8825978006a42d1c758ab3a80c7b30758ee96e43d9693e5488bd4ffb3a3feef9"
+        "sha256": "3acc8ea5fe9de21bcb02f5ea8fa07567134f76812ef429014caf484b77ca760f"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-delivery-definition-of-done-s00",
       "level": "project",
@@ -9219,12 +9235,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-done",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-9c54-70d8-a9f5-9b3df671835c",
                   "title": "Definition of done — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0dd0-736a-bd72-ef5537e84718",
+                  "title": "Definition of done — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -9243,12 +9263,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-done",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-9c54-70d8-a9f5-9b3df671835c",
                   "title": "Definition of done — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0dd0-736a-bd72-ef5537e84718",
+                  "title": "Definition of done — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -9267,12 +9291,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-done",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-9c54-70d8-a9f5-9b3df671835c",
                   "title": "Definition of done — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0dd0-736a-bd72-ef5537e84718",
+                  "title": "Definition of done — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -9291,12 +9319,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-done",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-9c54-70d8-a9f5-9b3df671835c",
                   "title": "Definition of done — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-0dd0-736a-bd72-ef5537e84718",
+                  "title": "Definition of done — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -16968,13 +17000,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s00.html",
-        "sha256": "e3572da04b3502cd716ca206568e5da91378b40fbd3b1f029d1f1c4ed15dc93b"
+        "sha256": "eb587ee8e467e248609e6fe35033d5f05cb4acfe5040ee65214b5c3418d79664"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-delivery-definition-of-ready-s00",
       "level": "project",
@@ -16991,12 +17023,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17015,12 +17051,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17039,12 +17079,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17063,12 +17107,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17087,12 +17135,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17111,12 +17163,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -17135,12 +17191,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "definition-of-ready",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-6fc9-71dc-847d-cf66c878a070",
                   "title": "Definition of ready — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1578-7657-873f-aa200a49537f",
+                  "title": "Definition of ready — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -27711,13 +27771,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s00.html",
-        "sha256": "3e5fa2f2fbc62d27bfe52e2e86451db326b26006c3ed546bacfe36dbf9d38700"
+        "sha256": "75610b26e1099abfbadd7624ed4082e9d392de6c615f1e35e0aa9f85603dbb5d"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-delivery-user-stories-s00",
       "level": "project",
@@ -27734,12 +27794,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "user-stories",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-1dde-76e3-9cdb-2909fadef104",
                   "title": "User stories — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1d46-7305-a250-ffd36cdb820c",
+                  "title": "User stories — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -27758,12 +27822,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "user-stories",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-1dde-76e3-9cdb-2909fadef104",
                   "title": "User stories — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1d46-7305-a250-ffd36cdb820c",
+                  "title": "User stories — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -27782,12 +27850,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "user-stories",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-1dde-76e3-9cdb-2909fadef104",
                   "title": "User stories — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1d46-7305-a250-ffd36cdb820c",
+                  "title": "User stories — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -27806,12 +27878,16 @@ window.CONVEYOR_STANDARDS = {
           "sources": [
             {
               "category": "user-stories",
-              "count": 1,
+              "count": 2,
               "file": "artefacts.json",
               "items": [
                 {
                   "id": "01a223c1-1dde-76e3-9cdb-2909fadef104",
                   "title": "User stories — Usage inventory → parity/parity.yaml (S00)"
+                },
+                {
+                  "id": "01a226a9-1d46-7305-a250-ffd36cdb820c",
+                  "title": "User stories — S00 usage inventory"
                 }
               ],
               "kind": "documents",
@@ -39908,7 +39984,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "3a8e92240d57a71ed14966b274e6f69be7fa460dece8b6eaa3e498fef47ae786"
+        "sha256": "6a36e68b308696749c7dd04e1e284eb25c41c97385699f2a11d7c2f7575bc7c5"
       },
       "due_state": "due",
       "gate": {
@@ -40009,7 +40085,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "",
           "sources": [
             {
-              "count": 637,
+              "count": 638,
               "items": [
                 {
                   "id": "",
@@ -41006,7 +41082,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-governance-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "40383a5b75cfced597ffee9c18ee4962df9e78627ad930cadcb19f33a592c9d6"
+        "sha256": "aad18aa0bc977533b6c05693c5b350a1c07be3d5c4a234be95812ba82ec467f6"
       },
       "due_state": "due",
       "gate": {
@@ -41128,7 +41204,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "",
           "sources": [
             {
-              "count": 377,
+              "count": 380,
               "file": "work.json",
               "items": [
                 {
@@ -43340,7 +43416,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-programme-strategies-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "4124386b61074cc29051d8c2b608d844de0d35ea5401d111a2405a391c8da6c7"
+        "sha256": "b4d45cca6c93576b767733d6f17e7b6d8d444971836ba423d0b5a035ee21264a"
       },
       "due_state": "due",
       "gate": {
@@ -43362,7 +43438,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "",
           "sources": [
             {
-              "count": 676,
+              "count": 715,
               "file": "artefacts.json",
               "items": [
                 {
@@ -43722,7 +43798,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "",
           "sources": [
             {
-              "count": 377,
+              "count": 380,
               "file": "work.json",
               "items": [
                 {
@@ -47083,13 +47159,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-change-control-s00.html",
-        "sha256": "2588d0cc2f5ebbf1503790c754dd132d44e568ab2038bd55f13262b4f005e40f"
+        "sha256": "0d9fca462eec1ffa03a3660f5e3a2996442dbd310ed42ab08d1c5ff1248fe7fc"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-change-control-s00",
       "level": "project",
@@ -52654,13 +52730,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "closed_without_closure_review",
       "document": {
         "path": "docs/standards/std-pmp-closure-review-s00.html",
-        "sha256": "83dc718d42b8e7236d986c70349c0ba46d3d72817290896d43ee14db5e73c406"
+        "sha256": "cb206e543328a15060cf7df5a96a9890f3daa59e98e9f9f0df82ef5c60437eae"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-closure-review-s00",
       "level": "project",
@@ -58248,7 +58324,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-p0.html",
-        "sha256": "789e919888be2db8c0e4c881d18ec0e3e2e2b3b3372b0043710f994b67f3dcd9"
+        "sha256": "af79290b4ff0f49755bfca77549db001b0d7dec42b7ef4bd4cc3c67b3292c176"
       },
       "due_state": "due",
       "gate": {
@@ -58261,96 +58337,107 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": false,
       "owner_project": "P0",
       "package_key": "std-pmp-inception-analysis-p0:P0",
-      "package_published": false,
       "sections": [
         {
           "cause": "record",
           "heading": "Current state",
-          "missing": [
-            "No row or document satisfies 'Current state'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "inception-analysis",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-8862-74b2-9a82-ed7b3e9d3df4",
+                  "title": "Inception analysis — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Reuse sources",
-          "missing": [
-            "No row or document satisfies 'Reuse sources'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "inception-analysis",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-8862-74b2-9a82-ed7b3e9d3df4",
+                  "title": "Inception analysis — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Build vs reuse",
-          "missing": [
-            "No row or document satisfies 'Build vs reuse'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "inception-analysis",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-8862-74b2-9a82-ed7b3e9d3df4",
+                  "title": "Inception analysis — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Risks",
-          "missing": [
-            "No row or document satisfies 'Risks'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "inception-analysis",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-8862-74b2-9a82-ed7b3e9d3df4",
+                  "title": "Inception analysis — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.4",
       "standard": "PMP",
-      "status": "absent",
+      "status": "evidenced",
       "subject": {
         "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "key": "P0",
@@ -58486,13 +58573,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-inception-analysis-s00.html",
-        "sha256": "e2c076de23d662644736558aa94f1716d614d522177ce940d71701c00a5e0ae2"
+        "sha256": "b334eff67c478d29db160be5b17507788b26d8e768184800d95971527bd3c892"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-inception-analysis-s00",
       "level": "project",
@@ -64994,13 +65081,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-baseline-s00.html",
-        "sha256": "5a40045ec2419add9b3b5b7b2c6cb15f7c0016dca0f5289daf74de231d2e2ff6"
+        "sha256": "80b4d64217bfdf772eb54fc2220c55d6b45b272d45b199cc98c8c8030b5a39ab"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-project-baseline-s00",
       "level": "project",
@@ -74011,11 +74098,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "project-brief",
-      "covered_key": "",
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-p0.html",
-        "sha256": "7fc0b93967d76ae06102f97d663be67f7e09396f0d4f43a56151605a4640a49e"
+        "sha256": "5673c5b3f64c66ae146fdf03308b884f9e2e67d30eddd4bc381d23e16fc7c5c0"
       },
       "due_state": "due",
       "gate": {
@@ -74028,180 +74114,203 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "P0",
       "package_key": "std-pmp-project-brief-p0:P0",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
           "heading": "Outcome",
-          "missing": [
-            "No row or document satisfies 'Outcome'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Boundary",
-          "missing": [
-            "No row or document satisfies 'Boundary'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Reuse sources",
-          "missing": [
-            "No row or document satisfies 'Reuse sources'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Inception units",
-          "missing": [
-            "No row or document satisfies 'Inception units'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Dependencies",
-          "missing": [
-            "No row or document satisfies 'Dependencies'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Acceptance",
-          "missing": [
-            "No row or document satisfies 'Acceptance'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Capabilities",
-          "missing": [
-            "No row or document satisfies 'Capabilities'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Plan",
-          "missing": [
-            "No row or document satisfies 'Plan'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "project-brief",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-192c-7299-803c-f26012a8429c",
+                  "title": "Project Brief — P0 programme definition (retrospective, 2026-11-26)"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.4",
       "standard": "PMP",
-      "status": "absent",
+      "status": "evidenced",
       "subject": {
         "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "key": "P0",
@@ -74444,13 +74553,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "unpublished_declared_output",
       "document": {
         "path": "docs/standards/std-pmp-project-brief-s00.html",
-        "sha256": "c8f3de60bc2add4e1e74c504fbc0b029ffa7d52ab18fb4aa88657ad453024243"
+        "sha256": "26f1f842067ad7f61defff0800fa1fe18df370a50391d7c2fd815a1d0932d9ae"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-project-brief-s00",
       "level": "project",
@@ -85378,13 +85487,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-pmp-project-registers-s00.html",
-        "sha256": "15bcb8a151202a89b503519540bbd6b15f64f1deb7b0d5f93e1b967d725f45db"
+        "sha256": "f5d0029323f1db07a7f6ac51f10f546297f578a50f537fc463dbb4fb7a8294b7"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-project-registers-s00",
       "level": "project",
@@ -93964,13 +94073,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "wbs_absent",
       "document": {
         "path": "docs/standards/std-pmp-project-wbs-s00.html",
-        "sha256": "a2fb11e5e7c62b85a3e82c57acdd55d71f5125f133a28bf9f34591efec4b4690"
+        "sha256": "a4f13b9d09be2847fb8c8b18763aec5cb1f20045e70a87bfb7c55bd099aa2347"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-pmp-project-wbs-s00",
       "level": "project",
@@ -111020,11 +111129,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-design-publish.html",
-        "sha256": "3d54794048ddec84ea7b31b95f792a04aa386697b69a8bb086653eb96b913f11"
+        "sha256": "77839cf50df54ddd42f602e0b230d541f4b8a0010b76829400441e450d19778f"
       },
       "due_state": "due",
       "gate": {
@@ -111037,7 +111145,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "DESIGN-PUBLISH",
       "package_key": "std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -111313,9 +111420,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -111330,20 +111435,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-26fa-7622-a503-0642650f0882",
+                  "title": "Architecture artefact index — DESIGN-PUBLISH"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
         "key": "DESIGN-PUBLISH",
@@ -111664,11 +111774,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-p0.html",
-        "sha256": "ebff9e051aabaf976c4f0978561d8b76de446af900b615c07268a16827655901"
+        "sha256": "80d0a0cd52c4c6426fe4d039efdcbf3d7c1cfb55cb811199692c2041bd19e47d"
       },
       "due_state": "due",
       "gate": {
@@ -111681,7 +111790,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "P0",
       "package_key": "std-togaf-architecture-artifact-p0:P0",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -111957,9 +112065,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -111974,20 +112080,29 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 2,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a22689-2101-7399-810c-637538544665",
+                  "title": "Architecture Artefact Index — P0 (retrospective, 2026-11-26)"
+                },
+                {
+                  "id": "01a226aa-36af-7456-8c4c-d66b2966d0a3",
+                  "title": "Architecture artefact index — P0"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "key": "P0",
@@ -112005,7 +112120,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-platform.html",
-        "sha256": "bea1dca924714712c712f01317b206db3f8bd9af303a40a64f33d1f0e48ea961"
+        "sha256": "3b7ef8ae51b723cbf5045befbac99acc692b1e54d050c5a1bcd27f640a461a55"
       },
       "due_state": "due",
       "gate": {
@@ -112145,9 +112260,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -112162,15 +112275,20 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-45e3-7679-849b-fcf38acd44fb",
+                  "title": "Architecture artefact index — PLATFORM"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
@@ -112189,11 +112307,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:S00",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s00.html",
-        "sha256": "832e7820703e724749b136130dfd2b3b462979f43b1e4551da0985a37a090a27"
+        "sha256": "c947343de818e292595e7f27717a20c7728c716749a78f9e920f70ed45c89bd8"
       },
       "due_state": "due",
       "gate": {
@@ -112206,7 +112323,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "S00",
       "package_key": "std-togaf-architecture-artifact-s00:S00",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -112482,9 +112598,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -112499,20 +112613,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-5531-7415-a04e-845b31ae4a05",
+                  "title": "Architecture artefact index — S00"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
         "key": "S00",
@@ -112526,11 +112645,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:S01",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s01.html",
-        "sha256": "57da1d8179590ec54cd947af5e6c91a5ea8128dc62392cb8d3abe716991e93d3"
+        "sha256": "b7dfed12a2c2d42c9c728a263d96658411d3ff8e88abbb8ac23fa6edf5f96625"
       },
       "due_state": "due",
       "gate": {
@@ -112543,7 +112661,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "S01",
       "package_key": "std-togaf-architecture-artifact-s01:S01",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -112819,9 +112936,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -112836,20 +112951,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-6498-767f-b545-6a7eeabbda98",
+                  "title": "Architecture artefact index — S01"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
         "key": "S01",
@@ -112863,11 +112983,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:S02",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s02.html",
-        "sha256": "f5929efe7ecd03e2231c9e4fa5bdebb2606f19033071ba6875b65c045ba873e7"
+        "sha256": "f7b08cd6b9d7c6b177f76ad025f888620f5ce8fd7827db405fb1e2fbc7907bf0"
       },
       "due_state": "due",
       "gate": {
@@ -112880,7 +112999,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "S02",
       "package_key": "std-togaf-architecture-artifact-s02:S02",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -113156,9 +113274,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -113173,20 +113289,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-73d7-77b0-9340-673f2415a4ed",
+                  "title": "Architecture artefact index — S02"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
         "key": "S02",
@@ -113200,11 +113321,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-s03.html",
-        "sha256": "581d83105910d10042035824dff8754742c51c82f48e96b5fd4d9ea51d742767"
+        "sha256": "996d2269410662d71f11d4228d4910807827d97d0c16d55a568004f4d922c7e8"
       },
       "due_state": "due",
       "gate": {
@@ -113217,7 +113337,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "S03",
       "package_key": "std-togaf-architecture-artifact-s03:S03",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -113493,9 +113612,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -113510,20 +113627,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-8320-712b-8551-2960cd6905cb",
+                  "title": "Architecture artefact index — S03"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
         "key": "S03",
@@ -118106,11 +118228,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-spec-v2.html",
-        "sha256": "dd8dfd9fc6f14f024345463ab821e7ac8fccd453090abdf67b9a10975b5a3f1a"
+        "sha256": "d494bc708e68d09e9cc7f799ad1a45f4764aa25987326858b56346f9c9b3d5ba"
       },
       "due_state": "due",
       "gate": {
@@ -118123,7 +118244,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "SPEC-V2",
       "package_key": "std-togaf-architecture-artifact-spec-v2:SPEC-V2",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -118399,9 +118519,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -118416,20 +118534,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-926a-759e-9061-8d95a7f98212",
+                  "title": "Architecture artefact index — SPEC-V2"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
         "key": "SPEC-V2",
@@ -118443,11 +118566,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:T0",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t0.html",
-        "sha256": "21dc5d6c673b8b55793394fb4f29de5cfe2d5430f7c5197b745067c075e354f4"
+        "sha256": "3b7be91dc90caed313bebb9d34e7fca0dbbbc79248d2382f6f35fcd7d8726874"
       },
       "due_state": "due",
       "gate": {
@@ -118460,7 +118582,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "T0",
       "package_key": "std-togaf-architecture-artifact-t0:T0",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -118736,9 +118857,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -118753,20 +118872,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-a207-773f-b403-9cfae588bf93",
+                  "title": "Architecture artefact index — T0"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
         "key": "T0",
@@ -118780,11 +118904,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:T1",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t1.html",
-        "sha256": "1a23d7c873ddeafa1777076988dcaf0b580099c7e07abe904ab0f638b5fbef9b"
+        "sha256": "5b84fed0259e7252802830c4633151e2c035a5c2c734b580c80ce41cbc73c65f"
       },
       "due_state": "due",
       "gate": {
@@ -118797,7 +118920,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "T1",
       "package_key": "std-togaf-architecture-artifact-t1:T1",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -119073,9 +119195,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -119090,20 +119210,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-b177-73b9-9aa4-8ea7f2121b43",
+                  "title": "Architecture artefact index — T1"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
         "key": "T1",
@@ -119489,11 +119614,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:T11",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t11.html",
-        "sha256": "0173195940d538f8960d97d6b1aad26ae09bb7917c095d369a8b15740e217b96"
+        "sha256": "65ac4997bb9147719e65410308a177d645e46973696b823f041eca55f0449cb7"
       },
       "due_state": "due",
       "gate": {
@@ -119506,7 +119630,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "T11",
       "package_key": "std-togaf-architecture-artifact-t11:T11",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -119782,9 +119905,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -119799,20 +119920,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-c101-7435-92c3-2f6fcdd994a4",
+                  "title": "Architecture artefact index — T11"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
         "key": "T11",
@@ -122516,11 +122642,10 @@ window.CONVEYOR_STANDARDS = {
     },
     {
       "category": "architecture-artifact",
-      "covered_key": "mandatory_artefacts:T2",
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-t2.html",
-        "sha256": "51ab0aa56163f472603588717ff75fbbe1f537d6a7f69aa68b9ca4035ebbb7c0"
+        "sha256": "dc9569c51c927862acab63e39b83ea1b06f37b4ce5fb8ec27339994387437dd1"
       },
       "due_state": "due",
       "gate": {
@@ -122533,7 +122658,6 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": true,
       "owner_project": "T2",
       "package_key": "std-togaf-architecture-artifact-t2:T2",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -122809,9 +122933,7 @@ window.CONVEYOR_STANDARDS = {
         {
           "cause": "record",
           "heading": "Document",
-          "missing": [
-            "No row or document satisfies 'Document'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
@@ -122826,20 +122948,25 @@ window.CONVEYOR_STANDARDS = {
             },
             {
               "category": "architecture-artifact",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a226aa-d065-7443-abe2-37470ac964c9",
+                  "title": "Architecture artefact index — T2"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
         "key": "T2",
@@ -126221,13 +126348,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2020f-51a4-75b4-9a0b-b20ba1166b7b.html",
-        "sha256": "5f11b8d4bcf1cd931a3d4858ad69a5ef36e0c3ed54455c41d97cb0e2ae80fbae"
+        "sha256": "cd9653bb8a1df9f035a0e30e2050bdcb1dd97b957573d5a52a5640a1e7d94435"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a2020f-51a4-75b4-9a0b-b20ba1166b7b",
       "level": "project",
@@ -128098,13 +128225,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20217-a602-72ab-88d0-e8901c5285ce.html",
-        "sha256": "118d2dd2915fcec76745d0d0711812a46a9c9337d364c04031e11c4b3da267f0"
+        "sha256": "aff16ec484d8b4223c739e96e03d4e1e32260eb9a3c706b1fe08e753d20c09d0"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a20217-a602-72ab-88d0-e8901c5285ce",
       "level": "project",
@@ -129884,13 +130011,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20233-4789-7934-a8f9-2429d70250dd.html",
-        "sha256": "004d356b105cba1bed1daeca6e7b5e44e5a2376d152adebddf5b46323069a3b2"
+        "sha256": "9bfc354fef80193a00f4f4f2b172505f85453bd70342ee328bb768a5cc824306"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a20233-4789-7934-a8f9-2429d70250dd",
       "level": "project",
@@ -131556,13 +131683,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20239-2eca-786e-be02-56df8179c4f0.html",
-        "sha256": "7a7fa4e7f71feb70c41cf08d447d842cdc9367132b1b6b4e908b387eb7b00ca4"
+        "sha256": "fdb0f22437cb4086cb0e47a99633d88ee712bfdcd9e835abae4d0fe71f627a89"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a20239-2eca-786e-be02-56df8179c4f0",
       "level": "project",
@@ -133323,13 +133450,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20240-e9ba-7140-ac27-a6d55c809d6c.html",
-        "sha256": "6da331baa46faf7d6e346a8bc267152054bb01947415253ecc413838ff414ee9"
+        "sha256": "0da0652a312f639c66b69cf71206f9b6506afe7e118e1da3f9848755a5521a1b"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a20240-e9ba-7140-ac27-a6d55c809d6c",
       "level": "project",
@@ -135028,13 +135155,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a20245-d187-749a-a603-0048fa01fe7a.html",
-        "sha256": "6d8577967f1d27ab6f82f757387dde96f29d25706c132a4520f6f8bb84e99082"
+        "sha256": "e338844c4c9ee8c9a33f46df4663a6be1931d815cc113df9369b35c4ada85569"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a20245-d187-749a-a603-0048fa01fe7a",
       "level": "project",
@@ -136957,13 +137084,13 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-artifact-instance-01a2024a-5cdb-741d-bf4d-20d149656351.html",
-        "sha256": "40277c93daae0ff0f950649a18923ba80351fb114bda92dd3b66be4ec500e822"
+        "sha256": "8fc6d594acf4bcaced0e9c2d73d39fa601f365f0d0bd1e33b7089a48f21dbbf0"
       },
       "due_state": "due",
       "gate": {
         "approval_id": "01a219b8-0f24-7092-93b6-1678df33378f",
         "kind": "programme.release",
-        "state": "pending"
+        "state": "approved"
       },
       "id": "std-togaf-architecture-artifact-instance-01a2024a-5cdb-741d-bf4d-20d149656351",
       "level": "project",
@@ -155896,7 +156023,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-design-p0.html",
-        "sha256": "0fd68e1702d4aafc7585f49394046b52690bcd85c9fa06a83626a56ffa6dede5"
+        "sha256": "3513b1360c3f364ba4ae4840b9890b1c1ff94192a49d9d2082185d4fa5680640"
       },
       "due_state": "due",
       "gate": {
@@ -155909,117 +156036,131 @@ window.CONVEYOR_STANDARDS = {
       "mandatory": false,
       "owner_project": "P0",
       "package_key": "std-togaf-architecture-design-p0:P0",
-      "package_published": false,
       "sections": [
         {
           "cause": "record",
           "heading": "Context and boundary",
-          "missing": [
-            "No row or document satisfies 'Context and boundary'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "architecture-design",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-6862-754c-992e-e558bc840dda",
+                  "title": "Architecture design — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Aggregates, tables and actions",
-          "missing": [
-            "No row or document satisfies 'Aggregates, tables and actions'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "architecture-design",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-6862-754c-992e-e558bc840dda",
+                  "title": "Architecture design — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Decisions",
-          "missing": [
-            "No row or document satisfies 'Decisions'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "architecture-design",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-6862-754c-992e-e558bc840dda",
+                  "title": "Architecture design — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Acceptance",
-          "missing": [
-            "No row or document satisfies 'Acceptance'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "architecture-design",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-6862-754c-992e-e558bc840dda",
+                  "title": "Architecture design — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         },
         {
           "cause": "record",
           "heading": "Architecture artefacts",
-          "missing": [
-            "No row or document satisfies 'Architecture artefacts'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
               "category": "architecture-design",
-              "count": 0,
+              "count": 1,
               "file": "artefacts.json",
-              "items": [],
+              "items": [
+                {
+                  "id": "01a2268a-6862-754c-992e-e558bc840dda",
+                  "title": "Architecture design — P0 programme definition"
+                }
+              ],
               "kind": "documents",
               "pointer": "/documents",
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "absent",
+      "status": "evidenced",
       "subject": {
         "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
         "key": "P0",
@@ -164121,6 +164262,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -164273,6 +164420,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -164433,6 +164586,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -164603,6 +164762,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -164773,6 +164938,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -164943,6 +165114,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165113,6 +165290,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165283,6 +165466,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165473,6 +165662,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165648,6 +165843,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165800,6 +166001,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -165942,6 +166149,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166084,6 +166297,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166226,6 +166445,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166386,6 +166611,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166538,6 +166769,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166698,6 +166935,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166850,6 +167093,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -166992,6 +167241,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167133,6 +167388,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167275,6 +167536,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167416,6 +167683,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167558,6 +167831,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167700,6 +167979,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167842,6 +168127,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -167983,6 +168274,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168125,6 +168422,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168266,6 +168569,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168407,6 +168716,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168567,6 +168882,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168737,6 +169058,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -168907,6 +169234,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169117,6 +169450,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169297,6 +169636,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169448,6 +169793,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169648,6 +169999,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169828,6 +170185,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -169979,6 +170342,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -170139,6 +170508,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -170291,6 +170666,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -170451,6 +170832,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -170661,6 +171048,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -170861,6 +171254,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171076,6 +171475,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171276,6 +171681,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171491,6 +171902,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171652,6 +172069,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171793,6 +172216,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -171935,6 +172364,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -172076,6 +172511,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -172296,6 +172737,12 @@ window.CONVEYOR_STANDARDS = {
               "items": [],
               "kind": "rows",
               "pointer": "/waivers"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
             }
           ],
           "status": "evidenced"
@@ -179440,7 +179887,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-design-publish.html",
-        "sha256": "13222f2b4e3577b2c1c65bce5687444db4d972ccf823b52de24e7cf6fac38184"
+        "sha256": "64bdf5c7e6d6c285ea138c406f40a2d6aa148d6dd23a5974fcf38db298fa2b42"
       },
       "due_state": "due",
       "gate": {
@@ -179505,7 +179952,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "P1",
           "sources": [
             {
-              "count": 94,
+              "count": 93,
               "items": [
                 {
                   "id": "std-togaf-benefits-diagram-design-publish:DESIGN-PUBLISH",
@@ -179531,11 +179978,6 @@ window.CONVEYOR_STANDARDS = {
                   "id": "dependency_untyped:programme",
                   "status": "open",
                   "title": "Type the declared project dependencies"
-                },
-                {
-                  "id": "std-togaf-architecture-artifact-design-publish:DESIGN-PUBLISH",
-                  "status": "open",
-                  "title": "TOGAF artefact partial: architecture-artifact"
                 },
                 {
                   "id": "std-togaf-gap-analysis-design-publish:DESIGN-PUBLISH",
@@ -179566,6 +180008,11 @@ window.CONVEYOR_STANDARDS = {
                   "id": "01a22220-6a08-7ad0-847c-ce64a3e2efa3",
                   "status": "open",
                   "title": "The parity contract does not yet name S04's actions"
+                },
+                {
+                  "id": "01a22220-711a-7a87-89ae-9f37136b4a23",
+                  "status": "open",
+                  "title": "The pre-rework receipt was red on the delivery contract and the artefact set"
                 }
               ],
               "kind": "computed",
@@ -179750,7 +180197,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-p0.html",
-        "sha256": "4c4f5c93dbf7953831e378003b9ded556db17f8e971992e6b7de57104d65989b"
+        "sha256": "90ca205cd399369c0b09e766b69740879ad088f89b4567aa1404bae7df996f8a"
       },
       "due_state": "due",
       "gate": {
@@ -179815,18 +180262,8 @@ window.CONVEYOR_STANDARDS = {
           "severity": "P1",
           "sources": [
             {
-              "count": 97,
+              "count": 94,
               "items": [
-                {
-                  "id": "programme_outputs:P0",
-                  "status": "open",
-                  "title": "Publish the complete programme-definition output set"
-                },
-                {
-                  "id": "std-pmp-project-brief-p0:P0",
-                  "status": "open",
-                  "title": "PMP artefact absent: project-brief"
-                },
                 {
                   "id": "std-togaf-benefits-diagram-p0:P0",
                   "status": "open",
@@ -179858,11 +180295,6 @@ window.CONVEYOR_STANDARDS = {
                   "title": "Type the declared project dependencies"
                 },
                 {
-                  "id": "std-togaf-architecture-artifact-p0:P0",
-                  "status": "open",
-                  "title": "TOGAF artefact partial: architecture-artifact"
-                },
-                {
                   "id": "std-togaf-gap-analysis-p0:P0",
                   "status": "open",
                   "title": "TOGAF artefact partial: gap-analysis"
@@ -179876,6 +180308,21 @@ window.CONVEYOR_STANDARDS = {
                   "id": "std-togaf-phase-f-p0-f:P0",
                   "status": "open",
                   "title": "TOGAF artefact partial: phase-f"
+                },
+                {
+                  "id": "std-togaf-phase-h-p0-h:P0",
+                  "status": "open",
+                  "title": "TOGAF artefact partial: phase-h"
+                },
+                {
+                  "id": "01a1fbac-8ec9-717c-be79-6d1b97980743",
+                  "status": "accepted",
+                  "title": "Out-of-sequence closure accepted as a retrospective exception (S03)"
+                },
+                {
+                  "id": "01a22220-6a08-7ad0-847c-ce64a3e2efa3",
+                  "status": "open",
+                  "title": "The parity contract does not yet name S04's actions"
                 }
               ],
               "kind": "computed",
@@ -179905,7 +180352,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-platform.html",
-        "sha256": "59de4a029dd4b1b4396173d1fed9e2780e0d6aeb8a894b165c57bb284b33831a"
+        "sha256": "c1f6f64b2443bc8d4db4a2245270f76ccfac205a61c1c0fdc53a76961d497e2a"
       },
       "due_state": "due",
       "gate": {
@@ -179970,7 +180417,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "P1",
           "sources": [
             {
-              "count": 429,
+              "count": 408,
               "items": [
                 {
                   "id": "closed_without_closure_review:T12",
@@ -180060,7 +180507,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-gap-analysis-spec-v2.html",
-        "sha256": "843c44df73dbede5c515c7b66355826907aff9f99ecd72f8c7ad35c449466ad7"
+        "sha256": "cd8a2e3ad1c4d9c755bc8b0daf814444d54b973aeb2a85c0221084bf24b818e1"
       },
       "due_state": "due",
       "gate": {
@@ -180125,7 +180572,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "P1",
           "sources": [
             {
-              "count": 95,
+              "count": 94,
               "items": [
                 {
                   "id": "std-pmp-project-brief-spec-v2:SPEC-V2",
@@ -180158,11 +180605,6 @@ window.CONVEYOR_STANDARDS = {
                   "title": "Type the declared project dependencies"
                 },
                 {
-                  "id": "std-togaf-architecture-artifact-spec-v2:SPEC-V2",
-                  "status": "open",
-                  "title": "TOGAF artefact partial: architecture-artifact"
-                },
-                {
                   "id": "std-togaf-gap-analysis-spec-v2:SPEC-V2",
                   "status": "open",
                   "title": "TOGAF artefact partial: gap-analysis"
@@ -180186,6 +180628,11 @@ window.CONVEYOR_STANDARDS = {
                   "id": "01a1fbac-8ec9-717c-be79-6d1b97980743",
                   "status": "accepted",
                   "title": "Out-of-sequence closure accepted as a retrospective exception (S03)"
+                },
+                {
+                  "id": "01a22220-6a08-7ad0-847c-ce64a3e2efa3",
+                  "status": "open",
+                  "title": "The parity contract does not yet name S04's actions"
                 }
               ],
               "kind": "computed",
@@ -201716,7 +202163,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-design-publish-e.html",
-        "sha256": "cab25230e001e04ab659589f2b3a4bfcb39df0415bedf0714823ee0ea6b383da"
+        "sha256": "b66b8d211ef3f94163a48432b92c24261a531f109093a6b94917860b97fb4f2f"
       },
       "due_state": "due",
       "gate": {
@@ -201765,7 +202212,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -201796,7 +202243,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         },
         {
           "cause": "record",
@@ -202191,7 +202638,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-p0-e.html",
-        "sha256": "f7b1ba3ecdd96b36731c854db58c2ee8ab625d085d56bf906bb6a3b9d2c06f43"
+        "sha256": "761a8d86ac7c73a3993d3ddaaf48e3d6637541062a0c1ec108deb8309e85c5f1"
       },
       "due_state": "due",
       "gate": {
@@ -202240,7 +202687,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -202271,7 +202718,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         },
         {
           "cause": "record",
@@ -202401,7 +202848,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-platform-e.html",
-        "sha256": "2e00813ebba78eac6df5155fb23b5564f8e735c774199c7f545dcc1573d5b737"
+        "sha256": "816cb5826c4a4bb834566f450c0c6a047b2af68d351ec18b05f8aefa007bcd37"
       },
       "due_state": "due",
       "gate": {
@@ -202446,7 +202893,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -202477,7 +202924,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         },
         {
           "cause": "record",
@@ -202627,7 +203074,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-e-spec-v2-e.html",
-        "sha256": "e4e9a211d7eaa0b4d48c754193c5912a6b175bed7f0a14b5a0ce462da0fa2dd4"
+        "sha256": "c4b89790dfe60a3fe56ebbac7cb5630d9503e2e152324aed3a207ebaa151a5c0"
       },
       "due_state": "due",
       "gate": {
@@ -202676,7 +203123,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -202707,7 +203154,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         },
         {
           "cause": "record",
@@ -202837,7 +203284,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-design-publish-f.html",
-        "sha256": "82436b9170d93d95edd6e8065c0f4b4b4999d013afa4000ba7dcdf02f0562317"
+        "sha256": "db124e1b2fef1aa63291815dad65d1934a261e060f17ec8e417d9c192013845d"
       },
       "due_state": "due",
       "gate": {
@@ -202934,7 +203381,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -202965,7 +203412,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -203139,7 +203586,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-p0-f.html",
-        "sha256": "3ef09059068bd28fd3505124c624318bb45d90418ebdb217bbe59c899e0124dd"
+        "sha256": "75c4b93c88be35661c0b98b609b186ec9d6f99e450aace6df88e51e9677483d6"
       },
       "due_state": "due",
       "gate": {
@@ -203236,7 +203683,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -203267,7 +203714,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -203290,7 +203737,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-platform-f.html",
-        "sha256": "5a7d58f6acb8e4f2392fde74b7378d61a043fec78f6c2a9c5f9be4b0ba50c0cd"
+        "sha256": "85e27c23d4aa484003f1e34e1cb3e4890c97c2b568e7c78dcf1dcc707bfb6b96"
       },
       "due_state": "due",
       "gate": {
@@ -203387,7 +203834,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -203418,7 +203865,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -203441,7 +203888,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-f-spec-v2-f.html",
-        "sha256": "9ab7292841a5fccaadba195e8fcc251b24a5a1468ebfcbdc8632be4d2ce8fad2"
+        "sha256": "584be787cdeb92fc4565939921d6547d01b79d2f59f1a1a61185aa247cffc378"
       },
       "due_state": "due",
       "gate": {
@@ -203538,7 +203985,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -203569,7 +204016,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -209530,7 +209977,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-design-publish-h.html",
-        "sha256": "4d5bfa689b16b00df57f3ab87ee582cc2447c6a3a55b2b8b770cf5c83822729c"
+        "sha256": "3ca926ac16c88b950160814a92054d4d4e986b007cbf6f9d5bf417174a82b368"
       },
       "due_state": "due",
       "gate": {
@@ -209585,7 +210032,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -209616,7 +210063,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -209748,7 +210195,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-p0-h.html",
-        "sha256": "dacb69d57c267144eb7b0239632a5af092a9bd6199e0b1c4e7c81a5679ac8fda"
+        "sha256": "452073068ebe8cd6e3310685e2662fae3f33650c164fbf01fa5acdc250536752"
       },
       "due_state": "due",
       "gate": {
@@ -209803,7 +210250,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -209834,7 +210281,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -209857,7 +210304,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-platform-h.html",
-        "sha256": "0b16c28a7ba2fb730b71e98c29e0afcea375d6223f595ed715b9fb46e4b01713"
+        "sha256": "c407853fa0a3fb165f5ca464f2818d3d6a69d411ea3d485f0a22b8d64d0d8c70"
       },
       "due_state": "due",
       "gate": {
@@ -209906,7 +210353,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -209937,7 +210384,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -209960,7 +210407,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "mandatory_artefacts",
       "document": {
         "path": "docs/standards/std-togaf-phase-h-spec-v2-h.html",
-        "sha256": "f9d9da2b07f728115a3f1cbc8e0319ec65f4e6292b1eaa22ac1bc90b1b06b134"
+        "sha256": "9c1cc8d583caec91b2630d6ca893503b0879f81412d0cbdd91bd6d3c7af4f6c6"
       },
       "due_state": "due",
       "gate": {
@@ -210015,7 +210462,7 @@ window.CONVEYOR_STANDARDS = {
           "cause": "record",
           "heading": "Evidence",
           "missing": [
-            "No row or document satisfies 'Evidence'"
+            "No row or document satisfies 'Evidence'; a document exists but lacks the heading"
           ],
           "required": true,
           "severity": "",
@@ -210046,7 +210493,7 @@ window.CONVEYOR_STANDARDS = {
               "scope": "subject"
             }
           ],
-          "status": "absent"
+          "status": "partial"
         }
       ],
       "spec": "§8.1",
@@ -241550,9 +241997,9 @@ window.CONVEYOR_STANDARDS = {
       "partial": 11
     },
     "PMP": {
-      "absent": 153,
+      "absent": 151,
       "artefacts": 351,
-      "evidenced": 175,
+      "evidenced": 177,
       "partial": 23
     },
     "SAFe": {
@@ -241568,34 +242015,34 @@ window.CONVEYOR_STANDARDS = {
       "partial": 0
     },
     "TOGAF": {
-      "absent": 166,
+      "absent": 165,
       "artefacts": 758,
-      "evidenced": 461,
-      "partial": 131
+      "evidenced": 473,
+      "partial": 120
     }
   },
   "generated_at": "2026-11-28T17:09:25.880434+00:00",
   "git_sha": "9485d08c3a4e2cdb17d0e05ae7581dabbaabf9b7",
-  "payload_sha256": "c4c183990391beada8b2be13379c0ec077f511192816d1a1e265b814c7b49783",
+  "payload_sha256": "4745b26d93f08e08b51febf2ba1238f7a0077761821390c94e5c7217862ed45e",
   "schema": "design-standards/v1",
   "summary": {
-    "absent": 431,
+    "absent": 428,
     "artefacts": 1370,
     "due": 1191,
-    "due_absent": 310,
-    "due_evidenced": 680,
-    "due_partial": 201,
-    "evidenced": 707,
+    "due_absent": 307,
+    "due_evidenced": 694,
+    "due_partial": 190,
+    "evidenced": 721,
     "excluded": 0,
-    "findings": 279,
+    "findings": 267,
     "mandatory": 1154,
-    "optional_absent": 135,
+    "optional_absent": 133,
     "optional_due": 186,
-    "partial": 232,
-    "required_absent": 175,
+    "partial": 221,
+    "required_absent": 174,
     "required_due": 1005,
-    "required_evidenced": 633,
-    "required_partial": 197,
+    "required_evidenced": 645,
+    "required_partial": 186,
     "scheduled": 179,
     "scope_through_tranche": 8,
     "standard_version": 4
