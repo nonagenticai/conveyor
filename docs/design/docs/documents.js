@@ -294,8 +294,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/README.html",
       "source": "docs/design/README.md",
       "section": "Design",
-      "sha256": "1be30728c6ffaee4564e54e6aaa14169ca6359bfbcf6db360f0922e1ad650021",
-      "bytes": 29782,
+      "sha256": "f305792e132b0c37de7b7c6ebd16150cba6c3e0d9d8fb53866d4388c98634089",
+      "bytes": 30930,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/README.md"
     },
     {
