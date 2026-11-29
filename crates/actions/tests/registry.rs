@@ -135,7 +135,8 @@ use serde_json::{Value, json};
 /// Regenerated at the main merge; the per-lane history above is superseded.
 /// **#935 adds 2 internal**: `cards.spec_get|spec_put` — the §5.8 work-package spec. 635 → 637.
 /// **#854 T16 adds one internal**: `procedures.ingest_batch` — the SOP batch intake. 637 → 638.
-const EXPECTED: [&str; 638] = [
+/// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 638 → 639.
+const EXPECTED: [&str; 639] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -718,6 +719,7 @@ const EXPECTED: [&str; 638] = [
     "toolkits.publish",
     "toolkits.register_mcp",
     "tools.call",
+    "tools.contract_check",
     "tools.dispatch",
     "tools.get",
     "tools.list",
@@ -874,9 +876,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
     // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 610 -> 611 internal.
     // #935 adds two internal actions (`cards.spec_get|spec_put`): 611 -> 613; external stays 25.
-    // Measured at the merged head: 638 actions, 613 internal + 25 external. The action dump
+    // #976 adds one internal action (`tools.contract_check`, the contract-test instrument):
+    // 613 -> 614; external stays 25.
+    // Measured at the merged head: 639 actions, 614 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (613, 25));
+    assert_eq!((internal, external), (614, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -20,11 +20,13 @@
 
 pub mod bindings;
 pub mod catalogue;
+pub mod contract;
 pub mod manifest;
 pub mod probe;
 pub mod publish;
 pub mod usage;
 
+pub use contract::{CONTRACT_THRESHOLD, ContractCheckIn, ContractCheckOut};
 pub use manifest::{ManifestError, ToolManifest, ToolkitManifest, content_hash, manifests};
 pub use probe::{ToolkitProbe, ToolsProbeIn, ToolsProbeOut};
 pub use publish::{PublishedToolkit, ToolkitsPublishOut};

@@ -3083,6 +3083,11 @@ mod tests {
     struct Tail {
         finished: std::sync::atomic::AtomicBool,
         dropped: std::sync::atomic::AtomicBool,
+        /// Chunks the fake upstream has produced into the body channel (buffered, capacity 8) —
+        /// a test that must abort MID-BODY waits for the first one, so a slow scheduler cannot
+        /// let the body finish first; `!finished` with 20 chunks then proves the abort was mid-body
+        /// (#1008).
+        sent: std::sync::atomic::AtomicUsize,
     }
 
     /// A fake upstream whose body arrives one chunk per `gap`, recording whether the last chunk
@@ -3107,6 +3112,7 @@ mod tests {
                                 seen.dropped.store(true, Ordering::SeqCst);
                                 return;
                             }
+                            seen.sent.fetch_add(1, Ordering::SeqCst);
                             if i + 1 == chunks {
                                 seen.finished.store(true, Ordering::SeqCst);
                             }
@@ -3152,15 +3158,33 @@ mod tests {
     #[tokio::test]
     async fn an_unmetered_call_is_abandoned_when_its_caller_leaves() {
         use std::sync::atomic::Ordering;
-        let (base, tail) = slow_upstream(Duration::from_millis(60), 5).await;
+        // A LONG body (20 chunks) so the abort below is always mid-body on a loaded runner, and
+        // the abort waits for the first chunk to have been produced (#1008: a fixed 90 ms sleep
+        // could expire before the request even started).
+        let (base, tail) = slow_upstream(Duration::from_millis(60), 20).await;
         let builder = reqwest::Client::new().get(format!("{base}/slow"));
         let handle = tokio::spawn(send_once(builder, Duration::from_secs(30)));
-        tokio::time::sleep(Duration::from_millis(90)).await;
+        let first_chunk_deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while tail.sent.load(Ordering::SeqCst) == 0
+            && std::time::Instant::now() < first_chunk_deadline
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            tail.sent.load(Ordering::SeqCst) > 0,
+            "the upstream must have produced its first chunk before the caller leaves"
+        );
         handle.abort();
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        // Poll to a deadline instead of a fixed sleep: the abort's teardown is scheduled by the
+        // runtime and a loaded runner can take far longer than 500 ms to drop the body (#1008) —
+        // the property is WHETHER it is abandoned, never how fast.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !tail.dropped.load(Ordering::SeqCst) && std::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
         assert!(
             tail.dropped.load(Ordering::SeqCst),
-            "the body must be abandoned"
+            "the body must be abandoned within 5 s of its caller leaving"
         );
         assert!(!tail.finished.load(Ordering::SeqCst));
     }
