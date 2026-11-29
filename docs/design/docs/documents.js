@@ -5037,8 +5037,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/walk-a11y.html",
       "source": "docs/evidence/walk-a11y.md",
       "section": "Evidence",
-      "sha256": "03deaef808840db96757518c7a12d98171b7fc8e6bae108a336b3f87d43ebbc2",
-      "bytes": 4701,
+      "sha256": "26bde56cdffc681020de9ec6cb7b195515085239422f9b4db34a8dd916802606",
+      "bytes": 5316,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-a11y.md"
     },
     {
@@ -5046,8 +5046,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/walk-gate-audit.html",
       "source": "docs/evidence/walk-gate-audit.md",
       "section": "Evidence",
-      "sha256": "11f78ed4c0d6e064b6cf288e4ea49ec911934541774638e219099f8fc63b13e9",
-      "bytes": 7756,
+      "sha256": "b718b27225e097ec0ed11f4b2b168b5098d1dba3215e085c7b8511f3ebf3a8fe",
+      "bytes": 8201,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-gate-audit.md"
     },
     {

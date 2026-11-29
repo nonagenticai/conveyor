@@ -64,8 +64,8 @@ PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11
 </tr>
 <tr>
 <td>200 % zoom: no horizontal page scroll</td>
-<td>re-measured by halving the CSS viewport (195 px), which is what browser zoom actually does — the earlier row's <code>zoom: 2</code> on the root was not the same thing. At 195 px, <strong>10 px of residual overflow remains</strong> (the table's inner content)</td>
-<td><strong>not met — open</strong></td>
+<td>at 195 CSS px (390 px at 200 %) the live client was <strong>205 px wide on every route — a 10 px overflow</strong>: the shell grid's implicit <code>auto</code> column was sized by the HUD's min-content, the tenant select's longest option (181 px, "Non-Agentic AI — admin") plus 24 px padding, with the 181 px wordmark as the second contributor. Fixed by pinning <code>.app</code> to <code>minmax(0, 1fr)</code> and letting the brand wrap and <code>.hud-actions</code>/<code>.tenant</code> shrink: <strong>scrollWidth 195, overflow 0</strong> on <code>/platform</code>, <code>/boards</code> and <code>/agents</code> live, and in the spec</td>
+<td>met <strong>after a fix</strong> (2026-11-29)</td>
 </tr>
 <tr>
 <td>16 px gutters</td>
@@ -89,8 +89,9 @@ PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11
 a11y.controls= every control 44 px (the full list is in the run&#39;s JSON report)</code></pre>
 <h2 id="the-fix-this-record-required">The fix this record required</h2>
 <p>The first measurement found every control under the budget: <code>.button</code> <strong>37 px</strong>, <code>.map-room</code> **34 px<code>, </code>.palette-row<code>**36 px** — no minimum height in</code>apps/walk/style.css<code>. The SPEC's 44 px is not optional, so S4 adds </code>min-height: 44px` to those three control classes and nothing else. This is a design-system change with a global effect, declared here and in the issue so it is reviewable: it changes no layout logic, only the minimum size of a control. The same spec asserts it from now on, so a regression fails CI rather than a later audit.</p>
-<h2 id="the-one-promise-not-met">The one promise not met</h2>
-<p>The Palette button's <code>title</code> reads "Search routes and actions (Ctrl/Cmd + K)", and <strong>no handler for that shortcut exists anywhere in the client</strong> (<code>grep -rn 'KeyK\|metaKey\|ctrlKey' apps/walk/src</code> returns nothing). The palette is still a keyboard path — Tab and Enter reach it, proved above — but the advertised shortcut is a false promise. The shell is a parent-owned seam, so this is defect unit <strong>#914</strong>, not an S4 edit; its spec case lands with that unit.</p>
+<h2 id="the-shortcut-promise-corrected-2026-11-29">The shortcut promise, corrected 2026-11-29</h2>
+<p>At the S4 measurement the Palette button's <code>title</code> read "Search routes and actions (Ctrl/Cmd + K)" and <strong>no handler for that shortcut existed</strong>; it was recorded as defect unit #914. <strong>#914 has landed</strong> (PR #926): <code>apps/walk/src/shell/shell.js</code> now handles <code>(ctrlKey || metaKey) &amp;&amp; k</code>, ignores it while focus is in a field, and <code>e2e/a11y/keyboard.spec.ts</code> asserts both. The paragraph above is kept as the date it was measured; this note is the correction (#1024).</p>
+<p>The 200 % row, by contrast, was genuinely open at that date and is now fixed and measured above. The spec measures both rows with a populated board and the live tenant label, because the dev seed's empty <code>/boards</code> and short tenant name could not see either defect (measured 2026-11-29, #1024).</p>
 <h2 id="re-running">Re-running</h2>
 <pre class="bash"><code>cd apps/walk &amp;&amp; PLAYWRIGHT_CHANNEL=chromium DEV_AUTH_TOKEN=dev:alice npx playwright test e2e/a11y</code></pre>
 <p>The <code>walk</code> workflow runs the same specs on every PR and on every push to <code>main</code>.</p>
