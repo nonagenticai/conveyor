@@ -481,7 +481,7 @@
       "verdict": "exists",
       "evidence": [
         "actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)",
-        "actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_batch…)"
+        "actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…)"
       ]
     },
     {
