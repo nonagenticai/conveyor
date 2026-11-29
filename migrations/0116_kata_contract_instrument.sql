@@ -1,4 +1,7 @@
--- 0115_kata_contract_instrument.sql — the contract-test instrument class (v1-p119-1 kata half, #976).
+-- 0116_kata_contract_instrument.sql — the contract-test instrument class (v1-p119-1 kata half, #976).
+-- Renumbered from 0115 at the #1037 collision: production's ledger had already applied
+-- 0115_document_body_size_1m.sql (from a lane image deployed before it merged), so 115 is taken
+-- by those exact bytes and this file must be a NEW version.
 --
 -- Forward only: never edited after this slice closes (CONTRACT §2).
 --
