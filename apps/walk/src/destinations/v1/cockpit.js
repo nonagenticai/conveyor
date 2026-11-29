@@ -100,16 +100,17 @@ export async function render(ctx) {
       const gates = [...new Set(approvals.map((approval) => text(approval, "gate")))];
       await Promise.all(
         gates.map(async (gate) => {
+          // #1031: a failed policy read is unknown, not the client's guess. The old fallback
+          // displayed "required/forbidden" as if it were the tenant's policy.
           const pair = await ctx.api
             .invoke("approval_policies.get", { action: gate })
-            .then((result) => [
-              typeof result.output?.approval === "string" ? result.output.approval : "required",
-              typeof result.output?.self_approval === "string"
-                ? result.output.self_approval
-                : "forbidden",
-            ])
-            .catch(() => ["required", "forbidden"]);
-          policies.set(gate, /** @type {[string, string]} */ (pair));
+            .then((result) => {
+              const approval = typeof result.output?.approval === "string" ? result.output.approval : null;
+              const self = typeof result.output?.self_approval === "string" ? result.output.self_approval : null;
+              return approval && self ? [approval, self] : null;
+            })
+            .catch(() => null);
+          if (pair) policies.set(gate, /** @type {[string, string]} */ (pair));
         }),
       );
     }
@@ -269,7 +270,7 @@ export async function render(ctx) {
       const tbody = el("tbody");
       for (const approval of approvals) {
         const gate = text(approval, "gate");
-        const [needs, self] = policies.get(gate) ?? ["required", "forbidden"];
+        const [needs, self] = policies.get(gate) ?? ["unknown", "unknown"];
         const cell = el("td");
         if (ctx.hasAction("approvals.decide") && approval?.status === "pending") {
           cell.append(

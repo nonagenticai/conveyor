@@ -112,12 +112,9 @@ export async function render(ctx) {
           onClick: () =>
             ctx.shell.openAction("job_bindings.create", {
               title: "Create binding",
-              initial: {
-                job_id: selected,
-                executor_kind: "internal_agent",
-                capability_agent_id: agents[0]?.id,
-                release_id: releases[0]?.id,
-              },
+              // #1031: the form carries only what was read. Inventing an executor kind, agent or
+              // release from a possibly empty list wrote choices the user never made.
+              initial: { job_id: selected },
               onDone: loadDetail,
             }),
         }),

@@ -15,8 +15,10 @@ const RUN = {
   release_hash: "b".repeat(64),
   started_at: "2026-11-27T10:00:00Z",
   finished_at: null,
-  steps: [{ ordinal: 1, action: "repository_search", attempt: 1, status: "succeeded" }],
 };
+// The server's runs.get wrapper (#1031): the run, its steps and the rest of RunGetOut.
+const STEPS = [{ position: 1, action: "repository_search", attempt: 1, status: "succeeded" }];
+const RUN_VIEW = { run: RUN, steps: STEPS, approvals: [], tree: {}, inputs: {} };
 const CALL = {
   tool: "repository_search",
   toolkit_version: 2,
@@ -37,7 +39,7 @@ test("the runs render and a selected run shows its steps and tool ledger", async
   await page.route("**/api/actions/runs.list/invocations", (route) =>
     json(route, { items: [RUN] }),
   );
-  await page.route("**/api/actions/runs.get/invocations", (route) => json(route, RUN));
+  await page.route("**/api/actions/runs.get/invocations", (route) => json(route, RUN_VIEW));
   await page.route("**/api/actions/tool_calls.list/invocations", (route) =>
     json(route, { items: [CALL] }),
   );

@@ -15,6 +15,8 @@ const RUN = {
   error_class: null,
   created_at: "2026-11-27T10:00:00Z",
 };
+// runs.get answers RunGetOut {run, steps, approvals, …}, not the bare run (#1031).
+const RUN_VIEW = { run: RUN, steps: [], approvals: [], tree: {}, inputs: {} };
 
 function json(route: any, body: unknown) {
   return route.fulfill({
@@ -54,7 +56,7 @@ test("an SSE run frame refetches the queue", async ({ page }) => {
 });
 
 test("the detail renders the run and the linked card", async ({ page }) => {
-  await page.route("**/api/actions/runs.get/invocations", (route) => json(route, RUN));
+  await page.route("**/api/actions/runs.get/invocations", (route) => json(route, RUN_VIEW));
   await page.goto(`/runs/${RUN.id}`);
   await expect(page.getByRole("heading", { name: /Run 00000000-0/ })).toBeVisible();
   await expect(page.getByRole("link", { name: RUN.card_id })).toBeVisible();
@@ -65,7 +67,7 @@ test("a cancel carries the run id, then refetches", async ({ page }) => {
   let gets = 0;
   await page.route("**/api/actions/runs.get/invocations", (route) => {
     gets += 1;
-    return json(route, RUN);
+    return json(route, RUN_VIEW);
   });
   await page.route("**/api/actions/runs.cancel/invocations", (route) =>
     json(route, { id: RUN.id, status: "cancelled" }),

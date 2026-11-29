@@ -18,7 +18,7 @@ const CARD = {
   id: "00000000-0000-4000-8000-000000000083",
   name: "S1 board card",
   list_id: LANE_ID,
-  card_type: "feature",
+  card_type_code: "feature",
   status: "ready",
   version: 5,
 };

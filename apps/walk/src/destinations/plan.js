@@ -267,16 +267,17 @@ async function board(ctx, id) {
         );
         const tbody = el("tbody");
         for (const card of laneCards) {
-          const cardId = text(card, "id");
+          // #1031: the server sends card_type_code; a missing id is not an id.
+          const cardId = typeof card?.id === "string" ? card.id : "";
           const version = card?.version;
           const cells = [
             el("td", { text: text(card, "name") }),
-            el("td", { text: text(card, "card_type") }),
+            el("td", { text: text(card, "card_type_code") }),
             el("td", { text: text(card, "status") }),
             el("td", { text: int(card, "version") }),
             el("td", {}),
           ];
-          if (ctx.hasAction("cards.update")) {
+          if (cardId && ctx.hasAction("cards.update")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
@@ -292,7 +293,7 @@ async function board(ctx, id) {
               }),
             );
           }
-          if (ctx.hasAction("cards.move")) {
+          if (cardId && ctx.hasAction("cards.move")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
@@ -308,7 +309,7 @@ async function board(ctx, id) {
               }),
             );
           }
-          if (ctx.hasAction("cards.archive")) {
+          if (cardId && ctx.hasAction("cards.archive")) {
             cells[4].append(
               el("button", {
                 class: "button ghost",
