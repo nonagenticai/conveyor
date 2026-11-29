@@ -1,11 +1,11 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `c140d810b9ca3d6c1d21e5f57a92b61ba4563b03` generated `2026-11-29T12:52:54.061931+00:00` from `docs/design/data`.
+Snapshot: `288a596c544b5f7458a9cf403241768e5d6db67d` generated `2026-11-29T13:30:03.061140+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 16 |
-| P1 | 99 |
+| P1 | 98 |
 | P2 | 10 |
 | P3 | 0 |
 
@@ -67,7 +67,6 @@ Snapshot: `c140d810b9ca3d6c1d21e5f57a92b61ba4563b03` generated `2026-11-29T12:52
 | `contract_missing` | `T6` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T7` | P1 | delivery project has no live architecture contract |
 | `contract_missing` | `T8` | P1 | delivery project has no live architecture contract |
-| `mandatory_artefacts` | `S00` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S01` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S02` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
 | `mandatory_artefacts` | `S06` | P1 | missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards |
@@ -137,7 +136,7 @@ Snapshot: `c140d810b9ca3d6c1d21e5f57a92b61ba4563b03` generated `2026-11-29T12:52
 | GEMBA-WALK | active | 0 | 0 | 0 | 0 | 0 |
 | P0 | closed | 0 | 0 | 0 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
-| S00 | closed | 0 | 0 | 1 | 0 | 0 |
+| S00 | closed | 0 | 0 | 0 | 0 | 0 |
 | S01 | closed | 0 | 0 | 1 | 0 | 0 |
 | S02 | closed | 1 | 0 | 1 | 0 | 0 |
 | S03 | closed | 2 | 0 | 0 | 0 | 0 |

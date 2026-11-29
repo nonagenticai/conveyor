@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-29T12:52:54.061931+00:00",
-  "git_sha": "c140d810b9ca3d6c1d21e5f57a92b61ba4563b03",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
+  "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check closed_without_closure_review:T12",
@@ -24753,64 +24753,6 @@
       "title": "Put the project under an approved architecture contract"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check mandatory_artefacts:S00",
-      "apply_to": "PLATFORM",
-      "artefact": "phase_artefacts",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": "2027-02-18",
-        "entries": 1,
-        "owners": [
-          "programme owner"
-        ]
-      },
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "Every phase the projects claim has its mandatory artefact set present",
-          "met": false
-        },
-        {
-          "item": "The audit reports no mandatory_artefacts gap for those projects",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "architecture.json",
-          "rule": "mandatory_artefacts",
-          "source": "snapshot",
-          "subjects": [
-            "S00"
-          ]
-        }
-      ],
-      "key": "mandatory_artefacts:S00",
-      "kind": "RECORD",
-      "owner_project": "T9",
-      "rule": "mandatory_artefacts",
-      "scope": "S00",
-      "severity": "P1",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "status": "open",
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": "2027-02-18",
-          "owner": "programme owner",
-          "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth",
-          "severity": "P1",
-          "subject": "S00"
-        }
-      ],
-      "title": "Complete the mandatory phase artefact sets"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check mandatory_artefacts:S01",
       "apply_to": "PLATFORM",
       "artefact": "phase_artefacts",
@@ -47243,11 +47185,11 @@
     },
     "TOGAF": {
       "findings": 0,
-      "gaps": 38,
+      "gaps": 37,
       "p0": 0,
-      "p1": 38,
+      "p1": 37,
       "p2": 0,
-      "packages": 153,
+      "packages": 152,
       "rules": 9,
       "rules_clean": 7,
       "rules_with_gaps": 2,
@@ -47258,11 +47200,11 @@
   "summary": {
     "by_kind": {
       "CODE": 11,
-      "RECORD": 379
+      "RECORD": 378
     },
     "by_severity": {
       "P0": 44,
-      "P1": 210,
+      "P1": 209,
       "P2": 136
     },
     "by_standard": {
@@ -47271,16 +47213,16 @@
       "PMP": 56,
       "SAFe": 16,
       "SPEC": 18,
-      "TOGAF": 153
+      "TOGAF": 152
     },
     "by_status": {
-      "open": 390
+      "open": 389
     },
     "duplicates": 0,
-    "open": 390,
-    "packages": 390,
+    "open": 389,
+    "packages": 389,
     "resolved": 217,
-    "subjects": 390,
+    "subjects": 389,
     "suppressed": 0
   }
 }

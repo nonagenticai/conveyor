@@ -1,7 +1,7 @@
 {
   "counts": {
     "P0": 16,
-    "P1": 99,
+    "P1": 98,
     "P2": 10,
     "P3": 0
   },
@@ -438,14 +438,6 @@
       "rule": "contract_missing",
       "severity": "P1",
       "subject": "T8"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "S00"
     },
     {
       "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
@@ -1009,8 +1001,8 @@
     }
   ],
   "snapshot": {
-    "generated_at": "2026-11-29T12:52:54.061931+00:00",
-    "git_sha": "c140d810b9ca3d6c1d21e5f57a92b61ba4563b03",
+    "generated_at": "2026-11-29T13:30:03.061140+00:00",
+    "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
     "path": "data",
     "tenant": "nonagentic"
   },

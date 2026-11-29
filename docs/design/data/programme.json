@@ -1,6 +1,6 @@
 {
   "feedback": [],
-  "generated_at": "2026-11-29T12:52:54.061931+00:00",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
   "issue_registry": {
     "issues": [
       {
@@ -14,10 +14,183 @@
             "name": "status:ready"
           }
         ],
+        "number": 1017,
+        "state": "OPEN",
+        "title": "streaming fold: a stream that ends with no content and no usage is an upstream failure, not an empty answer",
+        "updatedAt": "2026-11-29T13:08:10Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1017"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "1D76DB",
+            "name": "GEMBA-WALK"
+          },
+          {
+            "color": "B60205",
+            "name": "status:not-ready"
+          }
+        ],
+        "number": 1015,
+        "readiness": {
+          "dod": {
+            "evidenced": 0,
+            "rows": 0
+          },
+          "dor": {
+            "estimable": false,
+            "independent": false,
+            "negotiable": false,
+            "small": false,
+            "testable": false,
+            "valuable": false
+          },
+          "parts": 1,
+          "scenarios": 0,
+          "schema": "unit-readiness/v1",
+          "story": false,
+          "verified": 0
+        },
+        "state": "OPEN",
+        "title": "walk: a checked-in script that runs the Playwright suite locally before CI",
+        "updatedAt": "2026-11-29T13:30:30Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1015"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          }
+        ],
+        "number": 1013,
+        "readiness": {
+          "dod": {
+            "evidenced": 3,
+            "rows": 4
+          },
+          "dor": {
+            "estimable": true,
+            "independent": true,
+            "negotiable": true,
+            "small": true,
+            "testable": true,
+            "valuable": true
+          },
+          "parts": 2,
+          "scenarios": 4,
+          "schema": "unit-readiness/v1",
+          "story": true,
+          "verified": 4
+        },
+        "state": "OPEN",
+        "title": "ci: the required lint context names every unmirrored action in under a minute",
+        "updatedAt": "2026-11-29T13:25:11Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1013"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 1011,
+        "readiness": {
+          "dod": {
+            "evidenced": 3,
+            "rows": 3
+          },
+          "dor": {
+            "estimable": true,
+            "independent": true,
+            "negotiable": true,
+            "small": true,
+            "testable": true,
+            "valuable": true
+          },
+          "parts": 2,
+          "scenarios": 3,
+          "schema": "unit-readiness/v1",
+          "story": true,
+          "verified": 3
+        },
+        "state": "OPEN",
+        "title": "ci: the Playwright suite is a required context behind an always-run gate",
+        "updatedAt": "2026-11-29T13:30:33Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1011"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "D93F0B",
+            "name": "status:blocked"
+          }
+        ],
+        "number": 1010,
+        "readiness": {
+          "dod": {
+            "evidenced": 3,
+            "rows": 3
+          },
+          "dor": {
+            "estimable": true,
+            "independent": true,
+            "negotiable": true,
+            "small": true,
+            "testable": true,
+            "valuable": true
+          },
+          "parts": 2,
+          "scenarios": 3,
+          "schema": "unit-readiness/v1",
+          "story": true,
+          "verified": 3
+        },
+        "state": "OPEN",
+        "title": "standards: a closed conformance gap leaves the baseline, and the design-pack check catches a stale baseline on the PR",
+        "updatedAt": "2026-11-29T12:57:30Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1010"
+      },
+      {
+        "labels": [
+          {
+            "color": "d73a4a",
+            "name": "bug"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          }
+        ],
         "number": 1009,
         "state": "OPEN",
         "title": "ci: one pre-PR gate that runs the shard for the DIFF — clippy --all-targets, constants blast radius, migration tail, stale-artifact retry",
-        "updatedAt": "2026-11-29T12:55:18Z",
+        "updatedAt": "2026-11-29T13:09:31Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1009"
       },
       {
@@ -27,14 +200,14 @@
             "name": "bug"
           },
           {
-            "color": "0E8A16",
-            "name": "status:ready"
+            "color": "FBCA04",
+            "name": "status:claimed"
           }
         ],
         "number": 1008,
         "state": "OPEN",
         "title": "test: two liveness assertions fail on runner load (sse_board delivery <200 ms; the unmetered-abort 500 ms sleep)",
-        "updatedAt": "2026-11-29T12:54:09Z",
+        "updatedAt": "2026-11-29T13:30:38Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1008"
       },
       {
@@ -186,7 +359,7 @@
         },
         "state": "OPEN",
         "title": "standards: the record stamps its standard and generation, and optional sections stop downgrading a row",
-        "updatedAt": "2026-11-29T12:53:10Z",
+        "updatedAt": "2026-11-29T13:29:43Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/997"
       },
       {
@@ -226,7 +399,7 @@
         },
         "state": "OPEN",
         "title": "programme: the tranches 0–2 record rework — 195 open packages to zero",
-        "updatedAt": "2026-11-29T09:38:39Z",
+        "updatedAt": "2026-11-29T13:15:49Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/996"
       },
       {
@@ -783,7 +956,7 @@
         },
         "state": "OPEN",
         "title": "programme: tranche 12 — T15 pack, readiness and its closure record",
-        "updatedAt": "2026-11-29T06:27:54Z",
+        "updatedAt": "2026-11-29T13:21:17Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/961"
       },
       {
@@ -823,7 +996,7 @@
         },
         "state": "OPEN",
         "title": "programme: the tranche-6 completion — the v4 pack set and the review that was never recorded live",
-        "updatedAt": "2026-11-28T15:58:41Z",
+        "updatedAt": "2026-11-29T13:21:24Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/959"
       },
       {
@@ -863,7 +1036,7 @@
         },
         "state": "OPEN",
         "title": "programme: the tranche-5 exit — the v4 residue to zero and the review that authorises tranche 6",
-        "updatedAt": "2026-11-29T12:56:17Z",
+        "updatedAt": "2026-11-29T13:27:03Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/958"
       },
       {
@@ -16834,7 +17007,7 @@
       }
     ],
     "provenance": {
-      "sha256": "e95b4edc83fd9dc728c36257076c17114ab5da6b3496d7886c24d7c3cd67da22",
+      "sha256": "79b14cab6df9cdf6f0eb8d6edbbde48070ef88766489071d9a54cb1c019588e2",
       "source": "github:nonagenticai/conveyor",
       "tenant": "nonagentic"
     },
@@ -17097,7 +17270,7 @@
         "plateau": "delivery",
         "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
         "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
-        "reopened_at": "2026-11-21T17:46:23.54215+00:00",
+        "reopened_at": "2026-11-29T13:19:47.373646+00:00",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "v1",
         "tranche": 0,
@@ -17109,8 +17282,8 @@
       "project_type_code": "it",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "status": "closed",
-      "updated_at": "2026-11-29T08:58:27.34293+00:00",
-      "version": 12
+      "updated_at": "2026-11-29T13:31:07.179349+00:00",
+      "version": 14
     },
     {
       "board_count": 1,

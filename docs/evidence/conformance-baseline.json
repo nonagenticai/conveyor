@@ -490,15 +490,6 @@
     },
     {
       "rule": "mandatory_artefacts",
-      "subject": "S00",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "mandatory_artefacts",
       "subject": "S01",
       "severity": "P1",
       "disposition": "rework",
