@@ -260,6 +260,23 @@ async fn max_board_seq(pg: &support::Pg, tenant_id: uuid::Uuid, board_id: &str) 
     .expect("max board seq")
 }
 
+/// A newer event on ANOTHER topic: the tenant's newest seq is then greater than the board's, so
+/// the boundary assertion discriminates a board-scoped replay from a tenant-wide cursor
+/// (2026-11-29 audit: without this row the topic-scope mutant is inert in the fixture).
+async fn seed_offboard_event(pg: &support::Pg, tenant_id: uuid::Uuid) -> i64 {
+    sqlx::query_scalar(
+        "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id, payload)
+         VALUES ($1, $2, 'run.started', 'run', $3, '{}')
+         RETURNING seq",
+    )
+    .bind(tenant_id)
+    .bind(format!("run:{}", uuid::Uuid::now_v7()))
+    .bind(uuid::Uuid::now_v7())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed an off-board event")
+}
+
 async fn move_card(
     running: &support::Running,
     card_id: &str,
@@ -290,10 +307,16 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     let waiting = lanes["waiting"].clone();
     let card_id = create_card(&running, &board_id, &active, "Mover").await;
 
-    // The newest seq ON THIS BOARD. The subscription below resumes from 0, so the replay is
-    // NON-empty and the boundary's position is provable (audit finding, 2026-11-29): a boundary
-    // emitted before the replay would carry 0, not this.
+    // The newest seq ON THIS BOARD, after a deliberately NEWER event on another topic — so the
+    // assertion below cannot be satisfied by a tenant-wide cursor. The subscription resumes from
+    // 0, so the replay is NON-empty and the boundary's position is provable (audit finding,
+    // 2026-11-29): a boundary emitted before the replay would carry 0, not this.
+    let off_board = seed_offboard_event(&pg, seeded.tenant_id).await;
     let before = max_board_seq(&pg, seeded.tenant_id, &board_id).await;
+    assert!(
+        off_board > before,
+        "the tenant's newest event ({off_board}) must be off this board ({before})"
+    );
     // A second client, already subscribed, before the move happens.
     let mut stream = Sse::open(
         &running.base(),
