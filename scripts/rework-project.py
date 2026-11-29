@@ -103,11 +103,15 @@ class Runner:
         today: str | None = None,
         keep_active: bool = False,
         closure_asset: str | None = None,
+        artefacts_only: bool = False,
+        skip_lifecycle: bool = False,
     ) -> None:
         self.project = project
         self.content = content
         self.evidence = evidence
         self.dry_run = dry_run
+        self.artefacts_only = artefacts_only
+        self.skip_lifecycle = skip_lifecycle
         self.demo_cadence = demo_cadence
         self.delegation = delegation
         self.tranche_label = tranche_label
@@ -498,8 +502,13 @@ class Runner:
         board = self._read("architecture.board_list", {})
         self.board = board["items"][0]["id"]
 
-        # 1. reopen a closed project, citing the delegation the rework runs under
-        if project["status"] == "closed":
+        # 1. reopen a closed project, citing the delegation the rework runs under. The two
+        #    no-lifecycle modes skip it: a closed project's close gate now demands documents it
+        #    never published, so reopening it to repair its artefact bindings would strand it
+        #    open (measured on S00, 2026-11-29 — repaired by publishing the five documents).
+        if project["status"] == "closed" and not (
+            self.artefacts_only or self.skip_lifecycle
+        ):
             # A reopen is legal only for a project the retrospective judged "rework"; the
             # verdict is a programme-owned key, so the factory records it first (measured on
             # T19: `projects.reopen` refused with meta.viability absent).
@@ -884,6 +893,12 @@ class Runner:
                 edges.add((source, target))
                 print("  artefact: carried the superseded row's links onto the repair")
 
+        # 5c. artefacts-only stops here: the artefact rows are bound, approved and documented,
+        #     and the project's lifecycle (contract, baselines, closure) is deliberately untouched.
+        if self.artefacts_only:
+            print(f"  artefacts-only: {self.project} repaired without a lifecycle")
+            return
+
         # 6. the delivery contract
         delivery = [
             c for c in contracts
@@ -1232,6 +1247,12 @@ class Runner:
         self.discharge_rework_cards()
 
         # 11. closure request -> decision -> the destructive close gate -> close
+        if self.skip_lifecycle:
+            # The record is written; the project's status is left as it was found. A closed
+            # project whose record is being completed must not be reopened to write it, and an
+            # active one must not be closed by a repair run.
+            print("  closure: skipped (--skip-lifecycle)")
+            return
         row = self.project_row()
         if not self.closes_project():
             print("  closure: not applicable (the project stays active)")
@@ -2146,6 +2167,15 @@ def self_test() -> None:
     if default.demo_cadence != DEMO_CADENCE or "tranche 0" not in default.reopen_reason():
         raise SystemExit("self-test: the default shape is no longer tranche 0")
 
+    only = runner(artefacts_only=True)
+    if not only.artefacts_only or only.skip_lifecycle:
+        raise SystemExit("self-test: the artefacts-only flag is not carried on the runner")
+    repair = runner(skip_lifecycle=True)
+    if not repair.skip_lifecycle or repair.artefacts_only:
+        raise SystemExit("self-test: the skip-lifecycle flag is not carried on the runner")
+    if runner().artefacts_only or runner().skip_lifecycle:
+        raise SystemExit("self-test: a no-lifecycle mode is on by default")
+
     second = runner(
         demo_cadence="demo-cadence-1",
         tranche_label="tranche 1",
@@ -2355,6 +2385,18 @@ def main() -> None:
         help="the approved closure governed_asset a resumed run names as the destructive "
         "gate's typed evidence (the id the earlier run's close_request created)",
     )
+    parser.add_argument(
+        "--artefacts-only",
+        action="store_true",
+        help="repair and bind the project's artefact set (and its artefact documents) without "
+        "reopening or closing the project",
+    )
+    parser.add_argument(
+        "--skip-lifecycle",
+        action="store_true",
+        help="write the project's record (contract, registers, baselines, outputs, review) "
+        "without reopening or closing it",
+    )
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -2381,6 +2423,8 @@ def main() -> None:
         acts_path=args.acts,
         keep_active=args.keep_active,
         closure_asset=args.closure_asset,
+        artefacts_only=args.artefacts_only,
+        skip_lifecycle=args.skip_lifecycle,
     ).run()
 
 
