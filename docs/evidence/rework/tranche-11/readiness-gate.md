@@ -331,3 +331,70 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
   execution verifies the authorisation record, re-applies the ten inputs
   (`scripts/rework-readiness.py`), takes a fresh snapshot, runs the dry run to exit 0 with three
   `PREFLIGHTED`, and runs the factory with `--publish` from the deployed transport.
+
+## Merge-readiness — re-measured 2026-11-29 (second)
+
+- **Main merged again.** `origin/main@9be99bc9c` (10 commits since `19042b246`: #854's tranche-4
+  exit `7f3a0e416` — PR #986, tranche 5 authorised; the lane-cap withdrawal `d0e3e8727` (#994);
+  the work-package spec (#960/#999, migration 0112); the kata tenant (#988, migration 0113); the
+  readiness summary (#979)) merged into the lane as **`bf056b893`**. The overlap probe named
+  exactly three files changed on both sides: `docs/evidence/record/journal.jsonl` and the
+  generated `docs/design/docs/documents.{js,json}`.
+- **The journal union was not vacuous this time.** Main appended one entry since the last merge —
+  `tranches.review`, natural key `tranche-review:4` — so the union is main's 517 lines plus this
+  lane's ten (**527 lines, 526 entries**; no natural key duplicated). `promote-record.py --check`
+  is green and no existing line was rewritten.
+- **Documents regenerated.** `documents.{js,json}` were regenerated with `build-docs.py` (**688
+  documents**, up from 598); `build-docs.py --check` is green afterwards (688 sources, 0
+  failures) — the committed projection is the sources' fixed point.
+- **Gates at the merged tree, measured this run.** `check-docs.cjs` 12; `check-data.cjs` **49**
+  (main rewrote the script, +79 lines, so the count is not comparable with the earlier 465);
+  `check-standards.cjs` **1370 artefacts** (707 evidenced, 232 partial, 431 absent), exit 0; the
+  three content checkers exit 0 at `/tmp/snap-11`; `promote-record.py --check` 526 entries;
+  `git diff --check` clean.
+- **Dry runs.** Unmodified snapshot: exit 1, exactly `tranche 11 is 'planned'; only
+  authorised/closed/in_review may be reworked`, no journal written. Fixture-authorised
+  `/tmp/snap-11-auth` (its `msp.json` tranche-11 row carries `meta.fixture_authorisation: true` —
+  a rehearsal, not a decision): exit 0, three members `DRY` (S14, T6, T8), summary
+  `{"blocked": 0, "green": 0, "red": 0}`, tree clean. (`PREFLIGHTED` is the journal state of a
+  real run; a dry run writes nothing.)
+- **Audit.** `--report --out /tmp/audit11` reports **64 gaps** (P0 8 / P1 50 / P2 6), the same
+  **ten** naming a tranche-11 subject (the table above, unchanged). The +1 over the earlier 63 is
+  main-side data: re-running the audit against the pre-merge `output-standard.json` returns the
+  identical 64-gap set, so the standard change is not the cause and no tranche-11 row moved. The
+  committed `conformance-gap-register.{json,md}` were byte-identical after the run
+  (`72a5e7b2…` / `4fe07597…`); the `--out` trap did not fire.
+- **Issue contract at the new checker.** `board.py --repo nonagenticai/conveyor --contract 963`
+  and `--dor 963` both exit 0 (the new `issue_contract.py` derives `readiness_summary` and counts
+  DoD evidence cells; the body passes unchanged).
+- **Instrument deltas and what execution inherits.**
+  - `verify-project.py::check_contract` now selects a live contract **with
+    `kind='delivery_contract'`**, so the SoAW can no longer pass as the delivery contract.
+    `rework-project.py` requests the contract with that kind (`rework-project.py:934`) and the
+    three packs' `delivery_contract` bodies carry `commitments`/`compliance`/`approval`; the
+    receipt check therefore reads the row the factory writes. No pack edit.
+  - `rework-project.py` now clears a stale `closure_outputs` declaration on a project that stays
+    active (the S14 `--keep-active` route) and handles the dry-run supersede placeholder
+    (`DryValue`) that previously crashed a preflight.
+  - `publish-artefact-bodies.py` skips authored rows in its dry run instead of crashing on the
+    missing `_summary`.
+  - `rework-batch.py` falls back to the lane head when a snapshot's `git_sha` is `unknown`;
+    `snapshot-live.sh` already passes `--git-sha`, so execution's receipts cite its head.
+  - Migrations **0112/0113** put main at schema **113**; the replay copies are at 110. Execution
+    migrates its record forward (the branch binary's runtime migrator) before the readiness
+    re-apply.
+- **Lane cap — correcting the previous section.** `docs/plans/03-DELIVERY.md` (main `d0e3e8727`,
+  #994) **withdrew the four-lane cap**; the 12/24/48 h idle ladder remains as a report, not a
+  refusal. The bullet above that names a "4-lane cap" is superseded.
+- **Chain re-measured 2026-11-29 12:2xZ.** #854 merged (`7f3a0e416`, PR #986) — tranche 5
+  `authorised`; #958 is claimed by its own session with branch `issue/958-tranche-5` @
+  `6d6a96c1b`; #959 is open, `status:blocked`, with no branch. Tranche 11 remains the last link
+  (#958 → #959 → #755 slice 1 (tranche 7) → #952 (tranche 8) → #954 (tranche 9) → tranche 10
+  authorised → #964 → **#963**). Nothing authorises tranche 11; no session may write the
+  sponsoring group's decision.
+- **The trigger is unchanged:** #755 records the tranche-10 review and authorises tranche 11;
+  execution then verifies the authorisation record, re-applies the ten inputs with
+  `scripts/rework-readiness.py` (new ids, `cadences-exec.json`), takes a fresh snapshot, runs the
+  dry run, and runs the factory with `--publish` from the deployed transport
+  (`CONVEYOR_SSH_KEY=~/.ssh/strato-vps`, `CONVEYOR_HOST=admin@100.81.177.99`,
+  `TENANT=nonagentic`).
