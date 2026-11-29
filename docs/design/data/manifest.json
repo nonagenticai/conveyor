@@ -2540,16 +2540,16 @@
       "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf"
     },
     {
-      "bytes": 29532,
+      "bytes": 29540,
       "path": "coverage.js",
       "records": 0,
-      "sha256": "a2220db7ec497bf0eaf6e1730c2d3b26c380783c6d531f70a4c68e41a64663cf"
+      "sha256": "2f9b0e103f1dce0db1bc907373b6fdf7f9ecda2867224974413a35a7d7154fec"
     },
     {
-      "bytes": 54707,
+      "bytes": 54737,
       "path": "coverage.json",
       "records": 0,
-      "sha256": "1442eee5aa1ddb3f96361cdd670730519cbddce6b5a2e972ae782dc98339af06"
+      "sha256": "ed29bad548ae60007765bf670d0aa8976c503bbf23b5a5a8b7dc7feaafd53106"
     },
     {
       "bytes": 106,
@@ -2570,10 +2570,10 @@
       "sha256": "0c7e61f02333172b53d9f1877b9396ab4a13d26faa6e513225c2e8900f331624"
     },
     {
-      "bytes": 218119,
+      "bytes": 219995,
       "path": "issues.json",
       "records": 436,
-      "sha256": "9c0a8eb3f432a1669bc9d8e1c0930ef9a9d27f8d3777ede385732d9f84ebbe28"
+      "sha256": "88477617b7db46d5bffff9015f7ac5337b2daa6265e48dd8159f31d074bb7d75"
     },
     {
       "bytes": 4020,
