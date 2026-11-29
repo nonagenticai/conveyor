@@ -269,3 +269,63 @@ at the fresh snapshot anyway: the driver passed its own pre-write content gate f
 packs, then blocked every member on `architecture.board_list` with exactly
 `CONVEYOR_SSH_KEY is required for the real transport` — an instrument gap, no write and no
 receipt. Execution runs the factory from the deployed transport, exactly as #854's live runs do.
+
+## Merge-readiness — re-measured 2026-11-29
+
+- **Main merged.** `origin/main@19042b246` (7 commits since `491be125e`: four registry refreshes,
+  the eval-instrument-digest migration `0111`, the chooser queue, the 4-lane cap) merged into the
+  lane as `05105bdde` from tip `ddb938f75`. `git merge-tree` predicted and the merge confirmed
+  exactly two files changed on both sides: the generated `docs/design/docs/documents.{js,json}`.
+  They were **regenerated** with `build-docs.py` and never hand-merged; the regeneration produced
+  no delta beyond the automatic union, and `build-docs.py --check` is green afterwards, which is
+  the proof that the committed projection is the sources' fixed point.
+- **The journal union was vacuous, not skipped.** Main did not touch
+  `docs/evidence/record/journal.jsonl` since the merge-base `491be125e`; the union rule (header,
+  main's entries, then this lane's ten) still stands for any later merge that does.
+  `promote-record.py --check` is green at **525 entries**, no line rewritten.
+- **Merge, not rebase — a recorded deviation from the preflight above.** The lane already carries
+  merge commit `70ed25522`; a rebase would rewrite the history the two 2026-11-28 snapshots cite.
+  Execution must still repeat preflight steps 1–4 against whatever `origin/main` is then.
+- **Gates at the merged tree (`05105bdde`), measured this run:**
+  `build-docs.py --check` 598 sources / 0 failures; `check-docs.cjs` 12; `check-data.cjs` 465;
+  `check-standards.cjs` 1300 artefacts (490 evidenced, 240 partial, 570 absent), exit 0;
+  the three content checkers exit 0 at `/tmp/snap-11`; `git diff --check` clean.
+- **Pinned snapshot, deliberately.** The content checkers and the audit run at `/tmp/snap-11`,
+  the 2026-11-28 snapshot the preparation was validated on. The record's *current* state is
+  measured directly (below); a fresh snapshot is execution's re-pin, because the shared copy no
+  longer carries the tranche-11 cadences until step 0 re-applies them — a fresh snapshot today
+  would red the P1.1 assertion for a reason that is already known and scheduled, not a regression.
+- **The dry run is still the pre-authorisation refusal**, not the execution gate:
+  ```
+  $ python3 scripts/rework-batch.py --tranche 11 --snapshot /tmp/snap-11/data \
+      --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-11.jsonl --dry-run
+  tranche 11 is 'planned'; only authorised/closed/in_review may be reworked
+  exit=1
+  ```
+  No journal was written. Exit 0 with three `PREFLIGHTED` remains the post-authorisation gate.
+- **Audit unchanged.** `--report --out /tmp/audit11` (never into the repo) reports **63 gaps**,
+  the same ten naming a tranche-11 subject (the table above: three `project_in_unauthorised_tranche`
+  — T6 P0, T8 P0, S14 P1 — and the seven pack-dischargeable rows for T6/T8/S14). The committed
+  `docs/evidence/conformance-gap-register.{json,md}` were byte-identical after the run
+  (`git hash-object` `a05f0af9…` / `40f100f1…`); the `--out` trap did not fire.
+- **Authorisation re-measured 2026-11-29 06:2xZ — unchanged.** The record (`conveyor-restore`,
+  DB `conveyor`, `127.0.0.1:55458`) holds tranches 10–13 `planned` with `authorised_at=null`
+  (tranche 4 is the newest authorised, 2026-11-28T12:46:24Z). #755 is open and carries only the
+  tranche-3 review (last substantive comment 2026-11-28T15:47Z). The chain has not advanced:
+  #854's PR #986 is open (last updated 2026-11-28T22:00Z), and no `issue/958-*` or `issue/959-*`
+  branch exists. Nothing authorises tranche 11; no session may write the sponsoring group's
+  decision.
+- **Execution preconditions, named exactly** (from the estate machine table and
+  `scripts/programme-record.py`):
+  `CONVEYOR_SSH_KEY=~/.ssh/strato-vps`, `CONVEYOR_HOST=admin@100.81.177.99`, `TENANT=nonagentic`
+  for the deployed transport the factory's publish half needs. The branch binary
+  (`PROGRAMME_RECORD_BIN`) covers the branch-only actions (readiness re-apply, snapshots).
+- **Two main-side conventions the execution PR must satisfy** (new since the packs were authored):
+  the `.github/pull_request_template.md` **Ratchet delta** row — a `docs/design/data/standards.js`
+  change must state its due-absent count before → after — and the 4-lane cap / 12-24-48 h idle
+  ladder in `docs/plans/03-DELIVERY.md`. The packs themselves are unaffected; the gates above are
+  the same ones the PR runs.
+- **The trigger is unchanged:** #755 records the tranche-10 review and authorises tranche 11; then
+  execution verifies the authorisation record, re-applies the ten inputs
+  (`scripts/rework-readiness.py`), takes a fresh snapshot, runs the dry run to exit 0 with three
+  `PREFLIGHTED`, and runs the factory with `--publish` from the deployed transport.
