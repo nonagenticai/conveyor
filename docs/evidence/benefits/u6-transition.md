@@ -28,6 +28,23 @@ was activated. This is the recorded sequence, not a workaround.
 
 ## The read-backs (live, 2026-11-29)
 
+### The profile receipt (P2.2) — every id and version
+
+| Ref | id | version | status | operational area |
+|---|---|---|---|---|
+| B1 | `01a1e9de-4e4f-757e-a8c8-bf3522e5adcf` | 7 | active | the conveyor programme |
+| B2 | `01a1e9df-0308-7fdc-8492-32db1e582a2d` | 6 | active | the conveyor programme |
+| B3 | `01a1e9df-0c4b-7807-b35c-5810ec418d45` | 2 | draft | the conveyor programme |
+| B4 | `01a1e9df-1592-79a5-839e-037d8fe4251b` | 6 | active | the conveyor programme |
+| B5 | `01a1e9df-1e42-7199-87e1-23c577c62f8e` | 6 | active | the conveyor programme |
+| B6 | `01a1e9df-27b8-7827-ae4e-6d48ca5904e8` | 6 | active | the conveyor programme |
+| B7 | `01a20c80-c0c3-7788-9cc2-bb18a102a2f7` | 7 | active | BCM |
+| B8 | `01a21af9-cfcd-73ab-8eff-39cab33f7525` | 3 | draft | the conveyor programme |
+
+B3 and B8 stay `draft`: B3 is complete but has no transition; B8's target (52 destinations with a
+passing spec) is unmet (0 of 56 verified), so it cannot be activated as realized. Neither is a gap
+for the audit.
+
 - **B7** — v7, `active`; six groups set; `operational_area` `BCM`; baseline
   `{value: 0, unit: "meetings with a position per required department", measured_at:
   2026-11-24T23:59:59Z, method: …}`; the transition row carries `baseline_measured_at`
