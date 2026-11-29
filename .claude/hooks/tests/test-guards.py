@@ -217,13 +217,24 @@ def main() -> int:
 
     LANE_CMD = "git worktree add -b issue/950-lane-cap .worktrees/issue-950 origin/main"
 
-    def lane_fixture(remote, prs=(), current=None, remote_problem=None, pr_problem=None):
+    def lane_fixture(
+        remote,
+        prs=(),
+        current=None,
+        remote_problem=None,
+        pr_problem=None,
+        released=(),
+        release_problem=None,
+    ):
         return patched(
             remote_issue_numbers=lambda cwd: (
                 (None, remote_problem) if remote_problem else (set(remote), None)
             ),
             open_pr_issue_numbers=lambda cwd: (
                 (None, pr_problem) if pr_problem else (set(prs), None)
+            ),
+            released_issue_numbers=lambda cwd, r, p: (
+                (None, release_problem) if release_problem else (set(released), None)
             ),
             _current_issue=lambda cwd: current,
         )
@@ -349,6 +360,92 @@ def main() -> int:
         assert ok, reason
         return ok, reason
 
+    # ---- the handoff release (conveyor#993) --------------------------------------------
+    import datetime as _dt
+
+    def _ts(value: str):
+        return _dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    def handed_off_branch_not_counted():
+        labels = []
+        comments = [
+            {
+                "body": "<!-- handoff -->\n**State:** HEAD a\n**Blocked:** none",
+                "createdAt": "2026-11-28T12:00:00Z",
+            }
+        ]
+        released = lane_guard.lane_is_released(
+            labels, comments, _ts("2026-11-28T11:00:00Z")
+        )
+        assert released, "a handoff at/after the head must release the lane"
+        return True, "handoff at/after the head releases the lane"
+
+    def head_after_handoff_counted():
+        labels = []
+        comments = [
+            {
+                "body": "<!-- handoff -->\n**Blocked:** none",
+                "createdAt": "2026-11-28T10:00:00Z",
+            }
+        ]
+        released = lane_guard.lane_is_released(
+            labels, comments, _ts("2026-11-29T10:00:00Z")
+        )
+        assert not released, "work after the handoff keeps the lane active"
+        return True, "head newer than the handoff stays active"
+
+    def blocked_lane_not_counted():
+        released = lane_guard.lane_is_released(["status:blocked"], [], None)
+        assert released, "status:blocked must release the lane"
+        return True, "status:blocked releases the lane"
+
+    def ready_with_branch_not_counted():
+        released = lane_guard.lane_is_released(["status:ready"], [], None)
+        assert released, "status:ready with a stray branch is drift, not a lane"
+        return True, "status:ready releases the lane"
+
+    def blocked_line_none_is_not_a_blocker():
+        labels = []
+        comments = [
+            {
+                "body": "<!-- handoff -->\n**Blocked:** none — #938 is ready",
+                "createdAt": "2026-11-28T12:00:00Z",
+            }
+        ]
+        released = lane_guard.lane_is_released(
+            labels, comments, _ts("2026-11-29T10:00:00Z")
+        )
+        assert not released, "`none — …` must not read as a blocker"
+        return True, "`none — …` is not a blocker"
+
+    def blocked_line_names_a_blocker():
+        comments = [
+            {
+                "body": "<!-- handoff -->\n**Blocked:** #755 (it authorises tranche 8)",
+                "createdAt": "2026-11-29T10:00:00Z",
+            }
+        ]
+        released = lane_guard.lane_is_released([], comments, _ts("2026-11-29T11:00:00Z"))
+        assert released, "a named blocker must release the lane"
+        return True, "a named blocker releases the lane"
+
+    def lane_cap_released_branch_allowed():
+        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture(
+            {901, 902, 903, 904, 905}, released={901, 902, 903, 904}
+        ):
+            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
+        assert ok, reason
+        assert "NOT CHECKED" not in reason, reason
+        return ok, reason
+
+    def lane_cap_release_fails_open():
+        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture(
+            {901, 902, 903, 904}, release_problem="`gh issue view 901` exited 1"
+        ):
+            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
+        assert ok and "NOT CHECKED" in reason, reason
+        return ok, reason
+
     lane_cases = [
         ("lane_cap_denies_fifth", lane_cap_denies_fifth, False),
         ("lane_cap_allows_fourth", lane_cap_allows_fourth, True),
@@ -362,6 +459,14 @@ def main() -> int:
         ("lane_cap_switch_denied", lane_cap_switch_denied, False),
         ("lane_cap_git_C_denied", lane_cap_git_C_denied, False),
         ("lane_cap_heredoc_allowed", lane_cap_heredoc_allowed, True),
+        ("handed_off_branch_not_counted", handed_off_branch_not_counted, True),
+        ("head_after_handoff_counted", head_after_handoff_counted, True),
+        ("blocked_lane_not_counted", blocked_lane_not_counted, True),
+        ("ready_with_branch_not_counted", ready_with_branch_not_counted, True),
+        ("blocked_line_none_is_not_a_blocker", blocked_line_none_is_not_a_blocker, True),
+        ("blocked_line_names_a_blocker", blocked_line_names_a_blocker, True),
+        ("lane_cap_released_branch_allowed", lane_cap_released_branch_allowed, True),
+        ("lane_cap_release_fails_open", lane_cap_release_fails_open, True),
     ]
 
     for name, thunk, expect_allow in lane_cases:

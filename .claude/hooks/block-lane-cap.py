@@ -2,10 +2,16 @@
 """PreToolUse hook: deny creating a fifth active delivery lane for conveyor.
 
 The delivery contract (docs/plans/03-DELIVERY.md § CI budget) allows exactly four active lanes.
-An active lane is an issue with a live `issue/<n>-*` remote branch OR an open PR whose head is
-one; a claimed issue with neither is a reservation and does not count. Measured 2026-11-28: eight
-open PRs and fourteen live branches, so this guard refuses the fifth lane at the moment it is
-created instead of letting the queue discover it.
+An active lane is an open PR whose head is `issue/<n>-*`, OR a live branch of one that has work
+since it last stopped. **A handed-off or blocked lane is released**: the contract refuses the
+fifth claim only "until a lane merges, closes or is handed off". A lane is released when its issue
+carries `status:blocked`/`status:ready`, when its latest `<!-- handoff -->` comment names a
+non-empty `**Blocked:**` line, or when that handoff is at or after the branch head (no work since
+the stop). A claimed issue with no branch and no PR is a reservation and does not count.
+
+Measured 2026-11-29: 18 live branches, but 10 were handed off or parked (six tranche lanes waiting
+on #755); the branch-only count froze every new claim. The release restores the true active set.
+This guard still refuses the fifth lane at creation instead of letting the queue discover it.
 
 INTERCEPTED (only when the new branch matches `issue/<n>-<slug>`):
   * `git worktree add -b <branch> …`
@@ -22,13 +28,15 @@ ALLOWED:
 
 FAILS OPEN, visibly ("NOT CHECKED"), when `gh` or `git ls-remote` errors or times out: a wrong
 deny blocks every claim in this repo, which is far worse than a missed cap; the contract text
-remains authoritative.
+remains authoritative. A failed issue/handoff read is the same fail-open: an incomplete lane set
+is never counted as a denial.
 
 Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -48,6 +56,15 @@ GH_TIMEOUT = 10
 LANE_RE = re.compile(r"^issue/([0-9]+)-.+")
 REF_LANE_RE = re.compile(r"^refs/heads/issue/([0-9]+)-.+")
 NOT_CHECKED = "Lane cap NOT CHECKED"
+
+# A lane is RELEASED (not counted) when the contract's own stop conditions hold: the issue is
+# blocked/ready, or its latest handoff says what blocks it, or the handoff is at/after the branch
+# head (no work since the stop). `03-DELIVERY.md` § CI budget: the fifth claim is refused until a
+# lane "merges, closes or is handed off"; this is the handoff half.
+HANDOFF_MARKER = "<!-- handoff -->"
+RELEASE_LABELS = frozenset({"status:blocked", "status:ready"})
+BLOCKED_LINE = re.compile(r"^\s*\*\*Blocked:\*\*\s*(.*?)\s*$", re.I | re.M)
+NOT_BLOCKED = frozenset({"", "-", "—", "none", "nothing", "no", "n/a"})
 
 
 def allow() -> NoReturn:
@@ -259,6 +276,150 @@ def open_pr_issue_numbers(cwd: str) -> tuple[set[int] | None, str | None]:
     return issues, None
 
 
+def _parse_time(value: object) -> dt.datetime | None:
+    """An ISO-8601 timestamp from GitHub, or None when it is absent/unreadable."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def lane_is_released(labels: list[str], comments: list[dict], head: dt.datetime | None) -> bool:
+    """The contract's handoff release, as a pure predicate.
+
+    Pure so the cases can be tested without a network or a clock: the caller supplies the issue's
+    labels, its comments (oldest first) and the newest head time of its `issue/<n>-*` branches.
+    """
+    if any(label in RELEASE_LABELS for label in labels):
+        return True
+    handoff = next(
+        (
+            comment
+            for comment in reversed(comments)
+            if HANDOFF_MARKER in (comment.get("body") or "")
+        ),
+        None,
+    )
+    if handoff is None:
+        return False
+    body = handoff.get("body") or ""
+    blocked = BLOCKED_LINE.search(body)
+    if blocked:
+        # The value is prose: `none — #938 is ready` is not a blocker, `the tranche chain — …`
+        # is one. Judge the first token, not the whole sentence.
+        first = blocked.group(1).strip().split(maxsplit=1)[0] if blocked.group(1).strip() else ""
+        if first.strip(".,;:").lower() not in NOT_BLOCKED:
+            return True
+    when = _parse_time(handoff.get("createdAt"))
+    return bool(when and head and when >= head)
+
+
+def repo_slug(cwd: str) -> tuple[str, str] | None:
+    """(owner, name) from the origin remote; None when it is not a github.com URL."""
+    lines = _git(["remote", "get-url", "origin"], cwd)
+    url = (lines[0].strip() if lines else "")
+    for prefix in (
+        "https://github.com/",
+        "http://github.com/",
+        "git@github.com:",
+        "ssh://git@github.com/",
+    ):
+        if url.startswith(prefix):
+            path = url[len(prefix):].removesuffix(".git")
+            owner, _, name = path.partition("/")
+            return (owner, name) if owner and name and "/" not in name else None
+    return None
+
+
+def branch_head_times(cwd: str) -> tuple[dict[int, dt.datetime] | None, str | None]:
+    """issue number -> the newest `origin/issue/<n>-*` head commit time. One GraphQL read.
+
+    The REST branch-list endpoint carries only `commit.sha`, so the dates need GraphQL. `refs`
+    filters by the `issue/` prefix and the repository has far fewer than the 100 returned.
+    """
+    slug = repo_slug(cwd)
+    if slug is None:
+        return None, "the origin remote is not a github.com URL"
+    owner, name = slug
+    query = (
+        "query($owner:String!,$name:String!){repository(owner:$owner,name:$name){"
+        'refs(refPrefix:"refs/heads/", first:100, query:"issue/"){'
+        "nodes{name target{... on Commit{committedDate}}}}}}"
+    )
+    out, problem = _run(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={query}",
+            "-f",
+            f"owner={owner}",
+            "-f",
+            f"name={name}",
+            "--jq",
+            '.data.repository.refs.nodes[] | [.name, .target.committedDate] | @tsv',
+        ],
+        cwd,
+        GH_TIMEOUT,
+        "gh api graphql refs",
+    )
+    if problem:
+        return None, problem
+    times: dict[int, dt.datetime] = {}
+    for line in (out or "").splitlines():
+        name, _, stamp = line.partition("\t")
+        match = LANE_RE.match(name.strip())
+        when = _parse_time(stamp.strip())
+        if not match or when is None:
+            continue
+        number = int(match.group(1))
+        if number not in times or when > times[number]:
+            times[number] = when
+    return times, None
+
+
+def released_issue_numbers(
+    cwd: str, remote: set[int], prs: set[int]
+) -> tuple[set[int] | None, str | None]:
+    """Issues whose live branch is handed off or blocked, so it costs no lane. None = cannot read."""
+    candidates = sorted(set(remote) - set(prs))
+    if not candidates:
+        return set(), None
+    heads, problem = branch_head_times(cwd)
+    if problem:
+        return None, problem
+    released: set[int] = set()
+    for number in candidates:
+        out, problem = _run(
+            ["gh", "issue", "view", str(number), "--json", "labels,comments"],
+            cwd,
+            GH_TIMEOUT,
+            f"gh issue view {number}",
+        )
+        if problem:
+            return None, problem
+        try:
+            row = json.loads(out or "")
+        except json.JSONDecodeError:
+            return None, f"`gh issue view {number}` returned unreadable JSON"
+        if not isinstance(row, dict):
+            return None, f"`gh issue view {number}` returned an unexpected shape"
+        labels = [
+            label.get("name")
+            for label in row.get("labels") or []
+            if isinstance(label, dict) and isinstance(label.get("name"), str)
+        ]
+        comments = [
+            comment for comment in row.get("comments") or [] if isinstance(comment, dict)
+        ]
+        if lane_is_released(labels, comments, heads.get(number)):
+            released.add(number)
+    return released, None
+
+
 def _current_issue(cwd: str) -> int | None:
     lines = _git(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
     if not lines:
@@ -384,7 +545,13 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 lane_cache[target] = (None, problem)
             else:
                 prs, problem = open_pr_issue_numbers(target)
-                lane_cache[target] = (None, problem) if problem else (remote | prs, None)
+                if problem:
+                    lane_cache[target] = (None, problem)
+                else:
+                    released, problem = released_issue_numbers(target, remote, prs)
+                    lane_cache[target] = (
+                        (None, problem) if problem else ((remote | prs) - released, None)
+                    )
         return lane_cache[target]
 
     for part in parts:
@@ -470,8 +637,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 f"Lane cap denied: creating `{branch}` would make {len(others) + 1} active "
                 f"lanes; the cap is {CAP}.\n\n"
                 f"Active lanes: {listed}\n\n"
-                "A lane is an issue with a live `issue/<n>-*` remote branch or an open PR from "
-                "one. Drain before add: finish, merge or hand off a lane above, then create the "
+                "A lane is an open PR from `issue/<n>-*`, or a live branch with work since its "
+                "last handoff. A handed-off or blocked lane is released and is not listed. "
+                "Drain before add: finish, merge or hand off a lane above, then create the "
                 f"branch. When a fifth lane is genuinely required, set `{OVERRIDE_ENV}` to a "
                 f"written reason of at least {MIN_OVERRIDE} characters; the override is audited.\n\n"
                 "Protocol: docs/plans/03-DELIVERY.md § CI budget."
