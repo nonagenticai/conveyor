@@ -19,7 +19,10 @@ use conveyor_auth::Role;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// A request as an admin caller (holds `approvals:write`).
+/// A request as an admin caller (holds `approvals:write`) in the engine's lane.
+///
+/// T7 (#958): the fixture's dry-run verb is a broker-only cluster write, so the gate tests carry
+/// the authority the broker passes ([`conveyor_actions::Authority::Internal`]).
 fn request_as(actor: Uuid, action: &str, input: Value, approval_id: Option<Uuid>) -> InvokeRequest {
     InvokeRequest {
         credential_alias: None,
@@ -32,7 +35,7 @@ fn request_as(actor: Uuid, action: &str, input: Value, approval_id: Option<Uuid>
         actor_kind: "user".to_owned(),
         role: Role::Admin,
         policy: Default::default(),
-        authority: conveyor_actions::Authority::Role,
+        authority: conveyor_actions::Authority::Internal,
         request_id: Some("rid-approval-evidence".to_owned()),
         trace_id: Some("trace-approval-evidence".to_owned()),
         depth: 0,

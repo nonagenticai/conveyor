@@ -20,6 +20,8 @@
 window.ConveyorConsole = (function () {
   const CONFIG_PATH = "/config.json";
   const ISSUES_PATH = "data/issues.json";
+  // U1 (#998): signed in, the registry is live from GitHub behind the server's 30 s cache.
+  const ISSUES_LIVE_PATH = "/api/issues";
   const VERIFIER_KEY = "conveyor.console.verifier";
   const STATE_KEY = "conveyor.console.state";
   const RETURN_KEY = "conveyor.console.return";
@@ -199,9 +201,12 @@ window.ConveyorConsole = (function () {
   }
 
   async function issues() {
-    const response = await fetch(ISSUES_PATH, { cache: "no-store" });
+    // Signed in: the live route. Signed out: the pack's committed path, which the server now
+    // serves from the same live cache — so a signed-out page still makes no `/api/` request.
+    const path = state.token ? ISSUES_LIVE_PATH : ISSUES_PATH;
+    const response = await fetch(path, { cache: "no-store", headers: headersFor() });
     if (!response.ok) {
-      throw new ConsoleError(response.status, { title: "Issue registry unavailable", detail: `GET ${ISSUES_PATH} answered ${response.status}` }, ISSUES_PATH);
+      throw new ConsoleError(response.status, { title: "Issue registry unavailable", detail: `GET ${path} answered ${response.status}` }, path);
     }
     const data = await response.json();
     return Array.isArray(data.issues) ? data.issues : [];

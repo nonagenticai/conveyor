@@ -299,7 +299,7 @@ test -z &quot;$(psql &quot;$DATABASE_URL&quot; -tAc &quot;select tablename from 
 <tr>
 <td>e</td>
 <td>SSE</td>
-<td>a second client on <code>board:{id}</code> gets <code>card.moved</code> <strong>≤ 200 ms</strong> after the mover's 200, live and on replay</td>
+<td>a second client on <code>board:{id}</code> gets <code>card.moved</code> <strong>live</strong> — proven structurally by the <code>stream.live</code> control frame, which the server emits only after its replay loop exits, so the doorbell is then the only delivery source — and on replay; the delivery is <strong>≤ 5 s</strong> of its event row as a sanity ceiling, with the measured value printed — the 200 ms observation of 2026-11-15 is recorded, not gated (owner ruling 2026-11-29, #1008)</td>
 </tr>
 <tr>
 <td>f</td>

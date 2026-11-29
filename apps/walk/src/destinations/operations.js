@@ -4,7 +4,7 @@
 // and one refused read never blanks its siblings.
 
 import { el, clear } from "../dom.js";
-import { opsGate, unconfiguredProblem } from "./ops-gate.js";
+import { opsGate, unavailableProblem } from "./ops-gate.js";
 
 /**
  * @typedef {{title: string, action: string, input: Record<string, unknown>, empty: string,
@@ -121,7 +121,7 @@ async function loadSection(ctx, host, spec) {
     host.append(grid(spec.labels, items.map(spec.cells), spec.testId));
   } catch (error) {
     clear(host);
-    const problem = unconfiguredProblem(error);
+    const problem = unavailableProblem(error);
     if (problem) {
       unconfigured = unconfigured ?? problem;
       return;

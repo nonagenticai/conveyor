@@ -92,6 +92,11 @@ a {
 .app {
   display: grid;
   grid-template-rows: auto 1fr;
+  /* The implicit `auto` column sized to the HUD's min-content: the tenant select's longest
+     option plus the HUD padding made the whole shell 205 px wide at a 195 px viewport (390 px at
+     200 % zoom), a 10 px horizontal scroll measured live on 2026-11-29 (#1024). A definite
+     minmax(0, 1fr) column pins the shell to the viewport. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -103,6 +108,9 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  /* #1024: a flex item's `min-width: auto` refuses to shrink below its content, so the HUD kept
+     its min-content width. 0 lets the bar take the track. */
+  min-width: 0;
   padding: 10px 16px;
   background: linear-gradient(180deg, var(--wood), var(--wood-dark));
   color: var(--parchment-light);
@@ -111,8 +119,11 @@ a {
 
 .brand {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  /* #1024: the wordmark is 181 px at 1.1rem; allow it to wrap rather than widen the bar. */
+  min-width: 0;
   font-family: var(--serif);
   font-size: 1.1rem;
   letter-spacing: 0.01em;
@@ -135,6 +146,9 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  /* #1024: the tenant select's min-content is its longest option; the row must be allowed to
+     shrink so the select can cap at the narrow media query's max-width. */
+  min-width: 0;
 }
 
 .who {
@@ -144,6 +158,9 @@ a {
 
 .tenant {
   max-width: 220px;
+  /* #1024: a select's intrinsic width follows its longest option ("Non-Agentic AI — admin" is
+     179 px); 0 lets it shrink to the narrow media query's max-width instead of widening the page. */
+  min-width: 0;
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid rgba(248, 239, 217, 0.4);

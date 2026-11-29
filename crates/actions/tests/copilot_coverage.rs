@@ -5,7 +5,9 @@
 //! 1. **No mutating action is unreachable.** Every `internal`/`external` action whose effect is
 //!    `write` or `destructive` is in the owner's copilot surface — the surface is a projection of the
 //!    registry, so an action that exists but cannot be reached is either a bug in the projection or a
-//!    capability the copilot silently lost.
+//!    capability the copilot silently lost. The one declared exception is the `ops` toolkit's
+//!    cluster verbs (T7, #958): they are deliberately broker-only, and a run reaches them through
+//!    `tools.call` under its binding — which the test asserts is itself on the surface.
 //! 2. **An unmapped operation fails by name.** [`unmapped`] is exercised with an injected name, so
 //!    the gate is a gate: a future screen element that forgets its action fails here loudly.
 //!
@@ -27,13 +29,25 @@ fn every_mutating_action_is_in_the_owners_copilot_surface() {
     let mut missing = Vec::new();
     for spec in registry().iter() {
         let exposed_kind = matches!(spec.kind, ActionKind::Internal | ActionKind::External);
-        if exposed_kind && spec.effect != Effect::Read && !names.contains(spec.name.as_ref()) {
+        // #958: the nine cluster verbs are dispatched by the broker under a run's binding, so
+        // they are absent from every direct surface by design. Their one reachable door is
+        // `tools.call`, asserted below.
+        let broker_only = conveyor_actions::ops::is_cluster_destination(spec.name.as_ref());
+        if exposed_kind
+            && spec.effect != Effect::Read
+            && !names.contains(spec.name.as_ref())
+            && !broker_only
+        {
             missing.push(spec.name.as_ref());
         }
     }
     assert!(
         missing.is_empty(),
         "mutating actions the copilot cannot reach: {missing:?}"
+    );
+    assert!(
+        names.contains("tools.call"),
+        "the broker dispatch is the cluster verbs' reachable door and must be on the surface"
     );
     // And the surface is not accidentally empty or tiny: the owner must see the bulk of the registry.
     assert!(

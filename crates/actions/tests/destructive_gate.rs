@@ -20,7 +20,11 @@ use uuid::Uuid;
 
 use conveyor_store as store;
 
-/// A request as an admin caller (the only role that holds `ops:write`).
+/// A request as an admin caller (the only role that holds `ops:write`) in the engine's lane.
+///
+/// T7 (#958): the cluster verbs are broker-only, so a direct caller is refused before the gate
+/// ever runs. This suite proves the gate the broker's destination still enforces, so it carries
+/// [`conveyor_actions::Authority::Internal`] exactly as the broker does.
 fn request(action: &str, input: Value, approval_id: Option<Uuid>) -> InvokeRequest {
     InvokeRequest {
         credential_alias: None,
@@ -33,7 +37,7 @@ fn request(action: &str, input: Value, approval_id: Option<Uuid>) -> InvokeReque
         actor_kind: "user".to_owned(),
         role: Role::Admin,
         policy: Default::default(),
-        authority: conveyor_actions::Authority::Role,
+        authority: conveyor_actions::Authority::Internal,
         request_id: Some("rid-destructive-gate".to_owned()),
         trace_id: Some("trace-destructive-gate".to_owned()),
         depth: 0,

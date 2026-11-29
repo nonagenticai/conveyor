@@ -153,8 +153,15 @@ impl Registry {
     }
 
     /// The MCP tools one role may call. A refused tool is absent, never listed-then-denied.
+    ///
+    /// The `ops` toolkit's cluster verbs are absent for every role (T7, #958): they are
+    /// dispatched by the broker under a run's binding, never called directly, so listing one
+    /// would advertise a call the shared `invoke` refuses with `403 internal_action`.
     pub fn tools(&self, role: conveyor_auth::Role) -> Vec<Value> {
-        self.permitted(role).map(crate::mcp::tool_json).collect()
+        self.permitted(role)
+            .filter(|spec| !crate::ops::is_cluster_destination(spec.name.as_ref()))
+            .map(crate::mcp::tool_json)
+            .collect()
     }
 }
 

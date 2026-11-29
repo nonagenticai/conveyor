@@ -27,6 +27,28 @@ window.installV2 = function (api, enterprise) {
   } = api;
 
   const $ = (q, r = document) => r.querySelector(q);
+  // #992: a unit of work's reader-facing state. The wire values stay OPEN/CLOSED; `merged`
+  // arrives from the issue registry when the row carries it. Without PR data a closed unit
+  // reads Completed; only an explicit "not merged" makes it Not planned.
+  const unitState = (issue) => {
+    const closed = String(issue.state || "").toUpperCase() === "CLOSED";
+    if (closed) return issue.merged === false ? "Not planned" : "Completed";
+    if (issue.merged === true) return "Completed";
+    return issue.state === "OPEN" ? "Open" : issue.state;
+  };
+  const unitTone = (issue) => {
+    const label = unitState(issue);
+    return label === "Completed" || label === "Not planned" ? "" : "amber";
+  };
+  // #992: a project's reader-facing status. The wire value stays `closed`.
+  const projectStatus = (status) =>
+    ({
+      active: "Active",
+      draft: "Draft",
+      paused: "Paused",
+      closed: "Completed",
+      archived: "Archived",
+    })[status] || status;
   const route = (label, page, cls = "", symbol = "arrow") =>
     btn(label, "navigate", `data-page="${page}"`, cls, symbol);
   const button = (label, action, attrs = "", cls = "", symbol = "") =>
@@ -1946,7 +1968,7 @@ window.installV2 = function (api, enterprise) {
         [
           "Status",
           B(
-            current.status || "draft",
+            projectStatus(current.status || "draft"),
             current.status === "active"
               ? "green"
               : current.status === "closed" || current.status === "archived"
@@ -2639,8 +2661,8 @@ window.installV2 = function (api, enterprise) {
     const issueRows = issues.map(
       (issue) =>
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-          issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state,
-          issue.state === "CLOSED" ? "" : "amber",
+          unitState(issue),
+          unitTone(issue),
         )}</td><td><small class="mono">${E(readinessText(issue))}</small></td></tr>`,
     );
     const issuePanel = panel(
@@ -2799,8 +2821,8 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(
           issue.number,
         )} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-          issue.state === "CLOSED" ? "Closed" : "Open",
-          issue.state === "CLOSED" ? "" : "amber",
+          unitState(issue),
+          unitTone(issue),
         )}</td><td>${
           C.can("cards.create")
             ? button("Intake", "feedback-intake", `data-issue="${E(issue.number)}"`, "small", "plus")
@@ -3709,8 +3731,8 @@ window.installV2 = function (api, enterprise) {
             ? `<span class="console-live">card</span>`
             : "—";
       return `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
-        issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state,
-        issue.state === "CLOSED" ? "" : "amber",
+        unitState(issue),
+        unitTone(issue),
       )}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${
         card ? `<strong>${E(card.name)}</strong><small class="mono">${E(lane ? lane.name : "")}</small>` : `<span class="muted">— not intaken</span>`
       }</td><td>${action}</td></tr>`;
@@ -3802,7 +3824,7 @@ window.installV2 = function (api, enterprise) {
         ["Feedback", "State", "Link"],
         feedback.map(
           (issue) =>
-            `<tr><td>${E(issue.title)}</td><td>${B(issue.state === "OPEN" ? "Open" : "Closed", issue.state === "OPEN" ? "amber" : "green")}</td><td><a href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td></tr>`,
+            `<tr><td>${E(issue.title)}</td><td>${B(unitState(issue), unitTone(issue))}</td><td><a href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td></tr>`,
         ),
       ) : note("No external feedback issues yet.")}<p class="muted">Document index: <a class="e-project-link" href="docs/documents.json" target="_blank" rel="noopener">documents.json</a> · <a class="e-project-link" href="docs/SPEC_V2.html">SPEC_V2 as HTML</a></p><div class="toolbar"><a class="btn" href="${E(live.feedback_url || "https://github.com/nonagenticai/conveyor/discussions")}" target="_blank" rel="noopener">Feedback &amp; discussion ↗</a><a class="btn" href="${E(reportUrl())}" target="_blank" rel="noopener">Report this screen ↗</a></div>`,
     );
@@ -4531,8 +4553,6 @@ window.installV2 = function (api, enterprise) {
       v.programme = F.programmes[0].id;
     }
     if (projects.length) {
-      const label = (status) =>
-        ({ active: "Active", draft: "Draft", paused: "Paused", closed: "Closed", archived: "Archived" })[status] || status;
       const tone = (status) => (status === "active" ? "green" : status === "closed" || status === "archived" ? "" : "amber");
       // The board's cards are the project's plan units; a card is complete when its lane's
       // kind is `done`. A snapshot without boards leaves the counts at zero, not at a guess.
@@ -4569,7 +4589,7 @@ window.installV2 = function (api, enterprise) {
           programme: row.programme_id,
           type: row.project_type_code || "delivery",
           phase: 0,
-          status: label(row.status),
+          status: projectStatus(row.status),
           tone: tone(row.status),
           agents: [],
           completed: issues ? issues.completed : progress.completed,
@@ -6428,8 +6448,8 @@ window.installV2 = function (api, enterprise) {
           labels: [],
         },
     );
-    const open = issues.filter((row) => row.state === "OPEN").length;
-    const closed = issues.filter((row) => row.state === "CLOSED").length;
+    const open = issues.filter((row) => unitState(row) === "Open").length;
+    const completed = issues.filter((row) => unitState(row) === "Completed").length;
     const statusOf = (issue) => {
       const label = (issue.labels || [])
         .map((row) => row.name)
@@ -6480,14 +6500,14 @@ window.installV2 = function (api, enterprise) {
     };
     const issueRows = issues.map(
       (issue) =>
-        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(issue.state === "CLOSED" ? "Closed" : issue.state === "OPEN" ? "Open" : issue.state, issue.state === "CLOSED" ? "" : "amber")}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
+        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · GitHub issues`,
       issueRows.length
-        ? table(["Issue", "GitHub state", "Readiness", "Card", "Lane", "Run", "Evidence"], issueRows)
+        ? table(["Issue", "State", "Readiness", "Card", "Lane", "Run", "Evidence"], issueRows)
         : `<p class="muted">No GitHub issues are registered for this project.</p>`,
-      B(`${open} open · ${closed} closed`),
+      B(`${open} open · ${completed} completed`),
     );
     const unlinked = cards.filter((row) => row.issue == null);
     const unlinkedPanel = unlinked.length

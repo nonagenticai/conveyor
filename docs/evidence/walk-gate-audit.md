@@ -105,6 +105,14 @@ does not re-litigate it.
 F2 and F3 are follow-ons on the owning wings; S4 edits no sibling module. Both are linked above and
 carry their own Definition of Ready.
 
+### Corrections (2026-11-29, #1024)
+
+- **F3 is fixed.** #910 (PR #943, merged) renders the source's real `key`, binds the query to a
+  selected capability, and sends the flat `{limit:100}` the handler flattens; its spec asserts each.
+  The row above is kept as the date it was measured.
+- **F2 is implemented.** #912 (PR #991) adds the seven verbs, with If-Match where the handler
+  requires it and the approval gate for the destructive clear.
+
 ## 7. Compliance statement
 
 Every non-live state the walk renders is either (a) a runtime manifest check, which cannot drift from

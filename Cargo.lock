@@ -1109,6 +1109,7 @@ dependencies = [
  "conveyor-store",
  "metrics",
  "metrics-exporter-prometheus",
+ "regex",
  "reqwest",
  "rust_decimal",
  "serde",
