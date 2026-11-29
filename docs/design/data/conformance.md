@@ -1,11 +1,11 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `9c5e3a14f8ab98069e12fe9d2f5f6906646b0833` generated `2026-11-29T09:37:40.302903+00:00` from `docs/design/data`.
+Snapshot: `c140d810b9ca3d6c1d21e5f57a92b61ba4563b03` generated `2026-11-29T12:52:54.061931+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 16 |
-| P1 | 100 |
+| P1 | 99 |
 | P2 | 10 |
 | P3 | 0 |
 
@@ -110,7 +110,6 @@ Snapshot: `9c5e3a14f8ab98069e12fe9d2f5f6906646b0833` generated `2026-11-29T09:37
 | `project_in_unauthorised_tranche` | `S18` | P1 | project is active in tranche 9 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `S19` | P1 | project is active in tranche 8 whose state is 'planned' |
 | `project_in_unauthorised_tranche` | `T19F` | P1 | project is active in tranche 6 whose state is 'planned' |
-| `unpublished_declared_output` | `GEMBA-WALK` | P1 | declared outputs are not published: evidence |
 | `unpublished_declared_output` | `S06` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `S06b` | P1 | declared outputs are not published: project-brief |
 | `unpublished_declared_output` | `S06c` | P1 | declared outputs are not published: project-brief |
@@ -135,7 +134,7 @@ Snapshot: `9c5e3a14f8ab98069e12fe9d2f5f6906646b0833` generated `2026-11-29T09:37
 | Project | Status | Tranche | P0 | P1 | P2 | P3 |
 |---|---|---:|---:|---:|---:|---:|
 | DESIGN-PUBLISH | closed | 0 | 0 | 0 | 0 | 0 |
-| GEMBA-WALK | active | 0 | 0 | 1 | 0 | 0 |
+| GEMBA-WALK | active | 0 | 0 | 0 | 0 | 0 |
 | P0 | closed | 0 | 0 | 0 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
 | S00 | closed | 0 | 0 | 1 | 0 | 0 |

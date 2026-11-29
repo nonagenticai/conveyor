@@ -1,8 +1,122 @@
 {
   "feedback": [],
-  "generated_at": "2026-11-29T09:37:40.302903+00:00",
+  "generated_at": "2026-11-29T12:52:54.061931+00:00",
   "issue_registry": {
     "issues": [
+      {
+        "labels": [
+          {
+            "color": "d73a4a",
+            "name": "bug"
+          },
+          {
+            "color": "0E8A16",
+            "name": "status:ready"
+          }
+        ],
+        "number": 1009,
+        "state": "OPEN",
+        "title": "ci: one pre-PR gate that runs the shard for the DIFF — clippy --all-targets, constants blast radius, migration tail, stale-artifact retry",
+        "updatedAt": "2026-11-29T12:55:18Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1009"
+      },
+      {
+        "labels": [
+          {
+            "color": "d73a4a",
+            "name": "bug"
+          },
+          {
+            "color": "0E8A16",
+            "name": "status:ready"
+          }
+        ],
+        "number": 1008,
+        "state": "OPEN",
+        "title": "test: two liveness assertions fail on runner load (sse_board delivery <200 ms; the unmetered-abort 500 ms sleep)",
+        "updatedAt": "2026-11-29T12:54:09Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1008"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "1D76DB",
+            "name": "GEMBA-WALK"
+          }
+        ],
+        "number": 1005,
+        "readiness": {
+          "dod": {
+            "evidenced": 4,
+            "rows": 4
+          },
+          "dor": {
+            "estimable": true,
+            "independent": true,
+            "negotiable": true,
+            "small": true,
+            "testable": true,
+            "valuable": true
+          },
+          "parts": 2,
+          "scenarios": 2,
+          "schema": "unit-readiness/v1",
+          "story": true,
+          "verified": 2
+        },
+        "state": "CLOSED",
+        "title": "walk: re-freeze the census over procedures.ingest_batch — main's walk is red after #946",
+        "updatedAt": "2026-11-29T12:43:30Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1005"
+      },
+      {
+        "labels": [
+          {
+            "color": "1D76DB",
+            "name": "unit"
+          },
+          {
+            "color": "FBCA04",
+            "name": "status:claimed"
+          },
+          {
+            "color": "5319E7",
+            "name": "programme"
+          }
+        ],
+        "number": 1003,
+        "readiness": {
+          "dod": {
+            "evidenced": 1,
+            "rows": 1
+          },
+          "dor": {
+            "estimable": true,
+            "independent": true,
+            "negotiable": true,
+            "small": true,
+            "testable": true,
+            "valuable": true
+          },
+          "parts": 1,
+          "scenarios": 1,
+          "schema": "unit-readiness/v1",
+          "story": true,
+          "verified": 1
+        },
+        "state": "CLOSED",
+        "title": "fix(e2e): the delivery spec's done-move proof uses the keyboard path, not a flaky drag",
+        "updatedAt": "2026-11-29T12:52:05Z",
+        "url": "https://github.com/nonagenticai/conveyor/issues/1003"
+      },
       {
         "labels": [
           {
@@ -36,7 +150,7 @@
         },
         "state": "OPEN",
         "title": "feat: the pack reads GitHub issues live, not from a committed copy",
-        "updatedAt": "2026-11-29T10:32:27Z",
+        "updatedAt": "2026-11-29T12:08:35Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/998"
       },
       {
@@ -46,8 +160,8 @@
             "name": "unit"
           },
           {
-            "color": "D93F0B",
-            "name": "status:blocked"
+            "color": "FBCA04",
+            "name": "status:claimed"
           }
         ],
         "number": 997,
@@ -72,7 +186,7 @@
         },
         "state": "OPEN",
         "title": "standards: the record stamps its standard and generation, and optional sections stop downgrading a row",
-        "updatedAt": "2026-11-29T08:56:17Z",
+        "updatedAt": "2026-11-29T12:53:10Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/997"
       },
       {
@@ -184,7 +298,7 @@
         },
         "state": "OPEN",
         "title": "fix: a completed unit says Completed, never Closed",
-        "updatedAt": "2026-11-29T09:16:45Z",
+        "updatedAt": "2026-11-29T12:52:23Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/992"
       },
       {
@@ -304,7 +418,7 @@
         },
         "state": "CLOSED",
         "title": "fix(kata): the kata tenant and its adoption gate — D45, D-T5-4 and D-T5-6",
-        "updatedAt": "2026-11-29T09:49:05Z",
+        "updatedAt": "2026-11-29T11:02:46Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/975"
       },
       {
@@ -319,9 +433,9 @@
           }
         ],
         "number": 972,
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "inference: stream the model call past the public edge's 100 s window, and lift the agent bound to 1200 s",
-        "updatedAt": "2026-11-29T08:35:06Z",
+        "updatedAt": "2026-11-29T12:10:13Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/972"
       },
       {
@@ -585,7 +699,7 @@
         },
         "state": "OPEN",
         "title": "programme: tranche 11 — S14, T6, T8 packs, readiness and the two closures",
-        "updatedAt": "2026-11-29T08:55:07Z",
+        "updatedAt": "2026-11-29T11:25:40Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/963"
       },
       {
@@ -749,7 +863,7 @@
         },
         "state": "OPEN",
         "title": "programme: the tranche-5 exit — the v4 residue to zero and the review that authorises tranche 6",
-        "updatedAt": "2026-11-29T10:27:29Z",
+        "updatedAt": "2026-11-29T12:56:17Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/958"
       },
       {
@@ -1255,9 +1369,9 @@
           "story": false,
           "verified": 0
         },
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "standards: evidence the required artefacts for tranches 0–3 (61 documents)",
-        "updatedAt": "2026-11-29T08:04:27Z",
+        "updatedAt": "2026-11-29T11:40:46Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/930"
       },
       {
@@ -1468,9 +1582,9 @@
           "story": false,
           "verified": 0
         },
-        "state": "OPEN",
+        "state": "CLOSED",
         "title": "fix(walk): the client retains ~7 KB/s on an idle stream session (the soak budget)",
-        "updatedAt": "2026-11-28T12:09:43Z",
+        "updatedAt": "2026-11-29T12:53:20Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/916"
       },
       {
@@ -1594,7 +1708,7 @@
         },
         "state": "OPEN",
         "title": "walk: the board screen's seven missing write verbs",
-        "updatedAt": "2026-11-29T07:59:17Z",
+        "updatedAt": "2026-11-29T12:52:17Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/912"
       },
       {
@@ -3384,7 +3498,7 @@
         },
         "state": "OPEN",
         "title": "S4 — Gemba Walk: retained V1, the slice-gate audit, P6 parity gate and hardening",
-        "updatedAt": "2026-11-29T08:55:47Z",
+        "updatedAt": "2026-11-29T12:53:28Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/817"
       },
       {
@@ -16720,7 +16834,7 @@
       }
     ],
     "provenance": {
-      "sha256": "6f956f8c509df64f1b66b577e8ce788fdd6abb01b9f7f7ebb1979dea5003a725",
+      "sha256": "e95b4edc83fd9dc728c36257076c17114ab5da6b3496d7886c24d7c3cd67da22",
       "source": "github:nonagenticai/conveyor",
       "tenant": "nonagentic"
     },

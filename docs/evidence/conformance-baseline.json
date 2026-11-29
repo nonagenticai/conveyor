@@ -877,15 +877,6 @@
     },
     {
       "rule": "unpublished_declared_output",
-      "subject": "GEMBA-WALK",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "standard v4 evidence set (#930); accepted 2026-11-28 under the standing delegation; the ratchet (#928) forbids growth"
-    },
-    {
-      "rule": "unpublished_declared_output",
       "subject": "S06",
       "severity": "P1",
       "disposition": "rework",

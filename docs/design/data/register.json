@@ -1718,7 +1718,7 @@
     }
   ],
   "gaps": null,
-  "generated_at": "2026-11-29T09:37:40.302903+00:00",
+  "generated_at": "2026-11-29T12:52:54.061931+00:00",
   "projects": [
     {
       "class": "programme",
@@ -2169,6 +2169,33 @@
           "status": "active",
           "title": "GEMBA-WALK — SAFe epic",
           "version": 1
+        },
+        {
+          "hash": "8d11bda2a0544305011d8b5e3d6b3b8ba3c523e19dc8bc70b10e7e59538e1807",
+          "id": "01a2275d-34c7-775e-9c04-d24f9aa2b3d7",
+          "kind": "evidence",
+          "path": "docs/output-01a2275d-34c7-775e-9c04-d24f9aa2b3d7.html",
+          "status": "active",
+          "title": "GEMBA-WALK — implementation evidence (GW-A8)",
+          "version": 1
+        },
+        {
+          "hash": "e80bd0301cf20898d3d26cdcc25da487d68562d185164d280e3027dac764df7f",
+          "id": "01a2275d-7b31-765b-abb0-76da467e57c3",
+          "kind": "closure-review",
+          "path": "docs/output-01a2275d-7b31-765b-abb0-76da467e57c3.html",
+          "status": "active",
+          "title": "GEMBA-WALK — Closure review (GW-A9)",
+          "version": 1
+        },
+        {
+          "hash": "463ea734a8bb988aa46eb943c5bd1a27676e14be7667514f388f3fddb29f3b97",
+          "id": "01a2275d-7e4c-72c5-a256-cd4863a112b7",
+          "kind": "statement-of-intent",
+          "path": "docs/output-01a2275d-7e4c-72c5-a256-cd4863a112b7.html",
+          "status": "active",
+          "title": "GEMBA-WALK — Statement of intent",
+          "version": 1
         }
       ],
       "due_state": "due",
@@ -2176,11 +2203,14 @@
         "architecture-artifact",
         "architecture-design",
         "change-control",
+        "closure-review",
         "decision",
         "epic",
+        "evidence",
         "inception-analysis",
         "project-brief",
-        "project-wbs"
+        "project-wbs",
+        "statement-of-intent"
       ],
       "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "issues": [
@@ -2202,7 +2232,7 @@
           "due": "now",
           "kind": "evidence",
           "pack": "docs/evidence/rework/GEMBA-WALK.json",
-          "state": "missing"
+          "state": "evidenced"
         },
         {
           "acceptance": "python3 scripts/verify-project.py --project GEMBA-WALK",
@@ -2314,15 +2344,12 @@
           "due": "closure",
           "kind": "closure-review",
           "pack": "docs/evidence/rework/GEMBA-WALK.json",
-          "state": "missing"
+          "state": "evidenced"
         }
       ],
       "missing": {
-        "closure": [
-          "closure-review"
-        ],
+        "closure": [],
         "now": [
-          "evidence",
           "architecture-analysis",
           "statement-of-architecture-work",
           "delivery-contract",
@@ -18289,9 +18316,9 @@
   "standard_version": 4,
   "totals": {
     "declared": 891,
-    "documents": 710,
-    "evidenced": 490,
-    "missing": 514,
+    "documents": 713,
+    "evidenced": 493,
+    "missing": 512,
     "projects": 52,
     "projects_without_class": 0
   },
