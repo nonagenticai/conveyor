@@ -6,40 +6,6 @@
   },
   "issues": [
     {
-      "number": 1009,
-      "title": "ci: one pre-PR gate that runs the shard for the DIFF \u2014 clippy --all-targets, constants blast radius, migration tail, stale-artifact retry",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1009",
-      "updatedAt": "2026-11-29T12:55:18Z",
-      "labels": [
-        {
-          "name": "bug",
-          "color": "d73a4a"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
-        }
-      ]
-    },
-    {
-      "number": 1008,
-      "title": "test: two liveness assertions fail on runner load (sse_board delivery <200 ms; the unmetered-abort 500 ms sleep)",
-      "state": "OPEN",
-      "url": "https://github.com/nonagenticai/conveyor/issues/1008",
-      "updatedAt": "2026-11-29T12:54:09Z",
-      "labels": [
-        {
-          "name": "bug",
-          "color": "d73a4a"
-        },
-        {
-          "name": "status:ready",
-          "color": "0E8A16"
-        }
-      ]
-    },
-    {
       "number": 1005,
       "title": "walk: re-freeze the census over procedures.ingest_batch \u2014 main's walk is red after #946",
       "state": "CLOSED",
@@ -160,15 +126,15 @@
       "title": "standards: the record stamps its standard and generation, and optional sections stop downgrading a row",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/997",
-      "updatedAt": "2026-11-29T12:53:10Z",
+      "updatedAt": "2026-11-29T12:52:09Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:claimed",
-          "color": "FBCA04"
+          "name": "status:ready",
+          "color": "0E8A16"
         }
       ],
       "readiness": {
@@ -833,7 +799,7 @@
       "title": "programme: the tranche-5 exit \u2014 the v4 residue to zero and the review that authorises tranche 6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/958",
-      "updatedAt": "2026-11-29T12:56:17Z",
+      "updatedAt": "2026-11-29T12:50:26Z",
       "labels": [
         {
           "name": "unit",
@@ -1552,9 +1518,9 @@
     {
       "number": 916,
       "title": "fix(walk): the client retains ~7 KB/s on an idle stream session (the soak budget)",
-      "state": "CLOSED",
+      "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/916",
-      "updatedAt": "2026-11-29T12:53:20Z",
+      "updatedAt": "2026-11-28T12:09:43Z",
       "labels": [
         {
           "name": "unit",
@@ -3468,7 +3434,7 @@
       "title": "S4 \u2014 Gemba Walk: retained V1, the slice-gate audit, P6 parity gate and hardening",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/817",
-      "updatedAt": "2026-11-29T12:53:28Z",
+      "updatedAt": "2026-11-29T12:45:33Z",
       "labels": [
         {
           "name": "unit",
