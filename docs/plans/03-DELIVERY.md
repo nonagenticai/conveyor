@@ -23,7 +23,12 @@ line.
 
 **One issue = one deliverable = one branch = exactly one PR.**
 
-- The issue exists before any branch. No issue → no branch → no work.
+- The issue exists before any branch. No issue → no branch → no work. This binds the repository's
+  own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
+  pull request without a unit issue for a **behaviour-preserving** small fix — a typo, a broken
+  link, a comment, a docs clarification, or a test of existing behaviour; a change that alters
+  behaviour still needs a unit issue. The guide is
+  [`CONTRIBUTING.md` § Small fixes](../../CONTRIBUTING.md#small-fixes-go-straight-to-a-pull-request).
 - A branch lives only as long as one deliverable. It is not a multi-day train.
 - A slice is a session's chunk of one issue. Slices are commits on the issue branch; they never
   get their own PR.
@@ -378,16 +383,14 @@ gh pr create --base main --head issue/N-<slug> \
   run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
-- **One issue is one branch and exactly one PR.** Exactly four active lanes may exist at a time.
-  An active lane is a live `issue/<n>-*` branch or an open PR from one; a claimed issue with
-  neither is a reservation, not a lane, and does not count against the cap. **Drain before add:**
-  at four active lanes a fifth claim is refused at branch or PR creation until a lane merges,
-  closes or is handed off. **Idle ladder:** a lane with no push and no comment for 12 h is named
-  by the board for `status:blocked` + a handoff, at 24 h it is a reaper candidate, and at 48 h it
-  is adoptable by the next session (`issue-pickup`). **Overridable, only audited:** the cap may be
-  exceeded solely with `CONVEYOR_LANE_CAP_OVERRIDE` set to a written reason (at least 20
-  characters); the override is logged with the lane it admits. Parallel lanes cost CI runs; the
-  cap bounds that cost instead of letting the queue decide the work.
+- **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
+  one is the work in flight; a claimed issue with neither is a reservation.
+  **There is no lane cap.** The owner withdrew it on 2026-11-29 because he never asked for it; a
+  refusal cannot see whether the queue is healthy. **Idle ladder, as a report:** a lane with no
+  push and no comment for 12 h is named by the board for `status:blocked` + a handoff, at 24 h it
+  is a reaper candidate, and at 48 h it is adoptable by the next session (`issue-pickup`). The
+  console's queue page shows every open PR, its blocker and its age; pressure is made visible,
+  not fenced.
 
 ## Handoff — mandatory when stopping before merge
 

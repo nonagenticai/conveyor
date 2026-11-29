@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T21:59:09.749795+00:00",
+      "created_at": "2026-11-28T21:17:27.693098+00:00",
       "evidence": [
         "acceptance/programme/T18.toml",
         "docs/evidence/rework/T18.json",
         "docs/evidence/rework/T18/acts.md"
       ],
-      "id": "01a219de-9ebb-7695-8a0e-1fecda3006b8",
+      "id": "01a22405-291a-72f4-9829-d62d4702c217",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination",
-      "updated_at": "2026-11-26T21:59:18.235166+00:00",
+      "updated_at": "2026-11-28T21:18:07.242335+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T21:59:09.749795+00:00",
+      "created_at": "2026-11-28T21:17:27.693098+00:00",
       "evidence": [
         "acceptance/programme/T18.toml",
         "docs/evidence/rework/T18.json",
         "docs/evidence/rework/T18/acts.md"
       ],
-      "id": "01a219de-9ebb-7695-8a0e-1fecda3006b8",
+      "id": "01a22405-291a-72f4-9829-d62d4702c217",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination",
-      "updated_at": "2026-11-26T21:59:18.235166+00:00",
+      "updated_at": "2026-11-28T21:18:07.242335+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T21:59:09.749795+00:00",
+      "created_at": "2026-11-28T21:17:27.693098+00:00",
       "evidence": [
         "acceptance/programme/T18.toml",
         "docs/evidence/rework/T18.json",
         "docs/evidence/rework/T18/acts.md"
       ],
-      "id": "01a219de-9ebb-7695-8a0e-1fecda3006b8",
+      "id": "01a22405-291a-72f4-9829-d62d4702c217",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "T18 The real V2 UI \u2014 the route-and-spec delivery of every V2 destination",
-      "updated_at": "2026-11-26T21:59:18.235166+00:00",
+      "updated_at": "2026-11-28T21:18:07.242335+00:00",
       "version": 2
     }
   ],

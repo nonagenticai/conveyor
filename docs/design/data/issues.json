@@ -8,9 +8,9 @@
     {
       "number": 981,
       "title": "walk: /operations and /platform fail live \u2014 no base URL is configured for service \"ops\"",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/981",
-      "updatedAt": "2026-11-29T06:41:58Z",
+      "updatedAt": "2026-11-29T07:43:41Z",
       "labels": [
         {
           "name": "unit",
@@ -90,7 +90,7 @@
       "title": "fix(kata): the kata tenant and its adoption gate \u2014 D45, D-T5-4 and D-T5-6",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/975",
-      "updatedAt": "2026-11-29T06:41:24Z",
+      "updatedAt": "2026-11-29T07:47:26Z",
       "labels": [
         {
           "name": "unit",
@@ -575,7 +575,7 @@
       "title": "programme: tranche 9 \u2014 S18, S20, S21 packs, readiness and S20's closure review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/954",
-      "updatedAt": "2026-11-29T06:39:40Z",
+      "updatedAt": "2026-11-29T06:43:39Z",
       "labels": [
         {
           "name": "unit",
@@ -841,9 +841,9 @@
     {
       "number": 937,
       "title": "design: the unit readiness summary on the public progress record",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/937",
-      "updatedAt": "2026-11-28T20:17:19Z",
+      "updatedAt": "2026-11-29T07:55:20Z",
       "labels": [
         {
           "name": "unit",
@@ -883,15 +883,15 @@
       "title": "web: the work-package spec on the card, board and plan screens",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/936",
-      "updatedAt": "2026-11-28T12:02:19Z",
+      "updatedAt": "2026-11-29T07:59:45Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "programme",
@@ -921,9 +921,9 @@
     {
       "number": 935,
       "title": "app: the work-package spec \u2014 story, Gherkin scenarios, INVEST DoR, derived DoD",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/935",
-      "updatedAt": "2026-11-28T20:17:49Z",
+      "updatedAt": "2026-11-29T07:58:16Z",
       "labels": [
         {
           "name": "unit",
@@ -1376,7 +1376,7 @@
       "title": "walk: the board screen's seven missing write verbs",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/912",
-      "updatedAt": "2026-11-28T14:06:08Z",
+      "updatedAt": "2026-11-29T07:59:17Z",
       "labels": [
         {
           "name": "unit",
@@ -1454,9 +1454,9 @@
     {
       "number": 910,
       "title": "fix(walk): the sources catalogue's real field, the unbound query and the paging shape",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/910",
-      "updatedAt": "2026-11-29T06:36:32Z",
+      "updatedAt": "2026-11-29T07:21:27Z",
       "labels": [
         {
           "name": "unit",
@@ -2434,7 +2434,7 @@
       "title": "programme: the tranche-4 exit \u2014 the v4 residue to zero and the review that authorises tranche 5",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/854",
-      "updatedAt": "2026-11-29T06:34:39Z",
+      "updatedAt": "2026-11-29T07:07:14Z",
       "labels": [
         {
           "name": "unit",
@@ -2474,7 +2474,7 @@
       "title": "benefits: the complete profiles, the measured baselines and the first transition (U6)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/853",
-      "updatedAt": "2026-11-27T15:42:19Z",
+      "updatedAt": "2026-11-29T07:18:11Z",
       "labels": [
         {
           "name": "unit",
@@ -11309,7 +11309,7 @@
       "title": "docs: reconcile the issue-first rule in docs/plans/03-DELIVERY.md with the human small-fix path",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/223",
-      "updatedAt": "2026-11-16T19:34:01Z",
+      "updatedAt": "2026-11-29T07:16:44Z",
       "labels": [
         {
           "name": "documentation",
@@ -11320,8 +11320,8 @@
           "color": "7057ff"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ]
     },

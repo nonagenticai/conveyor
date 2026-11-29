@@ -538,7 +538,16 @@ class Runner:
         row = self.project_row()
         meta = dict(row.get("meta") or {})
         if not self.closes_project():
+            # A project that stays active cannot publish a closure review, so a declaration left
+            # by an earlier close would keep the mandatory closure-review artefact open (measured
+            # on T18, 2026-11-28: the row declared closure-review but the rework keeps it active).
             print("  closure outputs: not applicable (the project stays active)")
+            if meta.get("closure_outputs"):
+                self.invoke(
+                    "projects.programme_meta",
+                    {"id": self.project_id, "meta": {"closure_outputs": []}},
+                    if_match=row["version"],
+                )
         elif set(meta.get("closure_outputs") or []) != {"closure-review"}:
             self.invoke(
                 "projects.programme_meta",
@@ -804,7 +813,10 @@ class Runner:
                     read_id_from_output="id",
                     if_match=row.get("version", 1),
                 )
-                meta = dict(draft.get("meta") or {})
+                # A dry run's supersede returns the placeholder, never a row: the repair's
+                # meta starts empty there (measured on T16, 2026-11-28 — the dry run crashed
+                # in dict("dry-run") and could not preflight a project with existing rows).
+                meta = {} if isinstance(draft, DryValue) else dict(draft.get("meta") or {})
                 meta.update(
                     {
                         "retrospective": True,

@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.39123+00:00",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
       "evidence": [
         "acceptance/programme/S09.toml",
         "docs/evidence/rework/S09.json",
         "docs/evidence/rework/S09/acts.md"
       ],
-      "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+      "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays",
-      "updated_at": "2026-11-26T21:54:22.713681+00:00",
+      "updated_at": "2026-11-28T20:58:05.358985+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.39123+00:00",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
       "evidence": [
         "acceptance/programme/S09.toml",
         "docs/evidence/rework/S09.json",
         "docs/evidence/rework/S09/acts.md"
       ],
-      "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+      "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays",
-      "updated_at": "2026-11-26T21:54:22.713681+00:00",
+      "updated_at": "2026-11-28T20:58:05.358985+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.39123+00:00",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
       "evidence": [
         "acceptance/programme/S09.toml",
         "docs/evidence/rework/S09.json",
         "docs/evidence/rework/S09/acts.md"
       ],
-      "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+      "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
       "job_size": 5,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays",
-      "updated_at": "2026-11-26T21:54:22.713681+00:00",
+      "updated_at": "2026-11-28T20:58:05.358985+00:00",
       "version": 2
     }
   ],

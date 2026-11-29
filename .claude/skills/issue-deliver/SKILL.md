@@ -21,10 +21,10 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
      <branch>`), and the PR's CI is the final gate.
    - Docs/skills: `git diff --check` + every relative Markdown link resolves.
    Paste command, result and SHA. **No PR until green.**
-4. **One issue is one branch and exactly one PR.** Exactly four active lanes may be in flight — a
-   live `issue/<n>-*` branch or an open PR from one; a claimed issue with neither is a reservation,
-   not a lane. A fifth lane is refused at branch or PR creation: drain first, never queue behind a
-   count. Never open a second PR for the same issue, and never a draft PR to probe CI.
+4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
+   one is the work in flight; a claimed issue with neither is a reservation. The queue is visible,
+   not fenced — there is no lane cap (the owner withdrew it on 2026-11-29): read the board's queue
+   report and choose. Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR**:
    ```bash
    gh pr create --base main --head issue/N-<slug> \
