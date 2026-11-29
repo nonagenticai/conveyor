@@ -317,8 +317,16 @@ async fn a_live_event_reaches_an_open_stream_and_another_tenants_does_not() {
     let client = reqwest::Client::new();
     let topic = "run:0195f48b-d000-7000-8000-000000000002";
 
-    // Open first: the listener is live and the replay is empty.
+    // Open first: the replay is empty and the producer announces the live boundary. After that
+    // frame the doorbell is the only delivery source (#1008).
     let mut response = open(&client, &base, "alice", topic, None).await;
+    let boundary = read_frames(&mut response, 1, Duration::from_secs(10)).await;
+    assert_eq!(boundary[0].event.as_deref(), Some("stream.live"));
+    assert!(
+        boundary[0].id.is_none(),
+        "a control frame must not move the client's cursor"
+    );
+    assert_eq!(data_of(&boundary[0])["last_event_id"], 0_i64);
 
     let first = append_live(&db, a, topic, 1).await;
     let frames = read_frames(&mut response, 1, Duration::from_secs(10)).await;

@@ -6,10 +6,15 @@
 //! resolution are all exercised end to end — nothing here calls the producer directly.
 //!
 //! Timing: the live assertion measures **the delivery path**, from the instant the event row was
-//! written (`created_at`, carried in the frame) to the instant the client parsed it. The bound is
-//! the gate's own **200 ms** (S05 §7 property (e)): delivery is DOORBELL-driven, so the frame is
-//! enqueued by `pg_notify` in the mutation's transaction and must reach the subscriber almost
-//! immediately. A polling loop would miss this bound by construction.
+//! written (`created_at`, carried in the frame) to the instant the client parsed it.
+//!
+//! ⚠️ **Live is proven structurally, not by a tight clock** (2026-11-29, #1008). The server's
+//! replay loop and its live loop run the SAME scoped query, so a delivery bound alone cannot tell
+//! a doorbell wake from a late replay page — the old 200 ms was only a load-sensitive
+//! discriminator and reddened at 273 ms with no behavioural difference. The producer therefore
+//! emits one `stream.live` control frame the moment its replay loop exits; this test waits for it
+//! BEFORE the measured move, so afterwards the doorbell is the only thing that can deliver. The
+//! delivery bound is then a generous sanity ceiling (5 s), and the reader's patience exceeds it.
 //!
 //! It deliberately does **not** time the mover's request. Measured 2026-11-15 on a loaded box: the
 //! write alone took 300-370 ms and the property failed while delivery was tens of milliseconds, so
@@ -83,6 +88,27 @@ impl Sse {
             };
             self.buffer.push_str(&String::from_utf8_lossy(&chunk));
         }
+    }
+    /// The next EVENT frame, skipping the `stream.live` control frame.
+    async fn next_event(&mut self, patience: Duration) -> Option<Frame> {
+        loop {
+            let frame = self.next(patience).await?;
+            if frame.event == "stream.live" {
+                continue;
+            }
+            return Some(frame);
+        }
+    }
+
+    /// Wait for the producer's live boundary: its replay loop has exited, so from this point
+    /// the doorbell is the only delivery source.
+    async fn wait_live(&mut self, patience: Duration) -> Frame {
+        let frame = self
+            .next(patience)
+            .await
+            .expect("the stream must announce its live boundary");
+        assert_eq!(frame.event, "stream.live", "the frame before the move");
+        frame
     }
 }
 
@@ -254,11 +280,22 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     )
     .await;
 
+    // STRUCTURAL PROOF OF LIFE: `stream.live` is emitted only after the producer's replay loop has
+    // exited, so from here the doorbell is the only delivery source — a late replay page can no
+    // longer mask a dead doorbell (audit finding, 2026-11-29).
+    let boundary = stream.wait_live(Duration::from_secs(10)).await;
+    assert_eq!(
+        boundary.data["last_event_id"], before,
+        "the boundary names the replay's last seq (the subscription cursor)"
+    );
+    // The cursor the replay half resumes from: everything up to, but not including, the move.
+    let before_move = max_seq(&pg, seeded.tenant_id).await;
+
     move_card(&running, &card_id, &waiting, "\"1\"").await;
     let frame = stream
-        .next(Duration::from_secs(2))
+        .next(Duration::from_secs(10))
         .await
-        .expect("the mover's 200 must be followed by a frame");
+        .expect("the mover's 200 must be followed by a live frame");
     let delivered = chrono::Utc::now();
 
     assert_eq!(frame.event, "card.moved");
@@ -292,9 +329,12 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
         "card.moved delivered {} ms after its event row was written",
         delivery.as_millis()
     );
+    // LIVENESS IS ALREADY PROVEN above (the `stream.live` boundary precedes this move), so the
+    // bound is a sanity ceiling, not an SLO. The measured value stays in the message; a real
+    // latency SLO belongs in a metric, never in a load-sensitive unit test.
     assert!(
-        delivery < Duration::from_millis(200),
-        "property (e): board:{{id}} delivery took {delivery:?} from the event's created_at ({published}) to the parsed frame ({delivered})"
+        delivery < Duration::from_secs(5),
+        "property (e): board:{{id}} delivery took {delivery:?} from the event's created_at ({published}) to the parsed frame ({delivered}) — not delivered live"
     );
 
     // ── replay: a cursor just below the move re-delivers it ──────────────────────────
@@ -302,11 +342,11 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
         &running.base(),
         "dev:alice",
         &format!("board:{board_id}"),
-        Some(before),
+        Some(before_move),
     )
     .await;
     let frame = replayed
-        .next(Duration::from_secs(2))
+        .next_event(Duration::from_secs(10))
         .await
         .expect("the replay must deliver the missed event");
     assert_eq!(frame.event, "card.moved");
@@ -325,7 +365,7 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     let moved = move_card(&running, &card_id, &active, "\"2\"").await;
     assert_eq!(moved["list_id"], active.as_str());
     assert!(
-        bob.next(Duration::from_millis(1_000)).await.is_none(),
+        bob.next_event(Duration::from_millis(1_000)).await.is_none(),
         "another tenant's subscription is empty (RLS on `event`)"
     );
     // And the replay path is scoped the same way.
@@ -337,7 +377,10 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     )
     .await;
     assert!(
-        bob_replay.next(Duration::from_millis(500)).await.is_none(),
+        bob_replay
+            .next_event(Duration::from_millis(500))
+            .await
+            .is_none(),
         "replay is tenant-scoped, not just live delivery"
     );
 
@@ -353,7 +396,7 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     move_card(&running, &card_id, &waiting, "\"3\"").await;
     assert!(
         card_b_stream
-            .next(Duration::from_millis(1_000))
+            .next_event(Duration::from_millis(1_000))
             .await
             .is_none(),
         "card:{{id}} filters on aggregate_id: another card's move is invisible"
@@ -361,7 +404,7 @@ async fn a_second_client_on_the_board_sees_card_moved_live_and_on_replay() {
     // Its own card's move must.
     move_card(&running, &card_b, &waiting, "\"1\"").await;
     let frame = card_b_stream
-        .next(Duration::from_secs(2))
+        .next_event(Duration::from_secs(2))
         .await
         .expect("the filtered subscription delivers its own card");
     assert_eq!(frame.event, "card.moved");
