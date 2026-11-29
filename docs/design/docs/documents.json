@@ -312,8 +312,8 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "e60d72c3b9e4ef2226fe0bc2fe75d83a7e3cef2836727e1cd8a9557114e6a491",
-      "bytes": 13417,
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
+      "bytes": 23313,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -330,8 +330,8 @@
       "path": "docs/evidence/2026-11-12-delivery-system.html",
       "source": "docs/evidence/2026-11-12-delivery-system.md",
       "section": "Evidence",
-      "sha256": "2ddf18ce6543b39dd519e3efa9a26a97785c26155858453acf6a10a1e11d717c",
-      "bytes": 6136,
+      "sha256": "77ec698158d7551f4d2a3a74896a899ce7c9f8861c561cb4571b434a12648fc1",
+      "bytes": 8501,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-12-delivery-system.md"
     },
     {
@@ -492,8 +492,8 @@
       "path": "docs/evidence/S15-RUNTIME.html",
       "source": "docs/evidence/S15-RUNTIME.md",
       "section": "Evidence",
-      "sha256": "a8e6c72285ab9aac044a19d265a418b5dc8d340aee6d809237d3aa760b2be367",
-      "bytes": 4833,
+      "sha256": "2daaaad365b76a9bab71a2ad40bc13c11f5ccca0e838045a4969c3fdfdafee96",
+      "bytes": 6105,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S15-RUNTIME.md"
     },
     {
@@ -708,8 +708,8 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "e60d72c3b9e4ef2226fe0bc2fe75d83a7e3cef2836727e1cd8a9557114e6a491",
-      "bytes": 13417,
+      "sha256": "ccd36692e6fe73727f34c63b1c823c4705768e8a4ad8695af5d21c9cc80b71bf",
+      "bytes": 23313,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -1253,6 +1253,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S06b/acts.md"
     },
     {
+      "title": "S06c — retrospective rework acts (2026-11-28)",
+      "path": "docs/evidence/rework/S06c/acts.html",
+      "source": "docs/evidence/rework/S06c/acts.md",
+      "section": "Evidence",
+      "sha256": "1a2c367cf789a11dc3e9f47bfc5676261e809c9019da618f6cc4658275fb65b4",
+      "bytes": 179,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S06c/acts.md"
+    },
+    {
       "title": "S07 — retrospective rework acts (2026-11-25)",
       "path": "docs/evidence/rework/S07/acts.html",
       "source": "docs/evidence/rework/S07/acts.md",
@@ -1296,6 +1305,24 @@
       "sha256": "6f5dcef20f09b5eaf4975df1ceb54d773ecd48dae73539268a23c91d0db9378d",
       "bytes": 177,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S11/acts.md"
+    },
+    {
+      "title": "S15 — retrospective rework acts (2026-11-28)",
+      "path": "docs/evidence/rework/S15/acts.html",
+      "source": "docs/evidence/rework/S15/acts.md",
+      "section": "Evidence",
+      "sha256": "fffdcf3e3fa9bb8b23c97e676f6f2cca18590be2436c3f3c893199c63819918f",
+      "bytes": 304,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S15/acts.md"
+    },
+    {
+      "title": "S16 — retrospective rework acts (2026-11-28)",
+      "path": "docs/evidence/rework/S16/acts.html",
+      "source": "docs/evidence/rework/S16/acts.md",
+      "section": "Evidence",
+      "sha256": "a7be900a25519a10f9b8fb477b51222cc79f1211dd7de5864694782751e7b41e",
+      "bytes": 177,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S16/acts.md"
     },
     {
       "title": "S17 — retrospective rework acts (2026-11-27)",
@@ -2891,6 +2918,168 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-6/T19F-bodies/T19F/statement-of-architecture-work.md"
     },
     {
+      "title": "Change Control — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/change-control.md",
+      "section": "Evidence",
+      "sha256": "2032d1e944ab1ce4085d0b0bc584d58355707c08ec894b6c939b282be9fc84bb",
+      "bytes": 5609,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/change-control.md"
+    },
+    {
+      "title": "Delivery Contract — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "8b84ec3022fd7f3de16673ad5809d33a3e417dcf521bc786ae4131ecfdb4bedc",
+      "bytes": 11007,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "193f95a42ef2826ba7b8840bbf13c2876724fd6f0463609253975f8bef945267",
+      "bytes": 109465,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-registers.md",
+      "section": "Evidence",
+      "sha256": "2023737793ceaa5d7f0ad07b0c8265b7c85e5074577420ab94d56e4a3a6cfb69",
+      "bytes": 22321,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "632fa63c43c7a3195858e43ce7581d8c29e2be3076bec09a20684dd7f78b635f",
+      "bytes": 3222,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/project-wbs.md"
+    },
+    {
+      "title": "Statement Of Architecture Work — MCP tasks — a long-running project asks for input",
+      "path": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md",
+      "section": "Evidence",
+      "sha256": "6460ca73b7d2d457543c0bdb1e1cd9196ea4aa40a5b3118c54d18d5477519d79",
+      "bytes": 603560,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md"
+    },
+    {
+      "title": "Change Control — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/change-control.md",
+      "section": "Evidence",
+      "sha256": "e997c0a3f8bc88045e7f839681a03f0d3766ba541573a8a4b5d3562587923224",
+      "bytes": 5590,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/change-control.md"
+    },
+    {
+      "title": "Delivery Contract — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "cbf20cf98b69a64408d38216e45e3d00dd3937757e216a342e7b5e539da73ede",
+      "bytes": 11111,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "2fe5eecc2a5e579c83a5852b9f20148cfdbef2d11ed3664a50e3e20a087ae46d",
+      "bytes": 102920,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-registers.md",
+      "section": "Evidence",
+      "sha256": "ec7b480707e989ea18aaa81c1e55f054465d44be1e49b3d552fedb52b23251ea",
+      "bytes": 20946,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "68a97ea72d4e81319d9dab9bf8b644fc884f3ec9ccbe42e455487aeb0692cd4b",
+      "bytes": 3353,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/project-wbs.md"
+    },
+    {
+      "title": "Statement Of Architecture Work — Capability, knowledge and memory",
+      "path": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/statement-of-architecture-work.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S15-bodies/S15/statement-of-architecture-work.md",
+      "section": "Evidence",
+      "sha256": "5a7f485bc671fb41fcdd6f20edacbbe036e3b2169405fbd1ea0a6c4e5f809a76",
+      "bytes": 637461,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S15-bodies/S15/statement-of-architecture-work.md"
+    },
+    {
+      "title": "Change Control — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/change-control.md",
+      "section": "Evidence",
+      "sha256": "bf8f59984253e607bff55d78dc036a16776ece815aa44604875ea3728faed0e4",
+      "bytes": 5591,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/change-control.md"
+    },
+    {
+      "title": "Delivery Contract — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "555df33a11095c4ab84457b658d46da789df7999dca8ac6cc98a90cd020bc317",
+      "bytes": 10810,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "51af225c68fd4471cb4a3ed58bfdedfb64787f4503abfde1d91ce42b3d11c778",
+      "bytes": 107425,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-registers.md",
+      "section": "Evidence",
+      "sha256": "2f6ccdbd2e8ed5e1000e30d7d3902b0261385d6340e55f91a47c8dc41d2c5509",
+      "bytes": 22444,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "f4d4408d2a865f22c3f267de909a0c82cd50af77accd499f1c8948160e223bd1",
+      "bytes": 3201,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/project-wbs.md"
+    },
+    {
+      "title": "Statement Of Architecture Work — Inference ledger and prompt audit",
+      "path": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.html",
+      "source": "docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md",
+      "section": "Evidence",
+      "sha256": "9ec074f9cec30fd7a1179e2cc5d7a92006b7c9f863234b3b0858430bf2ce3b1a",
+      "bytes": 637912,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md"
+    },
+    {
       "title": "The full-fidelity snapshot loop",
       "path": "docs/evidence/rework/full-fidelity-snapshot.html",
       "source": "docs/evidence/rework/full-fidelity-snapshot.md",
@@ -2963,6 +3152,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-2/lessons.md"
     },
     {
+      "title": "T13's TOGAF completion artefacts — the measured gate",
+      "path": "docs/evidence/rework/tranche-3/t13-standards.html",
+      "source": "docs/evidence/rework/tranche-3/t13-standards.md",
+      "section": "Evidence",
+      "sha256": "5874c0d221cfe06a5e4a03c3e993c9e8ac6ca3925f2270c6dd5da97fbbdff5bd",
+      "bytes": 3858,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-3/t13-standards.md"
+    },
+    {
       "title": "S05 gate analysis — retrospective (2026-11-24)",
       "path": "docs/evidence/rework/tranche-4/S05-gate-analysis.html",
       "source": "docs/evidence/rework/tranche-4/S05-gate-analysis.md",
@@ -2997,6 +3195,87 @@
       "sha256": "dafb98b0054d09f694e1a48ec4fda07db000a8d27025319d12f200989605157c",
       "bytes": 1637,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-6/tranche-review-evidence.md"
+    },
+    {
+      "title": "Evidence — tranche-7 demo cadence",
+      "path": "docs/evidence/rework/tranche-7/evidence/demo-cadence.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/demo-cadence.md",
+      "section": "Evidence",
+      "sha256": "dbd5d2568382bbd61fb38a98ecb6e8671b9cee493dab5bbb0d1572445667aa22",
+      "bytes": 468,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/demo-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-7 PI plan approval",
+      "path": "docs/evidence/rework/tranche-7/evidence/pi-approval.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/pi-approval.md",
+      "section": "Evidence",
+      "sha256": "82423f5a41179d3af1885748352042ee684840ca8337f5f1b32258a99a6f8f24",
+      "bytes": 469,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/pi-approval.md"
+    },
+    {
+      "title": "Evidence — tranche-7 pi cadence",
+      "path": "docs/evidence/rework/tranche-7/evidence/pi-cadence.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/pi-cadence.md",
+      "section": "Evidence",
+      "sha256": "7170b9aa54997cb2f6e59c6aaf42bee3c3a2b845d812882d9d5ce8f277d9ae66",
+      "bytes": 488,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/pi-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-7 pi-objectives",
+      "path": "docs/evidence/rework/tranche-7/evidence/pi-objectives.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/pi-objectives.md",
+      "section": "Evidence",
+      "sha256": "341f32370812b872413047037809e6e0ce3b3bb05a5615a9554d5c45cd9c4505",
+      "bytes": 449,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/pi-objectives.md"
+    },
+    {
+      "title": "Evidence — tranche-7 pi-plan",
+      "path": "docs/evidence/rework/tranche-7/evidence/pi-plan.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/pi-plan.md",
+      "section": "Evidence",
+      "sha256": "c8ed4f61c7a4175ce12961f5bdba6a05d95eb4f3aa519b745068f289993618c7",
+      "bytes": 425,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/pi-plan.md"
+    },
+    {
+      "title": "Evidence — tranche-7 refinement cadence",
+      "path": "docs/evidence/rework/tranche-7/evidence/refinement-cadence.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/refinement-cadence.md",
+      "section": "Evidence",
+      "sha256": "4141ad81c674423b0f1064f8e97e579e655cc8c56778d851f117555edbc487cc",
+      "bytes": 534,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/refinement-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-7 refinement and WSJF",
+      "path": "docs/evidence/rework/tranche-7/evidence/refinement-wsjf.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/refinement-wsjf.md",
+      "section": "Evidence",
+      "sha256": "d18eab2fcacd167dcf8a7215c98a15ed6b6e4a9cc9d535e3dd24983ee7463e3a",
+      "bytes": 428,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/refinement-wsjf.md"
+    },
+    {
+      "title": "Evidence — tranche-7 retro cadence",
+      "path": "docs/evidence/rework/tranche-7/evidence/retro-cadence.html",
+      "source": "docs/evidence/rework/tranche-7/evidence/retro-cadence.md",
+      "section": "Evidence",
+      "sha256": "8b0f7138dd5b91688c66fd1864c4e3dcca154702183750d683a7e72e778710aa",
+      "bytes": 456,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/evidence/retro-cadence.md"
+    },
+    {
+      "title": "Tranche-7 readiness gate — measured 2026-11-28",
+      "path": "docs/evidence/rework/tranche-7/readiness-gate.html",
+      "source": "docs/evidence/rework/tranche-7/readiness-gate.md",
+      "section": "Evidence",
+      "sha256": "d95d854a8289f0d19009d2403a2e92b87e667d050983c1e28bdd8fa533e4a12c",
+      "bytes": 4329,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/readiness-gate.md"
     },
     {
       "title": "S04 P4.1 — the live coding, worker and billing receipts",
@@ -3737,6 +4016,195 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t19f/refresh-readback.md"
     },
     {
+      "title": "Acceptance Criteria — S04 Action registry",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S04-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S04-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "51d0755a9281a31413d47a32157507d2050659f4a40062669b0d087f32f73d6b",
+      "bytes": 1530,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S04-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of Done — S04 Action registry",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S04-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S04-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "64b2c294604f50af40a385ed1e87b13b4efb47ee81f7c2b512973e5ac9d9609c",
+      "bytes": 1061,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S04-definition-of-done.md"
+    },
+    {
+      "title": "Definition of Ready — S04 Action registry",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S04-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S04-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "0a4d6f279dd0ec869b9112e3cd337aff292b4d51304d171dc3b503fe4a424bd9",
+      "bytes": 1314,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S04-definition-of-ready.md"
+    },
+    {
+      "title": "User Stories — S04 Action registry",
+      "path": "docs/evidence/tranche-review/inputs/delivery/S04-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/S04-user-stories.md",
+      "section": "Evidence",
+      "sha256": "af79d3300dbf6b05cded3d3484a72f8c510d1265119d4e81bf7af43c22ffe38a",
+      "bytes": 1791,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/S04-user-stories.md"
+    },
+    {
+      "title": "Acceptance Criteria — T13 Tool platform",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T13-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T13-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "1c3df1dd544657e10f10fed20bbc704b71106c6ffeb81b3702143ce580daf2f3",
+      "bytes": 1589,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T13-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of Done — T13 Tool platform",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T13-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T13-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "06ffb6370478fa5a3086bee91521bfb1b10b09120ee8e4b0fdbafd54b9ed1d66",
+      "bytes": 1182,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T13-definition-of-done.md"
+    },
+    {
+      "title": "Definition of Ready — T13 Tool platform",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T13-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T13-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "67448e18dd5a7ddc39d15f99846b2841f05092a337463619d1f4c9d65d1e5f09",
+      "bytes": 1394,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T13-definition-of-ready.md"
+    },
+    {
+      "title": "User Stories — T13 Tool platform",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T13-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T13-user-stories.md",
+      "section": "Evidence",
+      "sha256": "7dec81fda3bd8d4d2242c602f3903f59b7c174212596615d5be39d40dedf8ea8",
+      "bytes": 1981,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T13-user-stories.md"
+    },
+    {
+      "title": "Acceptance Criteria — T3 PM job",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.md",
+      "section": "Evidence",
+      "sha256": "6648e8c2e5294f6b4e488976890bb993f212b5ae58a1c31f6106d4c2e8600c86",
+      "bytes": 1762,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T3-acceptance-criteria.md"
+    },
+    {
+      "title": "Definition of Done — T3 PM job",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T3-definition-of-done.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T3-definition-of-done.md",
+      "section": "Evidence",
+      "sha256": "20434fba904fb6091237c9fb8284f1cdd59dd8db6f1d1e3b0e935fc701846013",
+      "bytes": 1535,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T3-definition-of-done.md"
+    },
+    {
+      "title": "Definition of Ready — T3 PM job",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T3-definition-of-ready.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T3-definition-of-ready.md",
+      "section": "Evidence",
+      "sha256": "8fe63d3bbb0f17e4994822ac8cac1ce1bc848f1d77e486db72145012504ccfab",
+      "bytes": 1477,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T3-definition-of-ready.md"
+    },
+    {
+      "title": "User Stories — T3 PM job",
+      "path": "docs/evidence/tranche-review/inputs/delivery/T3-user-stories.html",
+      "source": "docs/evidence/tranche-review/inputs/delivery/T3-user-stories.md",
+      "section": "Evidence",
+      "sha256": "89b15cb5ffa7d5cf698f2d131fbde6fa717dccd79f166794797ccf14b6f295c4",
+      "bytes": 2412,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T3-user-stories.md"
+    },
+    {
+      "title": "Architecture analysis — S04 action registry (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-S04.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-S04.md",
+      "section": "Evidence",
+      "sha256": "b73d49dd3dd3619fe2901f982a2d607d1d341ee15b9798009770778fe44d6b0f",
+      "bytes": 3141,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-S04.md"
+    },
+    {
+      "title": "Architecture analysis — T13 tool platform (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T13.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T13.md",
+      "section": "Evidence",
+      "sha256": "425ece79ff9bee6357298cfdde379a0578fa9663cc685647bafba29194065a86",
+      "bytes": 3312,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T13.md"
+    },
+    {
+      "title": "Architecture analysis — T3 PM job (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/analysis-T3.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/analysis-T3.md",
+      "section": "Evidence",
+      "sha256": "580343f3cbb239e582217adab2f7ae09ba27f65f03642cc36aad4d9a2871d6a3",
+      "bytes": 3115,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/analysis-T3.md"
+    },
+    {
+      "title": "Architecture design — S04 action registry (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-S04.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-S04.md",
+      "section": "Evidence",
+      "sha256": "a9b8c0b659c7a860145a76e7021454c287ec84999a708cf14763b1c940f5ed59",
+      "bytes": 2696,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S04.md"
+    },
+    {
+      "title": "Architecture design — T3 PM job (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/design-T3.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/design-T3.md",
+      "section": "Evidence",
+      "sha256": "99d88f95c84dba27f8d8a991a3070094b90b55a111a9cff04d82433d0e4a1bfc",
+      "bytes": 2853,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-T3.md"
+    },
+    {
+      "title": "Inception analysis — S04 action registry (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-S04.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-S04.md",
+      "section": "Evidence",
+      "sha256": "e0e7031eb7d2a76bba1d71e87ee53aebd5f8a6cce9baa7e72e70482570e5d78a",
+      "bytes": 3007,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-S04.md"
+    },
+    {
+      "title": "Inception analysis — T3 PM job (retrospective, 2026-11-28)",
+      "path": "docs/evidence/tranche-review/inputs/v4/inception-T3.html",
+      "source": "docs/evidence/tranche-review/inputs/v4/inception-T3.md",
+      "section": "Evidence",
+      "sha256": "1c6286e1e093f388e612e21a7bdf36208214ca347909ddea51f82cb58df83562",
+      "bytes": 2657,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/inception-T3.md"
+    },
+    {
+      "title": "#852 production runbook — resume here",
+      "path": "docs/evidence/tranche-review/runbook/conv852-production-runbook.html",
+      "source": "docs/evidence/tranche-review/runbook/conv852-production-runbook.md",
+      "section": "Evidence",
+      "sha256": "ea69848016f31ce7c080d7d25633c13582c243151e3387105b6ab5e38fefce71",
+      "bytes": 5856,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/runbook/conv852-production-runbook.md"
+    },
+    {
+      "title": "Tranche 3 review — receipt",
+      "path": "docs/evidence/tranche-review/tranche-3.html",
+      "source": "docs/evidence/tranche-review/tranche-3.md",
+      "section": "Evidence",
+      "sha256": "fe136377aacaa2b6ed76583c2dffaaa0ceb9d410e1017aa3ca1deb22f7d80883",
+      "bytes": 14954,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-3.md"
+    },
+    {
       "title": "Tranche-4 review receipt — 2026-11-26",
       "path": "docs/evidence/tranche-review/tranche-4.html",
       "source": "docs/evidence/tranche-review/tranche-4.md",
@@ -3939,8 +4407,8 @@
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "0ad248351740c191d46f3dc37c125730a9ad38e3e650488c19a7fede385cd4e9",
-      "bytes": 27786,
+      "sha256": "ce5682e9a20b6b10713ea3ea5b0166730db127f55528da24db68089ed5c47a67",
+      "bytes": 29570,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {
@@ -4785,8 +5253,8 @@
       "path": "docs/plans/slices/S15-capability-knowledge-memory.html",
       "source": "docs/plans/slices/S15-capability-knowledge-memory.md",
       "section": "Plans",
-      "sha256": "9067a85b1b1d9537a588c523d3e41d3ec6ffa23aaf0b96b1cc2a4956e30ec3cd",
-      "bytes": 30282,
+      "sha256": "60c075594f241001eab461237c2d0276ef725871952384277d886617e3b83134",
+      "bytes": 33605,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S15-capability-knowledge-memory.md"
     },
     {

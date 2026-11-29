@@ -40,6 +40,10 @@ pub struct Run {
     pub eval_id: Uuid,
     /// The frozen instrument the run names.
     pub version_id: Uuid,
+    /// The instrument digest **as the rows stood when this run was created** (v1-p93-1): the
+    /// measurement's own record, which a later edit to a case cannot re-point. `None` only on
+    /// rows that predate migration 0111.
+    pub instrument_digest: Option<String>,
     /// `baseline | v<N>` — the report's column.
     pub variant: Variant,
     /// The climb round (S20); `0` outside a climb.
@@ -126,16 +130,17 @@ impl SlotCounts {
     }
 }
 
-const RUN_COLUMNS: &str = "id, eval_id, version_id, variant, round, mode, reps, case_count, \
-                           status, change_md, change_patch, summary, narrative_md, environment, \
-                           noise_floor, cost_ceiling_cents, last_polled_at, started_at, \
-                           finished_at, created_at";
+const RUN_COLUMNS: &str = "id, eval_id, version_id, instrument_digest, variant, round, mode, \
+                           reps, case_count, status, change_md, change_patch, summary, \
+                           narrative_md, environment, noise_floor, cost_ceiling_cents, \
+                           last_polled_at, started_at, finished_at, created_at";
 
 #[derive(Debug, sqlx::FromRow)]
 struct RunRow {
     id: Uuid,
     eval_id: Uuid,
     version_id: Uuid,
+    instrument_digest: Option<String>,
     variant: String,
     round: i32,
     mode: String,
@@ -179,6 +184,7 @@ impl RunRow {
             id: self.id,
             eval_id: self.eval_id,
             version_id: self.version_id,
+            instrument_digest: self.instrument_digest,
             variant,
             round: self.round,
             mode,
@@ -206,15 +212,22 @@ const RUN_SORT: &str = "ORDER BY created_at DESC, id DESC";
 ///
 /// A second row for the same `(tenant, eval, variant)` is [`EvalStoreError::Conflict`] carrying
 /// `eval_run_variant_unique` — resume the existing row instead of inserting.
+///
+/// The row carries the instrument digest **as the version's rows stand in this transaction**
+/// (v1-p93-1): the run records what it measured, so an edit after the measurement cannot
+/// re-point it. The digest is computed here rather than by the caller so every path that
+/// creates a run — a start, a climb round — writes it.
 pub async fn insert_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewRun<'_>,
 ) -> Result<Run, EvalStoreError> {
+    let instrument_digest =
+        super::evals::version_digest_tx(&mut *conn, tenant, input.version_id).await?;
     let sql = format!(
         "INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, round, mode, reps,
-                               case_count, environment, cost_ceiling_cents)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                               case_count, environment, cost_ceiling_cents, instrument_digest)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING {RUN_COLUMNS}"
     );
     let row: RunRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -228,6 +241,7 @@ pub async fn insert_run_tx(
         .bind(input.case_count)
         .bind(input.environment)
         .bind(input.cost_ceiling_cents)
+        .bind(&instrument_digest)
         .fetch_one(&mut *conn)
         .await
         .map_err(map_write_error)?;
