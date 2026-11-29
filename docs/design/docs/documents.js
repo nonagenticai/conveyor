@@ -425,6 +425,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-27-rollback-migration-boundary.md"
     },
     {
+      "title": "P3.1 — the yield after #900, measured at one deployed revision (2026-11-28)",
+      "path": "docs/evidence/2026-11-28-p31-yield.html",
+      "source": "docs/evidence/2026-11-28-p31-yield.md",
+      "section": "Evidence",
+      "sha256": "cdbd22d380d9615ce507f3eed2a1cb793d5776d95d1d2bdb7c3c42e3488acbdc",
+      "bytes": 11503,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-28-p31-yield.md"
+    },
+    {
       "title": "D23's amendment — the eval caller kind: an eval's model calls are attributable",
       "path": "docs/evidence/D23-EVAL-CALLER.html",
       "source": "docs/evidence/D23-EVAL-CALLER.md",
@@ -522,6 +531,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "b587959cf368573f414979b43df3b837112589f1198da935ff85b53155ce1314",
       "bytes": 6895,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S18-B.md"
+    },
+    {
+      "title": "S18-loop-0096cc0da — the improvement loop after #638, measured on the deployed revision",
+      "path": "docs/evidence/S18-loop-0096cc0da.html",
+      "source": "docs/evidence/S18-loop-0096cc0da.md",
+      "section": "Evidence",
+      "sha256": "90051f742b7f6505e6f49d1fe96fc632286cfa678108aebaac4eb372ffc8dd07",
+      "bytes": 4367,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/S18-loop-0096cc0da.md"
     },
     {
       "title": "S18-loop-29cc3820 — the real improvement loop at one deployed revision",
