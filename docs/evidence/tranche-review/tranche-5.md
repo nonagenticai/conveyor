@@ -58,13 +58,27 @@ Eighteen board cards were cleared, including both CODE findings — `v1-p102-2:T
 `wbs_absent`, `closure_outputs_undeclared` and `unpublished_declared_output` cards.
 
 The publisher refused two **optional** (`mandatory: false`) categories on each member —
-`statement-of-intent` (no contract row) and `waiver` (no waiver row), both `EMPTY_POINTER` —
-and no waiver was invented. No refusal is a tranche-5 package.
+`statement-of-intent` (no contract row) and `waiver` (no waiver row), both `EMPTY_POINTER`,
+twice for S08 and T7 because their closes re-ran the publisher — and no waiver was invented.
+No refusal is a tranche-5 package, and none is mandatory.
+
+The #846 staging artefacts are archived, not lost: `batch/tranche-5/S06.log` and
+`S06-bodies/` were renamed to `S06-526.log` / `S06-bodies-526/` (the archived log's sha256 is
+byte-identical to the file at `origin/main`, `14f34272…`), and the live run then wrote its own
+`S06.log` and `S06-bodies/`.
 
 ## The audit
 
 The live rework register (`scripts/rework_register.py` on the post snapshot) is
-**0 packages for the five members** (from 52), programme-wide **309 → 244 open**. The two CODE
+**0 packages for the five members** (from 52), programme-wide **309 → 244 open**. The zero is
+the **publish-shaped derivation**: `rework_register.py` runs the audit's own fixpoint (audit →
+`generate-standards.py` → audit), and the same fixpoint run by hand on the live snapshot gives
+the same 244 / 0. A bare `audit-programme-conformance.py` given the committed
+`docs/evidence/standards-findings.json` reports 363 / **54** on that snapshot, because that
+file was generated at 13:30Z, before the live documents existed; `publish-data.sh` pass 1
+re-pins it (and `docs/evidence/rework-register.json`, likewise still the 13:30Z copy), and the
+tranche publish is a separate lane — the same limitation the tranche-4 receipt records. The
+zero is reproducible from the fixpoint, never from the stale committed ledger. The two CODE
 findings carry their receipts:
 
 - `v1-p57-1` (T17) — `resolved_by` commit `2abde2108`, `crates/actions/tests/sop_ingestion.rs`
@@ -94,6 +108,16 @@ findings carry their receipts:
 python3 scripts/check-tranche-exit.py --tranche 5 --snapshot /tmp/tr58/live-post/data \
   --evidence-dir docs/evidence/rework
 python3 scripts/rework_register.py --snapshot /tmp/tr58/live-post/data --out /tmp/register.json
+# the same fixpoint by hand (audit -> generate-standards -> audit), the publish's own order:
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data --out /tmp/fix --report
+python3 scripts/generate-standards.py --snapshot /tmp/tr58/live-post/data --outputs-dir /tmp/tr58/live-post/docs \
+  --gaps /tmp/fix/conformance-gap-register.json --findings-out /tmp/fix/standards-findings.json
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
+  --findings docs/evidence/v1-conformance-findings.json --findings /tmp/fix/standards-findings.json \
+  --deep-review docs/evidence/record-w3/deep-review-findings.json \
+  --deep-review docs/evidence/record-w4/deep-review-findings.json \
+  --deep-review docs/evidence/record-w5/deep-review-findings.json \
+  --rework-out /tmp/fix/rework.json --out /tmp/fix --report
 python3 scripts/verify-project.py --project <KEY> --snapshot /tmp/tr58/live-post/data   # each of the five
 python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
   --findings docs/evidence/v1-conformance-findings.json --findings docs/evidence/standards-findings.json \

@@ -89,9 +89,10 @@
 <h2 id="the-factory-run">The factory run</h2>
 <p><code>rework-batch.py --tranche 5 --snapshot /tmp/tr58/live-pre/data --content-dir docs/evidence/rework --journal docs/evidence/rework/batch/tranche-5-live.jsonl --publish</code> — <strong>520 acts</strong> (S06 108, S08 114, S17 87, T17 89, T7 122), journal <code>docs/evidence/rework/batch/tranche-5-live.jsonl</code>, summary <code>{"blocked": 0, "green": 5, "red": 0}</code>. The two designed intermediate refusals are recorded, not hidden: S08's <code>projects.close</code> named <code>project-registers</code>, <code>project-wbs</code> and <code>statement-of-architecture-work</code> and T7's named the first two; the publisher composed them from the rows and the second pass closed both.</p>
 <p>Eighteen board cards were cleared, including both CODE findings — <code>v1-p102-2:T7</code> and <code>v1-p57-1:T17</code> — every <code>std-togaf-architecture-artifact-*</code> card, the two <code>closed_without_closure_review</code> cards, and the tranche-level <code>contract_missing</code>, <code>wbs_absent</code>, <code>closure_outputs_undeclared</code> and <code>unpublished_declared_output</code> cards.</p>
-<p>The publisher refused two <strong>optional</strong> (<code>mandatory: false</code>) categories on each member — <code>statement-of-intent</code> (no contract row) and <code>waiver</code> (no waiver row), both <code>EMPTY_POINTER</code> — and no waiver was invented. No refusal is a tranche-5 package.</p>
+<p>The publisher refused two <strong>optional</strong> (<code>mandatory: false</code>) categories on each member — <code>statement-of-intent</code> (no contract row) and <code>waiver</code> (no waiver row), both <code>EMPTY_POINTER</code>, twice for S08 and T7 because their closes re-ran the publisher — and no waiver was invented. No refusal is a tranche-5 package, and none is mandatory.</p>
+<p>The #846 staging artefacts are archived, not lost: <code>batch/tranche-5/S06.log</code> and <code>S06-bodies/</code> were renamed to <code>S06-526.log</code> / <code>S06-bodies-526/</code> (the archived log's sha256 is byte-identical to the file at <code>origin/main</code>, <code>14f34272…</code>), and the live run then wrote its own <code>S06.log</code> and <code>S06-bodies/</code>.</p>
 <h2 id="the-audit">The audit</h2>
-<p>The live rework register (<code>scripts/rework_register.py</code> on the post snapshot) is <strong>0 packages for the five members</strong> (from 52), programme-wide <strong>309 → 244 open</strong>. The two CODE findings carry their receipts:</p>
+<p>The live rework register (<code>scripts/rework_register.py</code> on the post snapshot) is <strong>0 packages for the five members</strong> (from 52), programme-wide <strong>309 → 244 open</strong>. The zero is the <strong>publish-shaped derivation</strong>: <code>rework_register.py</code> runs the audit's own fixpoint (audit → <code>generate-standards.py</code> → audit), and the same fixpoint run by hand on the live snapshot gives the same 244 / 0. A bare <code>audit-programme-conformance.py</code> given the committed <code>docs/evidence/standards-findings.json</code> reports 363 / <strong>54</strong> on that snapshot, because that file was generated at 13:30Z, before the live documents existed; <code>publish-data.sh</code> pass 1 re-pins it (and <code>docs/evidence/rework-register.json</code>, likewise still the 13:30Z copy), and the tranche publish is a separate lane — the same limitation the tranche-4 receipt records. The zero is reproducible from the fixpoint, never from the stale committed ledger. The two CODE findings carry their receipts:</p>
 <ul>
 <li><code>v1-p57-1</code> (T17) — <code>resolved_by</code> commit <code>2abde2108</code>, <code>crates/actions/tests/sop_ingestion.rs</code> 23 passed: the intake is one run of the <strong>published</strong> <code>procedure.author</code> process.</li>
 <li><code>v1-p102-2</code> (T7) — <code>resolved_by</code> commit <code>646a9b54f</code>, <code>crates/actions/tests/ops_toolkit.rs</code> 9 passed at the full-suite gate <code>ded8e1dda</code>: the cluster verbs are the internal ops toolkit, <code>tools.call</code> injects the binding's namespace before validation, one <code>tool_call</code> row per call, an out-of-binding namespace is refused 403 with no row, and the direct <code>ops.pods</code> path answers 403 <code>internal_action</code> to a non-internal caller.</li>
@@ -107,6 +108,16 @@
 <pre><code>python3 scripts/check-tranche-exit.py --tranche 5 --snapshot /tmp/tr58/live-post/data \
   --evidence-dir docs/evidence/rework
 python3 scripts/rework_register.py --snapshot /tmp/tr58/live-post/data --out /tmp/register.json
+# the same fixpoint by hand (audit -&gt; generate-standards -&gt; audit), the publish&#39;s own order:
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data --out /tmp/fix --report
+python3 scripts/generate-standards.py --snapshot /tmp/tr58/live-post/data --outputs-dir /tmp/tr58/live-post/docs \
+  --gaps /tmp/fix/conformance-gap-register.json --findings-out /tmp/fix/standards-findings.json
+python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
+  --findings docs/evidence/v1-conformance-findings.json --findings /tmp/fix/standards-findings.json \
+  --deep-review docs/evidence/record-w3/deep-review-findings.json \
+  --deep-review docs/evidence/record-w4/deep-review-findings.json \
+  --deep-review docs/evidence/record-w5/deep-review-findings.json \
+  --rework-out /tmp/fix/rework.json --out /tmp/fix --report
 python3 scripts/verify-project.py --project &lt;KEY&gt; --snapshot /tmp/tr58/live-post/data   # each of the five
 python3 scripts/audit-programme-conformance.py --snapshot /tmp/tr58/live-post/data \
   --findings docs/evidence/v1-conformance-findings.json --findings docs/evidence/standards-findings.json \
