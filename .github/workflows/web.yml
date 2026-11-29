@@ -25,7 +25,9 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Never cancel a merge-group run: the queue may rebuild the same PR ref, and a cancelled
+  # required check is worse than a late one (ci-public records the same rule, measured 2026-11-17).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read
@@ -35,7 +37,8 @@ jobs:
   classify:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # A fetch-depth: 0 clone of this repository is ~200 MB; five minutes is marginal (measured).
+    timeout-minutes: 10
     outputs:
       ui: ${{ steps.changed.outputs.ui }}
     steps:
@@ -62,11 +65,18 @@ jobs:
             workflow_dispatch) echo "ui=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             *)            exit 0 ;;
           esac
-          # A first push has no base; there is nothing to classify, and the suite is not the gate.
-          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]]; then
+          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
+          # licence to skip the suite: classify the change as UI so the gate still waits for it.
+          # An unreadable diff is treated the same way — the safe direction is running the suite.
+          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed="$(git diff --name-only "$diff_range" || true)"
+          if ! changed="$(git diff --name-only "$diff_range")"; then
+            echo "the diff could not be read; treating the change as UI so the suite is the gate"
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if printf '%s\n' "$changed" | grep -qE '^(apps/web/|\.github/workflows/web\.yml$)'; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           fi
@@ -211,9 +221,13 @@ jobs:
 
   # The required context. It reports on every pull request and merge-group commit: success without
   # the suite for a non-UI change, success only after the suite for a UI change.
+  #
+  # `always()` is load-bearing: without a status function the implicit `success()` applies, and a
+  # skipped `web` (non-UI) or a failed one (red suite) would SKIP this job — and a skipped required
+  # check does not block a merge. The gate must run in every case and decide in the script.
   web-gate:
     needs: [classify, web]
-    if: ${{ !github.event.repository.private }}
+    if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
