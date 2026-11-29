@@ -1,18 +1,75 @@
 {
-  "blocked": 0,
-  "generated_at": "2026-11-28T07:43:31+00:00",
-  "green": 1,
+  "blocked": 3,
+  "generated_at": "2026-11-29T17:58:49+00:00",
+  "green": 0,
   "members": [
     {
+      "factory_exit": 1,
+      "gaps": [
+        {
+          "detail": "rework: projects.close refused at act 98: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "gap": "instrument",
+          "id": null
+        }
+      ],
+      "key": "S06b",
+      "log": "docs/evidence/rework/batch/tranche-6/S06b.log",
+      "publish_exit": null,
+      "state": "BLOCKED"
+    },
+    {
+      "factory_exit": 1,
+      "gaps": [
+        {
+          "detail": "rework: projects.close refused at act 106: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "gap": "instrument",
+          "id": null
+        }
+      ],
+      "key": "S10",
+      "log": "docs/evidence/rework/batch/tranche-6/S10.log",
+      "publish_exit": null,
+      "state": "BLOCKED"
+    },
+    {
+      "factory_exit": 1,
+      "gaps": [
+        {
+          "detail": "rework: projects.close refused at act 103: Defaulted container \"conveyor\" out of: conveyor, migrate (init)",
+          "gap": "instrument",
+          "id": null
+        }
+      ],
+      "key": "S11",
+      "log": "docs/evidence/rework/batch/tranche-6/S11.log",
+      "publish_exit": null,
+      "state": "BLOCKED"
+    },
+    {
       "factory_exit": 0,
-      "gaps": [],
+      "gaps": [
+        {
+          "detail": "3 unresolved P0/P1 package(s): std-delivery-definition-of-done-t19f:T19F (P1), std-delivery-definition-of-ready-t19f:T19F (P1), std-delivery-user-stories-t19f:T19F (P1)",
+          "gap": "record",
+          "id": "T19F-rework",
+          "kind": "snapshot",
+          "severity": "P0"
+        },
+        {
+          "detail": "the gate check 'T19F-rework' did not pass",
+          "gap": "code",
+          "id": "gate",
+          "kind": "manifest",
+          "severity": "P0"
+        }
+      ],
       "key": "T19F",
       "log": "docs/evidence/rework/batch/tranche-6/T19F.log",
       "publish_exit": 1,
-      "state": "RECEIPT_GREEN"
+      "state": "RECEIPT_RED"
     }
   ],
-  "red": 0,
-  "snapshot_sha": "06a114ff68ea02ed7f5ffeb1d4d9bb4c5c4e9eb6",
+  "red": 1,
+  "snapshot_sha": "99a5de33bdb4046666aa17838d536715ed68b6c9",
   "tranche": 6
 }

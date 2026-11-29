@@ -1,74 +1,117 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/rework-project.py --project T19F --content /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/tranche-6/rework-content-T19F.json --tranche-label tranche 6 --demo-cadence 01a21c62-6aeb-764e-af16-44eefdee7186 --keep-active
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/scripts/rework-project.py --project T19F --content docs/evidence/rework/tranche-6/rework-content-T19F.json --tranche-label tranche 6 --demo-cadence 01a22860-62f6-7bae-b832-3e772f6e575b --keep-active
 
   reopen: not needed
-  charter: already approved
+  01 projects.charter ok
+  02 approvals.decide ok
   closure outputs: not applicable (the project stays active)
+  03 projects.programme_meta ok
   SoAW: already live
-  artefact: Stakeholder Map — T19F Decision-Forum Governance (Phase A) already present
-  artefact: Driver/Goal/Objective Catalog — T19F Decision-Forum Governance (Phase A) already present
-  artefact: Requirements Catalog — T19F Decision-Forum Governance (Phase A) already present
-  artefact: Solution Concept Diagram — T19F Decision-Forum Governance (Phase A) already present
-  artefact: Business Capability Map — T19F Decision-Forum Governance (Phase B) already present
-  artefact: Data Entity/Data Component Catalog — T19F Decision-Forum Governance (Phase C) already present
-  artefact: Technology Standards Catalog — T19F Decision-Forum Governance (Phase D) already present
-  01 architecture.artifacts_link ok
-  02 architecture.artifacts_link ok
-  03 architecture.artifacts_link ok
-  04 architecture.artifacts_link ok
-  05 architecture.artifacts_link ok
-  06 architecture.artifacts_link ok
-  07 architecture.artifacts_link ok
+  04 documents.compose ok
+  05 documents.publish ok
+  06 architecture.artifacts_supersede ok
+  07 architecture.artifacts_update ok
+  08 architecture.artifacts_approve ok
+  artefact: Stakeholder Map — T19F Decision-Forum Governance (Phase A) re-versioned, bound and documented
+  09 documents.compose ok
+  10 documents.publish ok
+  11 architecture.artifacts_supersede ok
+  12 architecture.artifacts_update ok
+  13 architecture.artifacts_approve ok
+  artefact: Driver/Goal/Objective Catalog — T19F Decision-Forum Governance (Phase A) re-versioned, bound and documented
+  14 documents.compose ok
+  15 documents.publish ok
+  16 architecture.artifacts_supersede ok
+  17 architecture.artifacts_update ok
+  18 architecture.artifacts_approve ok
+  artefact: Requirements Catalog — T19F Decision-Forum Governance (Phase A) re-versioned, bound and documented
+  19 documents.compose ok
+  20 documents.publish ok
+  21 architecture.artifacts_supersede ok
+  22 architecture.artifacts_update ok
+  23 architecture.artifacts_approve ok
+  artefact: Solution Concept Diagram — T19F Decision-Forum Governance (Phase A) re-versioned, bound and documented
+  24 documents.compose ok
+  25 documents.publish ok
+  26 architecture.artifacts_supersede ok
+  27 architecture.artifacts_update ok
+  28 architecture.artifacts_approve ok
+  artefact: Business Capability Map — T19F Decision-Forum Governance (Phase B) re-versioned, bound and documented
+  29 documents.compose ok
+  30 documents.publish ok
+  31 architecture.artifacts_supersede ok
+  32 architecture.artifacts_update ok
+  33 architecture.artifacts_approve ok
+  artefact: Data Entity/Data Component Catalog — T19F Decision-Forum Governance (Phase C) re-versioned, bound and documented
+  34 documents.compose ok
+  35 documents.publish ok
+  36 architecture.artifacts_supersede ok
+  37 architecture.artifacts_update ok
+  38 architecture.artifacts_approve ok
+  artefact: Technology Standards Catalog — T19F Decision-Forum Governance (Phase D) re-versioned, bound and documented
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 architecture.artifacts_link ok
+  43 architecture.artifacts_link ok
+  44 architecture.artifacts_link ok
+  45 architecture.artifacts_link ok
   document architecture-artifact: already present and published
-  08 architecture.artifacts_link ok
+  46 architecture.artifacts_link ok
   artefact: carried the superseded row's links onto the repair
-  09 architecture.artifacts_link ok
+  47 architecture.artifacts_link ok
   artefact: carried the superseded row's links onto the repair
-  10 architecture.artifacts_link ok
+  48 architecture.artifacts_link ok
   artefact: carried the superseded row's links onto the repair
-  11 architecture.artifacts_link ok
-  artefact: carried the superseded row's links onto the repair
-  12 architecture.artifacts_link ok
-  artefact: carried the superseded row's links onto the repair
-  13 architecture.artifacts_link ok
-  artefact: carried the superseded row's links onto the repair
-  14 architecture.artifacts_link ok
-  artefact: carried the superseded row's links onto the repair
-  delivery contract: already live
-  register risk: The live gate's approval lookup does not page, so a busy record can hide the sitting's row already present
-  register risk: The live gate depends on the record the transport reaches, not on a hermetic fixture already present
-  register issue: The record carried no lifecycle set for T19F; this pack supplies it retrospectively already present
-  register issue: Closure is deferred to the tranche-6 review by the plan's own §10 already present
-  register assumption: The 2026-11-27 rework snapshot is the authoritative record for T19F already present
-  register assumption: The direct architecture.board_decide path stays unchanged already present
-  register assumption: T19's uq_meeting_live remains the slot rule already present
-  register dependency: T19F depends on T19 and T17 and on the tranche-5 authority already present
-  register dependency: T19F is the last delivery member of tranche 6 already present
-  register benefit: Forum policy changes without mutating history already present
-  register benefit: Board decisions are bound to the forum that took them already present
-  register benefit: One meeting per cadence slot, without a stronger scheduling contract already present
+  49 architecture.contracts_supersede ok
+  50 architecture.board_decide ok
+  51 architecture.contracts_approve ok
+  delivery contract: approved the pending revision over the superseded row
+  52 registers.create ok
+  53 registers.create ok
+  54 registers.create ok
+  55 registers.create ok
+  56 registers.create ok
+  57 registers.create ok
+  58 registers.create ok
+  59 registers.create ok
+  60 registers.create ok
+  61 registers.create ok
+  62 registers.create ok
+  63 registers.create ok
   benefit transitions: none in the content
-  baseline: already taken
-  schedule baseline: already taken
-  cost baseline: already taken
+  64 projects.baseline ok
+  65 projects.baseline ok
+  66 approvals.decide ok
+  67 projects.baseline ok
+  68 approvals.decide ok
   closure-review output: not applicable (the project stays active)
-  project-brief output: current
-  evidence output: current
-  Phase-G review: already recorded
-  15 cadences.credit_demo ok
-  baseline approval: none pending
-  change control: 1 change row(s) present
+  69 documents.publish ok
+  70 documents.update ok
+  71 documents.publish ok
+  project-brief output: body corrected and republished
+  72 documents.publish ok
+  73 documents.update ok
+  74 documents.publish ok
+  evidence output: body corrected and republished
+  75 architecture.reviews_record ok
+  76 wbs.update ok
+  77 cadences.credit_demo ok
+  78 approvals.decide ok
+  79 changes.request ok
+  80 registers.update ok
+  81 approvals.decide ok
   record fixes: none in the content
   card discharge: no open rework card owned by the project
   closure: not applicable (the project stays active)
-T19F: 15 acts recorded
+T19F: 81 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/publish-artefact-bodies.py --apply --project T19F --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-qh6tt66k/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-qh6tt66k/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/batch/tranche-6/T19F-bodies --local-bin /tmp/issue838-bin/conveyor
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/scripts/publish-artefact-bodies.py --apply --project T19F --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-1r4zonfp/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19F-snap-1r4zonfp/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/docs/evidence/rework/batch/tranche-6/T19F-bodies --local-bin /tmp/conv-deliver/conveyor
 
 
-{"code": "TRANSPORT", "message": "documents.compose: error: documents.compose refused (413): the output body is 580626 bytes; the cap is 262144\nFAILED: documents.compose: transport exited 1"}
+{"code": "TRANSPORT", "message": "documents.compose: error: documents.compose refused (413): the output body is 595736 bytes; the cap is 262144\nFAILED: documents.compose: transport exited 1"}
 
 [exit 1]
 

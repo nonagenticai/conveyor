@@ -1,4 +1,4 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/rework-project.py --project S11 --content /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/tranche-6/rework-content-S11.json --tranche-label tranche 6 --demo-cadence 01a21c62-6aeb-764e-af16-44eefdee7186
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-959/scripts/rework-project.py --project S11 --content docs/evidence/rework/tranche-6/rework-content-S11.json --tranche-label tranche 6 --demo-cadence 01a22860-62f6-7bae-b832-3e772f6e575b
 
   01 projects.reopen ok
   02 projects.charter ok
@@ -105,89 +105,16 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   97 cards.move ok
   98 cards.move ok
   card cleared: std-togaf-architecture-artifact-s11:S11
-  card discharge: 3 card(s) cleared of 226 open package(s)
+  card discharge: 3 card(s) cleared of 209 open package(s)
   99 projects.close_request ok
   100 approvals.decide ok
   101 approvals.request ok
   102 approvals.decide ok
 
-rework: projects.close refused at act 103: error: projects.close refused (409): project S11 cannot close until its mandatory artefacts exist (missing: project-registers, project-wbs)
+rework: projects.close refused at act 103: Defaulted container "conveyor" out of: conveyor, migrate (init)
+error: projects.close refused (409): project S11 cannot close until its mandatory artefacts exist (missing: acceptance-criteria, architecture-analysis, architecture-design, definition-of-done, definition-of-ready, inception-analysis, project-registers, project-wbs, statement-of-architecture-work, user-stories)
+command terminated with exit code 1
 FAILED: projects.close: transport exited 1
-
-[exit 1]
-
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/publish-artefact-bodies.py --apply --project S11 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S11-snap-0olgkhkw/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S11-snap-0olgkhkw/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/batch/tranche-6/S11-bodies --local-bin /tmp/issue838-bin/conveyor
-
-
-{"code": "TRANSPORT", "message": "documents.compose: error: documents.compose refused (413): the output body is 592683 bytes; the cap is 262144\nFAILED: documents.compose: transport exited 1"}
-
-[exit 1]
-
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/rework-project.py --project S11 --content /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/tranche-6/rework-content-S11.json --tranche-label tranche 6 --demo-cadence 01a21c62-6aeb-764e-af16-44eefdee7186
-
-  reopen: not needed
-  charter: already approved
-  closure outputs: already ['closure-review']
-  SoAW: already live
-  artefact: Stakeholder Map — S11 Processes, Steps and SOPs (Phase A) already present
-  artefact: Driver/Goal/Objective Catalog — S11 Processes, Steps and SOPs (Phase A) already present
-  artefact: Requirements Catalog — S11 Processes, Steps and SOPs (Phase A) already present
-  artefact: Solution Concept Diagram — S11 Processes, Steps and SOPs (Phase A) already present
-  artefact: Business Capability Map — S11 Processes, Steps and SOPs (Phase B) already present
-  artefact: Data Entity/Data Component Catalog — S11 Processes, Steps and SOPs (Phase C) already present
-  artefact: Technology Standards Catalog — S11 Processes, Steps and SOPs (Phase D) already present
-  01 architecture.artifacts_link ok
-  02 architecture.artifacts_link ok
-  03 architecture.artifacts_link ok
-  04 architecture.artifacts_link ok
-  05 architecture.artifacts_link ok
-  06 architecture.artifacts_link ok
-  07 architecture.artifacts_link ok
-  document architecture-artifact: already present and published
-  delivery contract: already live
-  register risk: The plan's §7 two-process gate is the live acceptance and is not executed by this pack already present
-  register risk: The procedure seed is zero by decision, so no default process or SOP exists already present
-  register risk: The executor-scoping seam is unresolved until S15 already present
-  register issue: The project was closed with no lifecycle set and its receipt is red already present
-  register issue: Plan and tree disagree on two names a reader would run already present
-  register issue: The pre-rework receipt carried a P0 unauthorised-tranche package from the pre-authorisation snapshot already present
-  register assumption: The 2026-11-27 rework snapshot is the authoritative record for S11 already present
-  register assumption: The S06 approval state machine is the only gate machine for a process step already present
-  register assumption: A run step is only ever written by the executor already present
-  register assumption: Publish is the only path that creates an executable version already present
-  register dependency: S11 depends on S03, S04, S06 and S07 already present
-  register dependency: S11 blocks S12's read models and S13's sub-process engine already present
-  register dependency: S15 fills the executor-scoping arm and S16 changes the built publish action already present
-  register benefit: The 280 card-type by list flows become vocabulary data plus a few processes already present
-  register benefit: Every attempt is an immutable, inspectable row already present
-  register benefit: A step is judged against a published SOP, not prose already present
-  register benefit: A tenant authors its own process without a deploy already present
-  benefit transitions: none in the content
-  baseline: already taken
-  schedule baseline: already taken
-  cost baseline: already taken
-  closure-review output: already published
-  project-brief output: current
-  evidence output: current
-  Phase-G review: already recorded
-  08 cadences.credit_demo ok
-  baseline approval: none pending
-  change control: 1 change row(s) present
-  record fixes: none in the content
-  card discharge: no open rework card owned by the project
-  closure gate: already approved
-  destructive gate: already approved
-  09 projects.close ok
-  closed S11: 01a1d039-0d2d-7ec6-aef0-4096ea66e7a4
-S11: 9 acts recorded
-
-
-[exit 0]
-
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/scripts/publish-artefact-bodies.py --apply --project S11 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S11-snap-15jkcv7v/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S11-snap-15jkcv7v/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-838/docs/evidence/rework/batch/tranche-6/S11-bodies --local-bin /tmp/issue838-bin/conveyor
-
-
-{"code": "TRANSPORT", "message": "documents.compose: error: documents.compose refused (413): the output body is 592683 bytes; the cap is 262144\nFAILED: documents.compose: transport exited 1"}
 
 [exit 1]
 
