@@ -215,6 +215,10 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         // missing here fails the build, which is what keeps the two in step.
         ("scope", "documents:read") => "DocumentsRead",
         ("scope", "documents:write") => "DocumentsWrite",
+        // #842: the tenant's feedback about the platform. A read is open; a submission is a
+        // member write.
+        ("scope", "feedback:read") => "FeedbackRead",
+        ("scope", "feedback:write") => "FeedbackWrite",
         ("scope", "secrets:read") => "SecretsRead",
         ("scope", "secrets:write") => "SecretsWrite",
         ("scope", "integrations:read") => "IntegrationsRead",
@@ -535,12 +539,12 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
         #[doc(hidden)]
         fn #spec_fn_ident() -> ::conveyor_actions::ActionSpec {
             ::conveyor_actions::ActionSpec {
-                name: #name_lit,
+                name: ::std::borrow::Cow::Borrowed(#name_lit),
                 version: #version,
                 kind: ::conveyor_actions::ActionKind::#kind,
-                input: #in_schema_ident,
-                output: #out_schema_ident,
-                scopes: #scopes,
+                input: ::conveyor_actions::SchemaRef::Compiled(#in_schema_ident),
+                output: ::conveyor_actions::SchemaRef::Compiled(#out_schema_ident),
+                scopes: ::std::borrow::Cow::Borrowed(#scopes),
                 idempotent: #idempotent,
                 timeout_ms: #timeout_ms,
                 effect: ::conveyor_actions::Effect::#effect,

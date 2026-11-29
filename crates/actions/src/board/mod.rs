@@ -42,8 +42,12 @@ pub mod read;
 pub mod tasks;
 pub mod views;
 pub mod webhooks;
+pub mod work_package_specs;
 
 pub use views::*;
+
+/// The approval gate a card type's Definition of Done resolves to (SPEC_V2 §5.4).
+pub(crate) const CARD_DONE_GATE: &str = "card_done";
 
 /// A store failure: a unique violation is `409`, everything else a scrubbed `500`.
 pub(crate) fn store_error(error: sqlx::Error, action: &str) -> ActionError {

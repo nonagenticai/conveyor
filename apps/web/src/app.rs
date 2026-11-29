@@ -23,6 +23,7 @@ use crate::screens::copilot::CopilotScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
+use crate::screens::feedback::FeedbackScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
 use crate::screens::inference::InferenceEndpoint;
@@ -187,6 +188,10 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/settings/inference") view=InferenceEndpoint/>
                             <Route path=path!("/settings/admin") view=AdminScreen/>
                             <Route path=path!("/copilot") view=CopilotScreen/>
+                            <Route path=path!("/procedures") view=ProceduresScreen/>
+                            <Route path=path!("/authoring") view=Authoring/>
+                            <Route path=path!("/improve") view=Improve/>
+                            <Route path=path!("/operations") view=Operations/>
                             <Route path=path!("/platform") view=Platform/>
                             <Route path=path!("/portfolio") view=PortfolioScreen/>
                             <Route path=path!("/portfolio/:programme_id") view=PortfolioScreen/>
@@ -196,9 +201,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/agents") view=AgentsScreen/>
                             <Route path=path!("/decisions") view=DecisionInboxScreen/>
                             <Route path=path!("/project-types") view=ProjectTypesScreen/>
-                            <Route path=path!("/procedures") view=ProceduresScreen/>
                             <Route path=path!("/execution") view=ExecutionScreen/>
-                            <Route path=path!("/authoring") view=Authoring/>
                             <Route path=path!("/plan") view=PlanScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
@@ -212,6 +215,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>
                             <Route path=path!("/measure") view=MeasureScreen/>
+                            <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>
                     </main>
                 </div>
@@ -319,6 +323,21 @@ fn Sidebar() -> impl IntoView {
                 })}
                 <li><A href="/boards"><span class="nav-item">"Board"</span></A></li>
                 <li><A href="/runs"><span class="nav-item">"Runs"</span></A></li>
+                {move || ctx.has_action("industries.list").then(|| view! {
+                    <li><A href="/organisation"><span class="nav-item">"Organisation"</span></A></li>
+                })}
+                {move || ctx.has_action("procedures.list").then(|| view! {
+                    <li><A href="/procedures"><span class="nav-item">"Procedures"</span></A></li>
+                })}
+                {move || ctx.has_action("authoring.assets").then(|| view! {
+                    <li><A href="/authoring"><span class="nav-item">"Authoring"</span></A></li>
+                })}
+                {move || ctx.has_action("metrics.flow").then(|| view! {
+                    <li><A href="/improve"><span class="nav-item">"Improve"</span></A></li>
+                })}
+                {move || ctx.has_action("workers.list").then(|| view! {
+                    <li><A href="/operations"><span class="nav-item">"Operations"</span></A></li>
+                })}
                 {move || ctx.has_action("runs.list").then(|| view! {
                     <li><A href="/execution"><span class="nav-item">"Execution room"</span></A></li>
                 })}
@@ -434,6 +453,9 @@ fn Sidebar() -> impl IntoView {
                 })}
                 {move || ctx.is_super_admin().then(|| view! {
                     <li><A href="/platform"><span class="nav-item">"Platform"</span></A></li>
+                })}
+                {move || ctx.has_action("feedback.list").then(|| view! {
+                    <li><A href="/feedback"><span class="nav-item">"Feedback"</span></A></li>
                 })}
             </ul>
             <div class="rail-foot">

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-11-27",
-    "git_sha": "01544010f9ef4b86fb2d17aa8543e093588c0190",
+    "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,20 +10,20 @@
     }
   },
   "counts": {
-    "routes": 52,
-    "actions": 598,
-    "attrs": 572,
+    "routes": 56,
+    "actions": 602,
+    "attrs": 576,
     "manual": 26
   },
   "summary": {
-    "routes_total": 52,
-    "routes_absent": 49,
-    "routes_registered": 3,
+    "routes_total": 56,
+    "routes_absent": 2,
+    "routes_registered": 54,
     "routes_verified": 0,
-    "actions_total": 598,
+    "actions_total": 602,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 598
+    "actions_schema_rendered": 602
   },
   "routes": [
     {
@@ -44,9 +44,9 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/agents.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/approvals",
@@ -55,20 +55,20 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/approvals.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/architecture",
       "walk": "/architecture",
-      "view": "ArchitectureScreen",
+      "view": "SystemArchitectureScreen",
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/architecture.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/authoring",
@@ -77,9 +77,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/authoring.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/board/:board_id",
@@ -88,9 +88,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/plan.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/boards",
@@ -110,9 +110,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/process-map.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/build/process-map/:map_id",
@@ -121,9 +121,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/process-map.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/build/processes",
@@ -132,9 +132,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/processes.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/build/processes/:process_id",
@@ -143,9 +143,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/processes.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/card/:card_id",
@@ -165,9 +165,9 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/copilot.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/decisions",
@@ -176,20 +176,20 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/decisions.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/design/adm",
       "walk": "/design/adm",
-      "view": "AdmGate",
+      "view": "ArchitectureScreen",
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/adm.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/design/models",
@@ -198,9 +198,9 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/models.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/design/models/:model_id",
@@ -209,9 +209,9 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/models.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/design/requirements",
@@ -220,9 +220,9 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/requirements.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/design/requirements/:id",
@@ -231,9 +231,9 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/requirements.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals",
@@ -242,9 +242,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/evals.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals/:eval_id",
@@ -253,9 +253,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/evals.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals/:eval_id/:tab",
@@ -264,9 +264,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/evals.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals/benchmarks",
@@ -275,9 +275,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/benchmarks.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals/benchmarks/run/:run_id",
@@ -286,9 +286,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/benchmarks.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/evals/improvement",
@@ -297,9 +297,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/improve.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/execution",
@@ -308,9 +308,20 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/execution.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/feedback",
+      "walk": "/feedback",
+      "view": "FeedbackScreen",
+      "room": "utilities",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/feedback.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/improve",
@@ -319,9 +330,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/improve.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/jobs",
@@ -330,20 +341,53 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/jobs.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/knowledge",
       "walk": "/knowledge",
-      "view": "KnowledgeGate",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/knowledge.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/knowledge/memory",
+      "walk": "/knowledge/memory",
+      "view": "MemoryScreen",
+      "room": "knowledge",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/memory.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/knowledge/sources",
+      "walk": "/knowledge/sources",
+      "view": "SourcesScreen",
+      "room": "knowledge",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/sources.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/measure",
+      "walk": "/measure",
+      "view": "MeasureScreen",
+      "room": "measure",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/measure.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/measure/prompt-audit",
@@ -352,9 +396,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/prompt-audit.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/measure/usage",
@@ -363,9 +407,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/usage.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/meetings",
@@ -374,9 +418,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/meetings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/meetings/:id",
@@ -385,9 +429,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/meetings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/metering",
@@ -396,9 +440,9 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/metering.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/operations",
@@ -407,9 +451,9 @@
       "room": "operations",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/operations.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/organisation",
@@ -418,9 +462,9 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/organisation.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/plan",
@@ -429,9 +473,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/plan.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/platform",
@@ -440,9 +484,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/platform.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/portfolio",
@@ -473,9 +517,9 @@
       "room": "procedures",
       "owner": "S2",
       "spec": "e2e/procedures-governance/procedures.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/programme",
@@ -484,9 +528,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/programme.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/project-types",
@@ -495,9 +539,9 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/project-types.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/runs",
@@ -506,9 +550,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/runs.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/runs/:run_id",
@@ -517,9 +561,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/runs.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/search",
@@ -528,9 +572,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/search.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/settings/admin",
@@ -539,9 +583,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/settings/inference",
@@ -550,9 +594,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/settings/members",
@@ -561,9 +605,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/settings/roles",
@@ -572,9 +616,9 @@
       "room": "utilities",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/settings.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/tools",
@@ -583,9 +627,9 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/tools.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/validation",
@@ -594,9 +638,9 @@
       "room": "portfolio",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/validation.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     }
   ],
   "actions": [
@@ -3903,6 +3947,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "events:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "feedback.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "feedback:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "feedback.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "feedback:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -7485,6 +7559,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "proofs.attest",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "proofs.get",
       "source": "attr",
       "kind": "internal",
@@ -7525,6 +7614,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "approvals:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "proofs.render",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -9586,15 +9690,11 @@
     }
   ],
   "drift": {
-    "live_routes": 55,
-    "census_routes": 52,
-    "live_actions": 598,
-    "census_actions": 598,
-    "missing_routes": [
-      "/knowledge/memory",
-      "/knowledge/sources",
-      "/measure"
-    ],
+    "live_routes": 56,
+    "census_routes": 56,
+    "live_actions": 602,
+    "census_actions": 602,
+    "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],
     "extra_actions": []

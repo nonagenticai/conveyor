@@ -45,6 +45,21 @@ const DIFF: &str = "diff --git a/django/core.py b/django/core.py\n\
 -a\n\
 +b\n";
 
+/// The measured 2026-11-27 failure shape (#908): a three-line header over seven changed lines,
+/// which no apply tool accepts.
+const MALFORMED_DIFF: &str = "--- a/django/core.py\n\
++++ b/django/core.py\n\
+@@ -1,3 +1,3 @@\n\
+-a\n\
+-b\n\
++a\n\
++b\n\
++c\n\
++d\n\
++e\n\
++f\n\
++g\n";
+
 fn sha256_hex(text: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(text.as_bytes());
@@ -124,7 +139,13 @@ async fn answer(
             Json(json!({"error": {"message": "the router refused the request"}})),
         );
     }
-    let content = if text.contains("EMPTY") { "" } else { DIFF };
+    let content = if text.contains("EMPTY") {
+        ""
+    } else if text.contains("MALFORMED") {
+        MALFORMED_DIFF
+    } else {
+        DIFF
+    };
     (
         StatusCode::OK,
         Json(json!({
@@ -145,12 +166,32 @@ async fn answer(
 async fn source(Path(path): Path<String>) -> (StatusCode, String) {
     if path.ends_with("django/core.py") {
         (StatusCode::OK, "SOURCE-MARKER\n".to_owned())
+    } else if path.ends_with("django/big.py") {
+        let mut big = String::from("HEAD-MARKER\n");
+        big.push_str(&"a".repeat(40_000));
+        big.push_str("\nMIDDLE-MARKER\n");
+        big.push_str(&"b".repeat(40_000));
+        big.push_str("\nTAIL-MARKER\n");
+        (StatusCode::OK, big)
+    } else if path.ends_with("django/utf8.py") {
+        let mut utf8 = String::from("HEAD-MARKER\n"); // 12 bytes
+        utf8.push_str(&"a".repeat(32_755)); // ends at byte 32,767
+        utf8.push('é'); // occupies 32,767..32,769; cut at 32,768 is inside it
+        utf8.push_str(&"b".repeat(10_000)); // ends at 42,769
+        utf8.push('é'); // occupies 42,769..42,771
+        utf8.push_str(&"c".repeat(32_754)); // tail start (len-32,768) lands at 42,770, inside the é
+        utf8.push_str("\nTAIL-MARKER\n");
+        (StatusCode::OK, utf8)
     } else {
         (StatusCode::NOT_FOUND, String::new())
     }
 }
 
 fn document(problem: &str) -> SeedDocument {
+    document_with_files(problem, vec!["django/core.py".to_owned()])
+}
+
+fn document_with_files(problem: &str, files: Vec<String>) -> SeedDocument {
     SeedDocument {
         schema: 1,
         slug: format!("producer-{}", Uuid::now_v7()),
@@ -166,7 +207,7 @@ fn document(problem: &str) -> SeedDocument {
             base_commit: "0".repeat(40),
             image: "registry.example.com:5000/swebench/repo@sha256:abc".to_owned(),
             problem_statement: problem.to_owned(),
-            oracle_files: vec!["django/core.py".to_owned()],
+            oracle_files: files,
             gold_patch: "GOLD-ANSWER-MUST-NOT-REACH-THE-MODEL".to_owned(),
             test_patch: "TEST-ANSWER-MUST-NOT-REACH-THE-MODEL".to_owned(),
             fail_to_pass: vec!["tests/test_core.py::test_fix".to_owned()],
@@ -188,6 +229,10 @@ struct Fixture {
 /// agent (tool-less, and pinned to its own system-only recipe since SPEC_V2 §7.7 requires compiled
 /// text for every call), one seeded suite and one `conveyor` run over its single instance.
 async fn fixture(db: &common::TestDb, problem: &str) -> Fixture {
+    fixture_with_files(db, problem, vec!["django/core.py".to_owned()]).await
+}
+
+async fn fixture_with_files(db: &common::TestDb, problem: &str, files: Vec<String>) -> Fixture {
     let slug = format!("producer-{}", Uuid::now_v7());
     let tenant_id: Uuid =
         sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id")
@@ -259,9 +304,10 @@ async fn fixture(db: &common::TestDb, problem: &str) -> Fixture {
     .await
     .expect("capability agent");
 
-    let (suite, _) = store::benchmark::seed_suite_tx(&mut tx, tenant, &document(problem))
-        .await
-        .expect("suite");
+    let (suite, _) =
+        store::benchmark::seed_suite_tx(&mut tx, tenant, &document_with_files(problem, files))
+            .await
+            .expect("suite");
     let instance_ids = vec!["repo__i-0".to_owned()];
     let run = store::benchmark::create_run_tx(
         &mut tx,
@@ -317,6 +363,27 @@ async fn case_row(
         .expect("scoped");
     let row = sqlx::query_as(
         "SELECT produce_status, patch, patch_sha256, attempts
+           FROM benchmark_case WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.case_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("case row");
+    tx.commit().await.expect("commit");
+    row
+}
+
+/// `(produce_status, patch, verdict, sandbox_ref, detail)` — the whole case row a verdict needs.
+async fn verdict_row(
+    db: &common::TestDb,
+    fixture: &Fixture,
+) -> (String, Option<String>, String, Option<String>, Value) {
+    let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
+        .await
+        .expect("scoped");
+    let row = sqlx::query_as(
+        "SELECT produce_status, patch, verdict, sandbox_ref, detail
            FROM benchmark_case WHERE tenant_id = $1 AND id = $2",
     )
     .bind(fixture.tenant.as_uuid())
@@ -469,6 +536,51 @@ async fn an_empty_answer_is_no_attempt_not_a_model_failure() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_malformed_diff_is_withheld_without_a_sandbox_job() {
+    let _serial = SERIAL.lock().await;
+    let _stub = stub();
+    let db = common::TestDb::fresh().await;
+    let fixture = fixture(
+        &db,
+        "MALFORMED: the ordering endpoint returns the wrong total.",
+    )
+    .await;
+
+    produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect("produce");
+
+    let (status, patch, verdict, sandbox_ref, detail) = verdict_row(&db, &fixture).await;
+    assert_eq!(
+        status, "ok",
+        "the model answered; the patch exists and is stored"
+    );
+    assert!(
+        patch.is_some_and(|patch| patch.contains("@@ -1,3 +1,3 @@")),
+        "the malformed patch is kept as evidence"
+    );
+    assert_eq!(
+        verdict, "apply_failed",
+        "the class the grader would have written; no count changes"
+    );
+    assert!(
+        sandbox_ref.is_none(),
+        "a shape that cannot apply spends no sandbox Job"
+    );
+    assert_eq!(
+        detail["reason"], "the produced patch is not a valid unified diff",
+        "the reason separates a malformed diff from a base/patch mismatch"
+    );
+    assert!(
+        detail["shape"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("declares -3 +3"),
+        "the detail names the header's counts: {detail}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_typed_refusal_is_no_attempt_not_a_retried_job() {
     let _serial = SERIAL.lock().await;
     let stub = stub();
@@ -537,6 +649,94 @@ async fn a_redelivered_job_replays_and_buys_no_second_call() {
         attempts, 1,
         "a re-delivered job does not spend a second attempt"
     );
+}
+
+/// A key held by a call that has not settled is a WAIT, not a refusal (#900).
+///
+/// The measured production case: a deploy SIGKILLed the worker mid-`inference.chat`, the claim was
+/// never released, and the producer wrote a terminal `no_attempt` — three of twelve pipeline cases.
+/// The same input must now come back after the claim's own lifetime; only the same key naming a
+/// DIFFERENT input (which no retry can satisfy) stays terminal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_held_key_defers_and_a_reused_key_still_refuses() {
+    let _serial = SERIAL.lock().await;
+    let _stub = stub();
+    let db = common::TestDb::fresh().await;
+    let fixture = fixture(&db, "The ordering endpoint returns the wrong total.").await;
+
+    // One real production writes the claim with the hash the engine computes for this input.
+    produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect("the first production");
+    let key = format!("benchmark.produce:{}:turn1", fixture.case_id);
+
+    // Re-open the row as an unsettled claim — exactly what a holder killed mid-call leaves — and
+    // put the case back to pending so the producer will produce it again.
+    sqlx::query(
+        "UPDATE idempotency_key
+            SET status_code = NULL, response = NULL, expires_at = now() + interval '5 minutes'
+          WHERE key = $1",
+    )
+    .bind(&key)
+    .execute(&db.super_pool)
+    .await
+    .expect("re-open the claim");
+    let spent: i32 = sqlx::query_scalar(
+        "UPDATE benchmark_case
+            SET produce_status = 'pending', patch = NULL, patch_sha256 = NULL
+          WHERE id = $1 RETURNING attempts",
+    )
+    .bind(fixture.case_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("re-open the case");
+    assert_eq!(spent, 1, "the first production spent one attempt");
+
+    let failure = produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect_err("a held key writes no outcome");
+    assert!(
+        failure.deferred,
+        "the job comes back on the SAME attempt, not as a retry: {failure}"
+    );
+    assert!(
+        failure.retry_after >= std::time::Duration::from_secs(1),
+        "the wait is the claim's own remaining life: {:?}",
+        failure.retry_after
+    );
+    let (status, patch, _, attempts) = case_row(&db, &fixture).await;
+    assert_eq!(status, "pending", "a wait invents no outcome");
+    assert!(patch.is_none());
+    assert_eq!(attempts, 2, "waiting still spends the case's attempt");
+
+    // The same key naming a DIFFERENT input is a client bug: no retry can satisfy it. It answers
+    // the same 409 slug, so it must be pinned to the terminal arm.
+    sqlx::query(
+        "UPDATE idempotency_key SET request_hash = 'fnv1a64:0000000000000000' WHERE key = $1",
+    )
+    .bind(&key)
+    .execute(&db.super_pool)
+    .await
+    .expect("rehash the claim");
+    sqlx::query(
+        "UPDATE benchmark_case
+            SET produce_status = 'pending', patch = NULL, patch_sha256 = NULL, attempts = 1
+          WHERE id = $1",
+    )
+    .bind(fixture.case_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("re-open the case");
+
+    produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect("a different-input conflict finishes the job");
+    let (status, patch, _, _) = case_row(&db, &fixture).await;
+    assert_eq!(
+        status, "no_attempt",
+        "the reused key is recorded, never retried"
+    );
+    assert!(patch.is_none());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1104,4 +1304,126 @@ async fn the_baseline_arm_fetches_the_source_and_records_a_patch() {
     assert_eq!(status, "ok");
     assert_eq!(patch.as_deref(), Some(DIFF.trim()));
     assert_eq!(attempts, 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_over_cap_source_is_carried_bounded() {
+    let _serial = SERIAL.lock().await;
+    let stub = stub();
+    let db = common::TestDb::fresh().await;
+    let fixture =
+        fixture_with_files(&db, "An over-cap source.", vec!["django/big.py".to_owned()]).await;
+
+    let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
+        .await
+        .expect("scoped");
+    sqlx::query(
+        "UPDATE benchmark_run
+            SET arm = 'baseline', subject_kind = 'suite', capability_agent_id = NULL,
+                subject_version = NULL, options = $3::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .bind(json!({"model_ref": "test-model"}).to_string())
+    .execute(&mut *tx)
+    .await
+    .expect("make the run a baseline");
+    tx.commit().await.expect("commit");
+
+    let before = stub.calls.lock().expect("calls").len();
+    produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect("produce");
+
+    // A source over the cap is an answer from an excerpt, never a refused case.
+    let (status, _, _, _) = case_row(&db, &fixture).await;
+    assert_eq!(status, "ok", "an over-cap source is not no_attempt");
+
+    let calls = stub.calls.lock().expect("calls").clone();
+    assert_eq!(calls.len(), before + 1, "one case is one model call");
+    let text = calls[before].to_string();
+    assert!(
+        text.contains("HEAD-MARKER"),
+        "the head reached the model: {text}"
+    );
+    assert!(
+        text.contains("TAIL-MARKER"),
+        "the tail reached the model: {text}"
+    );
+    assert!(
+        text.contains("django/big.py: "),
+        "the marker names the file: {text}"
+    );
+    assert!(
+        text.contains("bytes are omitted"),
+        "the marker is explicit: {text}"
+    );
+    assert!(
+        !text.contains("MIDDLE-MARKER"),
+        "the omitted middle never reaches the model: {text}"
+    );
+    assert!(
+        text.contains("django/big.py: 80040 bytes"),
+        "the marker names the total: {text}"
+    );
+    assert!(
+        text.contains("the middle 14504 bytes are omitted"),
+        "the marker names the omitted count: {text}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_over_cap_source_with_multibyte_characters_is_carried() {
+    let _serial = SERIAL.lock().await;
+    let stub = stub();
+    let db = common::TestDb::fresh().await;
+    let fixture = fixture_with_files(
+        &db,
+        "A multi-byte over-cap source.",
+        vec!["django/utf8.py".to_owned()],
+    )
+    .await;
+
+    // make the run a baseline exactly as the existing over-cap test does (the same UPDATE)
+    let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
+        .await
+        .expect("scoped");
+    sqlx::query(
+        "UPDATE benchmark_run
+            SET arm = 'baseline', subject_kind = 'suite', capability_agent_id = NULL,
+                subject_version = NULL, options = $3::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .bind(json!({"model_ref": "test-model"}).to_string())
+    .execute(&mut *tx)
+    .await
+    .expect("make the run a baseline");
+    tx.commit().await.expect("commit");
+
+    let before = stub.calls.lock().expect("calls").len();
+    produce(&db.runtime, fixture.tenant, "conveyor", &payload(&fixture))
+        .await
+        .expect("produce");
+
+    // The cut boundaries land inside a 2-byte character; a byte-slice panic would fail here.
+    let (status, _, _, _) = case_row(&db, &fixture).await;
+    assert_eq!(status, "ok");
+    let calls = stub.calls.lock().expect("calls").clone();
+    assert_eq!(calls.len(), before + 1, "one case is one model call");
+    let text = calls[before].to_string();
+    assert!(
+        text.contains("HEAD-MARKER"),
+        "the head reached the model: {text}"
+    );
+    assert!(
+        text.contains("TAIL-MARKER"),
+        "the tail reached the model: {text}"
+    );
+    assert!(
+        text.contains("django/utf8.py: "),
+        "the marker names the file: {text}"
+    );
 }
