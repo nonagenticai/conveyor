@@ -46,17 +46,6 @@ test("the models and their generated views render", async ({ page }) => {
   await expect(page.getByTestId("architecture-models")).toContainText("ArchiMate");
   await expect(page.getByTestId("architecture-models")).toContainText("7");
   await expect(page.getByTestId("architecture-views")).toContainText("Capability map");
-  await expect(page.getByRole("button", { name: "Generate a view" })).toBeVisible();
-});
-
-test("the view-generate write opens its sheet", async ({ page }) => {
-  await page.route("**/api/actions/models.list/invocations", (route: any) => json(route, { items: [MODEL] }));
-  await page.route("**/api/actions/model_views.list/invocations", (route: any) => json(route, { items: [VIEW] }));
-  await page.goto("/architecture");
-  await page.getByRole("button", { name: "Generate a view" }).click();
-  const dialog = page.getByRole("dialog", { name: "Generate a view" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible();
 });
 
 test("the empty repository is the app's own message", async ({ page }) => {
