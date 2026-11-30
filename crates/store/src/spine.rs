@@ -4251,6 +4251,17 @@ pub async fn credit_demo_tx(
             PlanError::DemoDeliverableNotComplete,
         ));
     }
+    // A deliverable's evidence may be one typed ref (a review object, a path string) as well as
+    // a list: the accept gate and `typed_evidence` both treat a single value as one ref, while
+    // `programme_demo_credit` stores an array (0056's CHECK). A structured acceptance was
+    // otherwise locked out of ever being credited, which the strict audit reports as
+    // `demo_credit_missing` with no legal action to close it. Wrap the single value; the checks
+    // below still refuse null, blank and empty values.
+    let evidence = match evidence {
+        Value::Array(_) => evidence,
+        Value::Object(_) | Value::String(_) => Value::Array(vec![evidence]),
+        other => other,
+    };
     if evidence.as_array().is_none_or(|refs| refs.is_empty()) {
         return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing));
     }
