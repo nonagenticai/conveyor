@@ -5,7 +5,9 @@ description: Deliver exactly one claimed GitHub issue as one PR — local gate f
 
 # issue-deliver
 
-The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly one PR.
+The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly one PR. Load
+`bdd-delivery` before the PR: the body carries the story and Gherkin, and the scenario evidence
+table has one row per `@verify` at the PR head; the DoD is not done until every row has evidence.
 
 ## Steps
 

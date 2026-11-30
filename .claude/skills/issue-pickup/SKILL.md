@@ -7,7 +7,8 @@ description: Find truly unclaimed work, claim one GitHub issue, or resume a prev
 
 The authority is `docs/plans/03-DELIVERY.md`. The pushed branch is the lock; the label and
 comment are the readable signal. **This repo's GitHub App token cannot assign issues**, so never
-use `--add-assignee`.
+use `--add-assignee`. Load `bdd-delivery` before judging an issue ready: the story, Gherkin,
+INVEST DoR and per-scenario DoD it defines are the contract this pickup gate enforces.
 
 ## No argument — print the board
 

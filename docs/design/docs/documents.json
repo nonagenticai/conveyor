@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "a4689c4273cd7393be504628ece89043bfb5d9be0dff2ef69888dc5373526f19",
-      "bytes": 225066,
+      "sha256": "6cf2e80c401e806233f15535bda2d4bfd4e4cdb5e91251793baa5eaff0190deb",
+      "bytes": 226447,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -6972,8 +6972,8 @@
       "path": "docs/plans/07-BDD-DELIVERY.html",
       "source": "docs/plans/07-BDD-DELIVERY.md",
       "section": "Plans",
-      "sha256": "d67eabaf6c33f1424585a4e543684e79438ab98990e8bc8bf008ce186162574d",
-      "bytes": 10325,
+      "sha256": "16218e15b664574bdd445b9bc4bddf680f7f7f42b17c52ccc74606b41bf5095f",
+      "bytes": 13930,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/07-BDD-DELIVERY.md"
     },
     {
