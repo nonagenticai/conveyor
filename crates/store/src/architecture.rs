@@ -59,6 +59,14 @@ pub enum ArchitectureRule {
     /// An approved artefact cannot be edited; supersede it instead.
     #[error("an approved artefact is immutable; supersede it with a new version")]
     ApprovedImmutable,
+    /// An artefact cannot be approved without the content its kind requires.
+    #[error("the {kind} artefact is incomplete: {missing} is required before approval")]
+    ArtifactIncomplete {
+        /// `catalog`, `matrix`, `diagram` or `principles_catalog`.
+        kind: String,
+        /// The missing field.
+        missing: &'static str,
+    },
     /// A phase is missing a mandatory approved artefact.
     #[error("the phase is missing the mandatory approved artefact {0:?}")]
     MissingMandatory(String),
@@ -524,7 +532,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 18] = [
+    let rows: [(&str, &str, &str, &str, &str, bool); 34] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -672,6 +680,137 @@ pub async fn seed_standard_tx(
             "h",
             "hld",
             true,
+        ),
+        // SPEC_V2 §8.1's Phase C data/application set (#1090). Seeded non-mandatory first: the
+        // prepared profile v4 names them, and the rows flip to mandatory only once the rework
+        // evidence exists. The positions continue 0102's ordering (10-17) without moving a row.
+        (
+            "data_entity_business_function",
+            "Data Entity/Business Function Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_data",
+            "Application/Data Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "conceptual_data",
+            "Conceptual Data Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "logical_data",
+            "Logical Data Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "data_dissemination",
+            "Data Dissemination Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_portfolio",
+            "Application Portfolio Catalog",
+            "catalog",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "interface_catalog",
+            "Interface Catalog",
+            "catalog",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_organization",
+            "Application/Organization Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "role_application",
+            "Role/Application Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_function",
+            "Application/Function Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_interaction",
+            "Application Interaction Matrix",
+            "matrix",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_communication",
+            "Application Communication Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_use_case",
+            "Application Use Case Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "process_application_realization",
+            "Process/Application Realization Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "application_migration",
+            "Application Migration Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
+        ),
+        (
+            "software_distribution",
+            "Software Distribution Diagram",
+            "diagram",
+            "c",
+            "hld",
+            false,
         ),
     ];
     let mut inserted = 0_u64;
@@ -932,6 +1071,64 @@ pub async fn update_artifact_tx(
     Ok(record)
 }
 
+/// Refuse an artefact whose kind requires content it does not carry.
+///
+/// A diagram is a document plus a viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or
+/// matrix is its entries. Approval is the gate that makes the row evidence, so an empty row
+/// cannot become evidence.
+async fn ensure_artifact_complete_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: &ArtifactRecord,
+) -> Result<(), ArchitectureStoreError> {
+    match record.artifact_kind.as_str() {
+        "diagram" => {
+            if record.document_id.is_none() {
+                return Err(ArchitectureStoreError::Illegal(
+                    ArchitectureRule::ArtifactIncomplete {
+                        kind: record.artifact_kind.clone(),
+                        missing: "document_id",
+                    },
+                ));
+            }
+            let viewpoint = record
+                .meta
+                .get("viewpoint")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .is_some_and(|viewpoint| !viewpoint.is_empty());
+            if !viewpoint {
+                return Err(ArchitectureStoreError::Illegal(
+                    ArchitectureRule::ArtifactIncomplete {
+                        kind: record.artifact_kind.clone(),
+                        missing: "meta.viewpoint",
+                    },
+                ));
+            }
+        }
+        "catalog" | "principles_catalog" | "matrix" => {
+            let entries: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM architecture_artifact_entry
+                  WHERE tenant_id = $1 AND artifact_id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(record.id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if entries == 0 {
+                return Err(ArchitectureStoreError::Illegal(
+                    ArchitectureRule::ArtifactIncomplete {
+                        kind: record.artifact_kind.clone(),
+                        missing: "entries",
+                    },
+                ));
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Approve an artefact.
 pub async fn approve_artifact_tx(
     conn: &mut PgConnection,
@@ -940,6 +1137,18 @@ pub async fn approve_artifact_tx(
     expected: i64,
     reviewer: Uuid,
 ) -> Result<ArtifactRecord, ArchitectureStoreError> {
+    let current = get_artifact_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture artefact"))?;
+    if current.status != "draft" && current.status != "in_review" {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ApprovedImmutable,
+        ));
+    }
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    ensure_artifact_complete_tx(&mut *conn, tenant, &current).await?;
     let sql = format!(
         "UPDATE architecture_artifact
             SET status = 'approved', reviewer_id = $4, reviewed_at = now(),

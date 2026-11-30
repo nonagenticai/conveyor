@@ -576,3 +576,43 @@ async fn the_standard_carries_the_architecture_tracks_e_to_h() {
         "{refused}"
     );
 }
+
+/// #1090 P1.3: the prepared profile v4 names the Phase C data set and stays a draft until the
+/// Board adopts it.
+#[tokio::test]
+async fn the_prepared_profile_names_the_phase_c_set() {
+    let f = arch::fixture().await;
+    const PHASE_C: [&str; 6] = [
+        "data_entity_catalog",
+        "data_entity_business_function",
+        "application_data",
+        "conceptual_data",
+        "logical_data",
+        "data_dissemination",
+    ];
+    let draft = arch::ok(
+        &f.running,
+        "architecture.profile_tailor",
+        tailor_input(
+            "conveyor-software-delivery-v4",
+            json!(["c"]),
+            json!({ "c": { "hld": PHASE_C } }),
+            json!({}),
+        ),
+        None,
+    )
+    .await;
+    assert_eq!(
+        draft["status"], "draft",
+        "the prepared profile adopted itself: {draft}"
+    );
+    let keys = draft["artifact_requirements"]["c"]["hld"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the prepared profile has no Phase C HLD set: {draft}"));
+    for key in PHASE_C {
+        assert!(
+            keys.iter().any(|value| value.as_str() == Some(key)),
+            "the prepared profile is missing {key}: {draft}"
+        );
+    }
+}

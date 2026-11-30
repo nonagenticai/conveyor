@@ -402,3 +402,74 @@ async fn an_adopted_profile_is_immutable_and_adoption_needs_its_decision() {
         "an adopted profile cannot be rewritten: {refused:?}"
     );
 }
+
+/// #1090: the standard carries SPEC_V2 §8.1's Phase C data/application set, non-mandatory
+/// until the rework evidence exists.
+#[tokio::test]
+async fn the_phase_c_catalogue_is_seeded() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let standard = architecture::list_standard_tx(&mut tx, f.tenant)
+        .await
+        .expect("read the standard");
+    tx.commit().await.expect("commit the read");
+
+    const EXPECTED: [&str; 16] = [
+        "data_entity_business_function",
+        "application_data",
+        "conceptual_data",
+        "logical_data",
+        "data_dissemination",
+        "application_portfolio",
+        "interface_catalog",
+        "application_organization",
+        "role_application",
+        "application_function",
+        "application_interaction",
+        "application_communication",
+        "application_use_case",
+        "process_application_realization",
+        "application_migration",
+        "software_distribution",
+    ];
+    for key in EXPECTED {
+        let row = standard
+            .iter()
+            .find(|row| row.key == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}"));
+        assert_eq!(row.phase_code, "c", "{key} is not a Phase C artefact");
+        assert_eq!(row.plateau, "hld", "{key} is not an HLD artefact");
+        assert!(
+            !row.mandatory,
+            "{key} must stay non-mandatory until the rework evidence exists"
+        );
+    }
+}
+
+/// #1090: migration 0117 is idempotent — applying it twice adds one row per key.
+#[tokio::test]
+async fn migration_0117_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    const MIGRATION: &str = include_str!("../../../migrations/0117_phase_c_artifacts.sql");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0117 the first time");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0117 the second time");
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'conceptual_data'
+            AND phase_code = 'c' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the seeded key");
+    assert_eq!(count, 1, "0117 is not idempotent");
+}

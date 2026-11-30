@@ -328,3 +328,176 @@ async fn a_link_across_tenants_is_refused() {
     assert_eq!(refused["type"], "conflict", "{refused}");
     assert_eq!(link_rows(&f).await, 0, "a refused link wrote a row");
 }
+
+/// #1090 P2.1: a diagram is a document plus a viewpoint; no document means no approval.
+#[tokio::test]
+async fn a_diagram_without_a_document_is_refused() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let artifact_type_id = arch::type_id(&f.running, "solution_concept").await;
+    let created = arch::artifact(
+        &f.running,
+        "a",
+        "psa",
+        "diagram",
+        "Solution concept",
+        json!({
+            "project_id": project,
+            "artifact_type_id": artifact_type_id,
+            "meta": { "viewpoint": "the delivery chain" },
+        }),
+    )
+    .await;
+    let id = arch::id_of(&created);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_artifact_incomplete",
+        "{refused}"
+    );
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("document_id"),
+        "{refused}"
+    );
+}
+
+/// #1090 P2.2: a diagram without a viewpoint is refused even when it has a document.
+#[tokio::test]
+async fn a_diagram_without_a_viewpoint_is_refused() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let document = arch::document(
+        &f.pg,
+        f.seeded.tenant_id,
+        Some(&project),
+        "Solution concept diagram",
+    )
+    .await;
+    let artifact_type_id = arch::type_id(&f.running, "solution_concept").await;
+    let created = arch::artifact(
+        &f.running,
+        "a",
+        "psa",
+        "diagram",
+        "Solution concept",
+        json!({
+            "project_id": project,
+            "artifact_type_id": artifact_type_id,
+            "document_id": document,
+        }),
+    )
+    .await;
+    let id = arch::id_of(&created);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_artifact_incomplete",
+        "{refused}"
+    );
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("meta.viewpoint"),
+        "{refused}"
+    );
+}
+
+/// #1090 P2.3: a catalogue with no entries is not a catalogue.
+#[tokio::test]
+async fn an_empty_catalogue_is_refused() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let artifact_type_id = arch::type_id(&f.running, "data_entity_catalog").await;
+    let created = arch::artifact(
+        &f.running,
+        "c",
+        "hld",
+        "catalog",
+        "Data entity catalog",
+        json!({
+            "project_id": project,
+            "artifact_type_id": artifact_type_id,
+        }),
+    )
+    .await;
+    let id = arch::id_of(&created);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": id }),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "architecture_artifact_incomplete",
+        "{refused}"
+    );
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("entries"),
+        "{refused}"
+    );
+}
+
+/// #1090 P2.4: a complete diagram is approved and its document is read back.
+#[tokio::test]
+async fn a_complete_diagram_is_approved() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let document = arch::document(
+        &f.pg,
+        f.seeded.tenant_id,
+        Some(&project),
+        "Solution concept diagram",
+    )
+    .await;
+    let artifact_type_id = arch::type_id(&f.running, "solution_concept").await;
+    let created = arch::artifact(
+        &f.running,
+        "a",
+        "psa",
+        "diagram",
+        "Solution concept",
+        json!({
+            "project_id": project,
+            "artifact_type_id": artifact_type_id,
+            "document_id": document,
+            "meta": { "viewpoint": "the delivery chain" },
+        }),
+    )
+    .await;
+    let id = arch::id_of(&created);
+    let approved = arch::approve_artifact(&f.running, &id).await;
+    assert_eq!(approved["status"], "approved", "{approved}");
+    let got = arch::ok(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": id }),
+        None,
+    )
+    .await;
+    assert_eq!(got["document_id"], document, "{got}");
+}
