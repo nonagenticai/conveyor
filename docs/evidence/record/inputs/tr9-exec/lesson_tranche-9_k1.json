@@ -1,0 +1,14 @@
+{
+ "cadence_id": "01a22396-8596-7733-a3f3-2af7f9b0062b",
+ "evidence": [
+  {
+   "rework_key": "mandatory_artefacts:tranche-9"
+  },
+  {
+   "rework_key": "unpublished_declared_output:tranche-9"
+  }
+ ],
+ "finding_key": "k1",
+ "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+ "statement": "A project whose record says closed while its acceptance manifest pins it active cannot be reworked green: check_project fails the pin as P0 and closes_project returns false, so the closure review the register demands can never be published. The manifest must state the record's measured status \u2014 or carry no pin and let the closure content decide \u2014 before any pack is preflighted."
+}

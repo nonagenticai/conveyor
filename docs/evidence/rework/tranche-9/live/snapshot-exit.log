@@ -1,0 +1,2 @@
+{"timestamp":"2026-11-30T07:01:30.530655Z","level":"INFO","fields":{"message":"platform outputs written","outputs":1260,"dir":"/tmp/t9-live/remote-snap/docs"},"target":"conveyor_pack::snapshot"}
+{"timestamp":"2026-11-30T07:01:30.542660Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/tmp/t9-live/remote-snap/out","files":1278,"generated_at":"2026-11-30T07:00:44.472522+00:00","manifest_sha256":"99259cb69f3a04640d3ec65ea11863e7f0a84f71385cfd6bf1692c2f2874edb7"},"target":"conveyor"}
