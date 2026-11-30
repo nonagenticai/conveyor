@@ -1,0 +1,154 @@
+{
+ "input": {
+  "gate": "tranches.review",
+  "kind": "action",
+  "action": "tranches.review",
+  "input": {
+   "id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+   "decision": "continue",
+   "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+   "evidence": {
+    "snapshot_sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
+    "snapshot_manifest_sha256": "1cd79c57172c126c838a02e5927ecf6026a2fd889ffcfbf8b7ce9f61b1d60d11",
+    "snapshot_migration": {
+     "description": "kata contract instrument",
+     "version": 116
+    },
+    "baselines": [
+     "01a1fba9-d095-757c-91ed-afd21ecfa960",
+     "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+     "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+    ],
+    "benefit_status": [
+     "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+     "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+     "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+     "01a1e9df-1592-79a5-839e-037d8fe4251b",
+     "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+     "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+     "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+     "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+    ],
+    "risk_register": [
+     "01a22b9c-4f89-70f0-96b6-f36ef13bfa22",
+     "01a22b9c-5b75-76f6-a41f-ccb012038b3e",
+     "01a22ba5-cf31-7b6d-b549-404e6c6c6636",
+     "01a22ba5-daf8-7138-b479-f98a79187be4",
+     "01a22bb1-b335-7baa-8596-cd8edf6feeec"
+    ],
+    "detail": {
+     "project_baselines": {
+      "S14": [
+       {
+        "id": "01a22b9c-a430-7509-81d8-42714d4fe5f2",
+        "kind": "scope",
+        "approved": true
+       },
+       {
+        "id": "01a22b9c-b177-79f3-b58c-c60bbb593137",
+        "kind": "schedule",
+        "approved": true
+       },
+       {
+        "id": "01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e",
+        "kind": "cost",
+        "approved": true
+       }
+      ],
+      "T6": [
+       {
+        "id": "01a22ba6-1875-7512-a137-dda6f97d9f25",
+        "kind": "scope",
+        "approved": true
+       },
+       {
+        "id": "01a22ba6-2619-78ca-86c2-1b8a0dfd331a",
+        "kind": "schedule",
+        "approved": true
+       },
+       {
+        "id": "01a22ba6-4406-7832-8aa5-8195bc0f9b49",
+        "kind": "cost",
+        "approved": true
+       }
+      ],
+      "T8": [
+       {
+        "id": "01a22bb1-f1ef-73f9-9329-610cb0e37da5",
+        "kind": "scope",
+        "approved": true
+       },
+       {
+        "id": "01a22bb2-0010-77f3-824a-f6e5186d4d51",
+        "kind": "schedule",
+        "approved": true
+       },
+       {
+        "id": "01a22bb2-1ded-795c-8a1c-44dfcd227391",
+        "kind": "cost",
+        "approved": true
+       }
+      ]
+     },
+     "benefit": {
+      "profiles": 8,
+      "active": [
+       "B1",
+       "B2",
+       "B4",
+       "B5",
+       "B6",
+       "B7"
+      ],
+      "draft": [
+       "B3",
+       "B8"
+      ],
+      "measurements": 0,
+      "realisation_rows": 8
+     },
+     "risk": {
+      "rows": 668,
+      "risks": 143,
+      "open": 437
+     },
+     "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+     "tranche_11": {
+      "id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+      "state": "authorised",
+      "number": 11
+     },
+     "tranche_12": {
+      "id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+      "state": "planned",
+      "number": 12
+     },
+     "cadences": [
+      {
+       "id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+       "kind": "demo",
+       "state": "planned"
+      },
+      {
+       "id": "01a22b97-0a26-7761-a570-2ba9601f0f27",
+       "kind": "pi",
+       "state": "awaiting_approval"
+      },
+      {
+       "id": "01a22b97-1085-7d19-9d49-fe3011a939e5",
+       "kind": "refinement",
+       "state": "materialised"
+      },
+      {
+       "id": "01a22b97-1d37-7d3f-ad6b-8b30cc99434a",
+       "kind": "retro",
+       "state": "planned"
+      }
+     ]
+    }
+   }
+  },
+  "description": "Record the tranche-11 review: continue on the factory's post-write exit (S14 16, T6 16, T8 16 green and fresh at 4115873f4), the zero-open member audit, the approved baselines, the benefit status and the risk register; closes tranche 11 and authorises tranche 12",
+  "proposed_answer": "continue"
+ }
+}
