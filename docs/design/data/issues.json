@@ -3,9 +3,161 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-11-30T09:51:01Z"
+    "generated_at": "2026-11-30T10:45:08Z"
   },
   "issues": [
+    {
+      "number": 1090,
+      "title": "architecture: seed the Phase C artefact set and refuse empty diagrams",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1090",
+      "updatedAt": "2026-11-30T10:44:49Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 4,
+        "scenarios": 13,
+        "verified": 13,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 13,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 1087,
+      "title": "ci: the local gate runs the design-pack checks CI runs, scoped to the diff",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1087",
+      "updatedAt": "2026-11-30T10:13:35Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 3,
+        "scenarios": 6,
+        "verified": 6,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 6,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 1086,
+      "title": "ci: the local gate runs the design-pack list from one source and refuses a stale base",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1086",
+      "updatedAt": "2026-11-30T10:24:03Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 3,
+        "scenarios": 5,
+        "verified": 5,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 5,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 1085,
+      "title": "walk: prove the real conveyor-game sign-in before the game layer",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1085",
+      "updatedAt": "2026-11-30T10:19:55Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "GEMBA-WALK",
+          "color": "1D76DB"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 2,
+        "scenarios": 3,
+        "verified": 3,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 3,
+          "evidenced": 3
+        }
+      }
+    },
     {
       "number": 1082,
       "title": "ci: retire the issue-registry bot PR; the live route is the only issue source",
@@ -81,9 +233,9 @@
     {
       "number": 1077,
       "title": "standards: the evidence ratchet gates optional growth through the path CI runs",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1077",
-      "updatedAt": "2026-11-30T08:47:46Z",
+      "updatedAt": "2026-11-30T10:11:57Z",
       "labels": [
         {
           "name": "unit",
@@ -110,7 +262,7 @@
         },
         "dod": {
           "rows": 4,
-          "evidenced": 0
+          "evidenced": 4
         }
       }
     },
@@ -583,7 +735,7 @@
       "title": "programme: the tranche-11 review \u2014 close tranche 11 and authorise tranche 12",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1044",
-      "updatedAt": "2026-11-30T09:28:05Z",
+      "updatedAt": "2026-11-30T10:12:04Z",
       "labels": [
         {
           "name": "unit",
