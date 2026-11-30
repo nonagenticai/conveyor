@@ -29,9 +29,13 @@ mkdir -p "$(dirname "$out")"
 
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
+# Every issue, not the newest page: the design pack's coverage record and the linked-issues view
+# name old closed units (S02's #2 among them), and a 500-row page silently dropped them once the
+# repository passed 500 issues — measured 2026-11-30, when the live publish reddened
+# `check-coverage.cjs --self-test` with "S02 unit #2 is not in issues.json".
 gh issue list \
   --state all \
-  --limit 500 \
+  --limit 2000 \
   --json number,title,state,labels,url,updatedAt,body \
   > "$tmp"
 
