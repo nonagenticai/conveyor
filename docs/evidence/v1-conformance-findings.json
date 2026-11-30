@@ -1764,7 +1764,12 @@
    ],
    "failure_scenario": "A systemic `conveyor_defect` opens a kata that is an ordinary document-composing agent run bound to the target project's card and tenant. It can compose and comment but cannot measure, cannot open its mandatory adoption approval, and any write it is later granted runs under the target tenant's autonomy. Every systemic signal yields a document, never a measured, adopted change.",
    "acceptance": "A systemic kata is created under tenant `kata` with the kata tenant's policy, and adoption requires a resolved human approval whose approver is not the kata's own actor; a test proves the kata row's tenant is `kata`, not the target tenant.",
-   "owner_project": "T5"
+   "owner_project": "T5",
+   "resolved_by": {
+        "commit": "6cd53edc7",
+        "test": "crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant + the_kata_pins_its_target_tenant_and_writes_no_target_row",
+        "evidence": "PR #988 merged 6cd53edc7 (2026-11-29T09:49:03Z) with 20 checks success / 2 skipped; the kata row opens under tenant kata and adoption requires the kata tenant's resolved human approval; the merge is an ancestor of 3b18ffbd6"
+    }
   },
   {
    "id": "v1-w1b-4",
@@ -4884,7 +4889,12 @@
    ],
    "failure_scenario": "A candidate is measured on version 3 and adopted; later eval_cases.update rewrites a case in version 3. Readiness voids the sign-offs, but the completed run and its report still point at version 3, so before and after scores are no longer reproducible or distinguishable.",
    "acceptance": "eval_run stores the instrument digest it measured, or edits mint a new version; a test edits a case cited by a completed run and asserts either that the edit is refused or that the run's digest still identifies the measured instrument.",
-   "owner_project": "T5"
+   "owner_project": "T5",
+   "resolved_by": {
+        "commit": "8588c1edf",
+        "test": "crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured",
+        "evidence": "PR #978 merged 8588c1edf (2026-11-28T20:58:28Z) with 19 checks success / 2 skipped; the unit's DoD records 6 passed / 0 failed at 28889b9ed; the test is present at the snapshot tree and the merge is an ancestor of 3b18ffbd6"
+    }
   },
   {
    "id": "v1-p93-2",
@@ -5074,6 +5084,11 @@
    "failure_scenario": "A tool has had no call for a cycle; the report lists it as zero_use and nothing retires or unbinds it, so stale tools stay bound indefinitely. A backend changes under its contract; every call is ledgered check_failed and no kata is opened, so the drift is a silent per-call failure.",
    "acceptance": "Retirement: tools.retire unbinds and retires a zero-use tool with a published owner decision (implemented; tool_platform.rs test). Kata (T5): a contract-test instrument class exists and a schema-drift signature opens a kata with \"drift detected and refused with a typed error; contract test green\" as its threshold; a test drives a 422 drift to that kata row.",
    "owner_project": "T5",
+   "resolved_by": {
+        "commit": "85d66116c",
+        "test": "crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument + a_schema_drift_is_refused_with_a_typed_signature + a_contract_instrument_kata_records_its_threshold",
+        "evidence": "PR #1001 merged 85d66116c (2026-11-29T17:35:26Z) with 23 checks success / 3 skipped; the contract-test instrument class exists and a schema drift opens a kata with that instrument as its threshold; the merge is an ancestor of 3b18ffbd6"
+    },
    "disposition": "re-anchored to T5 by the programme approver (2026-11-22): the retirement half is implemented by tools.retire; the kata half needs a contract-test instrument class, which T5 must add before it can open a drift kata. No instrument is fabricated."
   },
   {
