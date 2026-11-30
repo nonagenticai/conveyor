@@ -219,6 +219,7 @@ async fn the_progress_rolls_up_from_root_work_packages() {
     .expect("the project's tranche");
 
     let mut roots = Vec::new();
+    let mut runs = Vec::new();
     for index in 0..3 {
         let lane = if index < 2 { done_lane } else { seeded.list };
         let card = work_package(
@@ -250,6 +251,7 @@ async fn the_progress_rolls_up_from_root_work_packages() {
             .await;
         }
         roots.push(card);
+        runs.push(run);
     }
 
     let progress = snapshot(&db, tenant).await;
@@ -290,6 +292,49 @@ async fn the_progress_rolls_up_from_root_work_packages() {
         json!("in_progress"),
         "an active lane is in progress"
     );
+
+    // #1112 P2.2: completing the third package moves every ancestor's count in one build — the
+    // project, tranche, programme and portfolio all read 3/3 and all say completed.
+    sqlx::query(
+        "UPDATE card SET list_id = $1, list_changed_at = now()
+          WHERE tenant_id = $2 AND id = $3",
+    )
+    .bind(done_lane)
+    .bind(seeded.tenant)
+    .bind(roots[2])
+    .execute(&db.super_pool)
+    .await
+    .expect("the third root moves to done");
+    evidence(
+        &db.super_pool,
+        seeded.tenant,
+        roots[2],
+        runs[2],
+        &[FIRST_KEY, SECOND_KEY],
+    )
+    .await;
+
+    let moved = snapshot(&db, tenant).await;
+    for (level, id) in [
+        ("project", seeded.project),
+        ("programme", seeded.programme),
+        ("tranche", tranche_id),
+    ] {
+        let row = entry(&moved, level, id);
+        assert_eq!(row["done"], json!(3), "the {level} moves with its leaf");
+        assert_eq!(row["total"], json!(3), "the {level} denominator is stable");
+        assert_eq!(
+            row["state"],
+            json!("completed"),
+            "a fully evidenced level says completed"
+        );
+    }
+    assert_eq!(
+        moved["portfolio"]["done"],
+        json!(3),
+        "the portfolio sums the completed programme"
+    );
+    assert_eq!(moved["portfolio"]["state"], json!("completed"));
 }
 
 #[tokio::test]
