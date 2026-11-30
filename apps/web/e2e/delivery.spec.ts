@@ -136,6 +136,14 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   const run = await invoke<{ id: string }>(request, "runs.create", {
     card_id: fixture.card.id,
   });
+
+  // P3 — §5.8's execution binding (#1099): the run pinned the spec's scenarios and version, and
+  // the run screen renders the plan it executes.
+  await page.goto(`/runs/${run.id}`);
+  const plan = page.getByTestId("run-scenario-plan");
+  await expect(plan).toContainText("the-first-delivery");
+  await expect(plan).toContainText("the-second-delivery");
+  await expect(plan).toContainText("work-package spec v2");
   const gate = await invoke<{ id: string }>(request, "approvals.request", {
     card_id: fixture.card.id,
     gate: "card_done",

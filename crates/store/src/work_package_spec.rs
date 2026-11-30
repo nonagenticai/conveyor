@@ -175,6 +175,7 @@ pub async fn evidence_on_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
+    scenario: &str,
     run_id: Option<Uuid>,
     step_id: Option<Uuid>,
 ) -> Result<bool, sqlx::Error> {
@@ -183,11 +184,13 @@ pub async fn evidence_on_card_tx(
             "SELECT EXISTS (
                         SELECT 1 FROM run
                          WHERE tenant_id = $1 AND id = $2 AND card_id = $3
+                           AND $4 = ANY(scenario_keys)
                     )",
         )
         .bind(tenant.as_uuid())
         .bind(run_id)
         .bind(card_id)
+        .bind(scenario)
         .fetch_one(&mut *conn)
         .await?;
         if run_owned {
@@ -203,11 +206,13 @@ pub async fn evidence_on_card_tx(
                       FROM run_step s
                       JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
                      WHERE s.tenant_id = $1 AND s.id = $2 AND r.card_id = $3
+                       AND $4 = ANY(s.scenario_keys)
                 )",
     )
     .bind(tenant.as_uuid())
     .bind(step_id)
     .bind(card_id)
+    .bind(scenario)
     .fetch_one(&mut *conn)
     .await
 }
@@ -268,7 +273,9 @@ pub async fn verified_dod_tx(
             if run_id.is_none() && step_id.is_none() {
                 continue;
             }
-            if evidence_on_card_tx(&mut *conn, tenant, card_id, run_id, step_id).await? {
+            if evidence_on_card_tx(&mut *conn, tenant, card_id, &scenario.key, run_id, step_id)
+                .await?
+            {
                 matched.push(item.clone());
             }
         }

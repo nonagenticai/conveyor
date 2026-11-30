@@ -89,6 +89,12 @@ pub struct RunCreateIn {
     /// must declare when its binding declares none (D45); the store and the executor read it.
     #[serde(default)]
     pub inputs: serde_json::Value,
+    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to take
+    /// every scenario of the card's spec; a named key must resolve to one, or the run is
+    /// refused `422 work_package_scenario_unknown`. The run records the plan and pins the spec
+    /// version it started from (conveyor#1099).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenario_keys: Option<Vec<String>>,
 }
 
 /// `runs.finish` — how the run ended.
@@ -170,6 +176,12 @@ pub struct RunOut {
     pub executor_kind: Option<String>,
     /// When the run row was created.
     pub created_at: DateTime<Utc>,
+    /// The §5.8 scenario plan the run executes — a creation snapshot (conveyor#1099).
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
+    /// The `work_package_spec.version` the plan was taken from; `None` for a non-work package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_package_spec_version: Option<i32>,
     /// The run's declared outputs, keyed by the process's `outputs` names (S18 P3b).
     ///
     /// `runs.get` composes it from the terminal step's stored output: each declared name resolves
@@ -223,6 +235,10 @@ pub struct RunStepOut {
     /// When the step finished.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finished_at: Option<DateTime<Utc>>,
+    /// The §5.8 scenario keys this attempt verifies (conveyor#1099); empty means it verifies
+    /// nothing.
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
 }
 
 /// The process a run executes.

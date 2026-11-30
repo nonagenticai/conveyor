@@ -106,6 +106,9 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
     let run_tree = data.run.tree.clone();
     let card_name = data.card_name.clone();
     let card_id = run.card_id.clone();
+    // §5.8's execution binding (conveyor#1099): the plan the run pinned and each attempt's keys.
+    let scenario_plan = run.scenario_keys.clone();
+    let spec_version = run.work_package_spec_version;
 
     // One block per position, coloured by its latest attempt: a retry appends rows, and the
     // strip must show where the run is, not every attempt it survived.
@@ -246,6 +249,50 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                     </div>
                 }.into_any()
             }}
+        </section>
+
+        <section class="panel" style="margin-bottom:12px" data-testid="run-scenario-plan">
+            <div class="ph">
+                <span>"Scenario plan"</span>
+                <span class="muted">
+                    {spec_version
+                        .map(|version| format!("work-package spec v{version}"))
+                        .unwrap_or_else(|| "no work-package spec".to_owned())}
+                </span>
+            </div>
+            {if scenario_plan.is_empty() {
+                view! { <Empty message="This run records no scenario plan; it is not a work-package run.".to_owned()/> }.into_any()
+            } else {
+                view! {
+                    <p class="muted">
+                        "This run executes: "
+                        <span class="mono">{scenario_plan.join(", ")}</span>
+                    </p>
+                }.into_any()
+            }}
+            {(!steps.is_empty()).then(|| view! {
+                <div class="rows">
+                    {steps.clone().into_iter().map(|step| {
+                        let keys = step.scenario_keys.clone();
+                        view! {
+                            <article class="row-card">
+                                <div class="row-main">
+                                    <div class="row-title mono">
+                                        {format!("step {} · attempt {}", step.position, step.attempt)}
+                                    </div>
+                                    <div class="row-sub">
+                                        {if keys.is_empty() {
+                                            view! { <span class="muted">"verifies nothing"</span> }.into_any()
+                                        } else {
+                                            view! { <span class="mono">{keys.join(", ")}</span> }.into_any()
+                                        }}
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    }).collect_view()}
+                </div>
+            })}
         </section>
 
         <section class="panel">

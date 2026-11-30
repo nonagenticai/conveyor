@@ -281,6 +281,8 @@ pub async fn record_gate_row(
             action: "gate".to_owned(),
             input: json!({}),
             input_hash: Some(hash_value(&json!({}))),
+            // A gate row records the decision, not an acceptance: it verifies no scenario.
+            scenario_keys: Vec::new(),
         },
     )
     .await
@@ -342,6 +344,9 @@ async fn persist_tick(
             action,
             input: row.input.clone(),
             input_hash: Some(hash_value(&row.input)),
+            // The node declares no scenario keys yet (§5.8's per-step declaration is a later
+            // unit); the run's plan is recorded and the store guard is in place for it.
+            scenario_keys: Vec::new(),
         },
     )
     .await
@@ -588,6 +593,9 @@ impl Host<'_> {
                 }),
                 input: request.input.clone(),
                 input_hash: Some(hash_value(&request.input)),
+                // No scenario keys are declared by the node yet; the store guard rejects any
+                // key outside the run's plan once a caller names them.
+                scenario_keys: Vec::new(),
             },
         )
         .await

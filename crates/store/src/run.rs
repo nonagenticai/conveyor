@@ -16,7 +16,8 @@ use crate::parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_paren
 use crate::version_of;
 
 /// The parent row read `FOR UPDATE` before a child is created:
-/// `(card_id, depth, status, job_binding_id, release_hash, kind)`.
+/// `(card_id, depth, status, job_binding_id, release_hash, kind, scenario_keys,
+/// work_package_spec_version)`.
 type ParentRow = (
     Option<Uuid>,
     i32,
@@ -24,6 +25,8 @@ type ParentRow = (
     Option<Uuid>,
     Option<String>,
     String,
+    Vec<String>,
+    Option<i32>,
 );
 
 /// The sort of work a run executes.
@@ -289,7 +292,7 @@ impl TryFrom<RunRow> for Run {
 const COLUMNS: &str = "id, card_id, project_id, status, attempt, error_class, error_message, \
                        started_at, finished_at, version, parent_run_id, step_id, depth, \
                        process_version, workflow_step_id, job_binding_id, release_hash, \
-                       executor_kind";
+                       executor_kind, scenario_keys, work_package_spec_version";
 
 /// One run row together with its position in the run tree (0033).
 ///
@@ -385,6 +388,10 @@ pub struct RunRecord {
     pub executor_kind: Option<String>,
     /// When the row was created (the page's sort key).
     pub created_at: DateTime<Utc>,
+    /// The §5.8 scenario plan the run executes (conveyor#1099).
+    pub scenario_keys: Vec<String>,
+    /// The `work_package_spec.version` the plan was taken from; `None` for a non-work package.
+    pub work_package_spec_version: Option<i32>,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -410,6 +417,10 @@ struct RunRecordRow {
     /// The executor kind pinned at creation (T18-3c).
     executor_kind: Option<String>,
     created_at: DateTime<Utc>,
+    /// The run's §5.8 scenario plan (conveyor#1099).
+    scenario_keys: Vec<String>,
+    /// The spec version the plan was taken from.
+    work_package_spec_version: Option<i32>,
 }
 
 impl TryFrom<RunRecordRow> for RunRecord {
@@ -436,6 +447,8 @@ impl TryFrom<RunRecordRow> for RunRecord {
             release_hash: row.release_hash,
             executor_kind: row.executor_kind,
             created_at: row.created_at,
+            scenario_keys: row.scenario_keys,
+            work_package_spec_version: row.work_package_spec_version,
         })
     }
 }
@@ -532,6 +545,37 @@ pub async fn insert_run_tx(
     row.try_into()
 }
 
+/// Pin a run's §5.8 scenario plan and the spec version it started from (conveyor#1099).
+///
+/// Called by the one bound-run creation path immediately after the INSERT, inside the same
+/// transaction: the plan is a creation snapshot, and every later step is checked against it.
+/// A child run inherits its parent's plan in [`insert_child_run_tx`], so this is never called
+/// on a child. The database refuses a blank or duplicate key (`0118`'s CHECKs).
+pub async fn set_run_plan_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    scenario_keys: &[String],
+    work_package_spec_version: Option<i32>,
+) -> Result<(), RunStoreError> {
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE run
+            SET scenario_keys = $3, work_package_spec_version = $4, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(scenario_keys)
+    .bind(work_package_spec_version)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if updated.is_none() {
+        return Err(RunStoreError::NotFound);
+    }
+    Ok(())
+}
+
 /// Insert a CHILD run under a live parent, inside the caller's scoped transaction.
 ///
 /// The tree's rules are checked here and then enforced by the database: the parent must be
@@ -553,7 +597,8 @@ pub async fn insert_child_run_tx(
     // concurrent `runs.cancel` (or the reaper) waits for this transaction, so a child can never
     // commit after its parent was cancelled — the insert then sees `cancelled` and refuses.
     let parent: Option<ParentRow> = sqlx::query_as(
-        "SELECT card_id, depth, status, job_binding_id, release_hash, kind
+        "SELECT card_id, depth, status, job_binding_id, release_hash, kind, scenario_keys,
+                work_package_spec_version
            FROM run WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
     )
     .bind(tenant.as_uuid())
@@ -567,6 +612,8 @@ pub async fn insert_child_run_tx(
         parent_binding,
         parent_release,
         parent_kind,
+        parent_scenario_keys,
+        parent_spec_version,
     )) = parent
     else {
         return Err(RunStoreError::NotFound);
@@ -625,9 +672,10 @@ pub async fn insert_child_run_tx(
         "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, correlation_id,
                           process_id, inputs, capability_id, capability_agent_id,
                           parent_run_id, step_id, workflow_step_id, depth, process_version,
-                          job_binding_id, release_hash, kind)
+                          job_binding_id, release_hash, kind, scenario_keys,
+                          work_package_spec_version)
          VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-                 $16, $17)
+                 $16, $17, $18, $19)
          RETURNING {COLUMNS}"
     );
     let row: RunRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -651,6 +699,11 @@ pub async fn insert_child_run_tx(
         .bind(parent_binding)
         .bind(parent_release.as_deref())
         .bind(parent_kind.as_str())
+        // The plan is the parent's plan: a child executes inside the same work package and
+        // cannot widen what the root run pinned. `input.scenario_keys`/spec version are ignored
+        // for the same reason as the binding and the kind.
+        .bind(&parent_scenario_keys)
+        .bind(parent_spec_version)
         .fetch_one(&mut *conn)
         .await
         .map_err(|error| {

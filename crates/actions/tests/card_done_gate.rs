@@ -482,14 +482,35 @@ async fn approve_gate(pg: &support::Pg, seeded: &support::Seeded, card: &str, me
 }
 
 /// One `run_step` on the run, returned as the id scenario evidence can cite.
-async fn record_run_step(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> String {
+async fn record_run_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    scenario: &str,
+) -> String {
+    record_run_step_at(pg, seeded, run, 1, 1, &[scenario]).await
+}
+
+/// One `run_step` at a position and attempt, carrying the §5.8 keys it verifies.
+async fn record_run_step_at(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    position: i32,
+    attempt: i32,
+    scenario: &[&str],
+) -> String {
     let run_id = Uuid::parse_str(run).expect("the run id");
+    let keys: Vec<String> = scenario.iter().map(|key| (*key).to_owned()).collect();
     let step: Uuid = sqlx::query_scalar(
-        "INSERT INTO run_step (tenant_id, run_id, position, action)
-         VALUES ($1, $2, 1, 'agent.run') RETURNING id",
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, scenario_keys)
+         VALUES ($1, $2, $3, $4, 'agent.run', $5) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(run_id)
+    .bind(position)
+    .bind(attempt)
+    .bind(&keys)
     .fetch_one(&pg.super_pool)
     .await
     .expect("the run's step");
@@ -628,7 +649,7 @@ async fn a_work_package_with_every_scenario_evidenced_enters_done() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id).await;
+    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
 
     // The first scenario cites the run, the second a step of that same run, and the second key
     // arrives in `scenario_id`: both accepted spellings and both ownership paths.
@@ -660,6 +681,95 @@ async fn a_work_package_with_every_scenario_evidenced_enters_done() {
     let moved = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect("every scenario is evidenced by this card's run");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn step_scoped_evidence() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    // The step verifies nothing: it carries no §5.8 key.
+    let step_id = record_run_step_at(&pg, &seeded, &run_id, 1, 1, &[]).await;
+
+    approve_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": [
+            {"scenario": "the-first-part", "step_id": step_id},
+            {"scenario": "the-second-part", "run_id": run_id},
+        ]}),
+    )
+    .await;
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let verified = dod_verified(&spec.body);
+    assert_eq!(verified.get("the-first-part"), Some(&false), "{spec:?}");
+    assert_eq!(verified.get("the-second-part"), Some(&true), "{spec:?}");
+
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("a step that carries no key verifies nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("the-first-part"),
+        "the refusal names the unverified scenario: {}",
+        refused.detail
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn retry_attempt_binds_the_step_row() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    // The first attempt failed without verifying anything; the retry carries the key. The
+    // evidence cites the retry's own row — an attempt is the row, never a position.
+    record_run_step_at(&pg, &seeded, &run_id, 1, 1, &[]).await;
+    let retry = record_run_step_at(&pg, &seeded, &run_id, 1, 2, &["the-first-part"]).await;
+
+    approve_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": [
+            {"scenario": "the-first-part", "step_id": retry},
+            {"scenario": "the-second-part", "run_id": run_id},
+        ]}),
+    )
+    .await;
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let verified = dod_verified(&spec.body);
+    assert_eq!(verified.get("the-first-part"), Some(&true), "{spec:?}");
+    assert_eq!(verified.get("the-second-part"), Some(&true), "{spec:?}");
+
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the retry's row is the evidence");
     assert_eq!(moved.status, 200, "{}", moved.body);
     assert_eq!(output(&moved.body)["list_id"], done);
 }
@@ -892,7 +1002,7 @@ async fn scenario_evidence_written_through_approvals_request_permits_done() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id).await;
+    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
 
     let requested = request_scenario_gate(
         &pg,
@@ -1021,7 +1131,7 @@ async fn cards_get_carries_the_spec_and_its_derived_dod() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id).await;
+    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
 
     let requested = request_scenario_gate(
         &pg,

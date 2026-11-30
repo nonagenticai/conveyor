@@ -1240,6 +1240,9 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "66666666-6666-7666-8666-666666666666",
         status: "succeeded",
+        // §5.8's creation snapshot (conveyor#1099): the plan the run executes.
+        scenario_keys: ["the-first-part", "the-second-part"],
+        work_package_spec_version: 1,
         created_at: "2026-11-19T00:00:00Z",
         started_at: "2026-11-19T00:01:00Z",
         finished_at: "2026-11-19T00:05:00Z",
@@ -1249,15 +1252,41 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "77777777-7777-7777-8777-777777777771",
         status: "failed",
+        scenario_keys: [],
         created_at: "2026-11-20T00:00:00Z",
         started_at: "2026-11-20T00:01:00Z",
         finished_at: "2026-11-20T00:02:00Z",
       },
     ],
     run_steps: [
-      { id: "rs-dlv-1", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:01:00Z" },
-      { id: "rs-dlv-2", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:02:00Z" },
-      { id: "rs-dlv-3", run_id: "run-dlv-2", status: "failed", created_at: "2026-11-20T00:01:00Z" },
+      {
+        id: "rs-dlv-1",
+        run_id: "run-dlv-1",
+        position: 1,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-first-part"],
+        created_at: "2026-11-19T00:01:00Z",
+      },
+      {
+        id: "rs-dlv-2",
+        run_id: "run-dlv-1",
+        position: 2,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-second-part"],
+        created_at: "2026-11-19T00:02:00Z",
+      },
+      {
+        id: "rs-dlv-3",
+        run_id: "run-dlv-2",
+        position: 1,
+        attempt: 1,
+        status: "failed",
+        // An attempt that verifies nothing is named, never silently counted.
+        scenario_keys: [],
+        created_at: "2026-11-20T00:01:00Z",
+      },
     ],
     approvals: [
       {
@@ -3749,6 +3778,11 @@ function readBody(req, done) {
       assert.match(packageText, /2 decisions/, "the gate's required decisions are shown");
       assert.match(packageText, /READY: the card is scoped/, "the Definition of Done is shown");
       assert.match(packageText, /1 run/, "the card's run is shown");
+      // §5.8's execution binding (conveyor#1099): the run's plan and each attempt's keys.
+      assert.match(packageText, /Scenario plan/, "the run table names the scenario plan");
+      assert.match(packageText, /the-first-part/, "the plan's first scenario key renders");
+      assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
+      assert.match(packageText, /Attempts \(keys\)/, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
