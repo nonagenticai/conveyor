@@ -100,6 +100,9 @@ struct CardState {
 /// The rows are the same JSON the snapshot publishes; this function adds nothing to them and
 /// reads no tenant row the snapshot excluded. It queries only the §5.8 spec and the approved
 /// `card_done` gate for the work-package cards.
+// The projection takes the snapshot's nine row sets as named slices; grouping them would only
+// re-spell the JSON section names at the call site.
+#[allow(clippy::too_many_arguments)]
 pub async fn work_progress(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -267,12 +270,14 @@ pub async fn work_progress(
                     .unwrap_or(true)
             })
             .collect();
-        let mut counts = Counts::default();
-        counts.total = roots.len() as u64;
-        counts.done = roots
-            .iter()
-            .filter(|id| states.get(id).is_some_and(|state| state.done))
-            .count() as u64;
+        let mut counts = Counts {
+            total: roots.len() as u64,
+            done: roots
+                .iter()
+                .filter(|id| states.get(id).is_some_and(|state| state.done))
+                .count() as u64,
+            ..Counts::default()
+        };
         for id in &members {
             let state = states.get(id).copied().unwrap_or_default();
             counts.scenarios += state.scenarios_total;
@@ -295,12 +300,11 @@ pub async fn work_progress(
         };
         let mut counts = Counts::default();
         for project in array(projects) {
-            if uuid_field(project, "programme_id") == Some(programme_id) {
-                if let Some(member) =
+            if uuid_field(project, "programme_id") == Some(programme_id)
+                && let Some(member) =
                     uuid_field(project, "id").and_then(|id| project_counts.get(&id))
-                {
-                    counts.add(member);
-                }
+            {
+                counts.add(member);
             }
         }
         programme_counts.insert(programme_id, counts);
@@ -321,12 +325,10 @@ pub async fn work_progress(
         for project in array(projects) {
             if uuid_field(project, "programme_id") == Some(programme_id)
                 && tranche_number(project) == number
-            {
-                if let Some(member) =
+                && let Some(member) =
                     uuid_field(project, "id").and_then(|id| project_counts.get(&id))
-                {
-                    counts.add(member);
-                }
+            {
+                counts.add(member);
             }
         }
         tranche_counts.insert(tranche_id, counts);
@@ -337,21 +339,19 @@ pub async fn work_progress(
     // rows are not work in flight and are not counted; they stay visible in the project map.
     let mut portfolio = Counts::default();
     for programme in array(programmes) {
-        if !matches!(status(programme), "draft" | "archived") {
-            if let Some(counts) =
+        if !matches!(status(programme), "draft" | "archived")
+            && let Some(counts) =
                 uuid_field(programme, "id").and_then(|id| programme_counts.get(&id))
-            {
-                portfolio.add(counts);
-            }
+        {
+            portfolio.add(counts);
         }
     }
     for project in array(projects) {
         if uuid_field(project, "programme_id").is_none()
             && matches!(status(project), "active" | "paused" | "closed")
+            && let Some(counts) = uuid_field(project, "id").and_then(|id| project_counts.get(&id))
         {
-            if let Some(counts) = uuid_field(project, "id").and_then(|id| project_counts.get(&id)) {
-                portfolio.add(counts);
-            }
+            portfolio.add(counts);
         }
     }
 
