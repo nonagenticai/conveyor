@@ -1,4 +1,16 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
+
+import { isDevAuth } from "./helpers";
+
+const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+
+/** Swap the dev cookie. The file's storageState is alice; fr-test is the platform admin. */
+async function as(page: Page, login: string) {
+  const host = new URL(baseURL).hostname;
+  await page.context().addCookies([
+    { name: "conveyor_dev", value: login, domain: host, path: "/" },
+  ]);
+}
 
 // Screen 14 — Improvement. The fixture is the seeded suite and its two control runs (gold and
 // empty) in dev-a; nothing is route-mocked. Two facts this spec exists to hold:
@@ -47,6 +59,25 @@ test("a candidate with no sandbox surfaces the API's 503, never a fabricated run
   // The refusal is the action's own sentence (503 benchmark_sandbox_not_configured in dev).
   await expect(page.getByText(/SANDBOX_NAMESPACE is unset/)).toBeVisible();
   await expect(page.locator("table tbody tr")).toHaveCount(2);
+});
+
+test("a tenant with no suite sees Improvement's own empty state", async ({ page }) => {
+  // The suite is dev-a tenant content; fr-test's platform tenants hold none. The trend read is
+  // never sent without a suite, so the screen says that too instead of plotting a fake point.
+  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
+  await as(page, "fr-test");
+  await page.goto("/evals/improvement");
+  await expect(page.getByRole("heading", { name: "Improvement", exact: true })).toBeVisible();
+  await expect(
+    page.getByText("No benchmark suite in this tenant. Seeding a suite is `migrate --seed`."),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "This suite has no succeeded run yet. Start a control (gold/empty) on the Benchmarks screen, or a candidate below.",
+    ),
+  ).toBeVisible();
+  await expect(page.locator("table tbody tr")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
 });
 
 test("the improvement screen has no horizontal page scroll at 1280 and 390", async ({ page }) => {

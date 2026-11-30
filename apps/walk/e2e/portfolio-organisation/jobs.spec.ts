@@ -32,13 +32,13 @@ function json(route: any, body: unknown) {
 
 test("the catalogue and the selected position's releases and bindings render", async ({ page }) => {
   await page.route("**/api/actions/job_catalogue.list/invocations", (route) =>
-    json(route, [JOB]),
+    json(route, { items: [JOB] }),
   );
   await page.route("**/api/actions/job_releases.list/invocations", (route) =>
-    json(route, [{ ...RELEASE, release_hash: HASH }]),
+    json(route, { items: [{ ...RELEASE, release_hash: HASH }] }),
   );
   await page.route("**/api/actions/job_bindings.list/invocations", (route) =>
-    json(route, [BINDING]),
+    json(route, { items: [BINDING] }),
   );
   await page.route("**/api/actions/capability_agents.list/invocations", (route) =>
     json(route, { items: [] }),
@@ -58,13 +58,13 @@ test("the catalogue and the selected position's releases and bindings render", a
 
 test("a stale-pin refusal is shown verbatim", async ({ page }) => {
   await page.route("**/api/actions/job_catalogue.list/invocations", (route) =>
-    json(route, [JOB]),
+    json(route, { items: [JOB] }),
   );
   await page.route("**/api/actions/job_releases.list/invocations", (route) =>
-    json(route, [RELEASE]),
+    json(route, { items: [RELEASE] }),
   );
   await page.route("**/api/actions/job_bindings.list/invocations", (route) =>
-    json(route, [BINDING]),
+    json(route, { items: [BINDING] }),
   );
   await page.route("**/api/actions/capability_agents.list/invocations", (route) =>
     json(route, { items: [] }),
@@ -96,7 +96,7 @@ test("a stale-pin refusal is shown verbatim", async ({ page }) => {
 
 test("the empty catalogue is the app's own message", async ({ page }) => {
   await page.route("**/api/actions/job_catalogue.list/invocations", (route) =>
-    json(route, []),
+    json(route, { items: [] }),
   );
   await page.goto("/jobs");
   await expect(

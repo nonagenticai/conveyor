@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T23:38:44.189998+00:00",
+      "created_at": "2026-11-29T16:39:57.60964+00:00",
       "evidence": [
         "acceptance/programme/S06.toml",
         "docs/evidence/rework/S06.json",
         "docs/evidence/rework/S06/acts.md"
       ],
-      "id": "01a21a39-c863-789a-9322-30bb467b8693",
+      "id": "01a2282d-77ad-7071-83f8-c5015a5f0c60",
       "job_size": 6,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 13,
       "title": "The control plane \u2014 claims, runs, approvals, andon, comms and notifications",
-      "updated_at": "2026-11-26T23:38:52.306872+00:00",
+      "updated_at": "2026-11-29T16:41:06.362953+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T23:38:44.189998+00:00",
+      "created_at": "2026-11-29T16:39:57.60964+00:00",
       "evidence": [
         "acceptance/programme/S06.toml",
         "docs/evidence/rework/S06.json",
         "docs/evidence/rework/S06/acts.md"
       ],
-      "id": "01a21a39-c863-789a-9322-30bb467b8693",
+      "id": "01a2282d-77ad-7071-83f8-c5015a5f0c60",
       "job_size": 6,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 13,
       "title": "The control plane \u2014 claims, runs, approvals, andon, comms and notifications",
-      "updated_at": "2026-11-26T23:38:52.306872+00:00",
+      "updated_at": "2026-11-29T16:41:06.362953+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-26T23:38:44.189998+00:00",
+      "created_at": "2026-11-29T16:39:57.60964+00:00",
       "evidence": [
         "acceptance/programme/S06.toml",
         "docs/evidence/rework/S06.json",
         "docs/evidence/rework/S06/acts.md"
       ],
-      "id": "01a21a39-c863-789a-9322-30bb467b8693",
+      "id": "01a2282d-77ad-7071-83f8-c5015a5f0c60",
       "job_size": 6,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 13,
       "title": "The control plane \u2014 claims, runs, approvals, andon, comms and notifications",
-      "updated_at": "2026-11-26T23:38:52.306872+00:00",
+      "updated_at": "2026-11-29T16:41:06.362953+00:00",
       "version": 2
     }
   ],

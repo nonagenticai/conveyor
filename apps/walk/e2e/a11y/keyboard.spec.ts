@@ -14,8 +14,11 @@ test("the skip link and the room sheet are a keyboard path with focus return", a
     /ecs|fallback/,
     { timeout: 20_000 },
   );
-  await page.getByRole("link", { name: "Skip to content" }).focus();
-  await page.keyboard.press("Enter");
+  // `press` resolves and focuses the live node at action time, like the room button below: the
+  // shell rebuilds the skip link and the map while the world settles, and a `focus()` followed by
+  // a global key press can address a node that has already been replaced (measured once in a
+  // 224-test run; the assertion is unchanged).
+  await page.getByRole("link", { name: "Skip to content" }).press("Enter");
   await expect(page.locator("#screen")).toBeFocused();
 
   const map = page.getByRole("navigation", { name: "Rooms" });
@@ -65,4 +68,61 @@ test("the advertised Ctrl/Cmd+K opens the Palette, and a field keeps its keystro
 
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+// #1028: the world's keys are global; a focused field must keep its characters and its caret.
+test("world keys stay out of a focused field", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#world-canvas")).toHaveAttribute(
+    "data-engine",
+    /ecs|fallback/,
+    { timeout: 20_000 },
+  );
+  await page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+  });
+  const shortcut = process.platform === "darwin" ? "Meta+k" : "Control+k";
+  await page.keyboard.press(shortcut);
+  const search = page
+    .getByRole("dialog", { name: "Palette" })
+    .getByRole("searchbox", { name: "Search" });
+  await expect(search).toBeFocused();
+  await search.type("ab");
+  await expect(search).toHaveValue("ab");
+  // Before the guard the world called preventDefault on the arrows, so the caret never moved.
+  await page.keyboard.press("ArrowLeft");
+  expect(await search.evaluate((node) => node.selectionStart)).toBe(1);
+  await page.keyboard.press("Escape");
+});
+
+// #1028: a destination that is not live is information. A disabled button is skipped by the
+// keyboard and the accessibility tree, so its owner text was unreachable.
+test("a not-live wall is readable text, not a disabled control", async ({ page }) => {
+  await page.route("**/data/world.json", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.walls = [
+      ...body.walls,
+      {
+        route: "/ghost-room",
+        walk: "/ghost-room",
+        room: "portfolio",
+        view: "Ghost room",
+        owner: "G9",
+      },
+    ];
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/");
+  await expect(page.locator("#world-canvas")).toHaveAttribute(
+    "data-engine",
+    /ecs|fallback/,
+    { timeout: 20_000 },
+  );
+  const map = page.getByRole("navigation", { name: "Rooms" });
+  await map.getByRole("button", { name: "Portfolio & plan" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Portfolio & plan" });
+  await expect(dialog.getByText("Ghost room — not yet live (G9)")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Ghost room/ })).toHaveCount(0);
 });

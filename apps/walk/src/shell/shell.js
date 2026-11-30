@@ -3,6 +3,8 @@
 
 import { el, clear, toast } from "../dom.js";
 import { renderSchemaForm } from "../forms/schema.js";
+import { needsIdempotencyKey } from "../api/idempotency.js";
+import { runWrite } from "./write-outcome.js";
 import { ProblemError, problemLine } from "../api/problem.js";
 import { announce, focusFirst, trapFocus } from "../a11y/focus.js";
 import { Router } from "../router/index.js";
@@ -118,7 +120,9 @@ export class Shell {
     }
     if (modes.dev) {
       const login = /** @type {HTMLInputElement} */ (
-        el("input", { type: "text", value: "alice", "aria-label": "Dev login" })
+        // The visible label names the field; a second aria-label would override it and break
+        // "label in name" (WCAG 2.5.3) — measured by #1028's label case.
+        el("input", { id: "dev-login", type: "text", value: "alice" })
       );
       body.append(
         el("div", { class: "dev-login" },
@@ -320,7 +324,8 @@ export class Shell {
     });
     this.sheetHost.append(backdrop);
     const release = trapFocus(dialog, close);
-    focusFirst(dialog);
+    // #1028: a sheet with fields starts at the first field, not the Close button.
+    focusFirst(dialog, "input, select, textarea, [contenteditable='true']");
     return { close, dialog };
   }
 
@@ -329,7 +334,7 @@ export class Shell {
    * must supply the approval id, and the server's refusal is shown verbatim.
    * @param {string} name
    * @param {{initial?: Record<string, unknown>, ifMatch?: number|string,
-   *          title?: string, onDone?: () => void|Promise<void>}} [options]
+   *          title?: string, onDone?: (result?: any) => void|Promise<void>}} [options]
    */
   async openAction(name, options = {}) {
     let describe;
@@ -348,15 +353,22 @@ export class Shell {
         if (destructive && approvalId.trim() === "") {
           throw new Error("an approval id is required for a destructive action");
         }
-        const isCreate = /\.create$/.test(name);
-        const result = await this.api.invoke(name, values, {
-          ifMatch: options.ifMatch,
-          idempotencyKey: isCreate ? crypto.randomUUID() : undefined,
-          approvalId: destructive ? approvalId.trim() : undefined,
+        // #1028: the key follows the action's declaration, not its name. `.create$` missed
+        // runs.start, authoring.intake, meetings.schedule and the other non-idempotent writes;
+        // a key per submit preserves the old fresh-key-per-attempt shape.
+        const keyed = needsIdempotencyKey(this.manifest, name);
+        const result = await runWrite({
+          name,
+          invoke: () =>
+            this.api.invoke(name, values, {
+              ifMatch: options.ifMatch,
+              idempotencyKey: keyed ? crypto.randomUUID() : undefined,
+              approvalId: destructive ? approvalId.trim() : undefined,
+            }),
+          onDone: options.onDone,
+          notify: (message, kind) => toast(message, kind),
         });
-        toast(`${name} succeeded`, "success");
         sheet.close();
-        await options.onDone?.();
         return result;
       },
     });
@@ -370,7 +382,11 @@ export class Shell {
     }
     if (destructive) {
       const approval = /** @type {HTMLInputElement} */ (
-        el("input", { type: "text", placeholder: "approval id", "aria-label": "Approval id" })
+        el("input", {
+          id: "approval-id",
+          type: "text",
+          placeholder: "approval id",
+        })
       );
       approval.addEventListener("input", () => {
         approvalId = approval.value;
@@ -464,18 +480,26 @@ export class Shell {
     body.append(el("p", { class: "sheet-meta", text: `${walls.length} destinations` }));
     for (const wall of walls) {
       const live = this.routes.some((row) => row.walk === wall.walk);
+      if (!live) {
+        // #1028: a disabled button is skipped by keyboard and screen readers, so the owner text
+        // was unreachable. A not-live wall is information, not a control.
+        body.append(
+          el("p", {
+            class: "wall-row not-live",
+            text: `${wall.view} — not yet live (${wall.owner})`,
+          }),
+        );
+        continue;
+      }
       body.append(
         el("button", {
-          class: `wall-row${live ? "" : " not-live"}`,
+          class: "wall-row",
           type: "button",
-          disabled: !live,
-          text: live ? wall.view : `${wall.view} — not yet live (${wall.owner})`,
-          onClick: live
-            ? () => {
-                sheet.close();
-                this.router.navigate(wall.walk);
-              }
-            : undefined,
+          text: wall.view,
+          onClick: () => {
+            sheet.close();
+            this.router.navigate(wall.walk);
+          },
         }),
       );
     }

@@ -51,6 +51,16 @@ test("the open write opens its sheet", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible();
 });
 
+test("the /evals/improvement route opens the same screen", async ({ page }) => {
+  // The census maps /evals/improvement to this file; without this case the route was "verified"
+  // by a spec that never opened it (measured 2026-11-29, #1024).
+  await page.route("**/api/actions/kata.get/invocations", (route: any) => json(route, KATA));
+  await page.goto("/evals/improvement");
+  await expect(page.getByRole("heading", { name: "Improve", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Improvement id")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("a read failure is the problem panel", async ({ page }) => {
   await page.route("**/api/actions/kata.get/invocations", (route: any) =>
     route.fulfill({

@@ -8,3 +8,6 @@ contact_links:
   - name: Report a vulnerability
     url: https://github.com/nonagenticai/conveyor/security/advisories/new
     about: Do not open a public issue for a security report; see SECURITY.md.
+  - name: Good first issues
+    url: https://github.com/nonagenticai/conveyor/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22
+    about: Small, maintainer-triaged tasks for a first contribution.

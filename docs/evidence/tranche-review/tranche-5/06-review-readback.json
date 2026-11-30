@@ -1,0 +1,17 @@
+{
+ "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2",
+ "snapshot_manifest_sha256": "38df2d9b31d2817a73bccfc2604b25df3feba3a12eb5073cb700a667799d1a1b",
+ "review_at": null,
+ "tr5": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+ "tr5_version_before_update": "2",
+ "approval": "01a2285a-df5f-76cf-8fd4-50be00568f50",
+ "review": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+ "tr5_state": "closed",
+ "tr5_review_at": "2026-11-29T17:29:37.771008Z",
+ "tr6": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+ "tr6_state": "authorised",
+ "tr6_authorisation_review_id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+ "document": "01a2285b-0d6d-739d-8645-72236d0d73fb",
+ "document_version": "1",
+ "published_at": "2026-11-29T17:29:49.014368Z"
+}

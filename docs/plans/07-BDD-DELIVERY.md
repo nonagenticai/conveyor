@@ -117,7 +117,7 @@ story, a Gherkin scenario with `@verify`, a second DoD row or an INVEST evidence
 a complete body exits 0; `bash scripts/ci/tests/issue_dor.sh` and `board.sh`.
 
 ### D2 — The app work-package spec (#935)
-Migration `0111_work_package_spec.sql`; `crates/store/src/work_package_spec.rs`;
+Migration `0112_work_package_spec.sql`; `crates/store/src/work_package_spec.rs`;
 `crates/domain/src/work_package_spec.rs` parsing the feature with the cucumber-rs `gherkin`
 crate; `cards.spec_get|spec_put`; the run-start DoR refusal in `control/runs.rs`; the scenario
 evidence check in `assert_card_done_tx`; views; the served-spec lock and action data. Blocked-by

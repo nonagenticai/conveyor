@@ -260,6 +260,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         auth: Arc::new(Authenticator::new(AuthConfig::development()).expect("dev authenticator")),
         services,
         design: Default::default(),
+        issues: Default::default(),
         metrics: Metrics::install(),
     }
 }

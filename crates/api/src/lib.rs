@@ -21,6 +21,7 @@ pub mod documents;
 pub mod error;
 pub mod extract;
 pub mod invocations;
+pub mod issues;
 pub mod job_routes;
 pub mod meetings;
 pub mod metrics;
@@ -68,7 +69,8 @@ pub use state::{AppState, Authenticator};
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
-        (name = "jobs", description = "The runner's pod-side byte routes, fenced by a job token")
+        (name = "jobs", description = "The runner's pod-side byte routes, fenced by a job token"),
+        (name = "issues", description = "The live issue registry read from GitHub")
     )
 )]
 struct ApiDoc;
@@ -83,6 +85,9 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::health::live))
         .routes(routes!(routes::health::ready))
         .routes(routes!(routes::me::me))
+        // U1 (#998): the live issue registry; the same cache serves the pack's
+        // `/design/data/issues.json`.
+        .routes(routes!(issues::issues))
         .routes(routes!(routes::events::events))
         // A connector callback authenticates with its per-binding secret, never a bearer
         // token: it is deliberately outside `Caller` and the licence gate. One path serves
@@ -429,10 +434,14 @@ mod tests {
         // #77 T5 (main) adds `proofs.render`: 631 -> 632 (internal).
         // #842 (main) adds two internal actions (`feedback.create|list`): 632 -> 634.
         // #859 (main) adds one internal action (`proofs.attest`): 634 -> 635.
-        // The merged registry: 610 internal + 25 external.
+        // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 635 -> 636 (internal).
+        // #935 adds two internal actions (`cards.spec_get|spec_put`): 636 -> 638.
+        // #958 adds one internal action (`procedures.convert_source`): 638 -> 639.
+        // #976 adds one internal action (`tools.contract_check`): 639 -> 640.
+        // The merged registry: 615 internal + 25 external.
         assert_eq!(
             registry.len(),
-            635,
+            640,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

@@ -50,6 +50,49 @@ test("a health audit runs, reports its controls and a finding is decided", async
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("an instrument with no audit says so instead of an empty audit list", async ({
+  page,
+  request,
+}) => {
+  const id = await firstEval(request);
+  // `eval_audits.list` is the tab's first read; an empty page means no audit has run for this
+  // instrument, so no `eval_audits.get` follows and the detail column stays empty.
+  await page.route("**/api/actions/eval_audits.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+    }),
+  );
+
+  await page.goto(`/evals/${id}/audit`);
+  await expect(
+    page.getByText("No audit has run for this instrument yet. Run one; the job writes the findings."),
+  ).toBeVisible();
+  await expect(page.locator(".finding")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("a failed eval-audit read is the tab's error panel", async ({ page, request }) => {
+  const id = await firstEval(request);
+  await page.route("**/api/actions/eval_audits.list/invocations", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "internal",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "the eval audit store is unavailable",
+      }),
+    }),
+  );
+
+  await page.goto(`/evals/${id}/audit`);
+  await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(page.locator(".panel.problem")).toContainText("the eval audit store is unavailable");
+});
+
 test("the eval audit tab has no horizontal page scroll at 1280 and 390", async ({
   page,
   request,

@@ -1,8 +1,8 @@
 {
   "counts": {
-    "P0": 20,
-    "P1": 145,
-    "P2": 11,
+    "P0": 16,
+    "P1": 98,
+    "P2": 10,
     "P3": 0
   },
   "excluded_test_projects": [],
@@ -38,14 +38,6 @@
       "rule": "project_in_unauthorised_tranche",
       "severity": "P0",
       "subject": "S06d"
-    },
-    {
-      "detail": "project is closed in tranche 5 whose state is 'planned'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "project_in_unauthorised_tranche",
-      "severity": "P0",
-      "subject": "S08"
     },
     {
       "detail": "project is closed in tranche 6 whose state is 'planned'",
@@ -88,14 +80,6 @@
       "subject": "S16"
     },
     {
-      "detail": "project is closed in tranche 5 whose state is 'planned'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "project_in_unauthorised_tranche",
-      "severity": "P0",
-      "subject": "S17"
-    },
-    {
       "detail": "project is closed in tranche 9 whose state is 'planned'",
       "disposition": "rework",
       "evidence": null,
@@ -128,14 +112,6 @@
       "subject": "T15"
     },
     {
-      "detail": "project is closed in tranche 5 whose state is 'planned'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "project_in_unauthorised_tranche",
-      "severity": "P0",
-      "subject": "T17"
-    },
-    {
       "detail": "project is closed in tranche 10 whose state is 'planned'",
       "disposition": "rework",
       "evidence": null,
@@ -150,14 +126,6 @@
       "rule": "project_in_unauthorised_tranche",
       "severity": "P0",
       "subject": "T6"
-    },
-    {
-      "detail": "project is closed in tranche 5 whose state is 'planned'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "project_in_unauthorised_tranche",
-      "severity": "P0",
-      "subject": "T7"
     },
     {
       "detail": "project is closed in tranche 11 whose state is 'planned'",
@@ -221,41 +189,9 @@
       "evidence": null,
       "rule": "backlog_refinement_missing",
       "severity": "P1",
-      "subject": "tranche 8"
-    },
-    {
-      "detail": "the tranche has no refinement cadence for its period",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "backlog_refinement_missing",
-      "severity": "P1",
       "subject": "tranche 9"
     },
     {
-      "detail": "measurement record is missing value, measured_at",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "benefit_baseline_placeholder",
-      "severity": "P1",
-      "subject": "B8"
-    },
-    {
-      "detail": "missing operational_area, benefits-map edge",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "benefit_profile_incomplete",
-      "severity": "P1",
-      "subject": "B8"
-    },
-    {
-      "detail": "project is closed but its closure review is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closed_without_closure_review",
-      "severity": "P1",
-      "subject": "S05"
-    },
-    {
       "detail": "project is closed but its closure review is not published",
       "disposition": "rework",
       "evidence": null,
@@ -285,23 +221,7 @@
       "evidence": null,
       "rule": "closed_without_closure_review",
       "severity": "P1",
-      "subject": "S07"
-    },
-    {
-      "detail": "project is closed but its closure review is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closed_without_closure_review",
-      "severity": "P1",
       "subject": "S08"
-    },
-    {
-      "detail": "project is closed but its closure review is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closed_without_closure_review",
-      "severity": "P1",
-      "subject": "S09"
     },
     {
       "detail": "project is closed but its closure review is not published",
@@ -373,54 +293,6 @@
       "evidence": null,
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
-      "subject": "P0"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S00"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S01"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S02"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S03"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S05"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
       "subject": "S06b"
     },
     {
@@ -445,23 +317,7 @@
       "evidence": null,
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
-      "subject": "S07"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
       "subject": "S08"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "S09"
     },
     {
       "detail": "project is closed but declares no closure_outputs",
@@ -526,14 +382,6 @@
       "rule": "closure_outputs_undeclared",
       "severity": "P1",
       "subject": "S21"
-    },
-    {
-      "detail": "project is closed but declares no closure_outputs",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "closure_outputs_undeclared",
-      "severity": "P1",
-      "subject": "SPEC-V2"
     },
     {
       "detail": "delivery project has no live architecture contract",
@@ -549,14 +397,6 @@
       "evidence": null,
       "rule": "contract_missing",
       "severity": "P1",
-      "subject": "T14"
-    },
-    {
-      "detail": "delivery project has no live architecture contract",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "contract_missing",
-      "severity": "P1",
       "subject": "T15"
     },
     {
@@ -565,23 +405,7 @@
       "evidence": null,
       "rule": "contract_missing",
       "severity": "P1",
-      "subject": "T16"
-    },
-    {
-      "detail": "delivery project has no live architecture contract",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "contract_missing",
-      "severity": "P1",
       "subject": "T17"
-    },
-    {
-      "detail": "delivery project has no live architecture contract",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "contract_missing",
-      "severity": "P1",
-      "subject": "T18"
     },
     {
       "detail": "delivery project has no live architecture contract",
@@ -621,14 +445,6 @@
       "evidence": null,
       "rule": "mandatory_artefacts",
       "severity": "P1",
-      "subject": "S00"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
       "subject": "S01"
     },
     {
@@ -638,14 +454,6 @@
       "rule": "mandatory_artefacts",
       "severity": "P1",
       "subject": "S02"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "S05"
     },
     {
       "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
@@ -685,23 +493,7 @@
       "evidence": null,
       "rule": "mandatory_artefacts",
       "severity": "P1",
-      "subject": "S07"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
       "subject": "S08"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "S09"
     },
     {
       "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
@@ -837,14 +629,6 @@
       "evidence": null,
       "rule": "mandatory_artefacts",
       "severity": "P1",
-      "subject": "T14"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
       "subject": "T15"
     },
     {
@@ -854,14 +638,6 @@
       "rule": "mandatory_artefacts",
       "severity": "P1",
       "subject": "T17"
-    },
-    {
-      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "mandatory_artefacts",
-      "severity": "P1",
-      "subject": "T18"
     },
     {
       "detail": "missing approved artefacts: solution_concept",
@@ -957,143 +733,7 @@
       "evidence": null,
       "rule": "pi_cadence_missing",
       "severity": "P1",
-      "subject": "tranche 8"
-    },
-    {
-      "detail": "the tranche carries projects but has no PI cadence for its period",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "pi_cadence_missing",
-      "severity": "P1",
       "subject": "tranche 9"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:acceptance-criteria"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:architecture-artifact"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:architecture-design"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:change-control"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:compliance-review"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:definition-of-done"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:definition-of-ready"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:delivery-contract"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:inception-analysis"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-baseline"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-brief"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-registers"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:project-wbs"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:statement-of-architecture-work"
-    },
-    {
-      "detail": "declared programme output is not published",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "programme_outputs",
-      "severity": "P1",
-      "subject": "P0:user-stories"
-    },
-    {
-      "detail": "project is active in tranche 5 whose state is 'planned'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "project_in_unauthorised_tranche",
-      "severity": "P1",
-      "subject": "S06"
     },
     {
       "detail": "project is active in tranche 11 whose state is 'planned'",
@@ -1136,22 +776,6 @@
       "subject": "T19F"
     },
     {
-      "detail": "declared outputs are not published: evidence",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
-      "subject": "GEMBA-WALK"
-    },
-    {
-      "detail": "declared outputs are not published: project-brief",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
-      "subject": "S05"
-    },
-    {
       "detail": "declared outputs are not published: project-brief",
       "disposition": "rework",
       "evidence": null,
@@ -1189,23 +813,7 @@
       "evidence": null,
       "rule": "unpublished_declared_output",
       "severity": "P1",
-      "subject": "S07"
-    },
-    {
-      "detail": "declared outputs are not published: project-brief",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
       "subject": "S08"
-    },
-    {
-      "detail": "declared outputs are not published: project-brief",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
-      "subject": "S09"
     },
     {
       "detail": "declared outputs are not published: project-brief",
@@ -1312,22 +920,6 @@
       "subject": "T12"
     },
     {
-      "detail": "declared outputs are not published: evidence, project-brief",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
-      "subject": "T14"
-    },
-    {
-      "detail": "declared outputs are not published: architecture-design, inception-analysis, project-brief",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "unpublished_declared_output",
-      "severity": "P1",
-      "subject": "T18"
-    },
-    {
       "detail": "168 declared dependency edge(s) carry no blocks|needs|supersedes|informs kind",
       "disposition": "rework",
       "evidence": null,
@@ -1405,20 +997,12 @@
       "evidence": null,
       "rule": "wbs_absent",
       "severity": "P2",
-      "subject": "T18"
-    },
-    {
-      "detail": "no WBS node is published for the active project",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "wbs_absent",
-      "severity": "P2",
       "subject": "T19F"
     }
   ],
   "snapshot": {
-    "generated_at": "2026-11-28T12:46:29.116452+00:00",
-    "git_sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+    "generated_at": "2026-11-29T13:30:03.061140+00:00",
+    "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
     "path": "data",
     "tenant": "nonagentic"
   },

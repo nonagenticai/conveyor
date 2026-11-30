@@ -142,15 +142,15 @@ export async function render(ctx) {
     actions.replaceChildren();
     body.replaceChildren();
     try {
-      const procedures = await ctx.api.invoke("procedures.list", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const procedures = await ctx.api.invoke("procedures.list", { limit: 100 }).then((r) => rows(r.output));
       const processes = ctx.hasAction("processes.list")
-        ? await ctx.api.invoke("processes.list", { page: { limit: 50 } }).then((r) => rows(r.output))
+        ? await ctx.api.invoke("processes.list", { limit: 50 }).then((r) => rows(r.output))
         : [];
       const capabilities = ctx.hasAction("capabilities.list")
-        ? await ctx.api.invoke("capabilities.list", { page: { limit: 50 } }).then((r) => rows(r.output))
+        ? await ctx.api.invoke("capabilities.list", { limit: 50 }).then((r) => rows(r.output))
         : [];
       const approvals = ctx.hasAction("approvals.list")
-        ? await ctx.api.invoke("approvals.list", { page: { limit: 50 } }).then((r) => rows(r.output))
+        ? await ctx.api.invoke("approvals.list", { limit: 50 }).then((r) => rows(r.output))
         : [];
 
       if (ctx.hasAction("procedures.create")) actions.append(button("procedures.create", "New procedure"));

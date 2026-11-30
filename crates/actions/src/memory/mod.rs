@@ -36,6 +36,8 @@ pub struct MemoryOut {
     pub source: String,
     /// The text.
     pub body: String,
+    /// The free-form structured detail the row was written with.
+    pub meta: Value,
     /// The row this one supersedes, when any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub supersedes_id: Option<Uuid>,
@@ -56,6 +58,7 @@ impl From<MemoryRecord> for MemoryOut {
             kind: record.kind.as_str().to_owned(),
             source: record.source.as_str().to_owned(),
             body: record.body,
+            meta: record.meta,
             supersedes_id: record.supersedes_id,
             consolidated_at: record.consolidated_at,
             created_at: record.created_at,

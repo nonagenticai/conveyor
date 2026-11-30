@@ -92,7 +92,7 @@ export async function render(ctx) {
     capabilityHost.append(
       el("p", {
         class: "field-hint",
-        text: "capabilities.list is not in this role's manifest; the capability select is skipped and a query cannot name its capability.",
+        text: "capabilities.list is not in this role's manifest; the capability filter is unavailable and the query runs without it.",
       }),
     );
   }
@@ -120,7 +120,7 @@ export async function render(ctx) {
     status.textContent = "Loading capabilities…";
     clear(capabilityProblem);
     try {
-      const result = await ctx.api.invoke("capabilities.list", { page: { limit: 100 } });
+      const result = await ctx.api.invoke("capabilities.list", { limit: 100 });
       const items = rows(result.output);
       const previous = selectedCapabilityId;
       clear(capabilitySelect);
@@ -156,17 +156,16 @@ export async function render(ctx) {
       status.textContent = "Name a knowledge query.";
       return;
     }
-    if (selectedCapabilityId === "") {
-      status.textContent = "Choose a capability; knowledge.query needs one.";
+    if (selectedCapabilityId === "" && ctx.hasAction("capabilities.list")) {
+      status.textContent = "Choose a capability; the list is available, so the query must name one.";
       return;
     }
     status.textContent = "Querying…";
     try {
-      const result = await ctx.api.invoke("knowledge.query", {
-        capability_id: selectedCapabilityId,
-        query: question,
-        top_k: 10,
-      });
+      // #1051: send the capability only when one is selected.
+      const input = { query: question, top_k: 10 };
+      if (selectedCapabilityId) input.capability_id = selectedCapabilityId;
+      const result = await ctx.api.invoke("knowledge.query", input);
       status.textContent = "";
       const hits = Array.isArray(result.output?.hits) ? result.output.hits : rows(result.output);
       if (hits.length === 0) {

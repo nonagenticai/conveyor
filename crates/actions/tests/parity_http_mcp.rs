@@ -4594,11 +4594,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "title": "Parity kata",
                     "target_surface": "procedure",
                     "target_ref": "process:parity",
+                    "target_tenant_id": ctx.tenant_id,
                     "instrument_version_id": ctx.pop("kata.open.instrument"),
                     "threshold": 0.05,
                 })
             });
-            expecting(sample, 201)
+            // conveyor#975: the kata is its own tenant, so a caller acting in the coached
+            // tenant is refused by name — the positive path is
+            // crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant.
+            expecting(sample, 409)
         },
         {
             let mut sample = plain("kata.get", json!({}), None);
@@ -4658,12 +4662,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 422)
         },
         {
-            // P3's adoption gate: a person's act. The sample names an absent kata, so both
-            // transports return the same 404; the human-only refusal has its own suite
-            // (`kata_adopt.rs`).
+            // P3's adoption gate: the sample names no approved gate, so both transports refuse
+            // the call with the same `403 approval_required` before the kata is read. The
+            // self-approval and human-decision halves have their own suite (`kata_adopt.rs`).
             let mut sample = plain("kata.adopt", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| json!({"kata_id": Uuid::nil(), "note": "parity"}));
-            expecting(sample, 404)
+            expecting(sample, 403)
         },
         // ── T12 (#88): the last three Gets ───────────────────────────────────────────────
         {
@@ -5033,6 +5037,40 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             None,
         ),
         read_of("cards.get", "anchor_card"),
+        // The anchor card carries no work-package spec in this fixture, so both transports must
+        // answer the same 404.
+        expecting(
+            plain(
+                "cards.spec_get",
+                json!({"card_id": ctx.anchor_card.clone()}),
+                None,
+            ),
+            404,
+        ),
+        // A blank story clause is refused before the spec is read or written, so both transports
+        // answer the same 422 and no spec row is created.
+        expecting(
+            plain(
+                "cards.spec_put",
+                json!({
+                    "card_id": ctx.anchor_card.clone(),
+                    "story_persona": "",
+                    "story_action": "the spec is written",
+                    "story_benefit": "the transports agree",
+                    "feature": "Feature: parity\n\n  @verify=P1\n  Scenario: it works\n    Given a card\n    When the spec is put\n    Then the spec is returned\n",
+                    "dor": {
+                        "independent": {"met": true, "evidence": "the parity fixture"},
+                        "negotiable": {"met": true, "evidence": "the body is fixed"},
+                        "valuable": {"met": true, "evidence": "transport parity"},
+                        "estimable": {"met": true, "evidence": "one sample"},
+                        "small": {"met": true, "evidence": "one action"},
+                        "testable": {"met": true, "evidence": "the sweep"}
+                    }
+                }),
+                None,
+            ),
+            422,
+        ),
         // The done lane, not the board: the round's created card lives in `active`, and a page
         // that includes it would compare two server-generated ids across the transports.
         plain(
@@ -6891,6 +6929,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // boundary like the S13 verbs above — an empty input is a 422 on both transports, and
         // the dedicated suites cover the success paths.
         plain("procedures.ingest_sop", json!({}), None),
+        // #958 (v1-p57-1): the SOP conversion's computed step. An empty input is a 422 on both
+        // transports — the required `job` member is absent — and `sop_ingestion.rs` covers the
+        // success path through the published `procedure.author` run.
+        expecting(plain("procedures.convert_source", json!({}), None), 422),
+        // The batch intake (v1-p56-2): an empty batch is a 422 on both transports — the
+        // required `items` member is absent — and `sop_ingestion.rs` covers the success path.
+        expecting(plain("procedures.ingest_batch", json!({}), None), 422),
         plain("procedures.ingest_process", json!({}), None),
         plain("procedures.ingest_rdf", json!({}), None),
         plain("procedures.validate", json!({}), None),
@@ -7121,22 +7166,27 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
-        // ── #170: the ops.* cluster reads (T7) ────────────────────────────────────────────
-        // No `OPS_TOKEN` / `KUBERNETES_SERVICE_HOST` and no `CONVEYOR_CI_TOKEN` in the test
-        // environment, so every read answers the SAME typed `unconfigured` refusal on both
-        // transports. A sample that reached a live API would not be comparable body-for-body;
-        // the parity property for this family is that a missing credential is never defaulted.
+        // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
+        // A cluster verb is a toolkit operation the broker dispatches under a run's binding
+        // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME
+        // typed `403 internal_action` on both transports, before any handler, any credential
+        // lookup or any approval gate. That refusal — not a reachable cluster — is the parity
+        // property for this family.
+        //
+        // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
+        // answers the same typed `unconfigured` refusal on both transports (no
+        // `CONVEYOR_CI_TOKEN` in the test environment).
         expecting(
             plain(
                 "ops.pods",
                 json!({"namespace": "conveyor", "label_selector": "app=conveyor"}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.deployments", json!({"namespace": "conveyor"}), None),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7144,7 +7194,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "limit": 10}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7152,21 +7202,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "pod": "conveyor-worker", "tail": 50}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.flux_status", json!({"namespace": "flux-system"}), None),
-            503,
+            403,
         ),
         expecting(
             plain("ops.ci_status", json!({"branch": "main", "limit": 5}), None),
             503,
         ),
-        // ── #171: the destructive ops writes ──────────────────────────────────────────────
-        // Each names no approval, so the gate refuses (403 `approval_required`) BEFORE any
-        // cluster call on BOTH transports. That is the parity property for a destructive
-        // action: the refusal is identical whether it arrives over HTTP or MCP, and it never
-        // depends on a cluster being reachable.
+        // The three gated cluster writes: the direct door is the same `403 internal_action`,
+        // not the approval gate — the gate is now the destination's own, reached only through
+        // the broker.
         expecting(
             plain(
                 "ops.restart",
@@ -7194,7 +7242,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate
-        // refuses 403 before anything else — exactly like `ops.restart` above.
+        // refuses 403 before anything else.
         expecting(
             plain(
                 "ops.incident",
@@ -7486,6 +7534,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             plain(
                 "tools.get",
                 json!({"toolkit": "missing", "tool": "missing"}),
+                None,
+            ),
+            404,
+        ),
+        // v1-p119-1 (#976): the contract check names a published tool; an unknown one is the
+        // same typed 404 the catalogue reads answer.
+        expecting(
+            plain(
+                "tools.contract_check",
+                json!({"tool": "missing.missing", "observed": {}}),
                 None,
             ),
             404,
@@ -9971,9 +10029,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
         .collect();
+    // The owner sees every registered tool EXCEPT the nine cluster verbs: they are the ops
+    // toolkit's operations, dispatched only through the broker under a run's binding (#958);
+    // listing one would advertise a call the shared `invoke` refuses with `403 internal_action`.
+    let broker_only = conveyor_actions::registry::registry()
+        .names()
+        .into_iter()
+        .filter(|name| conveyor_actions::ops::is_cluster_destination(name))
+        .count();
     assert_eq!(
         listed.len(),
-        conveyor_actions::registry::registry().len(),
+        conveyor_actions::registry::registry().len() - broker_only,
         "{listed:?}"
     );
 
@@ -9997,9 +10063,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // (`destructive_gate.rs`), so the fixture seeds D34's earned waiver (an `auto` approver with
     // typed conditions and a future expiry) for every destructive action here. Without this the
     // sweep would compare a 403 (HTTP) with an `isError` (MCP) and prove nothing about the bodies.
-    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a call gets
-    // when no cluster is configured (403/503), so waiving their gate would send the call at a
-    // backend that does not exist and change what the sample is asserting.
+    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
+    // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
+    // `ops.ci_status`), so waiving their gate would prove nothing about the sample's subject.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");

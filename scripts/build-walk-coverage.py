@@ -9,8 +9,26 @@ The walk's parity claim is machine-checked, never prose. This script has two job
   plus the manual `inventory::submit!` registrations). The freeze is a signed commit; a
   re-baseline is another signed commit, never a silent edit.
 * `--check` validates the committed record with **no server, database or network**: every
-  claimed state has its evidence, no exemption is expired, and the committed
-  `docs/evidence/walk-coverage.json` is the record the instrument would emit today.
+  claimed state has its evidence — a registry row, a mapped spec file, the action-sheet modules —
+  and no exemption is expired. It does **not** re-run the specs, so it cannot by itself verify a
+  route; the verification gate is `--gate=P6 --report <the suite's report>`, which is what CI
+  runs.
+
+**Method and its limits** (measured 2026-11-29, #1024):
+
+* **Routes are verified per mapped spec FILE.** Any passing test in that file marks every route
+  mapped to it `verified`; a route added to the registry under an existing spec is "verified" by a
+  file that may never open it. The wing specs open their own screens; the deployed
+  `full-matrix.spec` opens every top-level route on the live host. The registry mapping is
+  reviewed when it changes.
+* **Actions are certified by a source seam, not by a browser.** The `schema-rendered` status is
+  three greps (`manifest(`, `openAction(`, `renderSchemaForm(`) over the non-destination JS: it
+  proves the client has the action-sheet seam, not that each of the 638 actions was exercised.
+  Behavioural proof is the 241-test suite plus the deployed matrix; 100 action names appear in
+  the e2e tree today.
+* **The committed record is the claim snapshot**, not a verification result: written without a
+  report it reads `registered`, because no spec passed in that run. A `--gate=P6 --report` run
+  computes `verified` from the suite's JSON report and is the gate.
 
 `--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
@@ -312,6 +330,11 @@ def manual_name(body: str, text: str) -> str | None:
     m = re.search(r'name:\s*"([^"]+)"', body)
     if m:
         return m.group(1)
+    # A const behind a wrapper (`name: Cow::Borrowed(DISPATCH_ACTION)`, #846's tools_dispatch):
+    # resolve the const, never the wrapper's type name (`Cow` also starts uppercase).
+    m = re.search(r"name:\s*\w+::\w+\(\s*([A-Z][A-Z0-9_]*)\s*\)", body)
+    if m:
+        return resolve_const(text, m.group(1))
     m = re.search(r"name:\s*([A-Z][A-Z0-9_]+)", body)
     if m:
         return resolve_const(text, m.group(1))
@@ -772,6 +795,11 @@ def build_coverage(
         "schema": 1,
         "baseline": census["baseline"],
         "counts": census["counts"],
+        "method": {
+            "routes": "per mapped spec file: any passing test in the file marks every route mapped to it verified; per-route navigation is the deployed full-matrix spec",
+            "actions": "source seam: manifest(, openAction( and renderSchemaForm( greps over the non-destination JS; behavioural proof is the suite plus the deployed matrix",
+            "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot",
+        },
         "summary": summary,
         "routes": routes,
         "actions": actions,
@@ -854,6 +882,14 @@ def self_test() -> int:
        == "lean4.check", "manual helper name")
     ok(resolve_const('const TOOLS_CALL: &str = "tools.call";', "TOOLS_CALL") == "tools.call",
        "manual const name")
+    wrapped = """
+    fn tools_dispatch() -> ActionSpec {
+        ActionSpec { name: Cow::Borrowed(DISPATCH_ACTION), kind: ActionKind::Internal }
+    }
+    inventory::submit! { ActionRegistration::new(tools_dispatch) }
+    const DISPATCH_ACTION: &str = "tools.dispatch";
+    """
+    ok(manual_name(wrapped, wrapped) == "tools.dispatch", "manual wrapped const name")
 
     census = {
         "baseline": {"date": "2026-01-01", "git_sha": "0" * 40},

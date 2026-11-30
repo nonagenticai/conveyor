@@ -871,6 +871,66 @@ pub async fn set_process_derivation_tx(
     Ok(())
 }
 
+/// The drafts a source asset's committed conversion already landed.
+#[derive(Clone, Debug)]
+pub struct DerivedDrafts {
+    /// The draft SOP judge created from the source.
+    pub procedure_id: Uuid,
+    /// The draft executable process created from the source.
+    pub process_id: Uuid,
+    /// The converter recorded on the process (`prose@1`).
+    pub converter_version: String,
+    /// The strata knowledge pack the drafts named, `''` when none.
+    pub knowledge_pack_ref: String,
+    /// How many steps the recorded draft carries.
+    pub steps: usize,
+}
+
+#[derive(sqlx::FromRow)]
+struct DerivedDraftsRow {
+    procedure_id: Uuid,
+    process_id: Uuid,
+    converter_version: String,
+    knowledge_pack_ref: String,
+    steps: i64,
+}
+
+/// The drafts a source asset already produced, when an earlier attempt committed.
+///
+/// The conversion is one transaction: the procedure, the process, its steps and the derivation
+/// facts all commit together. A retry whose success ack was lost therefore finds the derivation
+/// here and must return it instead of re-creating it (`create_derived_drafts` would dead-letter
+/// the job on `DraftExists`).
+pub async fn get_derived_drafts_by_source_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    source_asset_id: Uuid,
+) -> Result<Option<DerivedDrafts>, ProcessStoreError> {
+    let row: Option<DerivedDraftsRow> = sqlx::query_as(
+        "SELECT pr.id AS procedure_id, p.id AS process_id, p.converter_version,
+                p.knowledge_pack_ref,
+                (SELECT count(*) FROM process_step s
+                  WHERE s.tenant_id = p.tenant_id AND s.process_id = p.id) AS steps
+           FROM process p
+           JOIN procedure pr
+             ON pr.tenant_id = p.tenant_id AND pr.source_asset_id = p.source_asset_id
+          WHERE p.tenant_id = $1 AND p.source_asset_id = $2
+          ORDER BY p.version DESC, pr.version DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_asset_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|row| DerivedDrafts {
+        procedure_id: row.procedure_id,
+        process_id: row.process_id,
+        converter_version: row.converter_version,
+        knowledge_pack_ref: row.knowledge_pack_ref,
+        steps: usize::try_from(row.steps).unwrap_or(0),
+    }))
+}
+
 /// Record the approved publication gate on the version it released (T16 P2.2).
 pub async fn set_process_approval_tx(
     conn: &mut PgConnection,

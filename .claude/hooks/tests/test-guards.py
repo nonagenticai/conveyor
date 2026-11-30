@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive both repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the two repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -183,13 +183,15 @@ def main() -> int:
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
-    registered = len(hooks) == 2
+    lane_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
+    registered = len(hooks) == 2 and not lane_hook
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
-          f"PreToolUse Bash hooks = {len(hooks)}")
+          f"PreToolUse Bash hooks = {len(hooks)} lane-cap={lane_hook}")
     if not registered:
         failures += 1
 
-    print(f"\n{len(cases) + 1 - failures}/{len(cases) + 1} cases passed")
+    total = len(cases) + 1
+    print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
 

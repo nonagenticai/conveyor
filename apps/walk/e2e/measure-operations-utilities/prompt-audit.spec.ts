@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 const AUDIT = { id: "00000000-0000-4000-8000-000000000e01", name: "audit-1", title: "audit-1", status: "succeeded", prompt_ref: "cards.create", created_at: "2026-11-27T10:00:00Z" };
-const FINDING = { id: "00000000-0000-4000-8000-000000000e02", name: "finding-1", title: "finding-1", status: "open", severity: "high" };
+const FINDING = { id: "00000000-0000-4000-8000-000000000e02", name: "finding-1", title: "finding-1", status: "open", severity: "high", location: "prompt.md:12", pattern: "unguarded claim", confidence: 0.9, action: "review" };
 
 function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
@@ -31,6 +31,8 @@ test("the audits and findings render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Prompt audit", level: 1 })).toBeVisible();
   await expect(page.getByTestId("prompt-audits")).toContainText("succeeded");
   await expect(page.getByTestId("prompt-findings")).toContainText("open");
+  // #1051: the fixture carries the fields the table reads.
+  await expect(page.getByTestId("prompt-findings")).toContainText("prompt.md:12");
   await expect(page.getByRole("button", { name: "Start an audit" })).toBeVisible();
 });
 

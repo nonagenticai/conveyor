@@ -67,6 +67,34 @@ test("an empty tenant says so instead of drawing a chart", async ({ page }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("a refused ledger read is the screen's error panel, never zeros", async ({ page }) => {
+  // A 403 problem on the report action is the screen's own read refusal. Injecting the one
+  // response leaves the manifest and every other call real; `usage.rs` renders `Err` as the
+  // shared ErrorPanel, and `ApiError::Forbidden` prefixes the server's sentence with
+  // "not permitted:".
+  await page.route("**/api/actions/inference_usage.report/invocations", (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "forbidden",
+        title: "Forbidden",
+        status: 403,
+        detail: "this tenant may not read the inference ledger",
+      }),
+    }),
+  );
+
+  await page.goto("/measure/usage");
+  await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(page.locator(".panel.problem")).toContainText(
+    "not permitted: this tenant may not read the inference ledger",
+  );
+  // The refusal is not drawn as an empty window: no chart, no tiles, no fabricated zeros.
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await expect(page.locator(".chart")).toHaveCount(0);
+});
+
 // The route takes no id and every filter value it offers is valid, so the screen cannot be
 // driven into a failed read from the UI. The error contract is the data source's: a window the
 // server refuses is a refusal the screen would render as the shared ErrorPanel, never zeros.

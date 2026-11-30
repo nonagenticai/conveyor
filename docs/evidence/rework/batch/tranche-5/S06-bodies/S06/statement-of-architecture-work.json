@@ -1,5 +1,5 @@
 {
-  "body_sha256": "12d25d571a3881ec05ffe121576f012f6fc9dacea5e94465e91917a647bd67fa",
+  "body_sha256": "7d45aae4c412b89921edc2e6f6422b6d95d9ca5c40f13d2a16a0cb51a0f5e2bf",
   "category": "statement-of-architecture-work",
   "headings": [
     {
@@ -9,6 +9,13 @@
         {
           "category": "statement-of-architecture-work",
           "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        },
+        {
+          "category": "statement-of-architecture-work",
+          "count": 30,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -26,6 +33,13 @@
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
+        },
+        {
+          "category": "statement-of-architecture-work",
+          "count": 30,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
         }
       ],
       "status": "evidenced"
@@ -37,6 +51,13 @@
         {
           "category": "statement-of-architecture-work",
           "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        },
+        {
+          "category": "statement-of-architecture-work",
+          "count": 30,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
@@ -54,6 +75,13 @@
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"
+        },
+        {
+          "category": "statement-of-architecture-work",
+          "count": 30,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
         }
       ],
       "status": "evidenced"
@@ -65,6 +93,13 @@
         {
           "category": "statement-of-architecture-work",
           "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        },
+        {
+          "category": "statement-of-architecture-work",
+          "count": 30,
           "file": "architecture.json",
           "kind": "rows",
           "pointer": "/contracts"

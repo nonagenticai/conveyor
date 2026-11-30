@@ -88,9 +88,12 @@ async function list(ctx) {
       "Meetings",
       ["Meeting", "Status"],
       meetings.map((row) => {
-        const id = text(row, "id");
+        // #1031: a missing id is not an id; the name renders without a dead link.
+        const id = typeof row?.id === "string" ? row.id : "";
         return [
-          el("a", { href: `/meetings/${id}`, text: text(row, "card_name") }),
+          id
+            ? el("a", { href: `/meetings/${id}`, text: text(row, "card_name") })
+            : el("span", { text: text(row, "card_name") }),
           text(row, "status"),
         ];
       }),
@@ -103,6 +106,21 @@ async function list(ctx) {
 
 /** @param {any} ctx @param {string} id */
 async function room(ctx, id) {
+  // #1049: the detail read is gated like its list.
+  if (!ctx.hasAction("meetings.get")) {
+    return {
+      element: el(
+        "section",
+        { class: "destination" },
+        el("p", { class: "eyebrow" }, el("a", { href: "/meetings", text: "← All meetings" })),
+        el("div", { class: "panel" },
+          el("h2", { text: "Not yet live" }),
+          el("p", { class: "field-hint", text: "meetings.get is not in this principal's manifest" }),
+        ),
+      ),
+      title: "Meeting",
+    };
+  }
   const result = await ctx.api.invoke("meetings.get", { meeting_id: id });
   const detail = result.output ?? {};
   const meeting = detail.meeting ?? {};
@@ -155,7 +173,8 @@ async function room(ctx, id) {
   } else {
     const listNode = el("div", { class: "destination", "data-testid": "meetings-agenda" });
     for (const item of agenda) {
-      const itemId = text(item, "id");
+      // #1031: a missing id is not an id.
+      const itemId = typeof item?.id === "string" ? item.id : "";
       const open = item?.outcome === null || item?.outcome === undefined;
       const line = el("div", { class: "field-hint" },
         `${int(item, "sequence")} ${text(item, "resolved_kind")} · ${item?.outcome ?? "open"}`,

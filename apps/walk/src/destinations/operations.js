@@ -4,6 +4,7 @@
 // and one refused read never blanks its siblings.
 
 import { el, clear } from "../dom.js";
+import { opsGate, unavailableProblem } from "./ops-gate.js";
 
 /**
  * @typedef {{title: string, action: string, input: Record<string, unknown>, empty: string,
@@ -84,6 +85,13 @@ function planned() {
 }
 
 /**
+ * The first unconfigured refusal this load saw. When set, the destination renders one honest gate
+ * in place of the per-read problem panels (issue 981).
+ * @type {{code?: string, detail?: string}|null}
+ */
+let unconfigured = null;
+
+/**
  * One section's read: the absent action, the loading line, the empty state and the refusal are
  * all states of this block alone.
  * @param {any} ctx
@@ -113,6 +121,11 @@ async function loadSection(ctx, host, spec) {
     host.append(grid(spec.labels, items.map(spec.cells), spec.testId));
   } catch (error) {
     clear(host);
+    const problem = unavailableProblem(error);
+    if (problem) {
+      unconfigured = unconfigured ?? problem;
+      return;
+    }
     host.append(ctx.shell.problemPanel(error));
   }
 }
@@ -229,7 +242,12 @@ export async function render(ctx) {
   });
 
   async function load() {
+    unconfigured = null;
     await Promise.all(hosts.map(({ spec, host }) => loadSection(ctx, host, spec)));
+    if (unconfigured) {
+      clear(body);
+      body.append(opsGate("Operations", unconfigured));
+    }
   }
 
   await load();

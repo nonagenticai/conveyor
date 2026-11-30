@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 8,
       "card_id": null,
-      "created_at": "2026-11-28T07:30:42.614858+00:00",
+      "created_at": "2026-11-29T17:50:22.310817+00:00",
       "evidence": [
         "acceptance/programme/S11.toml",
         "docs/evidence/rework/S11.json",
         "docs/evidence/rework/S11/acts.md"
       ],
-      "id": "01a22110-3f3c-7adb-8ea6-c6418a362def",
+      "id": "01a2286d-ec76-7a48-8d93-036454d9df3c",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "Executable documentation \u2014 a published process of steps, a versioned SOP per step, and an immutable run trace",
-      "updated_at": "2026-11-28T07:30:54.808295+00:00",
+      "updated_at": "2026-11-29T17:51:19.961131+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 8,
       "card_id": null,
-      "created_at": "2026-11-28T07:30:42.614858+00:00",
+      "created_at": "2026-11-29T17:50:22.310817+00:00",
       "evidence": [
         "acceptance/programme/S11.toml",
         "docs/evidence/rework/S11.json",
         "docs/evidence/rework/S11/acts.md"
       ],
-      "id": "01a22110-3f3c-7adb-8ea6-c6418a362def",
+      "id": "01a2286d-ec76-7a48-8d93-036454d9df3c",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "Executable documentation \u2014 a published process of steps, a versioned SOP per step, and an immutable run trace",
-      "updated_at": "2026-11-28T07:30:54.808295+00:00",
+      "updated_at": "2026-11-29T17:51:19.961131+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 8,
       "card_id": null,
-      "created_at": "2026-11-28T07:30:42.614858+00:00",
+      "created_at": "2026-11-29T17:50:22.310817+00:00",
       "evidence": [
         "acceptance/programme/S11.toml",
         "docs/evidence/rework/S11.json",
         "docs/evidence/rework/S11/acts.md"
       ],
-      "id": "01a22110-3f3c-7adb-8ea6-c6418a362def",
+      "id": "01a2286d-ec76-7a48-8d93-036454d9df3c",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "Executable documentation \u2014 a published process of steps, a versioned SOP per step, and an immutable run trace",
-      "updated_at": "2026-11-28T07:30:54.808295+00:00",
+      "updated_at": "2026-11-29T17:51:19.961131+00:00",
       "version": 2
     }
   ],

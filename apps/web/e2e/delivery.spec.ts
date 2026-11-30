@@ -1,0 +1,201 @@
+import { expect, test } from "./fixture";
+
+import { createBoardCard, decideAsReviewer, getJson, invoke, isDevAuth } from "./helpers";
+
+// #936 — the work-package spec (SPEC_V2 §5.8, D69) on the app's screens.
+//
+// The plan's `work_package` node and the card cockpit show the story, the Gherkin scenarios, the
+// six INVEST rows and the derived DoD; the edit path is `cards.spec_put`; a card with no spec
+// shows the empty state, never a fixture. The refusal is the server's per-scenario DoD gate: a
+// `card_done` gate that evidences one scenario cannot move the card into a done lane.
+
+const FEATURE = `Feature: the work package is judged per scenario
+
+  @verify=P1
+  Scenario: the first delivery
+    Given the first state
+    When the first action runs
+    Then the first outcome appears
+
+  @verify=P2
+  Scenario: the second delivery
+    Given the second state
+    When the second action runs
+    Then the second outcome appears
+`;
+
+const CRITERIA = [
+  "Independent",
+  "Negotiable",
+  "Valuable",
+  "Estimable",
+  "Small",
+  "Testable",
+];
+
+type BoardView = {
+  lists: { list: { id: string; name: string; kind: string; version: number } }[];
+};
+
+type CardRead = { card: { id: string; list_id: string; version: number } };
+
+type SpecRead = {
+  dod: { scenario: string; verified: boolean }[];
+  spec: { story_benefit: string; version: number };
+};
+
+test("the work-package spec renders, edits and refuses an unevidenced done", async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDevAuth(), "the fixture needs a distinct approver; the deployed suite has one");
+
+  const title = `e2e delivery ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+  const wbsTitle = `e2e work package ${Date.now()}`;
+  await invoke(request, "wbs.create", {
+    project_id: fixture.projectId,
+    kind: "work_package",
+    title: wbsTitle,
+    card_id: fixture.card.id,
+  });
+
+  // P1 — a work package with no spec shows the honest empty state on the plan node.
+  await page.goto("/plan");
+  const project = page
+    .locator('[data-testid="plan-projects"] tr')
+    .filter({ hasText: title })
+    .first();
+  await expect(project).toBeVisible();
+  await project.getByRole("button", { name: "Open" }).click();
+  const wbsRow = page
+    .locator('[data-testid="plan-wbs"] tr')
+    .filter({ hasText: wbsTitle })
+    .first();
+  await expect(wbsRow).toBeVisible();
+  await wbsRow.getByRole("button", { name: "Spec" }).click();
+  await expect(page.getByTestId("work-package-spec")).toContainText(
+    "No work-package spec is authored for this card yet.",
+  );
+
+  // P1 — author through the panel: the story, a two-scenario Gherkin feature and six evidenced
+  // INVEST criteria.
+  await page.getByRole("button", { name: "Author spec" }).click();
+  await page.getByLabel("Role").fill("delivery lead");
+  await page.getByLabel("Capability").fill("the work package to carry its acceptance");
+  await page.getByLabel("Benefit").fill("done is judged per scenario");
+  await page.getByLabel("Feature (Gherkin)").fill(FEATURE);
+  for (const criterion of CRITERIA) {
+    await page.getByLabel(`${criterion} met`).check();
+    await page
+      .getByLabel(`${criterion} evidence`)
+      .fill(`${criterion}: named in the issue's Definition of Ready`);
+  }
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByTestId("work-package-scenarios")).toContainText("the first delivery");
+  await expect(page.getByTestId("work-package-scenarios")).toContainText("the second delivery");
+  await expect(page.getByTestId("work-package-invest")).toContainText("Independent");
+  await expect(page.getByTestId("work-package-invest")).toContainText("Testable");
+  await expect(page.getByTestId("work-package-dod")).toContainText("the-second-delivery");
+  await expect(page.getByTestId("work-package-dod")).toContainText("unverified");
+
+  // P1 — the card read the cockpit uses carries the same spec the action wrote.
+  const stored = await invoke<SpecRead>(request, "cards.spec_get", {
+    card_id: fixture.card.id,
+  });
+  expect(stored.spec.version).toBe(1);
+  expect(stored.dod.map((row) => row.scenario).sort()).toEqual([
+    "the-first-delivery",
+    "the-second-delivery",
+  ]);
+
+  // P1 — the cockpit (the board's card road) shows it, reached by clicking the board's tile.
+  await page.goto(`/card/${fixture.card.id}`);
+  await expect(page.getByTestId("work-package-spec")).toContainText(
+    "As a delivery lead, I want the work package to carry its acceptance, so that done is judged per scenario.",
+  );
+  await page.goto(`/board/${fixture.boardId}`);
+  await page.locator(".card", { hasText: title }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/card/${fixture.card.id}$`));
+  await expect(page.getByTestId("work-package-spec")).toBeVisible();
+
+  // P2 — a valid edit goes through `cards.spec_put` against the spec's version.
+  await page.getByRole("button", { name: "Edit spec" }).click();
+  await page.getByLabel("Benefit").fill("every scenario is judged on its own evidence");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("work-package-spec")).toContainText(
+    "every scenario is judged on its own evidence",
+  );
+  const edited = await invoke<SpecRead>(request, "cards.spec_get", {
+    card_id: fixture.card.id,
+  });
+  expect(edited.spec.version).toBe(2);
+
+  // P2 — a run and an approved `card_done` gate that evidences only the FIRST scenario.
+  const run = await invoke<{ id: string }>(request, "runs.create", {
+    card_id: fixture.card.id,
+  });
+  const gate = await invoke<{ id: string }>(request, "approvals.request", {
+    card_id: fixture.card.id,
+    gate: "card_done",
+    kind: "card_dod",
+    require_evidence: true,
+    scenario_evidence: [{ scenario: "the-first-delivery", run_id: run.id }],
+  });
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+
+  const board = await getJson<BoardView>(request, `/api/boards/${fixture.boardId}`);
+  const done = board.lists.find((lane) => lane.list.kind === "done");
+  expect(done, "the standard board carries a done lane").toBeTruthy();
+
+  // The screen path to `done` is the keyboard move, the gesture `board.spec.ts` proves. It moves
+  // to the NEXT lane in board order, so the Done lane is placed immediately after Active; a
+  // pointer drag is not used (it never fired its move under the full suite — #1003).
+  await invoke(
+    request,
+    "lists.move",
+    { id: done!.list.id, after_id: fixture.active.id },
+    done!.list.version,
+  );
+
+  // The card enters the active lane as setup, then the SCREEN tries the done move.
+  const before = await getJson<CardRead>(request, `/api/cards/${fixture.card.id}`);
+  await invoke(
+    request,
+    "cards.move",
+    { id: fixture.card.id, list_id: fixture.active.id },
+    before.card.version,
+  );
+  await page.goto(`/board/${fixture.boardId}`);
+  const card = page.locator(".card", { hasText: title }).first();
+  await expect(
+    page.locator(".lane", { hasText: "Active" }).locator(".card", { hasText: title }),
+  ).toBeVisible();
+  await card.focus();
+  await card.press("ArrowRight");
+
+  // The screen shows the server's refusal, naming the uncovered scenario.
+  await expect(page.locator(".toast")).toContainText("the-second-delivery");
+  await expect(page.locator(".toast")).toContainText("no evidence");
+
+  // The same move at the API is the typed 422, and the card did not enter done.
+  const current = await getJson<CardRead>(request, `/api/cards/${fixture.card.id}`);
+  expect(current.card.list_id).toBe(fixture.active.id);
+  await expect(
+    invoke(
+      request,
+      "cards.move",
+      { id: fixture.card.id, list_id: done!.list.id },
+      current.card.version,
+    ),
+  ).rejects.toThrow(/work_package_evidence_unmet/);
+
+  // The DoD is the server's: the evidenced scenario is verified, the other stays unverified.
+  const after = await invoke<SpecRead>(request, "cards.spec_get", {
+    card_id: fixture.card.id,
+  });
+  const byScenario = new Map(after.dod.map((row) => [row.scenario, row.verified]));
+  expect(byScenario.get("the-first-delivery")).toBe(true);
+  expect(byScenario.get("the-second-delivery")).toBe(false);
+});

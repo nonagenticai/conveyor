@@ -64,9 +64,9 @@ fn a_budget_never_exceeds_the_cap_its_own_callers_enforce() {
     assert_eq!(budget("tools.call"), 300_000);
     // S10 §5.5's accepted bound: the copilot's model call is 60 s.
     assert_eq!(budget("completions.create"), 60_000);
-    // The agent row's `timeout_secs` is 1..=300; the workflow loop's `inference.chat` stays at
-    // that cap (#270), so its caller's own timeout remains reachable.
-    assert_eq!(budget("inference.chat"), 300_000);
+    // The agent row's `timeout_secs` is 1..=1200 (owner ruling 2026-11-29); the workflow loop's
+    // `inference.chat` stays at that cap, so its caller's own timeout remains reachable.
+    assert_eq!(budget("inference.chat"), 1_200_000);
     // S09 §5.5: an external read is 5 s, a dispatch is 30 s.
     assert_eq!(budget("retrieval.query"), 5_000);
     assert_eq!(budget("coding_jobs.get"), 5_000);

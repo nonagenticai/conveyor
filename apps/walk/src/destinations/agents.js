@@ -38,9 +38,22 @@ export async function render(ctx) {
     body,
   );
 
-  const result = ctx.hasAction("capability_agents.list")
-    ? await ctx.api.invoke("capability_agents.list", { page: { limit: 50 } })
-    : { output: [] };
+  // #1031: an ungranted action is named, not rendered as an empty tenant.
+  if (!ctx.hasAction("capability_agents.list")) {
+    body.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el(
+          "p",
+          { class: "field-hint", text: "capability_agents.list is not in this principal's manifest" },
+        ),
+      ),
+    );
+    return { element: section, title: "Agents" };
+  }
+  const result = await ctx.api.invoke("capability_agents.list", { page: { limit: 50 } });
   const items = rows(result.output);
   if (items.length === 0) {
     body.append(

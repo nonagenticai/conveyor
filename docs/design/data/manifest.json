@@ -2,173 +2,173 @@
   "feedback_url": "https://github.com/nonagenticai/conveyor/discussions",
   "files": [
     {
-      "bytes": 16067,
+      "bytes": 16203,
       "path": "actions.json",
       "records": 0,
-      "sha256": "69880cd80107a7afaa6a8c87f0fa43967133916492194eb93c84f25a2588bb52"
+      "sha256": "796546e72c4cd85e42190dc93135beb924218cba2906059eb6b1ec9327b14bba"
     },
     {
-      "bytes": 2220432,
+      "bytes": 2977479,
       "path": "architecture.json",
-      "records": 642,
-      "sha256": "653dccdb1fb635e0df646f91c30cd8136c7df7f5aad437d86af94f834c626efe"
+      "records": 850,
+      "sha256": "57af3ab1fdeafb467a94ff618a988ed31f06410d555e716aee5b38a7e222ea18"
     },
     {
-      "bytes": 241507,
+      "bytes": 413381,
       "path": "artefacts.json",
-      "records": 464,
-      "sha256": "cfbeabb0c0558c823582288802d5da3c761767ccbc83d227d086f674847856ed"
+      "records": 790,
+      "sha256": "306cd52da078daf21ff09ee1f11989b548dc2aa37903aa43b37f53296a566c54"
     },
     {
-      "bytes": 1833219,
+      "bytes": 1833225,
       "path": "config.json",
       "records": 2257,
-      "sha256": "c3c254c39ed105bb1ef7a07625ca160569712adbff97f475689b15c351b90cf4"
+      "sha256": "5520c13ac72a1d7f706fb423d7af6b73b5a3e7896ccf79be36182255c926247b"
     },
     {
-      "bytes": 45083,
+      "bytes": 32377,
       "path": "conformance.json",
       "records": 0,
-      "sha256": "15b6dba10decb0503ad8f5053dc7c48ffc2a106daee82a177f72ba8186ea9b98"
+      "sha256": "c3a3de18cd40ed9f4c23b801d09598b865e7cc88dc61e4dde2267c4e9bb64c20"
     },
     {
-      "bytes": 23313,
+      "bytes": 17446,
       "path": "conformance.md",
       "records": 0,
-      "sha256": "58c9c21e63382919df5b381260e9cc6633040a1c9fb97f52d16ee9cf9d1663b3"
+      "sha256": "ea6160e6dd9420c7055236e26a7e28bcc58cc33fcf010b68766406568eec6d02"
     },
     {
-      "bytes": 29479,
+      "bytes": 29529,
       "path": "coverage.js",
       "records": 0,
-      "sha256": "0c6b344149245b96f365a7711024372da901fc7a103db9718a2424b29df318f8"
+      "sha256": "2164c8b6f6f8431d3d66c332dcb0805e5bad3a4854bec5b1e0cff04890a5d118"
     },
     {
-      "bytes": 54511,
+      "bytes": 54693,
       "path": "coverage.json",
       "records": 0,
-      "sha256": "453da847fde33d6ddd5092a7f9bb7089b002026378ed85808a028eca6d4fcafb"
+      "sha256": "73515ff5a9a231cec7087fdc907eca290394e98c26fb23c71aa4a97fa1a2f9b8"
     },
     {
       "bytes": 106,
       "path": "delivery.json",
       "records": 0,
-      "sha256": "fbbe32085351e3e44273a029508f81c45614725857e8808df32d2dbff5e05845"
+      "sha256": "ba1a0bc06fdb338258e3de27bbfb122bf0f0cc8b52d398bc99964a9e21c908f5"
     },
     {
       "bytes": 106,
       "path": "evidence.json",
       "records": 0,
-      "sha256": "b5de39a0af85dda999b5b550bd85fe130bdb7deab4fe6cb2019792312ff1733a"
+      "sha256": "0b030b4b6f6a6b7718ecb57f58eb37387b1fb6754b99f776116411970431d74c"
     },
     {
       "bytes": 107,
       "path": "feedback.json",
       "records": 0,
-      "sha256": "8f00cb176bd96c052e157fca2b7c9dac64b008bda90df17a02a366e596176bd1"
+      "sha256": "4a2d3376980a8e17bc111a90cd5714ef8725b332f224978b66fce023d479e4b5"
     },
     {
-      "bytes": 208628,
+      "bytes": 413612,
       "path": "issues.json",
-      "records": 421,
-      "sha256": "fb70295299b4950ed0f2f3970d94e8486d8d0cbef0458a2c60e7201a0cb8b6d4"
+      "records": 454,
+      "sha256": "7e257693d13f985f3a37d3ce5e5af5ea1b1077a7b2a30bacf763c2d28158ff0d"
     },
     {
-      "bytes": 4020,
+      "bytes": 4324,
       "path": "measure.json",
       "records": 0,
-      "sha256": "80f64ee2a88f217d9da539cb8a533e2cb1e6a5a15b27207e23b63af2e9c2559e"
+      "sha256": "70f9ef8d143d9b8ccc2cdf19c6ce7dd022b8f7bf06dc49f0ecb2d7a84682815c"
     },
     {
-      "bytes": 739114,
+      "bytes": 1166583,
       "path": "msp.json",
-      "records": 445,
-      "sha256": "8054936369c9dd28783d96ce512c0c6df83310335b8592d2fed2122189fcc266"
+      "records": 720,
+      "sha256": "f4ba819bac5889c525708a45e814ae84a458e0b039f912a17281200a8b61f45f"
     },
     {
       "bytes": 2233,
       "path": "ops.json",
       "records": 3,
-      "sha256": "e107195aa48ab79512998d480ad70c167f703e28a34a9ce021bf350279eaa328"
+      "sha256": "bcf9c42dd78bdcbb99e443def931a9dd016c183ad7e9cd1b70d7ac83e0faedec"
     },
     {
       "bytes": 16709,
       "path": "organisation.json",
       "records": 34,
-      "sha256": "2d04b02a8ad79794cf41ee3d3033845d06351bc8028881d6422567aece7e2ec9"
+      "sha256": "addc56057826eccd2faf04150110e29e463f6b9f1127625076c0a622fdd52859"
     },
     {
-      "bytes": 191185,
+      "bytes": 191816,
       "path": "output-standard.js",
       "records": 0,
-      "sha256": "cba22027704500bf6cf3e27b19931f8f41060c9965368f989afe3d4373c79ac4"
+      "sha256": "a88ee3ccf1e3883a4171e9efa435c38c135b68bf271595629cc5293b9ab9c087"
     },
     {
-      "bytes": 303103,
+      "bytes": 527883,
       "path": "programme.json",
       "records": 55,
-      "sha256": "6a6974be9b486d6e8ab061323759edacc348117fccb4fa728a1759940b742199"
+      "sha256": "f45f719e27210fe34cba947d0987626b392e2498300dfd023c20bc8d188ff0f7"
     },
     {
-      "bytes": 358817,
+      "bytes": 457400,
       "path": "register.js",
       "records": 0,
-      "sha256": "0d17fda279788f6d1a21572bedf919266eecb801cdb0a28da35d155719d4ab9f"
+      "sha256": "24b574d49544217e42bd308700d7c228ff62d546ef2ec1a16d51a2343514df74"
     },
     {
-      "bytes": 523205,
+      "bytes": 652818,
       "path": "register.json",
-      "records": 138,
-      "sha256": "20c5e591361d1bc8c99128b4a329c3ab388fda1e654bfcfd2ed03f5725538f2b"
+      "records": 134,
+      "sha256": "4b192e7b8a7a6c0a0ccd591513f7283d030b081505f46dd8c69141dfc36afc8a"
     },
     {
-      "bytes": 2756825,
+      "bytes": 1577155,
       "path": "rework.js",
       "records": 0,
-      "sha256": "b943b0211a1584364e3f7baf9fe0095bf1688c0fe18bcee84e614a2b0e9453c5"
+      "sha256": "0f59595f24461f2af01aba98666bf554eabcabf80098dc968de7c729d90373e4"
     },
     {
-      "bytes": 2756799,
+      "bytes": 1577129,
       "path": "rework.json",
-      "records": 629,
-      "sha256": "64f5340393bb53f9332c975626806bd3d4c99659f38c54528a63b1a7509e752a"
+      "records": 389,
+      "sha256": "d1ea89691c8013c110fba05395818ab399072e2c83af7967374159b3b83980d3"
     },
     {
       "bytes": 223,
       "path": "secrets.json",
       "records": 0,
-      "sha256": "8552c361139723c303d481aa5d2b10ce5d83cb97f60e0dc936d60b99acffe6b0"
+      "sha256": "d74c3c07bcc9268c8f97b88a932f693403e8528de1e5d60a75e1523642809506"
     },
     {
-      "bytes": 7270844,
+      "bytes": 8151653,
       "path": "snapshot.js",
       "records": 0,
-      "sha256": "7d2a21563694770950b336ead79faa60766abbbb421035dc9d949335eb392304"
+      "sha256": "08fbfffb3dab9a54f252e0bb14c77b3e73ba76ef4b9b400c0b59d388bdd4377c"
     },
     {
-      "bytes": 7250724,
+      "bytes": 8060898,
       "path": "standards.js",
       "records": 0,
-      "sha256": "5f42f1d112ab0b23eac7947b76202e88563e3a43cf9ad51cf11bcb20a50f9bae"
+      "sha256": "5cc56ab96b06b14e4c6886074e1f3ec6371c192986e95613fd9847995795e68b"
     },
     {
-      "bytes": 7250695,
+      "bytes": 8060869,
       "path": "standards.json",
       "records": 0,
-      "sha256": "a8d362d34bffed40598d95de6dd99df42a70f09c23add4888c060ea9e1cd70a4"
+      "sha256": "7473711236324f56884e5b27245d774175e9bea074901e1883b49a1cddb01b61"
     },
     {
-      "bytes": 1789223,
+      "bytes": 2114075,
       "path": "work.json",
-      "records": 2869,
-      "sha256": "9b40df1cb84ab141d34cd0fc7d21b59446051c942c7687a02d11f18803962080"
+      "records": 3348,
+      "sha256": "4e07622b83f21ae4c1e72b57f38335769e36e821535c12e254b77d6d33d644a3"
     }
   ],
-  "generated_at": "2026-11-28T12:46:29.116452+00:00",
-  "git_sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+  "generated_at": "2026-11-29T13:30:03.061140+00:00",
+  "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
   "migration": {
-    "description": "tool verify",
-    "version": 110
+    "description": "agent timeout bound",
+    "version": 114
   },
   "redaction": "no secret values, no encryption key ids, no emails, no OIDC subjects, no session or licence tokens",
   "schema": "design-snapshot/v1",

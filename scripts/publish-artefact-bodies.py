@@ -582,6 +582,13 @@ def apply_rows(
             # second published row for the same pair. Only an explicit --republish-stale does.
             skipped.append(public_row(row))
             continue
+        if row.get("authored"):
+            # An authored template is satisfied only by a written body; the publisher never
+            # composes one. A missing authored document is the author's gap — the close gate and
+            # the rework register name it — not a composition this factory can perform. Without
+            # this skip an authored-due row reaches `row["_summary"]` and crashes the apply.
+            skipped.append(public_row(row))
+            continue
         if row.get("refusal"):
             entry = public_row(row)
             entry["refusal"] = row["refusal"]
@@ -819,8 +826,15 @@ def main(argv: list[str] | None = None) -> int:
         assert args.bodies_out is not None
         bodies: list[dict] = []
         refused: list[dict] = []
+        skipped: list[dict] = []
         for row in rows:
             if row["state"] == "present":
+                continue
+            if row.get("authored"):
+                # An authored template is satisfied only by a written body; the publisher never
+                # composes one, so the row carries no `_summary`. Without this skip an authored
+                # row reaches `row["_summary"]` and crashes the dry run (measured 2026-11-28).
+                skipped.append(public_row(row))
                 continue
             if row.get("refusal"):
                 entry = public_row(row)
@@ -839,7 +853,7 @@ def main(argv: list[str] | None = None) -> int:
             })
         print(json.dumps({
             "schema": SCHEMA, "dry_run": True, "counts": counts,
-            "bodies": bodies, "refused": refused,
+            "bodies": bodies, "refused": refused, "skipped": skipped,
         }, indent=2))
         return 1 if refused else 0
 

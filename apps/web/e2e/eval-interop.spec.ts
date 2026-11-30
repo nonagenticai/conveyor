@@ -77,6 +77,21 @@ test("an invalid bundle is refused before it reaches the action", async ({ page,
   await expect(page.getByText("The bundle is not JSON")).toBeVisible();
 });
 
+test("an eval with no run says there is nothing to export", async ({ page, request }) => {
+  // A fresh eval has no version and no run: the export panel is the screen's own Empty, and the
+  // import form is still the real control. Created through `evals.create`, never a mock.
+  const created = await invoke<{ id: string }>(request, "evals.create", {
+    name: `e2e interop empty ${Date.now()}`,
+    subject_kind: "completions",
+    entry_action: "inference.chat",
+  });
+  await page.goto(`/evals/${created.id}/interop`);
+  await expect(page.getByText("This eval has no run to export yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Cases (JSON)")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("the eval interop tab has no horizontal page scroll at 1280 and 390", async ({
   page,
   request,

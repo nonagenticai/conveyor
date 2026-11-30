@@ -25,7 +25,7 @@ async fn kata_count(pg: &support::Pg, seeded: &support::Seeded) -> i64 {
 #[tokio::test]
 async fn a_kata_without_an_instrument_is_not_opened() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let instrument =
         support::kata::instrument(&pg, &anchor.seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
     let running = support::Running::start(&pg).await;
@@ -34,13 +34,14 @@ async fn a_kata_without_an_instrument_is_not_opened() {
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "no-instrument",
                 "title": "Unmeasurable",
                 "target_surface": "procedure",
                 "target_ref": "process:unmeasurable",
+                "target_tenant_id": anchor.target_tenant_id,
                 "threshold": 0.1,
             }),
             None,
@@ -61,13 +62,14 @@ async fn a_kata_without_an_instrument_is_not_opened() {
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "no-threshold",
                 "title": "Unmeasurable",
                 "target_surface": "procedure",
                 "target_ref": "process:unmeasurable",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
             }),
             None,
@@ -93,7 +95,7 @@ async fn a_kata_without_an_instrument_is_not_opened() {
 #[tokio::test]
 async fn a_second_kata_for_an_open_signature_is_refused() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let instrument =
         support::kata::instrument(&pg, &anchor.seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
     let running = support::Running::start(&pg).await;
@@ -111,13 +113,14 @@ async fn a_second_kata_for_an_open_signature_is_refused() {
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "one-open-kata",
                 "title": "A second kata for one signature",
                 "target_surface": "procedure",
                 "target_ref": "process:one",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
                 "threshold": 0.1,
             }),

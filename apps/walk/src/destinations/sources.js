@@ -103,7 +103,7 @@ export async function render(ctx) {
     capabilityHost.append(
       el("p", {
         class: "field-hint",
-        text: "capabilities.list is not in this role's manifest; the capability select is skipped and a query cannot name its capability.",
+        text: "capabilities.list is not in this role's manifest; the capability filter is unavailable and the query runs without it.",
       }),
     );
   }
@@ -121,7 +121,7 @@ export async function render(ctx) {
     status.textContent = "Loading capabilities…";
     clear(capabilityProblem);
     try {
-      const result = await ctx.api.invoke("capabilities.list", { page: { limit: 100 } });
+      const result = await ctx.api.invoke("capabilities.list", { limit: 100 });
       const items = rows(result.output);
       const previous = selectedCapabilityId;
       clear(capabilitySelect);
@@ -169,7 +169,7 @@ export async function render(ctx) {
         table(
           "Intake catalogue",
           ["Title", "Kind", "Status"],
-          items.map((asset) => [text(asset, "title", "name"), text(asset, "kind"), text(asset, "status")]),
+          items.map((asset) => [text(asset, "key", "id"), text(asset, "kind"), text(asset, "status")]),
           "sources-assets",
         ),
       );
@@ -186,8 +186,8 @@ export async function render(ctx) {
       status.textContent = "Name a knowledge query.";
       return;
     }
-    if (ctx.hasAction("capabilities.list") && selectedCapabilityId === "") {
-      status.textContent = "Choose a capability; knowledge.query needs one.";
+    if (selectedCapabilityId === "" && ctx.hasAction("capabilities.list")) {
+      status.textContent = "Choose a capability; the list is available, so the query must name one.";
       return;
     }
     status.textContent = "Querying…";

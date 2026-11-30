@@ -105,8 +105,11 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
   read without cloning.
 - If the remote SHA is not yours, you lost: fetch the branch and join. Never force-push.
 - Refuse to create a branch in the shared root checkout. Work only in `.worktrees/issue-N`.
-- **Claims are unlimited.** One issue is one branch and exactly one PR; concurrent lanes are
-  unlimited, and no repository-wide PR count gates a claim. The push is what claims the work.
+- **The queue is visible, not fenced.** A live `issue/<n>-*` branch or an open PR from one is the
+  work in flight; a claimed issue with neither is a reservation. There is no lane cap — the owner
+  withdrew it on 2026-11-29; read the queue page and choose. No push and no comment for 12 h → the
+  board names the issue for `status:blocked` + a handoff; 24 h → a reaper candidate; 48 h →
+  adoptable (see Adoption). The push is what claims the work.
 
 ### Resume a previous session's work
 
