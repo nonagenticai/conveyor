@@ -18,15 +18,21 @@ Anything else is descriptive context and rides under `detail` (the validator ign
 Exit 2 when a class is empty — a review with an empty class would be refused.
 
 Usage:
-    evidence.py SNAPSHOT [--tranche 12] [--members T15] [--exit EXIT_JSON]
+    evidence.py SNAPSHOT [--tranche 12] [--members T15] [--exit EXIT_JSON] [--audit AUDIT_JSON]
 
 `--exit` is the JSON written by `scripts/check-tranche-exit.py --json-out`; when given, its
 member states ride under `detail.exit`. Never pass a stale exit: the review consumes an exit at
-the same snapshot sha as the evidence.
+the same snapshot sha as the evidence — a mismatched sha, a wrong tranche or a non-ready exit is
+refused here, not 409ed at the live act.
+
+`--audit` is the `conformance-gap-register.json` written by
+`scripts/audit-programme-conformance.py --report`; when given, the member zero-open counts ride
+under `detail.zero_open` and any open member package is refused (the review premise).
 """
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -38,6 +44,9 @@ def main() -> int:
     parser.add_argument("--members", default="T15", help="comma-separated member project keys")
     parser.add_argument("--exit", dest="exit_json", default=None,
                         help="check-tranche-exit.py --json-out file at the same snapshot sha")
+    parser.add_argument("--audit", dest="audit_json", default=None,
+                        help="audit-programme-conformance.py --report output "
+                             "(conformance-gap-register.json) at the same snapshot sha")
     args = parser.parse_args()
 
     snap = Path(args.snapshot)
@@ -48,6 +57,13 @@ def main() -> int:
     msp = json.loads((snap / "msp.json").read_text())
     manifest_bytes = (snap / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)
+    # `tranches.review` 422s unless the evidence pins a 40-hex sha (the store's `is_git_sha`).
+    # A snapshot stamped with anything else can never be reviewed, so fail before the live act.
+    manifest_sha = manifest.get("git_sha")
+    if not isinstance(manifest_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", manifest_sha):
+        print("evidence: manifest git_sha is not a 40-hex sha: %r" % (manifest_sha,),
+              file=sys.stderr)
+        return 2
 
     row = prog["programme"]
     if isinstance(row, list):
@@ -136,6 +152,19 @@ def main() -> int:
     }
     if args.exit_json:
         exit_doc = json.loads(Path(args.exit_json).read_text())
+        if exit_doc.get("snapshot_sha") != manifest_sha:
+            print("evidence: the exit was measured at %r, the snapshot is %r; the review must "
+                  "consume one snapshot"
+                  % (exit_doc.get("snapshot_sha"), manifest_sha), file=sys.stderr)
+            return 2
+        if exit_doc.get("tranche") != tranche:
+            print("evidence: the exit is for tranche %r, not %r"
+                  % (exit_doc.get("tranche"), tranche), file=sys.stderr)
+            return 2
+        if exit_doc.get("ready") is not True:
+            print("evidence: the exit is not ready (%r); the review premise fails"
+                  % (exit_doc.get("ready"),), file=sys.stderr)
+            return 2
         detail["exit"] = {
             "snapshot_sha": exit_doc.get("snapshot_sha"),
             "ready": exit_doc.get("ready"),
@@ -143,8 +172,32 @@ def main() -> int:
                         for m in exit_doc.get("members", [])},
         }
 
+    # The review's premise is a zero-open member register at the same snapshot (owner decision
+    # 2026-11-27: any severity). Count the audit report's gaps whose subject is the member key;
+    # the audit's member-scoped rules (mandatory_artefacts, contract_missing,
+    # project_in_unauthorised_tranche, ...) name the project key as the subject.
+    if args.audit_json:
+        audit = json.loads(Path(args.audit_json).read_text())
+        audit_sha = (audit.get("snapshot") or {}).get("git_sha")
+        if audit_sha != manifest_sha:
+            print("evidence: the audit was measured at %r, the snapshot is %r; the review must "
+                  "consume one snapshot" % (audit_sha, manifest_sha), file=sys.stderr)
+            return 2
+        gaps = audit.get("gaps") or []
+        zero_open = {m: sum(1 for g in gaps if g.get("subject") == m) for m in members}
+        open_members = {m: n for m, n in zero_open.items() if n}
+        if open_members:
+            print("evidence: open audit packages at %s: %s; the review premise is zero open"
+                  % (manifest_sha,
+                     ", ".join("%s=%d" % (m, n) for m, n in sorted(open_members.items()))),
+                  file=sys.stderr)
+            return 2
+        zero_open["measured_by"] = "audit-programme-conformance.py --snapshot <fresh> --report"
+        zero_open["programme_counts"] = audit.get("counts") or {}
+        detail["zero_open"] = zero_open
+
     print(json.dumps({
-        "snapshot_sha": manifest.get("git_sha"),
+        "snapshot_sha": manifest_sha,
         "snapshot_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
         "snapshot_migration": manifest.get("migration"),
         "baselines": baseline_ids,
