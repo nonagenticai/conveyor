@@ -1548,8 +1548,10 @@ Until T7 lands that mechanism, `ops.host_*` operations do not exist and a proced
 **The real UI is the app.** Every V2 destination is a route in `apps/web` — one Leptos CSR/WASM
 application served by the same binary on the same port (8930). The design pack in `docs/design/`
 remains two things and only two: the **public programme site** served at `/design/` from the same
-image, and the **reviewed design reference** whose pages (`studio.html`, `v2.js`) are evidence of
-intent. A page in the pack is never the implementation of a destination, and no production screen
+image, and the **reviewed design reference** whose pages (`studio.html`, `v2.js`, `game.html`) are
+evidence of intent. `game.html` is the seeded mock game, the design-reference demo of the §10.5.11
+Walk client; it reads no API and renders no live row. A page in the pack is never the implementation
+of a destination, and no production screen
 renders a fixture row (D64). The V1 routes stand (Today, boards, cockpit, runs, approvals,
 procedures, requirements, models, evals, usage, settings, search, copilot, platform); V2 adds the
 destinations below and rehomes the operator navigation around them.
