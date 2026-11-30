@@ -85,6 +85,7 @@ resolvable links, and a rendered page. Never approve your own output.
 | The artefact type or the standard is the gap | `programme-architect` |
 | The pack fixpoint or closure evidence is needed | `quality-manager` |
 | The document's content is a brief or inception | `business-analyst` |
+| The diagram's notation (ArchiMate, UML, BPMN) is the gap | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
 | The output is ready for approval | the owner / SRO / Board |
 
 ## Verify

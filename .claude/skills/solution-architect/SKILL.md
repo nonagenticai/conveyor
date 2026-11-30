@@ -89,6 +89,7 @@ existing surface.
 | The brief or inception is missing | `business-analyst` |
 | The project must be chartered | `project-manager` |
 | The artefact's form or publication is the gap | `standards-author` |
+| A Phase B–D diagram is an ArchiMate, UML or BPMN view | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
 | A live acceptance needs an independent verdict | `quality-manager` |
 
 ## Verify

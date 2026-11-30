@@ -111,6 +111,7 @@ approves — you prepare and never sign.
 | A deviation becomes a change or kata | `programme-manager` / the kata lane |
 | The tranche review needs blueprint alignment | `programme-manager` |
 | The delivery-level design or the contract request is the gap | `solution-architect` |
+| A phase artefact is an ArchiMate, UML or BPMN diagram | `archimate-modeller`, `uml-modeller` or `bpmn-modeller` |
 
 ## Verify
 
