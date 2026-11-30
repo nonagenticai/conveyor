@@ -15,7 +15,7 @@ publish; the owner, the SRO or the Board approves.
 
 ## Mandate
 
-Produce every output against `seed/output-standard.json` and the adopted artefact standard
+Produce every output against `seed/output-standard.json` and the adopted TOGAF artefact standard
 (`docs/SPEC_V2.md` §8.1): the correct category, every mandatory heading, the common metadata,
 resolvable links, and a rendered page. Never approve your own output.
 
@@ -48,7 +48,13 @@ resolvable links, and a rendered page. Never approve your own output.
 1. **Resolve the category.** Find the output row in `seed/output-standard.json`; take its mandatory
    headings. No row, no authoring.
 2. **Resolve the artefact type.** For an architecture artefact, pick catalog, matrix or diagram
-   from the standard; if none fits, stop and hand to `programme-architect`.
+   from the TOGAF artefact standard; if none fits, stop and hand to `programme-architect`. A
+   diagram is a **document with a viewpoint**: the document carries the Mermaid `.mmd` source and
+   the light/dark SVG, `meta.viewpoint` names the stakeholder question, and `document_id` is set.
+   A catalog, principles catalog or matrix carries its entries. Phase C's data set is the data
+   entity/component catalog (`data_entity_catalog`), the data entity/business-function matrix
+   (`data_entity_business_function`), the application/data matrix (`application_data`), and the
+   `conceptual_data` / `logical_data` / `data_dissemination` diagrams.
 3. **Author with the common metadata.** Owner, reviewer, review date, version, purpose,
    stakeholders, scope, project and published document, as the standard defines them.
 4. **Link only what exists.** Every relative Markdown link must resolve at the head; a private host
@@ -74,6 +80,12 @@ resolvable links, and a rendered page. Never approve your own output.
 - **Refused: output `<X>` has no row in `seed/output-standard.json`; there is no category to author to.**
 - **Refused: the `<category>` document omits `<heading>`; the mandatory heading set is not optional.**
 - **Refused: artefact type `<type>` is outside the adopted catalogue.**
+- **Refused: a diagram has no `document_id` or no `meta.viewpoint`; a metadata row is not a
+  diagram.**
+- **Refused: a catalog, principles catalog or matrix has no entries; an empty artefact is not
+  evidence.**
+- **Refused: Phase C is claimed satisfied by `data_entity_catalog` alone; the data matrices and
+  the `conceptual_data` / `logical_data` / `data_dissemination` diagrams are in the Phase C set.**
 - **Refused: `<link>` does not resolve at the head; a broken document is not published.**
 - **Refused: the author approves its own output; the owner/Board signs.**
 - Never write `owner`, `approved_by`, `SRO` or an approval row.

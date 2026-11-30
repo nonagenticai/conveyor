@@ -482,6 +482,135 @@ def readiness_summary(body: str) -> dict:
     }
 
 
+READINESS_DETAIL_SCHEMA = "unit-readiness-detail/v1"
+
+
+def _story_text(body: str) -> str:
+    """The `## User story` sentence, whitespace-normalised to one line ('' when absent)."""
+    content = section_lines(body, "User story") or []
+    return " ".join(line.strip() for line in content if line.strip())
+
+
+def _scenario_steps(segment: str) -> dict[str, list[str]]:
+    """The Given/When/Then steps of one scenario, `And`/`But` joining the current group."""
+    steps: dict[str, list[str]] = {"given": [], "when": [], "then": []}
+    target: list[str] | None = None
+    for line in segment.splitlines():
+        match = re.match(r"^\s*(Given|When|Then|And|But)\b(.*)$", line, re.IGNORECASE)
+        if not match:
+            continue
+        keyword = match.group(1).lower()
+        if keyword in steps:
+            target = steps[keyword]
+        if target is not None:
+            target.append(match.group(2).strip())
+    return steps
+
+
+def _scenario_detail(body: str) -> list[dict]:
+    """Each scenario's stable key, name, part and steps, in body order.
+
+    The key is the nearest `@verify` tag above the scenario (the tag line precedes it in the
+    template), so a renamed scenario keeps the pairing a human wrote. No tag leaves the key '':
+    the contract gate refuses it; the public record withholds the key rather than inventing one.
+    """
+    scenarios: list[dict] = []
+    for part, block in _part_blocks(body):
+        headings = list(SCENARIO_RE.finditer(block))
+        tags = list(VERIFY_TAG_RE.finditer(block))
+        for index, match in enumerate(headings):
+            end = headings[index + 1].start() if index + 1 < len(headings) else len(block)
+            key = ""
+            for tag in tags:
+                if tag.start() > match.start():
+                    break
+                key = tag.group(1)
+            scenarios.append(
+                {
+                    "key": key,
+                    "name": match.group(1).strip(),
+                    "part": part,
+                    **_scenario_steps(block[match.end() : end]),
+                }
+            )
+    return scenarios
+
+
+def _invest_detail(body: str) -> list[dict]:
+    """The six INVEST rows with this unit's evidence and whether the gate reads it as met."""
+    content = section_lines(body, "Definition of ready") or []
+    states = _dor_states(body)
+    rows: list[dict] = []
+    for criterion in INVEST_CRITERIA:
+        line = next((line for line in content if _criterion_line(line, criterion)), None)
+        rows.append(
+            {
+                "criterion": criterion,
+                "evidence": _dor_evidence(line, criterion) if line else "",
+                "met": states[criterion] == "evidence",
+            }
+        )
+    return rows
+
+
+def _scenario_cell(cell: str) -> str:
+    """A DoD row's first cell as its `@verify` id: emphasis and the tag prefix removed."""
+    value = cell.replace("`", "").replace("*", "").strip()
+    value = re.sub(r"^@verify\s*[=:]\s*", "", value, flags=re.IGNORECASE)
+    return value.strip()
+
+
+def _dod_detail(body: str) -> list[dict]:
+    """The DoD table's rows: the scenario id, its evidence cell, and whether it is filled."""
+    content = section_lines(body, "Definition of done")
+    if content is None:
+        return []
+    rows: list[dict] = []
+    header = True
+    evidence_index = 1
+    for line in content:
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            header = True
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if cells and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+            continue
+        if header:
+            header = False
+            evidence_index = next(
+                (index for index, cell in enumerate(cells) if "evidence" in cell.lower()), 1
+            )
+            continue
+        value = cells[evidence_index] if evidence_index < len(cells) else ""
+        normalised = _normalise_evidence(value)
+        rows.append(
+            {
+                "scenario": _scenario_cell(cells[0] if cells else ""),
+                "evidence": value,
+                "evidenced": bool(normalised) and normalised not in UNDONE_DOD_CELLS,
+            }
+        )
+    return rows
+
+
+def readiness_detail(body: str) -> dict:
+    """The unit's four typed artefacts, safe to publish (SPEC_V2 §5.8, D69).
+
+    The body's story sentence, every scenario's Given/When/Then with its `@verify` key, the six
+    INVEST rows with their evidence, and the DoD rows. A field the parser cannot read is empty,
+    never guessed. `readiness_summary` stays the counts view of the same parse; this is the
+    detail the unit page renders. The body itself and any author identity never enter the result.
+    """
+    return {
+        "schema": READINESS_DETAIL_SCHEMA,
+        "story": _story_text(body),
+        "scenarios": _scenario_detail(body),
+        "invest": _invest_detail(body),
+        "dod": _dod_detail(body),
+    }
+
+
 def contract_gaps(
     body: str, require_invest: bool = False, require_story: bool = False
 ) -> list[str]:

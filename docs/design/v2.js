@@ -363,12 +363,28 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
-  // SPEC_V2 §5.8 (D69): the public-safe readiness summary a `unit` registry row carries —
-  // story flag, part/scenario counts, the six INVEST booleans and the DoD row/evidence counts.
-  // Values only, never body text; an issue the registry carries no summary for reads "—".
+  // SPEC_V2 §5.8 (D69): the public-safe readiness a `unit` registry row carries. The detail
+  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows
+  // and the DoD rows; an older row carries the summary counts and booleans. Values only, never
+  // the body; an issue the registry carries no readiness for reads "—".
+  const isReadinessDetail = (row) =>
+    !!row &&
+    typeof row === "object" &&
+    (row.schema === "unit-readiness-detail/v1" ||
+      (Array.isArray(row.scenarios) && Array.isArray(row.invest) && Array.isArray(row.dod)));
   function readinessText(issue) {
     const row = (issue || {}).readiness;
     if (!row || typeof row !== "object") return "—";
+    if (isReadinessDetail(row)) {
+      const scenarios = list(row.scenarios);
+      const invest = list(row.invest);
+      const dod = list(row.dod);
+      const met = invest.filter((item) => item && item.met === true).length;
+      const evidenced = dod.filter((item) => item && item.evidenced === true).length;
+      return `story · ${scenarios.length} scenario${
+        scenarios.length === 1 ? "" : "s"
+      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced`;
+    }
     const dor = row.dor || {};
     const dod = row.dod || {};
     const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -382,6 +398,15 @@ window.installV2 = function (api, enterprise) {
     } · ${scenarios} scenario${scenarios === 1 ? "" : "s"} (${count(
       row.verified,
     )} verified) · DoR ${met}/6 · DoD ${count(dod.evidenced)}/${count(dod.rows)} evidenced`;
+  }
+  // A linked-issues readiness cell opens the unit's own page; a row with no issue number stays
+  // plain text. Both the text and the number are escaped.
+  function readinessCell(issue) {
+    const number = issue && issue.number != null ? String(issue.number) : "";
+    const text = E(readinessText(issue));
+    return number
+      ? `<a class="unit-readiness-link" href="#delivery/${E(number)}">${text}</a>`
+      : text;
   }
 
   async function consoleIntake(projectId, issueNumber) {
@@ -748,21 +773,82 @@ window.installV2 = function (api, enterprise) {
     };
   }
 
-  // The unit detail's readiness line (SPEC_V2 §5.8, D69; #937): the route id is an issue number,
-  // joined to the registry this page already loads — the snapshot's programme registry, or the
-  // console's own read of data/issues.json. Values only, never the body; no row (or no summary
-  // on the row) reads "—".
+  // The unit detail's readiness panel (SPEC_V2 §5.8, D69; #937, #1097 P3): the route id is an
+  // issue number, joined to the registry this page already loads — the snapshot's programme
+  // registry, or the console's own read of data/issues.json. A detail row renders the story,
+  // each Gherkin scenario with its `@verify` key, the six INVEST rows and the DoD rows; an older
+  // summary row keeps its one line. Only the typed fields are published, never the body; every
+  // value is escaped, and no row (or no readiness on the row) reads "—".
   function unitReadinessPanel(data, issueNumber) {
+    const wanted = String(issueNumber);
     const registry = list((((data || {}).programme || {}).issue_registry || {}).issues);
-    const rows = registry.length ? registry : list(cs.issues);
-    const issue = rows.find((row) => String(row.number) === String(issueNumber));
+    // The live public registry this page reads is the newer source: prefer a row carrying the
+    // detail over the snapshot's older summary, so the deployed page shows the artefacts the
+    // served registry publishes, not the counts the last publish embedded.
+    const live = list(cs.issues).find((row) => String(row.number) === wanted);
+    const issue =
+      (live && isReadinessDetail((live || {}).readiness)
+        ? live
+        : registry.find((row) => String(row.number) === wanted)) || live;
+    const readiness = (issue || {}).readiness;
+    const unit = ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"];
+    if (!isReadinessDetail(readiness)) {
+      return panel(
+        "Readiness · SPEC_V2 §5.8",
+        `${kv([
+          unit,
+          ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
+        ])}${note(
+          `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
+        )}`,
+      );
+    }
+    const line = (label, values) => {
+      const items = list(values);
+      return `<p class="readiness-line"><span class="mono">${label}</span> ${E(
+        items.length ? items.join("; ") : "—",
+      )}</p>`;
+    };
+    const scenarios = list(readiness.scenarios)
+      .map(
+        (scenario) =>
+          `<div class="readiness-scenario"><p><strong>Scenario: ${E(
+            scenario.name,
+          )}</strong> <span class="mono muted">@verify=${E(
+            scenario.key,
+          )}</span></p>${line("Given", scenario.given)}${line(
+            "When",
+            scenario.when,
+          )}${line("Then", scenario.then)}</div>`,
+      )
+      .join("");
+    const invest = list(readiness.invest).map(
+      (row) =>
+        `<tr><td><strong>${E(row.criterion)}</strong></td><td><small>${E(
+          row.evidence,
+        )}</small></td><td>${B(
+          row.met === true ? "met" : "not met",
+          row.met === true ? "green" : "amber",
+        )}</td></tr>`,
+    );
+    const dod = list(readiness.dod).map(
+      (row) =>
+        `<tr><td class="mono">${E(row.scenario)}</td><td><small>${E(
+          row.evidence,
+        )}</small></td><td>${B(
+          row.evidenced === true ? "evidenced" : "not evidenced",
+          row.evidenced === true ? "green" : "amber",
+        )}</td></tr>`,
+    );
     return panel(
       "Readiness · SPEC_V2 §5.8",
-      `${kv([
-        ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"],
-        ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
-      ])}${note(
-        `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
+      `${kv([unit, ["Story", E(readiness.story)]])}${
+        scenarios ? `<h3>Scenarios</h3>${scenarios}` : ""
+      }${table(["INVEST", "Evidence", "Met"], invest)}${table(
+        ["DoD scenario", "Evidence", "Evidenced"],
+        dod,
+      )}${note(
+        `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — the story, the Gherkin scenarios with their <span class="mono">@verify</span> keys, the six INVEST rows and the DoD evidence rows. The body itself is never published; only these typed fields are.`,
       )}`,
     );
   }
@@ -1060,13 +1146,14 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><strong>Project-level</strong><small class="mono">no work package</small></td><td><span class="muted">—</span></td><td>${issueCell(issue)}</td><td>${phaseBadge(issue)}</td><td>${prCell(issue)}</td></tr>`,
     );
     const counts = kv([
+      ["Delivery", `${model.delivery.state} · ${model.delivery.attached}/${model.delivery.total} attached`],
       ["Open", String(model.counts.Open)],
       ["Claimed", String(model.counts.Claimed)],
       ["In review", String(model.counts["In review"])],
       ["Completed", String(model.counts.Completed)],
       ["Not planned", String(model.counts["Not planned"])],
     ]);
-    const gaps = `work packages with no issue: <strong>${model.gaps.workPackagesWithoutIssue}</strong> · project-level issues: <strong>${model.gaps.projectLevel}</strong> · programme-level issues: <strong>${model.gaps.programmeLevel}</strong>`;
+    const gaps = `work packages with no issue: <strong>${model.gaps.workPackagesWithoutIssue}</strong> · project-level issues: <strong>${model.gaps.projectLevel}</strong> · programme-level issues: <strong>${model.gaps.programmeLevel}</strong> · orphan wp labels: <strong>${model.gaps.orphanWpLabels}</strong>`;
     const loading = !list(cs.issues).length
       ? note(cs.issuesLoading ? "Reading the issue registry…" : "The issue registry is unavailable; no state is invented.")
       : "";
@@ -1079,17 +1166,21 @@ window.installV2 = function (api, enterprise) {
           : [`<tr><td colspan="5">No work package or linked issue.</td></tr>`],
       )}${note(`${gaps}<br><span class="mono">${E(registryProvenance(registry))}</span>`)}`,
       B(
-        `${model.rows.filter((entry) => entry.isWorkPackage).length} work packages · ${model.counts.Open + model.counts.Claimed + model.counts["In review"]} in flight`,
+        `${model.delivery.state} · ${model.delivery.attached}/${model.delivery.total} attached · ${model.delivery.inFlight} in flight`,
         model.gaps.workPackagesWithoutIssue ? "amber" : "green",
       ),
     );
   }
   function queuePanel() {
-    if (!consoleOn() || !C || !C.queue) return "";
+    if (!C || !C.queue) return "";
     const queue = C.queue();
     if (!queue) {
-      if (!cs.loaded && !cs.loading) consoleLoad();
-      return panel("Queue", note("Reading the open pull requests…"));
+      if (consoleOn() && !cs.loaded && !cs.loading) consoleLoad();
+      else ensureIssues();
+      return panel(
+        "Queue",
+        note(cs.issuesLoading ? "Reading the open pull requests…" : "The queue is unavailable; no state is invented."),
+      );
     }
     if (queue.error) {
       return panel("Queue", note(`<strong>Queue unavailable</strong> · ${E(queue.error)}`, "bad"));
@@ -1107,7 +1198,7 @@ window.installV2 = function (api, enterprise) {
     });
     const claimRows = claims.map(
       (claim) =>
-        `<tr><td><span class="mono">${E(claim.branch)}</span></td><td>${claim.issue ? `#${E(claim.issue)}` : "—"}</td><td>${E(ageText(claim.at))}</td><td><strong>claimed, no PR</strong></td></tr>`,
+        `<tr><td><span class="mono">${E(claim.branch || "—")}</span></td><td>${claim.issue ? `#${E(claim.issue)}` : "—"}</td><td>${E(ageText(claim.at))}</td><td><strong>${E(claim.state || "claimed, no PR")}</strong></td></tr>`,
     );
     return panel(
       "Queue · open PRs and claims",
@@ -2878,7 +2969,7 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
           unitState(issue),
           unitTone(issue),
-        )}</td><td><small class="mono">${E(readinessText(issue))}</small></td></tr>`,
+        )}</td><td><small class="mono">${readinessCell(issue)}</small></td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · Linked issues`,
@@ -3948,7 +4039,7 @@ window.installV2 = function (api, enterprise) {
       return `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
         unitState(issue),
         unitTone(issue),
-      )}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${
+      )}</td><td><small class="mono">${readinessCell(issue)}</small></td><td>${
         card ? `<strong>${E(card.name)}</strong><small class="mono">${E(lane ? lane.name : "")}</small>` : `<span class="muted">— not intaken</span>`
       }</td><td>${action}</td></tr>`;
     });
@@ -5423,11 +5514,40 @@ window.installV2 = function (api, enterprise) {
 
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
+    ensureIssues();
     const rows = snapshotProjects();
     const programme = list((live.programme || {}).programme)[0] || {};
-    const body = rows.map((p) => {
+    const wbsAll = list(mspSource().wbs);
+    const deliveryOf = (p) => {
+      if (!PORTFOLIO) return null;
+      const wbs = wbsAll.filter((node) => node && node.project_id === p.id);
+      return PORTFOLIO.deliveryState(PORTFOLIO.tree(p, list(cs.issues), wbs, rows).rows);
+    };
+    const deliveries = rows.map((p) => ({ project: p, delivery: deliveryOf(p) }));
+    const byState = { Complete: 0, "In progress": 0, "Not started": 0, "No work packages": 0 };
+    deliveries.forEach((row) => {
+      if (row.delivery && byState[row.delivery.state] != null) byState[row.delivery.state] += 1;
+    });
+    const issueWords = { Open: 0, Claimed: 0, "In review": 0, Completed: 0, "Not planned": 0 };
+    list(cs.issues).forEach((issue) => {
+      const word = PORTFOLIO ? PORTFOLIO.phase(issue) : "";
+      if (issueWords[word] != null) issueWords[word] += 1;
+    });
+    const queue = C && C.queue ? C.queue() : null;
+    const queueRows = list(queue && queue.pulls).length;
+    const rollup = `<p class="muted">Delivery: <strong>${byState.Complete}</strong> complete · <strong>${byState["In progress"]}</strong> in progress · <strong>${byState["Not started"]}</strong> not started · <strong>${byState["No work packages"]}</strong> no work packages · issues: <strong>${issueWords.Open}</strong> open / <strong>${issueWords.Claimed}</strong> claimed / <strong>${issueWords["In review"]}</strong> in review / <strong>${issueWords.Completed}</strong> completed / <strong>${issueWords["Not planned"]}</strong> not planned · queue: <strong>${queueRows}</strong> open PR${queueRows === 1 ? "" : "s"}</p>${cs.issuesLoading ? note("Reading the issue registry…") : ""}`;
+    const body = deliveries.map(({ project: p, delivery }) => {
       const meta = p.meta || {};
-      return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
+      const tone =
+        delivery && delivery.state === "Complete"
+          ? "green"
+          : delivery && delivery.state === "In progress"
+            ? "amber"
+            : "";
+      const cell = delivery
+        ? `${B(delivery.state, tone)} <small>${delivery.attached}/${delivery.total} attached</small>`
+        : "—";
+      return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
     });
     const dependencies = rows.flatMap((p) =>
       list((p.meta || {}).depends_on).map((dep) => ({ from: p.key, to: dep })),
@@ -5437,7 +5557,7 @@ window.installV2 = function (api, enterprise) {
       .map((d) => `<tr><td class="mono">${E(d.from)}</td><td class="mono">${E(d.to)}</td></tr>`);
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's real projects, tranches and linked units, read from Postgres.",
+      "The conveyor programme's real projects, with their delivery state derived from the GitHub issues on their work packages.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
@@ -5445,14 +5565,14 @@ window.installV2 = function (api, enterprise) {
       rows.length > 0,
     )}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
       "Projects",
-      `<p class="muted">Every row is a programme project in the published snapshot, with the GitHub units linked on it.</p>${table(
-        ["Project", "Tranche", "Status", "Measured", "Units"],
+      `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
+        ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],
         rows.length
           ? body
-          : [`<tr><td colspan="5">No project is published yet.</td></tr>`],
+          : [`<tr><td colspan="6">No project is published yet.</td></tr>`],
       )}`,
       B(`${rows.length} projects`, rows.length ? "green" : ""),
-    )}${panel(
+    )}${queuePanel()}${panel(
       "Dependency edges",
       `${table(
         ["From", "To"],
@@ -6715,7 +6835,7 @@ window.installV2 = function (api, enterprise) {
     };
     const issueRows = issues.map(
       (issue) =>
-        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
+        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${readinessCell(issue)}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · GitHub issues`,

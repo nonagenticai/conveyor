@@ -487,6 +487,10 @@ mod tests {
                 // (0116_kata_contract_instrument.sql, renumbered from 0115 at the #1037 collision;
                 // SPEC_V2 §11.9).
                 (116, "kata contract instrument".to_owned()),
+                // #1090 (SPEC_V2 §8.1): the Phase C data/application artefact types, seeded
+                // non-mandatory until the profile v4 and its rework evidence exist
+                // (0117_phase_c_artifacts.sql).
+                (117, "phase c artifacts".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

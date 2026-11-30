@@ -6,7 +6,9 @@ description: Turn a slice-plan remainder, spec section or audit item into 1-5 Gi
 # issue-create
 
 The authority is `docs/plans/03-DELIVERY.md` § "Issue content contract". Read it before creating
-anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`.
+anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`. Load `bdd-delivery` before writing the
+body: one story, a Gherkin scenario with `@verify` per part, six INVEST rows with the unit's own
+evidence, and one DoD row per scenario are what this skill writes.
 
 ## Steps
 
@@ -112,6 +114,9 @@ live register, not a plan's status label, decides whether the project is propose
      --label unit --label S## --label status:ready|blocked|needs-human \
      --body-file -
    ```
+   A unit that delivers a WBS work package adds `--label wp:<node-uuid>` (the node id from
+   `docs/design/data/msp.json`, never invented); an issue with only a project-key label is
+   Project-level, and one with neither is Programme-level.
    Then run `python3 scripts/ci/board.py --repo <owner/name> --dor <new-number>`; exit 0 is the
    gate. Fix the body in place if it fails.
 

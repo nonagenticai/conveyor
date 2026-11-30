@@ -630,7 +630,103 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     const CARD_LONE_DONE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
     const UNKNOWN = "99999999-9999-4999-8999-999999999999";
     const UNKNOWN_CARD = "99999999-9999-4999-8999-999999999998";
-    await page.addInitScript(() => {
+    // #1097 P3: one unit row carries the typed readiness detail (story, Gherkin scenarios with
+    // their @verify keys, six INVEST rows, DoD rows) and an older row carries the summary shape,
+    // so both renderings the registry can publish are asserted. The snapshot stub below serves
+    // the rows; the console's file:// page never fetches data/issues.json, so this is the same
+    // `programme.issue_registry` the published pack embeds.
+    const UNIT_DETAIL = 1097;
+    const UNIT_SUMMARY = 1098;
+    const DETAIL_READINESS = {
+      schema: "unit-readiness-detail/v1",
+      story:
+        "As a fixture owner, I want the unit page to carry the typed artefacts, so that the check can assert each one.",
+      scenarios: [
+        {
+          key: "P3.1",
+          name: "the story sentence is rendered",
+          part: "P3",
+          given: ["a unit row carrying the readiness detail"],
+          when: ["#delivery/<number> is rendered"],
+          then: ["the story sentence is shown"],
+        },
+        {
+          key: "P3.2",
+          name: "the scenario carries its verify key",
+          part: "P3",
+          given: ["a scenario with an @verify key"],
+          when: ["the unit page renders"],
+          then: ["the key is shown beside the scenario name"],
+        },
+      ],
+      invest: [
+        { criterion: "Independent", evidence: "fixture evidence · Independent", met: true },
+        { criterion: "Negotiable", evidence: "fixture evidence · Negotiable", met: true },
+        { criterion: "Valuable", evidence: "fixture evidence · Valuable", met: true },
+        { criterion: "Estimable", evidence: "fixture evidence · Estimable", met: false },
+        { criterion: "Small", evidence: "fixture evidence · Small", met: true },
+        { criterion: "Testable", evidence: "fixture evidence · Testable", met: true },
+      ],
+      dod: [
+        { scenario: "P3.1", evidence: "fixture DoD evidence · P3.1", evidenced: true },
+        { scenario: "P3.2", evidence: "fixture DoD evidence · P3.2", evidenced: false },
+      ],
+    };
+    const SUMMARY_READINESS = {
+      schema: "unit-readiness/v1",
+      story: true,
+      parts: 2,
+      scenarios: 3,
+      verified: 1,
+      dor: {
+        independent: true,
+        negotiable: true,
+        valuable: true,
+        estimable: true,
+        small: false,
+        testable: true,
+      },
+      dod: { rows: 3, evidenced: 1 },
+    };
+    const registryIssues = [
+      {
+        number: UNIT_DETAIL,
+        title: "Fixture detail unit",
+        state: "OPEN",
+        url: `https://github.com/nonagenticai/conveyor/issues/${UNIT_DETAIL}`,
+        labels: [],
+        readiness: DETAIL_READINESS,
+      },
+      {
+        number: UNIT_SUMMARY,
+        title: "Fixture summary unit",
+        state: "CLOSED",
+        url: `https://github.com/nonagenticai/conveyor/issues/${UNIT_SUMMARY}`,
+        labels: [],
+        readiness: SUMMARY_READINESS,
+      },
+    ];
+    const deliveryUnits = [
+      {
+        issue_ref: String(UNIT_DETAIL),
+        repo: "nonagenticai/conveyor",
+        lane: "issue/1097-fixture",
+        status: "active",
+        steps: [],
+        gates: [],
+        closure: null,
+      },
+      {
+        issue_ref: String(UNIT_SUMMARY),
+        repo: "nonagenticai/conveyor",
+        lane: "issue/1098-fixture",
+        status: "completed",
+        steps: [],
+        gates: [],
+        closure: null,
+      },
+    ];
+    await page.addInitScript((fixtures) => {
       window.CONVEYOR_QA_NO_SNAPSHOT = false;
       Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
         configurable: true,
@@ -648,7 +744,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                 { id: "22222222-2222-4222-8222-222222222222", name: "Closed programme", status: "closed" },
               ],
               projects: [
-                { id: "33333333-3333-4333-8333-333333333331", key: "T1", name: "Tranche one project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 1, issues: [], depends_on: [] } },
+                { id: "33333333-3333-4333-8333-333333333331", key: "T1", name: "Tranche one project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 1, issues: [fixtures.linked], depends_on: [] } },
                 { id: "33333333-3333-4333-8333-333333333332", key: "T2", name: "Tranche two project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 2, issues: [], depends_on: [] } },
                 { id: "44444444-4444-4444-8444-444444444441", key: "DA", name: "Closed programme project A", programme_id: "22222222-2222-4222-8222-222222222222", status: "closed", meta: { tranche: 1, issues: [], depends_on: [] } },
                 { id: "44444444-4444-4444-8444-444444444442", key: "DB", name: "Closed programme project B", programme_id: "22222222-2222-4222-8222-222222222222", status: "closed", meta: { tranche: 2, issues: [], depends_on: [] } },
@@ -656,6 +752,10 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                 { id: "66666666-6666-4666-8666-666666666661", key: "DONE-LONE", name: "Standalone completed initiative", programme_id: null, status: "closed", meta: { issues: [], depends_on: [] } },
                 { id: "77777777-7777-4777-8777-777777777771", key: "QUIET-LONE", name: "Standalone quiet completed initiative", programme_id: null, status: "closed", meta: { issues: [], depends_on: [] } },
               ],
+              issue_registry: {
+                schema: "issue-registry/v1",
+                issues: fixtures.registryIssues,
+              },
             },
             work: {
               boards: [
@@ -694,6 +794,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
               run_steps: [],
               approvals: [],
             },
+            delivery: { units: fixtures.deliveryUnits },
             measure: {
               inference: {
                 by_project: [
@@ -730,7 +831,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
           };
         },
       });
-    });
+    }, { linked: UNIT_DETAIL, registryIssues, deliveryUnits });
 
     // 10a. L1: in-flight first, completed history below it, with the observed span and spend.
     await page.setViewportSize({ width: 1440, height: 1060 });
@@ -886,6 +987,84 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "the refused card renders no board columns",
     );
 
+    // 10f. #1097 P3: the unit page renders the registry's typed readiness — the story, the
+    // Gherkin scenarios with their @verify keys, the six INVEST rows and the DoD rows — and the
+    // linked-issues readiness cell opens that page. The older summary shape keeps its one line.
+    // The unit route carries no h1, so it waits for the readiness panel itself.
+    const unitNav = async (number) => {
+      await page.goto(`${base}#delivery/${number}`);
+      await page.reload();
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Readiness · SPEC_V2 §5.8"),
+      );
+    };
+    await unitNav(UNIT_DETAIL);
+    const detailPage = await content();
+    check(
+      detailPage.includes(DETAIL_READINESS.story),
+      "the unit page renders the readiness story sentence",
+    );
+    for (const scenario of DETAIL_READINESS.scenarios) {
+      check(
+        detailPage.includes(`Scenario: ${scenario.name}`),
+        `the unit page names the scenario: ${scenario.key}`,
+      );
+      check(
+        detailPage.includes(`@verify=${scenario.key}`),
+        `the unit page carries the scenario's @verify key: ${scenario.key}`,
+      );
+      for (const [label, values] of [
+        ["Given", scenario.given],
+        ["When", scenario.when],
+        ["Then", scenario.then],
+      ])
+        check(
+          detailPage.includes(`${label} ${values.join("; ")}`),
+          `the unit page carries the scenario's ${label} line: ${scenario.key}`,
+        );
+    }
+    for (const row of DETAIL_READINESS.invest)
+      check(
+        detailPage.includes(row.criterion) && detailPage.includes(row.evidence),
+        `the unit page carries the INVEST row: ${row.criterion}`,
+      );
+    check(detailPage.includes("not met"), "an unmet INVEST row carries its marker");
+    // The table headers render uppercase via CSS (innerText reflects it).
+    check(/DOD SCENARIO/i.test(detailPage), "the DoD rows are their own table");
+    for (const row of DETAIL_READINESS.dod)
+      check(
+        detailPage.includes(row.scenario) && detailPage.includes(row.evidence),
+        `the unit page carries the DoD row: ${row.scenario}`,
+      );
+    check(detailPage.includes("not evidenced"), "an unevidenced DoD row carries its marker");
+    check(
+      detailPage.includes("The body itself is never published; only these typed fields are."),
+      "the readiness panel states that only the typed fields are published",
+    );
+    await unitNav(UNIT_SUMMARY);
+    check(
+      (await content()).includes(
+        "story ✓ · 2 parts · 3 scenarios (1 verified) · DoR 5/6 · DoD 1/3 evidenced",
+      ),
+      "an older summary row keeps its one-line readiness summary",
+    );
+    // The Plan boards join T1's linked issue to the snapshot's registry; the readiness cell is
+    // the anchor to the unit page and carries the compact detail line.
+    await nav("plan");
+    const readinessLink = page.locator(
+      `#main a.unit-readiness-link[href="#delivery/${UNIT_DETAIL}"]`,
+    );
+    check(
+      (await readinessLink.count()) === 1,
+      "the linked-issues readiness cell is an anchor to the unit page",
+    );
+    const investMet = DETAIL_READINESS.invest.filter((row) => row.met === true).length;
+    const dodEvidenced = DETAIL_READINESS.dod.filter((row) => row.evidenced === true).length;
+    check(
+      (await readinessLink.first().textContent()) ===
+        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
+      "the linked-issues readiness cell carries the compact detail line",
+    );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));

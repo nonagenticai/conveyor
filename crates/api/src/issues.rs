@@ -179,16 +179,23 @@ const QUEUE_QUERY: &str = r#"query($owner:String!,$name:String!){repository(owne
 /// One lock, one refresh: a caller that finds a fresh snapshot returns it; a stale one refreshes
 /// under the same lock, so concurrent readers never fan out to GitHub.
 pub async fn registry(state: &AppState) -> (Value, bool, u64) {
-    let mut guard = state.issues.inner.lock().await;
-    if let Some(cached) = guard.as_ref()
-        && cached.last_attempt.elapsed() < TTL
-    {
-        return (cached.body(), cached.stale, cached.age_seconds());
-    }
-    let previous = guard.clone();
-    let refreshed = refresh(state, previous.as_ref()).await;
-    *guard = Some(refreshed.clone());
-    (refreshed.body(), refreshed.stale, refreshed.age_seconds())
+    // The registry lock is released before the queue is read: the queue has its own cache and
+    // its own GitHub call, and holding the registry lock across it would serialise both (#1110).
+    let (mut body, stale, age) = {
+        let mut guard = state.issues.inner.lock().await;
+        if let Some(cached) = guard.as_ref()
+            && cached.last_attempt.elapsed() < TTL
+        {
+            (cached.body(), cached.stale, cached.age_seconds())
+        } else {
+            let previous = guard.clone();
+            let refreshed = refresh(state, previous.as_ref()).await;
+            *guard = Some(refreshed.clone());
+            (refreshed.body(), refreshed.stale, refreshed.age_seconds())
+        }
+    };
+    body["queue"] = queue(state).await;
+    (body, stale, age)
 }
 
 async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
@@ -406,7 +413,18 @@ async fn fetch_github(
             None => (false, Value::Null),
         };
         let prs = prs_by_issue.get(&number).cloned().unwrap_or_default();
-        rows.push(json!({
+        // SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts, derived from the body
+        // by the port of `scripts/ci/issue_contract.py::readiness_detail`. The body itself and its
+        // author never enter the row; every published string passes the title's redaction.
+        let is_unit = labels
+            .iter()
+            .any(|label| label["name"].as_str() == Some("unit"));
+        let readiness = is_unit.then(|| {
+            redact_detail(&crate::unit_readiness::detail(
+                issue["body"].as_str().unwrap_or(""),
+            ))
+        });
+        let mut row = json!({
             "number": number,
             "title": redact_title(issue["title"].as_str().unwrap_or("")),
             "state": issue["state"].clone(),
@@ -418,7 +436,11 @@ async fn fetch_github(
             "merged": is_merged,
             "mergedAt": merged_at,
             "prs": prs,
-        }));
+        });
+        if let Some(readiness) = readiness {
+            row["readiness"] = readiness;
+        }
+        rows.push(row);
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row["number"].as_u64().unwrap_or(0)));
 
@@ -498,6 +520,20 @@ fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
         .filter(|path| path.is_file())
 }
 
+/// The same redaction the title carries, applied to every string of a published readiness detail.
+fn redact_detail(value: &Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(redact_title(text)),
+        Value::Array(items) => Value::Array(items.iter().map(redact_detail).collect()),
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(key, item)| (key.clone(), redact_detail(item)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
 /// The title redaction: the shared pack redactor, then the IPv6 rule the shell's `clean()` adds.
 fn redact_title(title: &str) -> String {
     static IPV6: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -508,11 +544,12 @@ fn redact_title(title: &str) -> String {
     IPV6.replace_all(&text, "[redacted-ip]").into_owned()
 }
 
-/// The signed-in open-PR queue body, refreshed at most once per [`TTL`].
+/// The open-PR queue body, refreshed at most once per [`TTL`].
 ///
-/// Only the signed-in route calls this: the public pack's `design/data/issues.json` is served
-/// from [`registry`] and never spends a GraphQL call. A failed refresh keeps the previous rows
-/// marked stale, or answers `error` — never an empty list that reads as "no open PRs".
+/// The public registry body carries it (`design/data/issues.json`) and the signed-in
+/// `/api/issues` returns the same shape: one GraphQL call per TTL, never per reader. A failed
+/// refresh keeps the previous rows marked stale, or answers `error` — never an empty list that
+/// reads as "no open PRs".
 pub async fn queue(state: &AppState) -> Value {
     let mut guard = state.issues.queue.lock().await;
     if let Some(cached) = guard.as_ref()
@@ -646,6 +683,57 @@ async fn refresh_queue(
             "at": reference["target"]["committedDate"].clone(),
         }));
     }
+    // #1110 P3: a `status:claimed` issue with no branch and no open pull is still a claim —
+    // today it is invisible in every queue view. It is read from the registry cache; the lock is
+    // taken here, after the registry's own lock was released by `registry()`.
+    {
+        let cached = state.issues.inner.lock().await.clone();
+        if let Some(cached) = cached {
+            let mut linked: Vec<u64> = claims
+                .iter()
+                .filter_map(|claim| claim["issue"].as_u64())
+                .collect();
+            for row in &rows {
+                for issue in row["issues"]
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                {
+                    if let Some(number) = issue["number"].as_u64() {
+                        linked.push(number);
+                    }
+                }
+            }
+            for issue in cached.rows.iter() {
+                if !issue["state"]
+                    .as_str()
+                    .is_some_and(|state| state.eq_ignore_ascii_case("open"))
+                {
+                    continue;
+                }
+                let Some(number) = issue["number"].as_u64() else {
+                    continue;
+                };
+                if linked.contains(&number) {
+                    continue;
+                }
+                let claimed = issue["labels"].as_array().is_some_and(|labels| {
+                    labels
+                        .iter()
+                        .any(|label| label["name"].as_str() == Some("status:claimed"))
+                });
+                if !claimed {
+                    continue;
+                }
+                claims.push(json!({
+                    "branch": Value::Null,
+                    "issue": number,
+                    "at": issue["updatedAt"].clone(),
+                    "state": "claimed, no branch",
+                }));
+            }
+        }
+    }
     claims.sort_by(|a, b| b["at"].as_str().cmp(&a["at"].as_str()));
     Ok(QueueCached {
         rows: Arc::new(rows),
@@ -669,9 +757,7 @@ async fn refresh_queue(
     )
 )]
 pub async fn issues(State(state): State<AppState>, _caller: Caller) -> Json<Value> {
-    let (mut body, _stale, _age) = registry(&state).await;
-    body["queue"] = queue(&state).await;
-    Json(body)
+    Json(registry(&state).await.0)
 }
 
 #[cfg(test)]
