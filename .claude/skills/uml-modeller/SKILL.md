@@ -119,13 +119,16 @@ refused, not renamed into one of the five.
 3. **Reuse or create the model.** `models.list` for the project; reuse the UML model whose
    `meta.phase_code`/`meta.plateau` match, else `models.create` with `language="uml"`,
    `language_version="2.5.1"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`.
-4. **Author the graph.** `model_elements.create` and `model_relationships.create` with the 10/9
+4. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
+   and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with the 10/9
    kinds and the endpoint rules above. A sequence view's order is the objects' `position`, not a
    relationship attribute.
 5. **Create the view.** `model_views.create` with `kind="uml_diagram"` and
    `meta.diagram_kind` one of the five. `model_views.generate` lays out every element and is only
-   for an all-elements overview; a real diagram places its subset with `view_objects.create` and
-   draws the relationships with `view_connections.create`.
+   for an all-elements overview; a real diagram places its subset with `view_objects.create`
+   (`{view_id, element_id, bounds, position, label}`) and draws the relationships with
+   `view_connections.create` (`{view_id, relationship_id, source_object_id, target_object_id,
+   bendpoints}`).
 6. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
    timeout, a newer hash, or any `severity="error"` finding. Do not publish around a finding.

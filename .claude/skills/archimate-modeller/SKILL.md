@@ -121,13 +121,16 @@ only as a profile data change, never as a free text kind.
    `meta.phase_code`/`meta.plateau` match. Otherwise `models.create` with `language="archimate"`,
    `language_version="3.2"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`. One
    model is the project's graph; views are its diagrams.
-3. **Author the graph.** `model_elements.create` and `model_relationships.create` with profile
-   kinds only. Name each element by its business name; put the long description in
-   `documentation`; link a principle/requirement through `meta.governed_asset_id`.
+3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
+   and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
+   only. Name each element by its business name; put the long description in `documentation`;
+   link a principle/requirement through `meta.governed_asset_id`.
 4. **Create the view.** `model_views.create` with `kind="archimate_view"`,
    `meta.viewpoint` and `meta.metamodel`. `model_views.generate` lays out every element and is
    only for an all-elements overview; a viewpoint diagram places its subset with
-   `view_objects.create` and draws the relationships among them with `view_connections.create`.
+   `view_objects.create` (`{view_id, element_id, bounds, position, label}`) and draws the
+   relationships among them with `view_connections.create` (`{view_id, relationship_id,
+   source_object_id, target_object_id, bendpoints}`).
 5. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
    timeout, a newer hash, or any finding whose severity is `error`. Do not publish around a

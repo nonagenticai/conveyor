@@ -8,6 +8,7 @@ the prose stops agreeing with them:
   --actions [skill]            every `allowed-actions:` name is a declared action
   --integration                CLAUDE.md indexes the three skills and the roles hand off
   --plan FILE                  every action token in a proposed plan is a declared action
+  --plan FILE --require-model  the plan also names the model lifecycle a diagram needs
   --self-test                  the checker fails on a synthetic bad input
   --all                        every check above except --self-test
 
@@ -31,7 +32,34 @@ ACTION_SRC = ROOT / "crates" / "actions" / "src"
 INDEX = ROOT / "CLAUDE.md"
 
 MODELLERS = ("archimate-modeller", "uml-modeller", "bpmn-modeller")
-ACTION_RE = re.compile(r"\b([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)\b")
+# Only the action families a modelling plan may use. A dotted field path such as
+# `meta.diagram_kind` is not an action and must not be read as one.
+ACTION_FAMILIES = (
+    "models",
+    "model_elements",
+    "model_relationships",
+    "model_views",
+    "view_objects",
+    "view_connections",
+    "architecture",
+    "documents",
+    "procedures",
+)
+ACTION_RE = re.compile(
+    r"\b((?:" + "|".join(ACTION_FAMILIES) + r")\.[a-z][a-z0-9]*(?:_[a-z0-9]+)*)\b"
+)
+# A file path such as `architecture.rs` is not an action, however action-shaped it looks.
+FILE_EXTENSIONS = frozenset(
+    {"rs", "py", "md", "json", "toml", "yaml", "yml", "sh", "sql", "ts", "js"}
+)
+
+
+def action_tokens(text: str) -> set[str]:
+    return {
+        token
+        for token in ACTION_RE.findall(text)
+        if token.rsplit(".", 1)[1] not in FILE_EXTENSIONS
+    }
 
 
 class Failure(Exception):
@@ -312,12 +340,27 @@ def check_integration(root: Path = ROOT) -> None:
         )
 
 
+MODEL_LIFECYCLE = (
+    "models.create",
+    "model_elements.create",
+    "models.validate",
+    "models.publish",
+    "models.render",
+    "architecture.artifacts_create",
+)
+
+
 def check_plan(path: Path) -> None:
     text = read(path)
     known = declared_actions()
-    tokens = {match.group(1) for match in ACTION_RE.finditer(text)}
-    unknown = sorted(token for token in tokens if token not in known)
+    unknown = sorted(token for token in action_tokens(text) if token not in known)
     require(not unknown, f"{path.name}: unknown action(s) {unknown}")
+
+
+def check_model_lifecycle(text: str) -> None:
+    """A diagram plan without the model lifecycle is the baseline this skill exists to fix."""
+    missing = [action for action in MODEL_LIFECYCLE if action not in text]
+    require(not missing, f"the plan misses the model lifecycle: {missing}")
 
 
 def self_test() -> None:
@@ -335,6 +378,8 @@ def self_test() -> None:
     else:
         raise Failure("check_plan_text accepted an unknown action")
     check_plan_text("architecture.artifacts_create", {"architecture.artifacts_create"})
+    tokens = action_tokens("meta.diagram_kind architecture.rs models.create")
+    require(tokens == {"models.create"}, f"action_tokens read a non-action: {sorted(tokens)}")
     try:
         frontmatter("no frontmatter", Path("x.md"))
     except Failure:
@@ -345,7 +390,7 @@ def self_test() -> None:
 
 
 def check_plan_text(text: str, known: set[str]) -> None:
-    unknown = sorted({token for token in ACTION_RE.findall(text) if token not in known})
+    unknown = sorted(token for token in action_tokens(text) if token not in known)
     require(not unknown, f"unknown action(s) {unknown}")
 
 
@@ -355,6 +400,7 @@ def main() -> int:
     parser.add_argument("--actions", nargs="?", const="", choices=("", "archimate", "uml", "bpmn"))
     parser.add_argument("--integration", action="store_true")
     parser.add_argument("--plan", type=Path)
+    parser.add_argument("--require-model", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
@@ -384,6 +430,8 @@ def main() -> int:
             print("integration: ok")
         if args.plan:
             check_plan(args.plan)
+            if args.require_model:
+                check_model_lifecycle(read(args.plan))
             print(f"plan {args.plan}: ok")
     except Failure as error:
         print(f"FAIL: {error}", file=sys.stderr)
