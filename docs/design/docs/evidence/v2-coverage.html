@@ -37,7 +37,7 @@
 <tr>
 <td><code>exists</code></td>
 <td>the real route and its Playwright spec exist</td>
-<td>65</td>
+<td>66</td>
 </tr>
 <tr>
 <td><code>extend</code></td>
@@ -47,7 +47,7 @@
 <tr>
 <td><code>new</code></td>
 <td>neither the route nor an ancestor exists</td>
-<td>3</td>
+<td>8</td>
 </tr>
 </tbody>
 </table>
@@ -415,6 +415,54 @@
 <td>organisation</td>
 <td><code>exists</code></td>
 <td>actions: departments.* found (departments.create, departments.list)<br>actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.get, job_bindings.list…)<br>actions: job_releases.* found (job_releases.list, job_releases.publish, job_releases.retire)<br>actions: jobs.* found (jobs.list, jobs.retry)</td>
+</tr>
+<tr>
+<td><code>actions:positions</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>positions</td>
+<td><code>new</code></td>
+<td>actions: positions.* absent</td>
+</tr>
+<tr>
+<td><code>actions:authority</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>authority</td>
+<td><code>new</code></td>
+<td>actions: authority.* absent</td>
+</tr>
+<tr>
+<td><code>actions:raci</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>raci</td>
+<td><code>new</code></td>
+<td>actions: raci.* absent</td>
+</tr>
+<tr>
+<td><code>actions:collaboration</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>collaboration</td>
+<td><code>new</code></td>
+<td>actions: collaboration.* absent</td>
+</tr>
+<tr>
+<td><code>actions:messages</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>messages</td>
+<td><code>exists</code></td>
+<td>actions: messages.* found (messages.send)</td>
+</tr>
+<tr>
+<td><code>actions:queues</code></td>
+<td>§10.4</td>
+<td>actions</td>
+<td>queues</td>
+<td><code>new</code></td>
+<td>actions: queues.* absent</td>
 </tr>
 <tr>
 <td><code>actions:procedures</code></td>

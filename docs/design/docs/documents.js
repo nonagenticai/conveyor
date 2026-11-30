@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "277afacc67d79c98c248880e86d9bc5ce3d72bd5a4980625f88552b784fc44e5",
-      "bytes": 209817,
+      "sha256": "a4689c4273cd7393be504628ece89043bfb5d9be0dff2ef69888dc5373526f19",
+      "bytes": 225066,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -276,8 +276,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "b173fad002c5d4ca894f91d5d74c001d150108010f029e9fdf84a47485c60500",
-      "bytes": 32071,
+      "sha256": "24846749bbca1c6deb6b6c99b322ffa846af2ce27d8056a48d88173ef674000f",
+      "bytes": 32211,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -6774,8 +6774,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "f14517d8684407efe589bae12a599a18b9a7d4d0b455ff91d31860ad7a50bcec",
-      "bytes": 15273,
+      "sha256": "bd8adf7244ef59247068a41bea1f73987aedb4d5619a6cc970156be3042424ff",
+      "bytes": 15834,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -6855,8 +6855,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/00-INDEX.html",
       "source": "docs/plans/00-INDEX.md",
       "section": "Plans",
-      "sha256": "d79be824fe688c92494307134d309b4fdb112964f511731698b753883d5a4bae",
-      "bytes": 264340,
+      "sha256": "96a4d5dad7c3cb8f5aff6b043365529caf6888ba4a8928e8fff0b941fed8188d",
+      "bytes": 266071,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/00-INDEX.md"
     },
     {
@@ -7227,6 +7227,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "700f10bc9b03a87f77abf24d79458d386d5dd7eabeb198e7dd46c44e0850a611",
       "bytes": 2699,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T19F/safe-epic.md"
+    },
+    {
+      "title": "T20 — Org charts, the chain of command and RACI",
+      "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
+      "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
+      "section": "Plans",
+      "sha256": "8f2a508bdd16aaafc75647fd9da194a57f2941ac7823b7c256509f96ecce3212",
+      "bytes": 12375,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
       "title": "T5 — Kata: closure review",
