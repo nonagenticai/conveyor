@@ -135,7 +135,19 @@ async function loadSection(ctx, host, spec) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("ops.pods")) return planned();
+  const anyOps = [
+    "ops.incident",
+    "ops.mitigate",
+    "ops.postmortem",
+    "ops.resolve",
+    "ops.host_restart_unit",
+    "ops.pods",
+    "ops.events",
+    "ops.ci_status",
+    "ops.deployments",
+    "ops.flux_status",
+  ];
+  if (!anyOps.some((name) => ctx.hasAction(name))) return planned();
 
   const section = el("section", { class: "destination" });
   const actions = el("div", { class: "destination-actions" });
