@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "The connector standard \u2014 one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix \u2014 is accepted on the \u00a75 Gate result at `99ed39f` plus the five-failure fix: clippy/fmt clean, lock OK, and every affected binary re-run green.",
-  "generated_at": "2026-11-29T21:46:38.490293+00:00",
+  "generated_at": "2026-11-30T06:09:02.794454+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06d.toml",
   "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
@@ -177,8 +177,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-11-29T21:45:45.496539+00:00",
-    "git_sha": "f86f3126fca2882c0b144b8a4a803b11c7ee61c0",
-    "path": "retained-snapshot/f86f3126fca2882c0b144b8a4a803b11c7ee61c0"
+    "git_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+    "path": "retained-snapshot/d23efc0e854d0a0c643dc590155035be4fdc33df"
   },
   "verdict": "green",
   "warnings": []

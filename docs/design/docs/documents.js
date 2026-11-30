@@ -5699,6 +5699,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-7.md"
     },
     {
+      "title": "Tranche 8 — the exit and the review that authorises tranche 9 (#1041)",
+      "path": "docs/evidence/tranche-review/tranche-8.html",
+      "source": "docs/evidence/tranche-review/tranche-8.md",
+      "section": "Evidence",
+      "sha256": "49277b3dce5152dd73f67f24f96fe1ec98b66582e90f6da249d8eb95e853a8d3",
+      "bytes": 4009,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-8.md"
+    },
+    {
       "title": "report",
       "path": "docs/evidence/units/2026-11-27-adopted/report.html",
       "source": "docs/evidence/units/2026-11-27-adopted/report.md",
