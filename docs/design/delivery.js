@@ -1895,12 +1895,69 @@ window.CONVEYOR_DELIVERY = (function () {
           evidenceText(pkg.baseline),
         )}</code></div>`
       : "";
+    // #1098: the package carries the four §5.8 delivery artefacts — the story, the Gherkin
+    // scenarios with their @verify keys, the six INVEST rows and one DoD row per scenario — the
+    // same contract a delivery card carries. A package published before the projection landed
+    // renders none of them and says nothing rather than inventing a row.
+    const story = pkg.story && (pkg.story.persona || pkg.story.action || pkg.story.benefit)
+      ? `<div class="exec-dod-wrap"><span class="rail-label">User story</span><p class="rework-story">As <strong>${esc(
+          pkg.story.persona || "—",
+        )}</strong>, I want ${esc(pkg.story.action || "—")}, so that ${esc(
+          pkg.story.benefit || "—",
+        )}.</p></div>`
+      : "";
+    const scenarioRows = list(pkg.scenarios);
+    const scenariosHtml = scenarioRows.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Acceptance scenarios · ${scenarioRows.length}</span><ul class="rework-scenarios">${scenarioRows
+          .map(
+            (scenario) =>
+              `<li><span class="mono">@verify=${esc(
+                scenario.key || "—",
+              )}</span> <strong>${esc(scenario.name || "—")}</strong>${[
+                "given",
+                "when",
+                "then",
+              ]
+                .map((type) => {
+                  const steps = list(scenario[type]);
+                  return steps.length
+                    ? `<div class="rework-step"><span class="rail-label">${type}</span>${steps
+                        .map((step) => esc(step))
+                        .join(" · ")}</div>`
+                    : "";
+                })
+                .join("")}</li>`,
+          )
+          .join("")}</ul></div>`
+      : "";
+    const readiness = list(pkg.definition_of_ready);
+    const readinessHtml = readiness.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Ready · INVEST</span><table class="matrix"><thead><tr><th>Criterion</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${readiness
+          .map(
+            (row) =>
+              `<tr><td>${esc(row.criterion || "—")}</td><td>${esc(
+                row.evidence || "—",
+              )}</td><td>${row.met ? "met" : "open"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
+    const contractDone = list(pkg.definition_of_done);
+    const contractDoneHtml = contractDone.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Done · per scenario</span><table class="matrix"><thead><tr><th>Scenario</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${contractDone
+          .map(
+            (row) =>
+              `<tr><td class="mono">${esc(row.scenario || "—")}</td><td>${esc(
+                row.evidence || "—",
+              )}</td><td>${row.met ? "met" : "open"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
     return `<div class="exec rework-package">
       <div class="exec-head"><span class="exec-title">Rework package</span><span class="muted">${esc(
         pkg.title || pkg.key || "",
       )} · ${met}/${dod.length} DoD met</span></div>
       <div class="delivery-rail"><span class="rail-label">Finding</span><div class="rail-chips">${facts}</div></div>
-      ${baseline}
+      ${baseline}${story}${scenariosHtml}${readinessHtml}${contractDoneHtml}
       <div class="exec-dod-wrap"><span class="rail-label">Subjects${
         list(pkg.subjects).length ? ` · ${list(pkg.subjects).length}` : ""
       }</span>${
