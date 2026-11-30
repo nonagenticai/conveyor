@@ -1667,7 +1667,7 @@ The work model is drawn at four levels from one read model: **L1** the portfolio
 programmes and standalone change initiatives, **L2** a programme's projects grouped by tranche with
 the benefit and capability rails, **L3** a project's Gantt of its root work packages beside its
 kanban of work packages and loose cards, and **L4** a work package's own board
-(`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. A bar is **actuals** —
+(`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. L4 also renders the work package's **architecture artefacts** by type: a package whose `artefact` is a standard diagram key names its type card, a diagram artefact is drawn from its own entries with the type, phase, plateau and recorded viewpoint in its caption, and the Artefact repository counts the standard's diagram types (with the untyped count) and names the three notations — ArchiMate 3.2, UML 2.5.1 and BPMN 2.0. An unrecorded notation or an unlinked document is stated as unrecorded, never guessed. A bar is **actuals** —
 first observed card or run activity to completion, or to the snapshot time while in flight — and a
 planned window is a dashed track only when the project records both dates; a row with no dated
 activity says so. Spend is the ledger's tokens plus the pinned commercial price; an unpriced row

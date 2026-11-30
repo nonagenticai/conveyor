@@ -985,6 +985,53 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
               register_items: [],
               project_baselines: [],
             },
+            // #1106: the standard's diagram types and two diagram artefacts — one typed with a
+            // recorded viewpoint and document, one untyped with neither notation nor document.
+            architecture: {
+              standard: [
+                { id: "at-1", key: "solution_concept", name: "Solution Concept Diagram", artifact_kind: "diagram", phase_code: "A", plateau: "psa", mandatory: true, position: 1 },
+                { id: "at-2", key: "benefits_diagram", name: "Benefits Diagram", artifact_kind: "diagram", phase_code: "E", plateau: "hld", mandatory: true, position: 2 },
+              ],
+              artifacts: [
+                {
+                  id: "art-1",
+                  artifact_type_id: "at-1",
+                  artifact_kind: "diagram",
+                  title: "Solution concept",
+                  status: "approved",
+                  artifact_version: 2,
+                  phase_code: "A",
+                  plateau: "psa",
+                  document_id: "doc-9",
+                  purpose: "the claimed solution",
+                  scope: "tenant",
+                  contract_id: null,
+                  meta: { viewpoint: "ArchiMate 3.2 / Motivation" },
+                  entries: [
+                    { axis_a: "Citizen", axis_b: "submits a claim", value: { note: "one record" }, position: 0 },
+                    { axis_a: "Assessor", axis_b: "decides the claim", value: {}, position: 1 },
+                  ],
+                },
+                {
+                  id: "art-2",
+                  artifact_type_id: null,
+                  artifact_kind: "diagram",
+                  title: "Unrecorded diagram",
+                  status: "draft",
+                  artifact_version: 1,
+                  phase_code: "B",
+                  plateau: "hld",
+                  document_id: null,
+                  purpose: "",
+                  scope: "",
+                  contract_id: null,
+                  meta: {},
+                  entries: [
+                    { axis_a: "Only element", axis_b: "", value: { note: "a single recorded entry" }, position: 0 },
+                  ],
+                },
+              ],
+            },
           };
         },
       });
@@ -1265,6 +1312,62 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       (await readinessLink.first().textContent()) ===
         `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
       "the linked-issues readiness cell carries the compact detail line",
+    );
+
+    // 10g. #1106: the Artefact repository draws a diagram from its own entries and names the
+    // standard's diagram types; an unrecorded notation and an unlinked document are said so.
+    await nav("adm");
+    await page.click('[data-v2="tab"][data-value="Artefact repository"]');
+    await page.waitForFunction(() =>
+      (document.querySelector("#main")?.innerText || "").includes("Diagram types and notations"),
+    );
+    const galleryText = await content();
+    check(
+      galleryText.includes("Diagram types and notations"),
+      "the standard's diagram types have a gallery",
+    );
+    const solutionCard = page.locator('.diagram-type-card[data-type="solution_concept"]');
+    check(
+      (await solutionCard.count()) === 1 &&
+        (await solutionCard.first().innerText()).includes("1 artefact"),
+      "a typed diagram artefact is counted on its type card",
+    );
+    const untypedCard = page.locator(".diagram-type-card.untyped");
+    check(
+      (await untypedCard.count()) === 1 &&
+        (await untypedCard.first().innerText()).includes("1 artefact"),
+      "a diagram with no standard type is counted separately",
+    );
+    check(
+      ["ArchiMate 3.2", "UML 2.5.1", "BPMN 2.0"].every((name) => galleryText.includes(name)),
+      "the notation legend names ArchiMate, UML and BPMN",
+    );
+    await page.click('[data-v2="adm-artifact"][data-id="art-1"]');
+    await page.waitForFunction(() => document.querySelector("#main svg.diagram-view") !== null);
+    const drawn = await content();
+    check(
+      (await page.locator("#main svg.diagram-view").count()) === 1,
+      "the selected diagram is drawn as an inline SVG from its entries",
+    );
+    check(
+      drawn.includes("Type Solution Concept Diagram") &&
+        drawn.includes("phase A") &&
+        drawn.includes("plateau psa"),
+      "the caption names the type through the standard, its phase and its plateau",
+    );
+    check(drawn.includes("notation ArchiMate 3.2"), "the caption names the recorded viewpoint's notation");
+    check(
+      drawn.includes("submits a claim") && /Axis A/i.test(drawn),
+      "the entries table remains beside the drawing",
+    );
+    await page.click('[data-v2="adm-artifact"][data-id="art-2"]');
+    await page.waitForFunction(() =>
+      (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+    );
+    const unrecorded = await content();
+    check(
+      unrecorded.includes("notation not recorded") && unrecorded.includes("no document linked"),
+      "an unrecorded notation and an unlinked document are said so, never guessed",
     );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
