@@ -387,10 +387,16 @@ jobs:
     # The suite skips on a generated-only PR or queue entry; it still runs on a push to main,
     # because the Dockerfile bakes the design data and the seed into the image that is built there.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.checks_skip != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
-    runs-on: ubuntu-latest
+    # THE RUST SHARD RUNNER IS ROUTED, NOT FIXED (#1122). A trusted event — push,
+    # workflow_dispatch, merge_group, or a pull_request whose head repo is this repository —
+    # runs on the estate's Rust-check pool (arc-large, org runner group arc-trusted, the only
+    # group that allows public repositories). A pull_request from a FORK always runs on
+    # ubuntu-latest: fork code never executes on the self-hosted pool.
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'arc-large' || 'ubuntu-latest' }}
     timeout-minutes: 120
-    # TWO SHARDS, because the suite was 729 s of a 917 s job and a public repo's GitHub-hosted
-    # runner is free: splitting the tests shortens the WALL CLOCK, which caching alone does not.
+    # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
+    # WALL CLOCK, which caching alone does not. Each shard is one job, so two ARC runners.
     # fmt, clippy, doctests, the audit and the contract fixtures stay on shard 1 — `nextest`
     # cannot partition doctests, and running them on both would run them twice.
     strategy:
