@@ -1768,7 +1768,7 @@ window.CONVEYOR_DELIVERY = (function () {
     };
   }
 
-  function packageBoard(model, work) {
+  function packageBoard(model, work, architecture) {
     if (!model.parent) {
       return `<div class="kanban kanban-empty muted">This card is not on this project's boards in the published snapshot.</div>`;
     }
@@ -1779,7 +1779,7 @@ window.CONVEYOR_DELIVERY = (function () {
       model.children.length ? `${done}/${model.children.length} cards done` : "no child cards"
     }</span></div>`;
     // The register package is the reason the card exists; it is read before the execution record.
-    const rework = reworkPackagePanel(model.rework);
+    const rework = reworkPackagePanel(model.rework, list((architecture || {}).standard));
     const execution = executionPanel(model, work);
     const note = model.unattributed
       ? `<p class="muted kanban-note">${esc(
@@ -1844,7 +1844,7 @@ window.CONVEYOR_DELIVERY = (function () {
 
   // L4's register panel: why the card exists, what it must prove, and the exact acceptance command.
   // Evidence is the finding's own location (`path:line`); absence is named, never fabricated.
-  function reworkPackagePanel(pkg) {
+  function reworkPackagePanel(pkg, standard) {
     if (!pkg) return "";
     const dod = list(pkg.dod);
     const met = dod.filter((row) => row && row.met).length;
@@ -1889,6 +1889,10 @@ window.CONVEYOR_DELIVERY = (function () {
     ]
       .filter(Boolean)
       .join("");
+    // The package's artefact named by the standard (#1106): a diagram key draws its type card;
+    // any other key says honestly that it produces no diagram artefact.
+    const DG = window.CONVEYOR_DIAGRAM || null;
+    const diagramCard = DG ? DG.packageCard(standard, pkg.artefact) : "";
     const evidence = evidenceText(pkg.evidence);
     const baseline = pkg.baseline
       ? `<div class="exec-dod-wrap"><span class="rail-label">Baseline</span><code class="rework-evidence">${esc(
@@ -1900,6 +1904,7 @@ window.CONVEYOR_DELIVERY = (function () {
         pkg.title || pkg.key || "",
       )} · ${met}/${dod.length} DoD met</span></div>
       <div class="delivery-rail"><span class="rail-label">Finding</span><div class="rail-chips">${facts}</div></div>
+      ${diagramCard ? `<div class="exec-dod-wrap">${diagramCard}</div>` : ""}
       ${baseline}
       <div class="exec-dod-wrap"><span class="rail-label">Subjects${
         list(pkg.subjects).length ? ` · ${list(pkg.subjects).length}` : ""
