@@ -266,7 +266,9 @@ else:
     if tr13 is not None and str(tr13.get("authorisation_review_id")) != str(review.get("id")):
         problems.append("tr13 names review %r, review_list's newest is %r"
                         % (tr13.get("authorisation_review_id"), review.get("id")))
-    if tr12 is not None and tr12.get("review_at") != review.get("reviewed_at"):
+    # Both values come from the same row, but serialise through different shapes; compare to the
+    # second so a sub-second format difference cannot abort after the irreversible review write.
+    if tr12 is not None and str(tr12.get("review_at"))[:19] != str(review.get("reviewed_at"))[:19]:
         problems.append("tr12 review_at %r != the review's reviewed_at %r"
                         % (tr12.get("review_at"), review.get("reviewed_at")))
 if problems:
