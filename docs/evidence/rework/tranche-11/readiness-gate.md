@@ -319,7 +319,7 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
   decision.
 - **Execution preconditions, named exactly** (from the estate machine table and
   `scripts/programme-record.py`):
-  `CONVEYOR_SSH_KEY=~/.ssh/strato-vps`, `CONVEYOR_HOST=admin@100.81.177.99`, `TENANT=nonagentic`
+  `CONVEYOR_SSH_KEY=<deploy-key>`, `CONVEYOR_HOST=admin@<strato-host>`, `TENANT=nonagentic`
   for the deployed transport the factory's publish half needs. The branch binary
   (`PROGRAMME_RECORD_BIN`) covers the branch-only actions (readiness re-apply, snapshots).
 - **Two main-side conventions the execution PR must satisfy** (new since the packs were authored):
@@ -396,7 +396,7 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
   execution then verifies the authorisation record, re-applies the ten inputs with
   `scripts/rework-readiness.py` (new ids, `cadences-exec.json`), takes a fresh snapshot, runs the
   dry run, and runs the factory with `--publish` from the deployed transport
-  (`CONVEYOR_SSH_KEY=~/.ssh/strato-vps`, `CONVEYOR_HOST=admin@100.81.177.99`,
+  (`CONVEYOR_SSH_KEY=<deploy-key>`, `CONVEYOR_HOST=admin@<strato-host>`,
   `TENANT=nonagentic`).
 
 ## Merge-readiness — re-measured 2026-11-29 (third): tranche 8 is authorised

@@ -223,7 +223,7 @@
           "axis_a": "Database",
           "axis_b": "one Postgres primary, pgbouncer in front",
           "value": {
-            "path": "pgbouncer:6432 -> postgres.internal:5432"
+            "path": "pgbouncer:6432 -> postgres:5432"
           },
           "position": 3
         },
