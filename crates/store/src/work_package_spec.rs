@@ -11,6 +11,7 @@
 //! The card is resolved in the caller's tenant before the write (CONTRACT §2): the FK alone is a
 //! single-column reference and does not enforce tenancy.
 
+use conveyor_domain::work_package_spec::{DodRow, Scenario};
 use conveyor_domain::{IdError, TenantId};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -238,4 +239,66 @@ pub async fn is_work_package_card_tx(
     .bind(card_id)
     .fetch_one(&mut *conn)
     .await
+}
+
+/// Derive one verified Definition-of-Done row per scenario from the `card_done` gate's evidence.
+///
+/// This is the one DoD projection (SPEC_V2 §5.8; conveyor#1112): `cards.spec_get`,
+/// `cards.spec_put`, the `done` move and the delivery progress all read it, so what an author
+/// sees is exactly what the gate judges. An evidence object verifies a scenario only when it
+/// names the scenario key as a string (`scenario`/`scenario_id`) **and** carries a `run_id` or
+/// `step_id` that is a string UUID belonging to `card_id` in this tenant
+/// ([`evidence_on_card_tx`]); the domain's `dod` accepts any id and assumes the caller checked
+/// ownership, so this is that caller. Rows are one per scenario, in scenario order.
+pub async fn verified_dod_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    scenarios: &[Scenario],
+    evidence: &[Value],
+) -> Result<Vec<DodRow>, sqlx::Error> {
+    let mut rows = Vec::with_capacity(scenarios.len());
+    for scenario in scenarios {
+        let mut matched = Vec::new();
+        for item in evidence {
+            if evidence_scenario(item) != Some(scenario.key.as_str()) {
+                continue;
+            }
+            let (run_id, step_id) = evidence_verification(item);
+            if run_id.is_none() && step_id.is_none() {
+                continue;
+            }
+            if evidence_on_card_tx(&mut *conn, tenant, card_id, run_id, step_id).await? {
+                matched.push(item.clone());
+            }
+        }
+        rows.push(DodRow {
+            scenario: scenario.key.clone(),
+            verified: !matched.is_empty(),
+            evidence: matched,
+        });
+    }
+    Ok(rows)
+}
+
+/// The scenario key an evidence object names, in `scenario` or `scenario_id`; a non-string names
+/// nothing.
+fn evidence_scenario(item: &Value) -> Option<&str> {
+    let object = item.as_object()?;
+    ["scenario", "scenario_id"]
+        .iter()
+        .find_map(|field| object.get(*field).and_then(Value::as_str))
+}
+
+/// The `run_id` and `step_id` an evidence object carries, parsed as row ids. A numeric or
+/// malformed id cannot own anything and so is never evidence.
+fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>) {
+    let object = item.as_object();
+    let id = |field: &str| {
+        object
+            .and_then(|object| object.get(field))
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok())
+    };
+    (id("run_id"), id("step_id"))
 }
