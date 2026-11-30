@@ -620,6 +620,11 @@ Definition of Done. The rule is the same for every project type, it is the unit 
 buildout (`docs/plans/03-DELIVERY.md`), and the application carries it as rows — not as prose, and not as a second
 workflow.
 
+**Owner direction, 2026-11-30.** The execution binding below is row-level — a run records the scenarios it executes
+and each step/attempt records the scenarios it verifies — and the public record publishes the work package's typed
+artefacts, not only a readiness summary. The record still never publishes a raw issue body, an author or a private
+reference.
+
 **Scope.** A **work package** is a card of the `delivery` card type (the marker the board already carries), or a card
 that a `wbs_node(kind='work_package')` links to. A meeting card (D66), a coach card and a system card are cards but not
 work packages; the standard does not apply to them. Every work package and every run and step/attempt that executes it
@@ -629,8 +634,12 @@ weakened.
 **One spec per work package.** `work_package_spec` is the single home: `(card_id, story_persona, story_action,
 story_benefit, feature, definition_of_ready, version)`. A WBS work-package node resolves its spec through `card_id`; a
 procedure's `definition_of_ready`/`definition_of_done`/`acceptance_criteria` is the template, and the card's spec is the
-instance. Runs and steps reference the scenario keys they execute or verify; a second copy of the story or the
-scenarios on the WBS node, the run or the step is not a second home.
+instance. A run records the scenario keys it executes in `run.scenario_keys` — a creation snapshot — and pins the spec
+version it started from in `run.work_package_spec_version`. Every `run_step` row, which is one attempt, records in
+`run_step.scenario_keys` the keys it verifies. Every recorded key must resolve to a scenario in the work package's
+parsed spec; a step's keys must be a subset of its run's plan; a key that names no scenario is refused
+`422 work_package_scenario_unknown`. A second copy of the story or the scenarios on the WBS node, the run or the step
+is not a second home.
 
 **The user story.** Exactly one per work package: `As a <role>, I want <capability>, so that <value>`. All three
 clauses are non-blank; the role is a live actor (a job binding, a human seat or an external party), and the value is
@@ -660,15 +669,16 @@ criterion carries the issue's own evidence, not the template's restatement:
 A missing criterion is not "negotiable": it is not ready. The action refuses with `422 work_package_dor_unmet`.
 
 **The acceptance-based Definition of Done.** The DoD is derived, never authored: one row per scenario. A scenario is
-done only when the approved `card_done` gate's `meta.evidence[]` names its key and a run or step of that card; a card
-cannot enter a `done` list while any scenario is unverified (`422 work_package_evidence_unmet`). A waiver is an
-approval with a recorded reason; it is counted in the override metric and never edits a scenario. A step that verifies
-nothing is not evidence.
+done only when the approved `card_done` gate's `meta.evidence[]` names its key and a run or step of that card; when the
+evidence names a step, that step's `scenario_keys` carry the scenario, and an attempt is the step row itself (its
+`attempt` value), never a position. A card cannot enter a `done` list while any scenario is unverified (`422
+work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
+never edits a scenario. A step that verifies nothing is not evidence.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
-`work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet` and
-`work_package_evidence_unmet`.
+`work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
+`work_package_scenario_unknown` and `work_package_evidence_unmet`.
 
 **Read and write surface.** `cards.spec_get` returns the spec with the parsed scenarios and the computed DoD;
 `cards.spec_put` writes it with the card's ETag/If-Match. `cards.get` carries the same read model. A scenario key is
@@ -681,11 +691,13 @@ a DoD table with one row per scenario. `board.py --contract/--dor` is the claim 
 story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
 package for the application.
 
-**The public record.** The public progress record publishes a fixed-vocabulary readiness summary per unit — the story
-boolean, the part and scenario counts, the six DoR booleans and the DoD rows evidenced — and never an issue body. The
-standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`, `definition-of-ready`,
-`definition-of-done`) are the project-level documents; this section is the work-package-level rule that gives them
-their meaning.
+**The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
+server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
+and the DoD rows with their evidence state. Each scenario keeps its Given/When/Then and its tag as typed fields. The
+record never publishes a raw issue body, an author or a private reference, and a field the parser cannot read is
+withheld, never guessed. The standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`,
+`definition-of-ready`, `definition-of-done`) are the project-level documents; this section is the work-package-level
+rule that gives them their meaning.
 
 **Non-goals.** No second workflow engine, no prose DoD, no scenario runner inside the conveyor, and no second store for
 the story or the scenarios. Execution is by the project's runner — the media CDP runner for browser flows, the

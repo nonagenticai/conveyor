@@ -6,7 +6,9 @@ description: Turn a slice-plan remainder, spec section or audit item into 1-5 Gi
 # issue-create
 
 The authority is `docs/plans/03-DELIVERY.md` § "Issue content contract". Read it before creating
-anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`.
+anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`. Load `bdd-delivery` before writing the
+body: one story, a Gherkin scenario with `@verify` per part, six INVEST rows with the unit's own
+evidence, and one DoD row per scenario are what this skill writes.
 
 ## Steps
 
