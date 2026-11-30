@@ -19,11 +19,13 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
    - Rust: `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the
      compile verdict is the repo's GitHub preflight (`gh workflow run preflight.yml --ref
      <branch>`), and the PR's CI is the final gate.
-   - Any code diff: `bash scripts/ci/gate-affected.sh` — the diff-scoped shard (clippy
-     `--all-targets` on the affected crates, a changed constant's old value across the tests
-     that still expect it, the migration tail against `origin/main`, the stale-rlib retry).
-     **The PR opens only when this exits 0.** `gate.sh` remains the full gate.
-   - Docs/skills: `git diff --check` + every relative Markdown link resolves.
+   - Any code diff: `bash scripts/ci/gate-affected.sh` — the diff-scoped shard. It runs clippy
+     `--all-targets` on the affected crates, the affected crates' **tests** through
+     `cargo-guard.py`, a changed constant's old value across the tests that still expect it, the
+     migration version collision against `origin/main`, the **migration-ledger name check**, and
+     the stale-rlib retry. **The PR opens only when this exits 0.** `gate.sh` remains the full gate.
+   - Docs/skills: `git diff --check` + every relative Markdown link resolves; run
+     `python3 scripts/check-skills.py --check` when a skill changed.
    Paste command, result and SHA. **No PR until green.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
    one is the work in flight; a claimed issue with neither is a reservation. The queue is visible,
@@ -39,10 +41,12 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
    never a second PR, never a push "to see CI".
 6. **CI**: one run should follow (the budget is two: the PR run and the merge run). A docs-only PR
    is the ~1-minute path — checks and build skipped; its **merge run is still a full suite until
-   #32**. Red → fix locally and push the same branch (a second run is legitimate). Red twice →
-   `status:blocked` **and** add a plain `Blocker: #N` line to the issue body — the label contract
-   requires it — then the handoff; stop pushing. Before blaming the PR, check `main`: if main is
-   red on the same job, this issue is the messenger — record it, do not "fix" someone else's red.
+   #32**. Red → **run that exact failing test locally through `cargo-guard.py` first**, fix, then
+   push the same branch (a second run is legitimate). Never push a fix for a red test you have not
+   run. Red twice → `status:blocked` **and** add a plain `Blocker: #N` line to the issue body — the
+   label contract requires it — then the handoff; stop pushing. Before blaming the PR, check
+   `main`: if main is red on the same job, this issue is the messenger — record it, do not "fix"
+   someone else's red.
 7. **Definition-of-done gate — before merge.** Verify against the PR head sha:
    - every scenario key (its `@verify` id) in the issue maps to a row in the PR's evidence table
      with the command, its result and the sha; a scenario with no row, or a row with no
@@ -78,6 +82,7 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
 ## Never
 
 - Open a PR before the local gate is green.
+- Push a fix for a red test without running that exact failing test locally first.
 - Iterate in CI / push to probe.
 - Open a second PR for the same issue.
 - Claim "done" from a green check: verify the merge and the shipped state.

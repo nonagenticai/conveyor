@@ -12,7 +12,8 @@
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
-#   5. fmt, cargo metadata --locked, git diff --check, check-docs, collect_units.
+#   5. fmt, cargo metadata --locked, the migration-ledger check, git diff --check, check-docs,
+#      collect_units.
 # Exit 0 = the PR may open. Anything else names the check and the file.
 #
 # ⛔ It does not replace scripts/ci/gate.sh. That is the full gate; this is the shard for the
@@ -304,6 +305,7 @@ fi
 # ── 5. the cheap invariants ──────────────────────────────────────────────────────────────────
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
 echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
+echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
 echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1

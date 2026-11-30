@@ -105,6 +105,9 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "meta.viewpoint",
         "document_id",
     ),
+    # The delivery skill must send a session through the diff gate and, after a red run, through
+    # the exact failing test locally. This is the process failure that let #1090 push twice.
+    "issue-deliver": ("gate-affected.sh", "exact failing test"),
 }
 
 
