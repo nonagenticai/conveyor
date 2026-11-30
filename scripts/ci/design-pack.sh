@@ -50,6 +50,7 @@ DATA=(
   "python3 scripts/proof/collect_units.py --self-test"
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
+  "node docs/design/scripts/check-game.cjs"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

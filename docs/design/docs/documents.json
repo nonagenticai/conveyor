@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "a4689c4273cd7393be504628ece89043bfb5d9be0dff2ef69888dc5373526f19",
-      "bytes": 225066,
+      "sha256": "36727752327df729d0a8045c28593dc736975703cdeafc65b64d5215f2744a21",
+      "bytes": 225213,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -294,8 +294,8 @@
       "path": "docs/design/README.html",
       "source": "docs/design/README.md",
       "section": "Design",
-      "sha256": "73fe148a1346ba2a31ad150b842d5268885d7eb57f117127da97c17b9dc187d7",
-      "bytes": 31107,
+      "sha256": "6b33d39bcd1c1d457b699cdf9fa90d5c695513513e9d525606848d146c5d7b4c",
+      "bytes": 31287,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/README.md"
     },
     {

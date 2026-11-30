@@ -24,8 +24,10 @@ V2 coverage record (`docs/evidence/v2-coverage.json`) measures the app's routes 
 
 **A separate client, specified here.** [GEMBA-WALK-SPEC.md](GEMBA-WALK-SPEC.md) specifies the Gemba
 Walk at `https://game.nonagentic.ai/` — a candidate primary UI (ADR 0021/0024, D67/D68) that is
-**not** a page in this pack and is never served at `/design/`. The pack remains the public site; the app remains normative until the
-walk's measured parity gate. Its world layer is
+**not** a page in this pack and is never served at `/design/`. The **mock game** — the seeded
+design-reference demo of that client — **is** a page here at [game.html](game.html); it reads no
+API, renders no live row and is not the client. The pack remains the public site; the app remains
+normative until the walk's measured parity gate. Its world layer is
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) — a `bevy_ecs 0.20.1` simulation in `crates/walk-world`
 behind the `WorldView` port (ADR 0022); the renderer is canvas-2D (ADR 0023), with WebGL2 behind the
 port. Its MSP/TOGAF/SAFe inception

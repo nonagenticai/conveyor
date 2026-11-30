@@ -35,7 +35,7 @@ use super::render;
 /// for T20 (§4.7 and D70–D76, owner 2026-11-30). The Lean model (`DeliveryModel.lean`) is
 /// unchanged, so this is a spec re-pin, not a model edit: certificates stored under the previous
 /// digest remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "a4689c4273cd7393be504628ece89043bfb5d9be0dff2ef69888dc5373526f19";
+pub const SPEC_V2_SHA256: &str = "36727752327df729d0a8045c28593dc736975703cdeafc65b64d5215f2744a21";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
