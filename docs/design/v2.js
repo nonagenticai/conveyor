@@ -644,6 +644,7 @@ window.installV2 = function (api, enterprise) {
     return part && DELIVERY_UUID.test(part) ? part : null;
   };
   const deliveryPack = () => window.CONVEYOR_DELIVERY || null;
+  const diagramPack = () => window.CONVEYOR_DIAGRAM || null;
 
   // Signed in, the console assembles the same shape from its own reads. It has no snapshot, so
   // each project's activity window is computed from the cards and runs it has actually loaded —
@@ -1045,7 +1046,7 @@ window.installV2 = function (api, enterprise) {
       ).length;
       return panel(
         `${project.key} · Work package`,
-        `${D.packageBoard(model, data.work)}${D.artefactRail(data.standards, {
+        `${D.packageBoard(model, data.work, data.architecture)}${D.artefactRail(data.standards, {
           cardId: model.parent ? model.parent.id : cardId,
           projectKey: project.key,
         })}${note(
@@ -5857,6 +5858,7 @@ window.installV2 = function (api, enterprise) {
       entriesFor,
       linksFor,
     } = model;
+    const diagram = diagramPack();
     const tab = ADM_TABS.includes(v.tab.adm) ? v.tab.adm : "Capability";
     const failure = (what, error) =>
       error
@@ -6090,6 +6092,12 @@ window.installV2 = function (api, enterprise) {
     const art = list(artifacts).find((row) => row.id === v.adm) || list(artifacts)[0] || null;
     const entryState = art ? entriesFor(art) : null;
     const hasAxisB = !!(entryState && entryState.items.some((row) => row.axis_b));
+    // A diagram artefact is drawn from its own entries (SPEC_V2 §8.1): the schematic and its
+    // caption sit above the entries table, which stays as the row-level record.
+    const diagramBlock =
+      diagram && art && art.artifact_kind === "diagram" && entryState && entryState.loaded
+        ? diagram.inspector(art, entryState.items, standard)
+        : "";
     const entryBlock = !art
       ? note("No artefact is recorded in this repository yet.")
       : !entryState || entryState.error
@@ -6143,7 +6151,16 @@ window.installV2 = function (api, enterprise) {
                 }),
               )
             : note("No links are recorded on this artefact.");
+    const diagramRows = list(artifacts).filter((row) => row.artifact_kind === "diagram");
+    const galleryBlock = diagram
+      ? panel(
+          "Diagram types and notations",
+          diagram.gallery(standard, artifacts),
+          B(`${diagramRows.length} diagrams`),
+        )
+      : "";
     const artifactsTab =
+      galleryBlock +
       `<div class="toolbar"><span class="mono muted">TYPE</span>${kinds
         .map(
           (kind) =>
@@ -6201,7 +6218,7 @@ window.installV2 = function (api, enterprise) {
               ["Scope", E(admText(art.scope))],
               ["Document", E(short(art.document_id, 8) || "—")],
               ["Contract", E(short(art.contract_id, 8) || "—")],
-            ])}${entryBlock}`,
+            ])}${diagramBlock}${entryBlock}`,
       )}${art ? panel("Links · derivation, realization, reuse, dependency", linksBlock) : ""}</div></div>`;
 
     const boardTab = `<div class="v2-split"><div>${panel(
