@@ -279,6 +279,18 @@ git diff --check origin/main...HEAD                 -&gt; clean (a bare `git dif
 <p>The live chain is unchanged: tr0–4 closed, <strong>tr5 authorised</strong>, tr6–13 planned; #958 (tr5 exit) is claimed elsewhere, #959 (tr6) is blocked, then #755 and #952. Tranche 9 is four exits away and the record carries <strong>0</strong> tranche-9 readiness rows — step 0 remains the first execution act.</p>
 <p>What main's #986/#930 changed and the rehearsal exercised: the delivery contract is selected by <code>kind=delivery_contract</code> (all three contracts PASS); the active projects' stale <code>closure_outputs</code> meta was cleared (<code>closure outputs: not applicable (the project stays active)</code>); the publisher's dry run skipped 9 authored rows without crashing; the snapshot sha cited the lane head.</p>
 <p>The S20 manifest's two DoD-declared changes are unchanged at this head (<code>S20-project</code> pinned <code>closed</code>, <code>closure-outputs</code> + <code>closure-gate</code> added); no other acceptance check was edited.</p>
+<h2 id="re-qualification-at-schema-116-on-main5183c30ed-2026-11-29-third-slice">Re-qualification at schema 116 on main@5183c30ed (2026-11-29, third slice)</h2>
+<p>This section supersedes the head, the snapshot pin, the chain statement and the gate counts above.</p>
+<ul>
+<li><strong>Head.</strong> <code>dba2aa370</code> (merge of <code>origin/main@5183c30ed</code>; 0 behind at measurement).</li>
+<li><strong>Copies.</strong> Two fresh <code>postgres:18</code> restores of a read-only production dump at schema <strong>116</strong>: <code>t9b-pg</code> (<code>127.0.0.1:59799</code>, the rehearsal copy) and <code>t9b-pristine</code> (<code>127.0.0.1:59802</code>). Record before any act: tr0–7 <code>closed</code>, tr8 <code>authorised</code>, tr9–13 <code>planned</code>; <strong>0</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code>; S18 <code>active</code>, S20/S21 <code>closed</code>.</li>
+<li><strong>Binary.</strong> <code>/tmp/t9b-bin/conveyor</code> from <code>dba2aa370</code>, sha256 <code>97da0d3a…</code>; embeds 0115 and 0116; <code>conveyor migrate</code> exit 0 and the copy stayed at 116.</li>
+<li><strong>Snapshot pin.</strong> <code>/tmp/t9b/snap-pre</code> — 1134 files, <code>generated_at</code> <code>2026-11-29T21:15:35.923095Z</code>, manifest sha256 <code>a6b40015…</code>, <code>git_sha</code> <code>dba2aa370…</code>; <code>snap-fixture</code> and <code>snap-post</code> follow the fixture and step 0.</li>
+<li><strong>Step 0.</strong> exit 0, ten acts, four cadences read back; <code>cadences-exec.json</code> re-minted with the ids named in <code>execution-rehearsal.md</code> § third slice.</li>
+<li><strong>Rehearsal.</strong> planned refusal exit 1; gap proof exit 1 (<code>no WSJF for project S18</code>); dry run exit 0 with three <code>DRY</code>; factory exit 0 with three <code>RECEIPT_GREEN</code> (S18 16 / S20 18 / S21 16); exit check exit 0, every member green and fresh. The content checks are exit 0 for all three at <code>snap-post</code>.</li>
+<li><strong>Production gap.</strong> Unchanged and by design: this slice never writes the live record. The live chain is tr8 <code>authorised</code> (tr7 <code>closed</code>) at dump time; step 0 remains the execution's first act.</li>
+<li><strong>Gates at the final head.</strong> Recorded in the handoff and in the PR/issue evidence: static gates (docs/data/record/ratchet/private-refs/whitespace) and the rework self-tests re-run after this section and <code>execution-rehearsal.md</code> were written.</li>
+</ul>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-9/readiness-gate.md</code> at build time.</span>

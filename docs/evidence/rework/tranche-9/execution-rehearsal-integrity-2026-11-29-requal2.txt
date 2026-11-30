@@ -1,0 +1,27 @@
+tables compared: 177
+only in A: none
+only in B: none
+changed tables (23):
+  public.action_invocation: A=57892 B=56910
+  public.approval: A=732 B=702
+  public.approval_decision: A=630 B=606
+  public.architecture_artifact: A=597 B=576
+  public.architecture_artifact_entry: A=4428 B=4281
+  public.architecture_artifact_link: A=492 B=471
+  public.architecture_compliance_review: A=64 B=61
+  public.architecture_contract: A=100 B=94
+  public.audit_event: A=57892 B=56910
+  public.comment: A=934 B=928
+  public.document: A=1580 B=1508
+  public.event: A=15151 B=14819
+  public.gate_refusal: A=233 B=232
+  public.governed_asset: A=89 B=85
+  public.lesson: A=29 B=28
+  public.programme_cadence: A=41 B=37
+  public.programme_demo_credit: A=205 B=202
+  public.programme_tranche_review: A=10 B=9
+  public.project_baseline: A=111 B=102
+  public.project_register_item: A=561 B=508
+  public.revision: A=1701 B=1614
+  public.trace_link: A=163 B=144
+  public.wbs_node: A=83 B=80

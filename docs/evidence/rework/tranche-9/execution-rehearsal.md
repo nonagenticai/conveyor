@@ -232,3 +232,82 @@ It proves the mechanism end to end on a production dump at the schema and factor
 will run. It does **not** prove a live authorisation: tr5–tr8 are unexited, the fixture is labelled
 and exists only on the disposable copy, and the live exit remains the review chain's (#958 →
 #959 → #755 → #952). The real record was only read.
+
+## Re-qualification at schema 116 on main@5183c30ed (2026-11-29, third slice)
+
+The 114 re-qualification above ran at `cc5215257`. Production then moved to schema **116** (main's
+#1035/#1036/#1038/#1040 include the 1 MiB body cap 0115 and the kata contract instrument 0116),
+and the lane merged `origin/main@5183c30ed` as `dba2aa370`. This slice re-ran the whole chain on
+fresh copies of a production dump at 116.
+
+### Setup
+
+- **Copies.** Two fresh `postgres:18` restores of a read-only production dump at schema **116**:
+  `t9b-pg` (`127.0.0.1:59799`, the rehearsal copy) and `t9b-pristine` (`127.0.0.1:59802`). Record
+  before any act: tr0–7 `closed`, tr8 `authorised`, tr9–13 `planned`; **0**
+  `programme_cadence` rows at `period='tranche-9'`; S18 `active`, S20/S21 `closed`.
+- **Binary.** `cargo-guard.py build --locked --bin conveyor` at `dba2aa370`, copied immediately to
+  `/tmp/t9b-bin/conveyor` (sha256 `97da0d3ab6fa4531b4e599da8ad0f972c43d125aec93b5335cbbfac6d22ab27c`).
+  It embeds 0115 (`1048576`) and 0116 (`kata_contract_threshold_text`); `conveyor migrate` exited 0
+  (`migrations applied and runtime grants re-applied`, `"migrations":113`) and the copy stayed at
+  schema 116.
+- **Scratch worktree.** `/private/tmp/t9b-wt` detached at `dba2aa370`; the factory ran from it so
+  receipts and publisher journals never touched the lane.
+- **Snapshots.** `/tmp/t9b/snap-pre` (1134 files, `generated_at` `2026-11-29T21:15:35.923095Z`,
+  manifest sha256 `a6b40015f592cd7968262d80af346adeacdbe73861f043a7fd32117f4268c074`, `git_sha`
+  `dba2aa370…`), `/tmp/t9b/snap-fixture`, `/tmp/t9b/snap-post`.
+
+### Result
+
+| step | command | result |
+|---|---|---|
+| planned refusal | batch `--dry-run` on `snap-pre` | **exit 1**, exactly `tranche 9 is 'planned'; only authorised/closed/in_review may be reworked` |
+| gap proof | `snap-gap`: only `tranches[9].state` flipped to `authorised` | **exit 1**, exactly `neither the tranche 9 refinement nor the WBS has a WSJF for project S18` |
+| fixture | `continue` review of tr8 linked as tr9's `authorisation_review_id` (copy only, `evidence.fixture=true`) | tr9 `authorised`, review `01a2294e-3d39-724f-9130-2e907b873470` |
+| step 0 | `rework-readiness.py --tranche 9 --inputs …/tr9-exec --snapshot snap-fixture/data --out … --bin /tmp/t9b-bin/conveyor` | **exit 0**, ten acts; four cadences read back |
+| dry run | batch on `snap-post`, taken after step 0 | **exit 0**, `S18 DRY` / `S20 DRY` / `S21 DRY`, `{"blocked":0,"green":0,"red":0}` |
+| factory | batch `--publish` with both `PROGRAMME_RECORD_*` on the lane build | **exit 0**, S18 16 / S20 18 / S21 16 checks, all `RECEIPT_GREEN` |
+| exit | `check-tranche-exit.py --tranche 9 --snapshot snap-post/data` | **exit 0**, `tranche 9 exit criteria hold: every member is green and fresh` |
+| content checks | `rework-content-check.py` ×3 at `snap-post` | **exit 0** for S18 (`--closes false`), S20 (`--closes true`), S21 (`--closes false`) |
+
+Step-0 ids minted on the copy (execution mints its own): pi `01a2294e-6e40-7b05-9217-57fc5777cc16`
+· refinement `01a2294e-6e70-7d2f-93d6-b9d8ae9cd404` · demo `01a2294e-6ea3-7f94-bbb5-3fecde871718`
+· retro `01a2294e-6ed0-7164-9c9a-7be88cfe79c2` · PI plan `01a2294e-6f7e-77db-8362-e3706a6b020f` ·
+PI objectives `01a2294e-6f22-7097-a6cf-59610f89c200` · lesson `01a2294e-7047-79d2-99b9-e1f918cc5355`.
+The PI cadence is `awaiting_approval` with the delegated plan approval under
+`01a1ff1f-e4ba-72dc-9c1a-13049933cf14`.
+
+### What main's code did — measured
+
+- `S18-contract` / `S20-contract` / `S21-contract` all PASS against live `kind=delivery_contract`
+  rows (`S18` `01a2294f-358b…`, `S20` `01a22950-664d…`, `S21` `01a22951-fa1a…`), each approved by a
+  board decision whose approver (`01a1e8a7…`) differs from the requester (`01a1e607…`).
+- `closure outputs: not applicable (the project stays active)` printed for the non-closing members;
+  the factory cleared stale closure meta and the receipts stayed green. On the record the factory
+  left S18 `active`, S20 `closed`, S21 `active`.
+- The publisher's skip lists carried **38** authored entries across the run and did not crash.
+- The S20 close was the expected two-pass dependency: act 114 refused
+  `closure_mandatory_artefacts_missing` (missing `project-registers`, `project-wbs`), the batch
+  snapshotted, published and resumed, and `09 projects.close ok` recorded the close; S20's receipt
+  is from the post-publish state (18/18).
+- `load_snapshot_sha` cited `dba2aa370…` (the manifest's own sha; no `unknown` fallback).
+
+### Integrity
+
+177 tables compared count-for-row between `t9b-pg` and `t9b-pristine`: **23 changed**, all in the
+rework domain — the same set as the 114 run: `action_invocation`, `approval`, `approval_decision`,
+`architecture_artifact`, `architecture_artifact_entry`, `architecture_artifact_link`,
+`architecture_compliance_review`, `architecture_contract`, `audit_event`, `comment`, `document`,
+`event`, `gate_refusal`, `governed_asset`, `lesson`, `programme_cadence`, `programme_demo_credit`,
+`programme_tranche_review`, `project_baseline`, `project_register_item`, `revision`, `trace_link`,
+`wbs_node`. **No table was created or lost and no table lost a row.** The pristine copy still reads
+schema 116, tr9 `planned`. The per-table count is in
+`execution-rehearsal-integrity-2026-11-29-requal2.txt`; the exit record is
+`execution-rehearsal-exit-2026-11-29-requal2.json`.
+
+### What this proves — and what it does not
+
+It proves the mechanism end to end at the schema and factory code execution will run. It does
+**not** prove a live authorisation: the fixture is labelled and copy-only, the copy's record reads
+tr7 `closed` / tr8 `authorised` / tr9 `planned` at dump time, and the live exit remains the review
+chain's (#952 → #755). The real record was only read.

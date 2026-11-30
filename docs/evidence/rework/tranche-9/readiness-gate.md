@@ -348,3 +348,29 @@ dry run skipped 9 authored rows without crashing; the snapshot sha cited the lan
 
 The S20 manifest's two DoD-declared changes are unchanged at this head (`S20-project` pinned
 `closed`, `closure-outputs` + `closure-gate` added); no other acceptance check was edited.
+
+## Re-qualification at schema 116 on main@5183c30ed (2026-11-29, third slice)
+
+This section supersedes the head, the snapshot pin, the chain statement and the gate counts above.
+
+- **Head.** `dba2aa370` (merge of `origin/main@5183c30ed`; 0 behind at measurement).
+- **Copies.** Two fresh `postgres:18` restores of a read-only production dump at schema **116**:
+  `t9b-pg` (`127.0.0.1:59799`, the rehearsal copy) and `t9b-pristine` (`127.0.0.1:59802`). Record
+  before any act: tr0–7 `closed`, tr8 `authorised`, tr9–13 `planned`; **0** `programme_cadence`
+  rows at `period='tranche-9'`; S18 `active`, S20/S21 `closed`.
+- **Binary.** `/tmp/t9b-bin/conveyor` from `dba2aa370`, sha256 `97da0d3a…`; embeds 0115 and 0116;
+  `conveyor migrate` exit 0 and the copy stayed at 116.
+- **Snapshot pin.** `/tmp/t9b/snap-pre` — 1134 files, `generated_at` `2026-11-29T21:15:35.923095Z`,
+  manifest sha256 `a6b40015…`, `git_sha` `dba2aa370…`; `snap-fixture` and `snap-post` follow the
+  fixture and step 0.
+- **Step 0.** exit 0, ten acts, four cadences read back; `cadences-exec.json` re-minted with the
+  ids named in `execution-rehearsal.md` § third slice.
+- **Rehearsal.** planned refusal exit 1; gap proof exit 1 (`no WSJF for project S18`); dry run
+  exit 0 with three `DRY`; factory exit 0 with three `RECEIPT_GREEN` (S18 16 / S20 18 / S21 16);
+  exit check exit 0, every member green and fresh. The content checks are exit 0 for all three at
+  `snap-post`.
+- **Production gap.** Unchanged and by design: this slice never writes the live record. The live
+  chain is tr8 `authorised` (tr7 `closed`) at dump time; step 0 remains the execution's first act.
+- **Gates at the final head.** Recorded in the handoff and in the PR/issue evidence: static gates
+  (docs/data/record/ratchet/private-refs/whitespace) and the rework self-tests re-run after this
+  section and `execution-rehearsal.md` were written.
