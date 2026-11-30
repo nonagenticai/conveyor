@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "277afacc67d79c98c248880e86d9bc5ce3d72bd5a4980625f88552b784fc44e5",
-      "bytes": 209817,
+      "sha256": "ce88b69713ddd9b312f5c994f37b0d72416e457c67a8f9d952e80f196ce97f16",
+      "bytes": 224621,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -276,8 +276,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "b173fad002c5d4ca894f91d5d74c001d150108010f029e9fdf84a47485c60500",
-      "bytes": 32071,
+      "sha256": "41b4ec37a8c188bb50f1fba54356f8e529254870099ac7e8fbbf89af1f3f5fbf",
+      "bytes": 32208,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -5829,8 +5829,8 @@
       "path": "docs/plans/00-INDEX.html",
       "source": "docs/plans/00-INDEX.md",
       "section": "Plans",
-      "sha256": "d79be824fe688c92494307134d309b4fdb112964f511731698b753883d5a4bae",
-      "bytes": 264340,
+      "sha256": "53e8a9b53fefcccd33e6ae85ff893f08584dee6bbd2a9a0ab8a9420500778e1f",
+      "bytes": 265927,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/00-INDEX.md"
     },
     {
@@ -6201,6 +6201,15 @@
       "sha256": "700f10bc9b03a87f77abf24d79458d386d5dd7eabeb198e7dd46c44e0850a611",
       "bytes": 2699,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T19F/safe-epic.md"
+    },
+    {
+      "title": "T20 — Org charts, the chain of command and RACI",
+      "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
+      "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
+      "section": "Plans",
+      "sha256": "d7ab86233c1250c4ef5ba1b25ba6ff1b52fcf37446a1f4cb40d58d453cc2a9d2",
+      "bytes": 11716,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
       "title": "T5 — Kata: closure review",

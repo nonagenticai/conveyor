@@ -202,7 +202,7 @@ catalogue or its immutable release; nothing is authored in another system for a 
 |---|---|---|
 | `job_key` | stable position key, e.g. `software.delivery.backend_engineer` | conveyor (`job_catalogue`) |
 | placement | industry, ordered departments, optional region | conveyor (`job_catalogue`) |
-| `charter` | purpose, outcomes, non-goals, escalation path | conveyor (release layer `instruction`) |
+| `charter` | purpose, outcomes, non-goals, escalation path (advisory — the effective path is computed from §4.7's chain) | conveyor (release layer `instruction`) |
 | capability binding | one or more capabilities | conveyor (`job_binding`) |
 | `procedure_ref` | published procedure version(s), each pinning the knowledge pack its steps read | conveyor (`procedure`) |
 | `executor` | `procedure \| internal_agent` (V1 D22, amended by D46) | conveyor (`job_binding`) |
@@ -330,6 +330,90 @@ architecture, engineering, verification, release, operations, knowledge); a fami
 (backend-rust, frontend-leptos, postgres, security-review, release-manager, …). The catalogue is searchable by
 code/capability/department and paginated; a tenant activates the subset it needs. Thousands of jobs are thousands of
 rows and bindings, not thousands of processes (D39).
+
+### 4.7 Multiple org charts and the chain of command
+
+§4.1 places a job. It does not say who a job reports to, what it may decide, or where an escalation lands — §6.6 rule 6
+answers the last one with a hardcoded list, and a job's `escalation path` is free text in its charter. This section
+supplies the missing edges, and it is the record §6.6 and §6.7 read instead of prose. The field review's own criticism
+of CrewAI — a hierarchical manager that "says nothing about … an org chart" (:79) — is the gap this closes.
+
+**One graph, two chains, four projections.** A `position` is a seat, not a person. Every chart in this section is a
+projection of the same rows, so no chart can drift from another:
+
+```
+position
+  id, tenant_id,
+  chain ∈ line|change                -- permanent placement, or temporary delivery
+  scope_kind ∈ tenant|department|programme|project|work_package|capability,
+  scope_id,                          -- the row the seat serves; null only for the tenant seat
+  job_id,                            -- the job the seat is (4.2); null for a pure authority seat
+  parent_position_id,                -- exactly one command edge, or null at a chain's root
+  holder_user_id,                    -- app_user.kind ∈ human|agent; null = vacant
+  binding_id,                        -- the job_binding when the seat is executed by a procedure or internal agent
+  title, status ∈ open|active|vacant|closed, meta, version
+```
+
+- The **line chain** runs tenant → department (in the declared order) → job. It is permanent: it survives every
+  project, and it is where a capability and a department's standing authority live.
+- The **change chain** runs programme → project → work package (§5.1). It is temporary: it is created with the work
+  and closed with it. Its root is the portfolio seat, and the programme seat is that root's child.
+- A seat's parent must be in the same chain and at the same or a broader scope — a project seat parented to a
+  work-package seat is `422 position_scope_violation`; a parent edge that closes a loop is `422 position_cycle`.
+- A vacant seat keeps its authority and loses its vote: it may not decide (`409 position_vacant`) and it may not be
+  addressed by a message or a consultation. A seat always names its holder's principal, so a decision taken from a
+  seat records which seat, not only which user.
+
+**The four charts are the same graph seen at four scopes.** The whole-organisation chart composes the two roots; the
+programme, project and work-package charts are the graph filtered at that scope, with the line seats that hold a RACI
+letter over the scope overlaid on it. No chart is authored, and a chart with no seat at its scope says so rather than
+showing an empty frame.
+
+**RACI is the assignment surface.** `raci_assignment` names a **position**, never a user, so a letter cannot escape the
+chain; the position names its holder.
+
+```
+raci_assignment
+  id, tenant_id, subject_kind ∈ capability|department|programme|project|work_package,
+  subject_id, letter ∈ R|A|C|I, position_id, meta, version
+```
+
+- **Exactly one `A` per subject** (a partial unique index on `subject_kind, subject_id` where `letter='A'`), at least
+  one `R` (`422 responsible_required`), and the same holder may not be both `A` and `R` on one subject
+  (`422 dual_control_same_holder`). That last rule is the general form of the one separation-of-duties pin V2 already
+  enforces — `development_project.implementer_id` — which becomes its project-scoped instance rather than a second rule.
+- A `C` is a consultation and an `I` is a notification; neither is a gate. Only an `approval` row decides (§6.6 rule 7),
+  and the RACI letters never substitute for one.
+
+**Authority resolves down the chain, and a seat may lower it, never raise it.** `position_authority` is
+`(position_id, action, decision_class, allowed, max_effect)`. The gate (`Scope::granted_to` today) resolves in order:
+the position's own grant → the job's meta-role default (§6.7) → the compiled role scope → refuse. A position grant may
+withhold what the meta-role allows; it may not grant what the meta-role withholds (`409 authority_escalation_denied`).
+This is §4.2's "a job may lower a limit at run time, never raise it", extended from limits to decisions.
+
+**Escalation is computed, not quoted.** `chain_of_command` is a recursive view over `parent_position_id` giving
+`(position_id, ancestor_id, depth)`. An escalation resolves to the **lowest ancestor holding the decision class**; when
+none does, the refusal is `409 no_authority_in_chain` naming the class and the chain's root. This replaces both §6.6's
+hardcoded order and the charter's prose: the prose in `charter` (`4.2`) is advisory, the computed chain is
+authoritative.
+
+**Delegation moves an authority, never a seat.** `position_delegation` is
+`(position_id, from_user_id, to_user_id, authority_class, starts_at, ends_at, revoked_at)` and expires on its own; a
+lapsed delegation is ignored by the resolver and never needs a sweep. The vocabulary is `meeting_attendance`'s
+`delegated_from`, reused rather than re-invented.
+
+**Collaboration is recorded, and only an `approval` decides.** Three layers, one rule:
+
+| Layer | Store | The rule |
+|---|---|---|
+| structured | `collaboration_request(kind ∈ consultation|review|handoff|co_assignment, from_position_id, to_position_id, subject_kind, subject_id, verdict, card_id)` | a handoff is still a card (§6.6 rule 1); a consultation is a `C` row plus a request, and a review is a request that names the artefact it judges |
+| shared work surface | **computed, no table** — `position_queue`, `working_set`, `team_queue` over `card`, `run`, `lease` | the surface is derived, so it cannot disagree with the work; §4.2's "metrics are computed, never stored as opinion" is the same rule |
+| messaging | `message_thread(subject_kind, subject_id, position_id, status ∈ open|resolved|closed)` and `message(from_position_id|from_user_id, to_position_id|to_user_id, intent ∈ inform|ask|answer|notify, body, refs)` | a note is attached to a subject, never the handoff; a thread resolves into a card or an approval, never into a second decision store; a note to a vacant seat is `409 position_vacant`; a thread spends the same run budget as the work it discusses |
+
+**What this is not.** It is not a second role store: `membership.role`, `tenant_role_scope` and `job_authority` stay the
+principals and the defaults, and a position refines them. It is not a tenant: a tenant remains the isolation and
+configuration boundary (P11), and one tenant may run several programmes and several line charts. It is not a chat: no
+message moves a card, and no conversation is a decision.
 
 ---
 
@@ -701,7 +785,8 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
 ### 6.6 Collaboration protocol — handoffs are cards, not messages
 
 1. **A job that needs work from another job creates and assigns a card.** It does not message an agent. The card names
-   the job binding, the inputs (artefact ids), the acceptance criteria and the due date.
+   the job binding, the inputs (artefact ids), the acceptance criteria and the due date. A **note** is a recorded
+   `message` attached to a subject (§4.7) — it may inform, ask, answer or notify, and it never carries the handoff.
 2. **A handoff is an action** (`cards.assign` / `cards.move` + `comment`/`artifact.attach`) producing an `event`.
    The receiving job's queue is its board/list; the PM's plan is the WBS.
 3. **A question is an approval** (V1 D18/D19). If a job needs a human decision, it opens an `approval`; if it needs a
@@ -710,7 +795,8 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
    not depend on a conversation transcript that may be compacted.
 5. **Every card has one live run** (`uq_run_live`); retries create attempts on the same run where the state machine
    permits, otherwise a new run with the previous as a link.
-6. **Escalation is bounded**: a card may escalate to its parent WBS owner, then to the PM, then to the programme; the
+6. **Escalation is bounded and computed**: an escalation resolves to the lowest ancestor in the position's chain of
+   command that holds the decision class (§4.7), and the refusal is `409 no_authority_in_chain` when none does; the
    coach can escalate to a human at any point. No unbounded agent-to-agent loops.
 7. **A decision that needs several positions at once is a meeting (§6.8), not a message thread.** Its agenda items
    resolve existing approvals, each participant records a typed position, and the outcome stays an `approval` row; the
@@ -731,7 +817,9 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
 | Publish a procedure | — | — | — | — | — | ✅ (or `procedures:write` + gate) |
 
 The matrix is data (`tenant_role_scope` and the binding's `authority`), not branches in code. Every gate's required
-decisions and approver kinds are tenant-configured policy rows defaulting to human approval (§5.4).
+decisions and approver kinds are tenant-configured policy rows defaulting to human approval (§5.4). The matrix is the
+**meta-role default**: the effective grant is the position's `position_authority` (§4.7), which may withhold what the
+matrix allows and may never grant what the matrix withholds.
 
 ### 6.8 Meetings — the decision forum
 
@@ -1380,6 +1468,11 @@ columns only where unavoidable: `card.job_binding_id`, `card.wbs_node_id`, `run.
 `project.project_type_code` (exists). The tool tables (`tool`, `toolkit`, `tool_binding`, `tool_call`) are specified
 in §11.8.
 
+**Added by §4.7 (T20):** `position`, `position_authority`, `position_delegation`, `raci_assignment`,
+`collaboration_request`, `message_thread`, `message`. The four views — `chain_of_command`, `position_queue`,
+`working_set`, `team_queue` — are computed, never stored. `development_project.implementer_id` stays as the
+project-scoped instance of the `R ≠ A` rule rather than a second rule. No existing row changes shape.
+
 ### 10.4 Action families
 
 | Family | Examples |
@@ -1389,6 +1482,8 @@ in §11.8.
 | benefits | `benefits.list\|get\|create\|update\|retire`, `benefits.link\|unlink`, `benefits.baseline\|transition\|measure\|close` |
 | architecture | `architecture.artifacts_list\|get\|entries\|links\|create\|update\|approve\|supersede\|link`, `architecture.repository_search` (reuse), `architecture.contracts_request\|get\|list\|approve\|supersede`, `architecture.phases_advance`, `architecture.reviews_record\|waive`, `architecture.board_open\|get\|decide`, `architecture.maturity_assess\|plan`, `architecture.skills_assess`, `architecture.profile_get\|tailor` — the action macro requires exactly one dot, so the family is `architecture.<noun>_<verb>`; the Board is a `governance_body` row, opened by `board_open`, read by `board_get` and decided by `board_decide` |
 | organisation | `industries.*`, `departments.*`, `jobs.create\|update\|release\|retire`, `job_releases.publish\|retire`, `job_bindings.create\|retire\|list` |
+| positions | `positions.create\|update\|close\|get\|list\|chart\|chain\|escalate_for\|delegate\|revoke_delegation` — `chart` returns the whole graph at one scope (§4.7's four projections from one read), `chain` the `chain_of_command` path, `escalate_for` the resolved seat or `409 no_authority_in_chain`; `authority.grant\|revoke\|list\|resolve` reads and sets `position_authority`; `raci.assign\|revoke\|list\|matrix` enforces the one-`A` and `R ≠ A` rules (§4.7) |
+| collaboration | `collaboration.request\|answer\|list` (the structured layer), `messages.open_thread\|post\|list\|resolve` (a note is attached to a subject and never moves a card), `queues.position\|queues.working_set\|queues.team` (the shared surface, computed over `card`, `run` and `lease` — never stored) |
 | procedures | `procedures.create\|update\|publish\|retire`, `procedures.ingest_sop\|ingest_process\|ingest_rdf\|validate\|review_source`, `capabilities.design\|publish` |
 | authoring | `authoring.intake\|draft\|review\|publish`, `authoring.assets` |
 | approvals | `approval_policies.list\|get\|set`, `approvals.request\|decide\|escalate` |
@@ -1465,7 +1560,7 @@ exist. The mock's page is cited as design reference, never as implementation evi
 One `Router` in `apps/web/src/app.rs`, one sidebar, one top bar. The nav groups are the mock's,
 trimmed to the destinations that exist: **Portfolio & plan** (Today, Portfolio, Meetings,
 Programme, Projects, Outputs, Plan, Validation, Execution, Decisions, Runs), **Organisation** (Organisation,
-Jobs, Agents, Tools, Project types), **Procedures & authoring** (Procedures, Capabilities,
+Org chart, RACI, Jobs, Agents, Tools, Project types), **Procedures & authoring** (Procedures, Capabilities,
 Authoring), **Govern & design** (Assurance, Requirements, Principles, Models, Architecture
 capability, System architecture, Documents), **Knowledge & memory** (Knowledge design, Sources,
 Memory), **Measure & improve** (Improve, Evals, Benchmarks, Hillclimb, Usage, Metering),
@@ -1473,6 +1568,15 @@ Memory), **Measure & improve** (Improve, Evals, Benchmarks, Hillclimb, Usage, Me
 one of its actions or read routes; the existing `has_action` gate is the rule, not a role name.
 The tenant switcher, command palette, theme control and profile sit in the top bar. A deep link to
 a destination the principal cannot read is a sign-in or permission gate, not an empty page.
+
+**The org-chart destinations (§4.7).** `/organisation/chart` is one destination with a scope switcher — whole
+organisation, programme, project, work package — because the four charts are one read of one graph, and a route per
+scope would let them diverge. The chart is a DOM tree: a node is a button, and its ancestors and their authority are
+a list beside it, so no capability exists only in the drawing. `/organisation/raci` is the assignment matrix: a row is
+a subject of §4.7, a cell is a position, and a second `A` on a subject is refused in the form with the server's own
+`409 accountable_exists`. `/organisation/positions/:id` is one seat — its chain, its delegated authorities with their
+expiry, and the resolved escalation per decision class — so a chart node is a URL and the escalation path is
+linkable.
 
 #### 10.5.2 Destination contracts
 
@@ -1848,6 +1952,7 @@ slice integrates and when the repo merges. V2 slices build on V1's S-slices and 
 | **T18** | **The real V2 UI** — every V2 destination is a route in `apps/web` with its screen module, read/write contract, honest states and a Playwright spec; the shell and navigation; the L1–L4 delivery view; the design pack remains the public programme site and the reviewed reference | a signed-in tenant drives portfolio → programme → project → work package (with its §5.8 story, scenarios, INVEST and DoD), organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports `exists` only from a real route + spec; no production screen renders a fixture |
 | **T19** | **Decision forums (meetings)** — `meeting_type` policy, `meeting`, agenda items resolving approvals, attendance and positions, quorum and the three decision rules, the closed outcome set, commitments as dependencies or cards, minutes as a governed asset, human seats with live and asynchronous participation | a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged |
 | **T19F** | **Decision-forum governance (follow-on)** — the `meeting_type` authoring route through the tenant's authoring pipeline, and the explicit T9 board / T10 cadence binding to forum types | a reviewed policy asset publishes a new immutable `meeting_type` version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one `approval_decision` with `via='meeting'`; a cadence row names its type and materialises exactly one meeting; the direct board path is unchanged |
+| **T20** | **Org charts, the chain of command and RACI** — `position` with the line and change chains over the six scopes, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread`, `message`; the `chain_of_command` view; the authority resolver at the gate; the chart, RACI and seat destinations in `apps/web` and the walk | a programme and a project each render their chart from the one graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is refused `409 accountable_exists` and one holder as both `R` and `A` is refused `422 dual_control_same_holder`; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card |
 
 Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 **and T13**; T7 after T2/T4
 **and T13**; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after
@@ -1858,6 +1963,9 @@ T11, T13, T16, T17), and T18 closes after T12. **T19** starts after T1, T2 and T
 T10 are already built; their board and cadence binding to T19's meeting types is a follow-up integration unit, not a
 rebuild. **T19F** is that follow-up (measured 2026-11-24): it starts after T19 and T17, both built, and adds the
 reviewed policy route and the explicit board/cadence binding while leaving the direct board path unchanged.
+**T20** starts after T0 and T1; T9, T10 and T19 are already built, so its board, cadence and forum bindings are
+testable immediately, and T12's acceptance re-runs with the chart in place so the organisation loop names the seat
+that is accountable for each benefit it claims.
 
 **The first three months of work are T0–T3 plus T13.** They install the organisation spine and the tool spine;
 everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it;
@@ -1981,6 +2089,17 @@ decision forum.
 | **D68** | **The Gemba Walk has its own host and its own public client** | The owner directs (2026-11-27) that the game is a secondary UI that may become primary and must have its own Keycloak setup and `https://game.nonagentic.ai`. The walk is served at the game host's root (`/portfolio`, `/board/:id`), from the same image and service as the API, so the API is same-origin and no CORS is added; the operator origin's `/walk/*` returns a 308 to the game host. The game host is a router-level boundary: it serves only the walk tree, `/config.json` and the API, and refuses the operator surfaces (`/mcp`, `/design`, the operator index). A dedicated **public client `conveyor-game`** lives in the existing `conveyor` realm (not a new realm: that would duplicate users and break single sign-on), with PKCE S256, redirect `https://game.nonagentic.ai/*`, its web origin and the `conveyor` audience mapper; the API accepts an `azp` allowlist of exactly `{conveyor-web, conveyor-game}` while the configured audience remains `conveyor`. Production sign-in is part of the delivery and is proven with a real `conveyor-e2e` sign-in, not deferred. **Supersedes D67 in part** (the `/walk/` sub-site and the same-client default) and ADR 0021 decisions 1 and 4 in part; the parity goal, the action registry, the data model, the no-fixture rule and the P6 primacy decision are unchanged (owner, 2026-11-27; ADR 0024; change request CR-WALK-001) |
 | **D69** | **The delivery-item standard** | Every work package, and every run and step/attempt below it, carries a BDD user story (`As a …, I want …, so that …`), Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready with six evidenced criteria, and an acceptance-criteria-based Definition of Done derived from the `card_done` gate's evidence. `work_package_spec` is the single home on the card; `cards.spec_get\|spec_put` read and write it; the DoR is refused at run start and the DoD at the `done` list, with typed 422 codes. The buildout's unit-issue contract is the same standard, and the public record publishes fixed-vocabulary readiness counts, never bodies. A meeting, coach or system card is not a work package and is outside the rule; a card type may add criteria, never remove one (owner, 2026-11-28) |
 
+| **D70** *(proposed)* | **One position graph, two chains** | A `position` is a seat with one command parent, in one of two chains: the **line** chain (tenant → department → job, permanent) or the **change** chain (portfolio → programme → project → work package, temporary). A parent must be in the same chain at the same or a broader scope (`422 position_scope_violation`), and a loop is `422 position_cycle`. A seat names its holder, so a decision records the seat and not only the user |
+| **D71** *(proposed)* | **The four org charts are projections, not four structures** | The whole-organisation, programme, project and work-package charts are one read of one graph filtered at its scope, with the line seats holding a RACI letter over the scope overlaid. There is one route with a scope switcher, and no chart is authored, so no chart can disagree with another |
+| **D72** *(proposed)* | **RACI names a position, with exactly one `A`** | `raci_assignment` names a position (never a user) per capability, department, programme, project and work package. Exactly one `A` per subject (`409 accountable_exists`), at least one `R` (`422 responsible_required`), and one holder as both is `422 dual_control_same_holder` — the general form of D-T1's `implementer_id` rule, not a second rule |
+| **D73** *(proposed)* | **Position authority refines the meta-role default, and only downward** | `position_authority` resolves before §6.7's matrix and the compiled `Scope::granted_to`. A position may withhold what the meta-role allows and may never grant what it withholds (`409 authority_escalation_denied`) — §4.2's "lower a limit, never raise it" extended from limits to decisions |
+| **D74** *(proposed)* | **Delegation is time-boxed and never moves the seat** | `position_delegation` transfers one authority class until its `ends_at` and expires on its own; the resolver ignores a lapsed delegation, so no sweep is needed and no delegation can be forgotten into permanence |
+| **D75** *(proposed)* | **Messaging is recorded, and never decides** | A `message` is a note attached to a subject, in a thread that resolves into a card or an approval. It amends §6.6 rule 1 (the handoff is still a card) and rule 6 (escalation is the chain). A note to a vacant seat is `409 position_vacant`, a thread spends the work's run budget, and no note moves a card or creates a second decision store |
+| **D76** *(proposed)* | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order |
+
+**D70–D76 are proposed, not adopted.** They record the recommendation this session prepared (2026-11-30, issue #1070);
+the owner's signature in this section's adoption record is what adopts them, and no session writes that line.
+
 ### 15.2 Open questions at review
 
 **Resolved 2026-11-11 (owner, second review):** #1 portfolio and programme (D49); #3 laya thresholds (D51); #4
@@ -2065,7 +2184,15 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | **Executor** | the mechanism that executes a run: `procedure` or `internal_agent` behind one contract | a job (the position), a runtime backend |
 | **Approval** | a decision/gate; a question is an approval | a comment, a notification |
 | **Meeting** | the decision forum: a card whose agenda items resolve approvals, with typed participants and positions | a chat, a kanban board, a single approval |
-| **Position** | a participant's recorded stance on an agenda item, with rationale, conditions and an optional commitment | a comment, a vote count |
+| **Position (seat)** | §4.7's row: a chain (`line`\|`change`), a scope, an optional job, one parent, a holder and an authority set; the unit every chart, RACI letter, delegation and escalation names | a meeting stance, a user account |
+| **Meeting position** | a participant's recorded stance on an agenda item, with rationale, conditions and an optional commitment | a seat, a comment, a vote count |
+| **Line chain** | the permanent seats: tenant → department in declared order → job | the change chain, a project's WBS |
+| **Change chain** | the temporary seats: portfolio → programme → project → work package | the line chain, `project.programme_id` (a placement, not a chain) |
+| **Org chart** | a projection of the position graph at one scope (whole organisation, programme, project, work package) | a stored structure, a separate table |
+| **RACI** | the assignment of Responsible / Accountable / Consulted / Informed to seats per subject: exactly one `A`, at least one `R`, and no holder as both | a role, a gate, an approval |
+| **Delegation** | one authority class transferred to another holder until a date, never the seat | a reassignment, a role change |
+| **Chain of command** | the ancestor path from a seat to its chain's root, from which an escalation resolves | a reporting tree drawn by hand, a charter's prose |
+| **Note** | a `message` attached to a subject in a thread; informs, asks, answers or notifies | a handoff (a card), a decision (an approval), a comment on a card |
 | **Commitment** | a promise made by a position in a meeting — what, by whom, by when, under what condition — turned into a dependency edge or a card | an action (assigned work), an approval (a decision) |
 | **Binding** | the join of a job to its immutable release, capability, procedure and executor | the release row itself |
 | **Portfolio** | every project and programme in flight for a tenant — a computed view, never a row | a programme (a set of projects with shared config) |

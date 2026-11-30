@@ -234,7 +234,7 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </tr>
 <tr>
 <td><code>charter</code></td>
-<td>purpose, outcomes, non-goals, escalation path</td>
+<td>purpose, outcomes, non-goals, escalation path (advisory — the effective path is computed from §4.7's chain)</td>
 <td>conveyor (release layer <code>instruction</code>)</td>
 </tr>
 <tr>
@@ -431,6 +431,65 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </table>
 <p>The first <strong>real</strong> job to instantiate is <em>conveyor maintenance</em> — the system's own upkeep — followed by <em>feature delivery</em> and then <em>operations</em>. Self-development is not a later phase; it is the first proof (§9).</p>
 <p><strong>Scale is a catalogue property, not a process property.</strong> A department's jobs are grouped into families (product, architecture, engineering, verification, release, operations, knowledge); a family can hold dozens of specific jobs (backend-rust, frontend-leptos, postgres, security-review, release-manager, …). The catalogue is searchable by code/capability/department and paginated; a tenant activates the subset it needs. Thousands of jobs are thousands of rows and bindings, not thousands of processes (D39).</p>
+<h3 id="47-multiple-org-charts-and-the-chain-of-command">4.7 Multiple org charts and the chain of command</h3>
+<p>§4.1 places a job. It does not say who a job reports to, what it may decide, or where an escalation lands — §6.6 rule 6 answers the last one with a hardcoded list, and a job's <code>escalation path</code> is free text in its charter. This section supplies the missing edges, and it is the record §6.6 and §6.7 read instead of prose. The field review's own criticism of CrewAI — a hierarchical manager that "says nothing about … an org chart" (:79) — is the gap this closes.</p>
+<p><strong>One graph, two chains, four projections.</strong> A <code>position</code> is a seat, not a person. Every chart in this section is a projection of the same rows, so no chart can drift from another:</p>
+<pre><code>position
+  id, tenant_id,
+  chain ∈ line|change                -- permanent placement, or temporary delivery
+  scope_kind ∈ tenant|department|programme|project|work_package|capability,
+  scope_id,                          -- the row the seat serves; null only for the tenant seat
+  job_id,                            -- the job the seat is (4.2); null for a pure authority seat
+  parent_position_id,                -- exactly one command edge, or null at a chain&#39;s root
+  holder_user_id,                    -- app_user.kind ∈ human|agent; null = vacant
+  binding_id,                        -- the job_binding when the seat is executed by a procedure or internal agent
+  title, status ∈ open|active|vacant|closed, meta, version</code></pre>
+<ul>
+<li>The <strong>line chain</strong> runs tenant → department (in the declared order) → job. It is permanent: it survives every project, and it is where a capability and a department's standing authority live.</li>
+<li>The <strong>change chain</strong> runs programme → project → work package (§5.1). It is temporary: it is created with the work and closed with it. Its root is the portfolio seat, and the programme seat is that root's child.</li>
+<li>A seat's parent must be in the same chain and at the same or a broader scope — a project seat parented to a work-package seat is <code>422 position_scope_violation</code>; a parent edge that closes a loop is <code>422 position_cycle</code>.</li>
+<li>A vacant seat keeps its authority and loses its vote: it may not decide (<code>409 position_vacant</code>) and it may not be addressed by a message or a consultation. A seat always names its holder's principal, so a decision taken from a seat records which seat, not only which user.</li>
+</ul>
+<p><strong>The four charts are the same graph seen at four scopes.</strong> The whole-organisation chart composes the two roots; the programme, project and work-package charts are the graph filtered at that scope, with the line seats that hold a RACI letter over the scope overlaid on it. No chart is authored, and a chart with no seat at its scope says so rather than showing an empty frame.</p>
+<p><strong>RACI is the assignment surface.</strong> <code>raci_assignment</code> names a <strong>position</strong>, never a user, so a letter cannot escape the chain; the position names its holder.</p>
+<pre><code>raci_assignment
+  id, tenant_id, subject_kind ∈ capability|department|programme|project|work_package,
+  subject_id, letter ∈ R|A|C|I, position_id, meta, version</code></pre>
+<ul>
+<li><strong>Exactly one <code>A</code> per subject</strong> (a partial unique index on <code>subject_kind, subject_id</code> where <code>letter='A'</code>), at least one <code>R</code> (<code>422 responsible_required</code>), and the same holder may not be both <code>A</code> and <code>R</code> on one subject (<code>422 dual_control_same_holder</code>). That last rule is the general form of the one separation-of-duties pin V2 already enforces — <code>development_project.implementer_id</code> — which becomes its project-scoped instance rather than a second rule.</li>
+<li>A <code>C</code> is a consultation and an <code>I</code> is a notification; neither is a gate. Only an <code>approval</code> row decides (§6.6 rule 7), and the RACI letters never substitute for one.</li>
+</ul>
+<p><strong>Authority resolves down the chain, and a seat may lower it, never raise it.</strong> <code>position_authority</code> is <code>(position_id, action, decision_class, allowed, max_effect)</code>. The gate (<code>Scope::granted_to</code> today) resolves in order: the position's own grant → the job's meta-role default (§6.7) → the compiled role scope → refuse. A position grant may withhold what the meta-role allows; it may not grant what the meta-role withholds (<code>409 authority_escalation_denied</code>). This is §4.2's "a job may lower a limit at run time, never raise it", extended from limits to decisions.</p>
+<p><strong>Escalation is computed, not quoted.</strong> <code>chain_of_command</code> is a recursive view over <code>parent_position_id</code> giving <code>(position_id, ancestor_id, depth)</code>. An escalation resolves to the <strong>lowest ancestor holding the decision class</strong>; when none does, the refusal is <code>409 no_authority_in_chain</code> naming the class and the chain's root. This replaces both §6.6's hardcoded order and the charter's prose: the prose in <code>charter</code> (<code>4.2</code>) is advisory, the computed chain is authoritative.</p>
+<p><strong>Delegation moves an authority, never a seat.</strong> <code>position_delegation</code> is <code>(position_id, from_user_id, to_user_id, authority_class, starts_at, ends_at, revoked_at)</code> and expires on its own; a lapsed delegation is ignored by the resolver and never needs a sweep. The vocabulary is <code>meeting_attendance</code>'s <code>delegated_from</code>, reused rather than re-invented.</p>
+<p><strong>Collaboration is recorded, and only an <code>approval</code> decides.</strong> Three layers, one rule:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Store</th>
+<th>The rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>structured</td>
+<td>`collaboration_request(kind ∈ consultation</td>
+<td>review</td>
+</tr>
+<tr>
+<td>shared work surface</td>
+<td><strong>computed, no table</strong> — <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code> over <code>card</code>, <code>run</code>, <code>lease</code></td>
+<td>the surface is derived, so it cannot disagree with the work; §4.2's "metrics are computed, never stored as opinion" is the same rule</td>
+</tr>
+<tr>
+<td>messaging</td>
+<td>`message_thread(subject_kind, subject_id, position_id, status ∈ open</td>
+<td>resolved</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What this is not.</strong> It is not a second role store: <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and the defaults, and a position refines them. It is not a tenant: a tenant remains the isolation and configuration boundary (P11), and one tenant may run several programmes and several line charts. It is not a chat: no message moves a card, and no conversation is a decision.</p>
 <hr />
 <h2 id="5-the-work-model">5. The work model</h2>
 <h3 id="51-the-hierarchy">5.1 The hierarchy</h3>
@@ -869,12 +928,12 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </table>
 <h3 id="66-collaboration-protocol--handoffs-are-cards-not-messages">6.6 Collaboration protocol — handoffs are cards, not messages</h3>
 <ol type="1">
-<li><strong>A job that needs work from another job creates and assigns a card.</strong> It does not message an agent. The card names the job binding, the inputs (artefact ids), the acceptance criteria and the due date.</li>
+<li><strong>A job that needs work from another job creates and assigns a card.</strong> It does not message an agent. The card names the job binding, the inputs (artefact ids), the acceptance criteria and the due date. A <strong>note</strong> is a recorded <code>message</code> attached to a subject (§4.7) — it may inform, ask, answer or notify, and it never carries the handoff.</li>
 <li><strong>A handoff is an action</strong> (<code>cards.assign</code> / <code>cards.move</code> + <code>comment</code>/<code>artifact.attach</code>) producing an <code>event</code>. The receiving job's queue is its board/list; the PM's plan is the WBS.</li>
 <li><strong>A question is an approval</strong> (V1 D18/D19). If a job needs a human decision, it opens an <code>approval</code>; if it needs a decision from another job, it opens a card assigned to that job, optionally with a gate.</li>
 <li><strong>Memory is written at handoff.</strong> The sender records what the receiver must know (<code>memory.remember</code>), so a job does not depend on a conversation transcript that may be compacted.</li>
 <li><strong>Every card has one live run</strong> (<code>uq_run_live</code>); retries create attempts on the same run where the state machine permits, otherwise a new run with the previous as a link.</li>
-<li><strong>Escalation is bounded</strong>: a card may escalate to its parent WBS owner, then to the PM, then to the programme; the coach can escalate to a human at any point. No unbounded agent-to-agent loops.</li>
+<li><strong>Escalation is bounded and computed</strong>: an escalation resolves to the lowest ancestor in the position's chain of command that holds the decision class (§4.7), and the refusal is <code>409 no_authority_in_chain</code> when none does; the coach can escalate to a human at any point. No unbounded agent-to-agent loops.</li>
 <li><strong>A decision that needs several positions at once is a meeting (§6.8), not a message thread.</strong> Its agenda items resolve existing approvals, each participant records a typed position, and the outcome stays an <code>approval</code> row; the meeting adds the deliberation, the conditions, the commitments and the dissent, never a second decision store.</li>
 </ol>
 <h3 id="67-authority-matrix-defaults-tenant-configurable">6.7 Authority matrix (defaults; tenant-configurable)</h3>
@@ -974,7 +1033,7 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </tr>
 </tbody>
 </table>
-<p>The matrix is data (<code>tenant_role_scope</code> and the binding's <code>authority</code>), not branches in code. Every gate's required decisions and approver kinds are tenant-configured policy rows defaulting to human approval (§5.4).</p>
+<p>The matrix is data (<code>tenant_role_scope</code> and the binding's <code>authority</code>), not branches in code. Every gate's required decisions and approver kinds are tenant-configured policy rows defaulting to human approval (§5.4). The matrix is the <strong>meta-role default</strong>: the effective grant is the position's <code>position_authority</code> (§4.7), which may withhold what the matrix allows and may never grant what the matrix withholds.</p>
 <h3 id="68-meetings--the-decision-forum">6.8 Meetings — the decision forum</h3>
 <p><strong>Why this exists.</strong> Much of the organisation's high-level work — programme management, architecture, analysis, project management — is conducted in meetings between positions from different departments, and those meetings are where its decisions are made. A single <code>approval</code> row records the decision but not the deliberation around it: the trade-offs between departments, the conditions attached, the dissent and the commitments given. V2 therefore makes the <strong>meeting</strong> a first-class decision forum <strong>over</strong> the existing primitives — never a fifth unit, and never a chat system.</p>
 <p><strong>The four units still hold.</strong> A meeting is a <strong>card</strong> (the convened work package, owned by its chair, under WIP limits and DoD like any card). Its agenda items resolve <strong>approvals</strong>; its participants are <strong>job bindings</strong> or <strong>humans</strong> (<code>app_user</code>); a job's seat is a typed position and the evidence it presents, never a message. Its preparation and its minutes are <strong>runs</strong> and a governed asset. Every decision is still recorded on an <code>approval</code> row, resolved <code>via='meeting'</code>, and the meeting is reached from it through <code>meeting_agenda_item</code>. There is no second decision store. The meeting card's DoD is <em>every agenda item closed with an outcome and the minutes published</em>.</p>
@@ -1982,6 +2041,7 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </tbody>
 </table>
 <p>Reused, not created: <code>programme</code> (extended with <code>shared_config</code>), <code>project</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>governed_asset</code> (extend <code>kind</code> to <code>charter | closure | postmortem | sop_source | mandate | programme_brief | blueprint | business_case | refined_vision | benefits_strategy | benefits_realization_plan | projects_dossier | minutes</code>; a programme-level asset is attached to the programme-definition project; the architecture contract has its own table so a phase gate never depends on a generic asset row), <code>trace_link</code>, <code>event</code>, <code>job</code>, <code>audit_event</code>, <code>inference_call</code>, <code>eval*</code>, <code>benchmark*</code>; <code>procedure</code>/<code>procedure_step</code> extend with PDDL action text and the <code>knowledge_pack_ref</code> the procedure pins. New columns only where unavoidable: <code>card.job_binding_id</code>, <code>card.wbs_node_id</code>, <code>run.job_binding_id</code>/<code>release_hash</code>, <code>project.project_type_code</code> (exists). The tool tables (<code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code>) are specified in §11.8.</p>
+<p><strong>Added by §4.7 (T20):</strong> <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code>, <code>message</code>. The four views — <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code>, <code>team_queue</code> — are computed, never stored. <code>development_project.implementer_id</code> stays as the project-scoped instance of the <code>R ≠ A</code> rule rather than a second rule. No existing row changes shape.</p>
 <h3 id="104-action-families">10.4 Action families</h3>
 <table>
 <thead>
@@ -2010,6 +2070,14 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 <tr>
 <td>organisation</td>
 <td><code>industries.*</code>, <code>departments.*</code>, <code>jobs.create|update|release|retire</code>, <code>job_releases.publish|retire</code>, <code>job_bindings.create|retire|list</code></td>
+</tr>
+<tr>
+<td>positions</td>
+<td><code>positions.create|update|close|get|list|chart|chain|escalate_for|delegate|revoke_delegation</code> — <code>chart</code> returns the whole graph at one scope (§4.7's four projections from one read), <code>chain</code> the <code>chain_of_command</code> path, <code>escalate_for</code> the resolved seat or <code>409 no_authority_in_chain</code>; <code>authority.grant|revoke|list|resolve</code> reads and sets <code>position_authority</code>; <code>raci.assign|revoke|list|matrix</code> enforces the one-<code>A</code> and <code>R ≠ A</code> rules (§4.7)</td>
+</tr>
+<tr>
+<td>collaboration</td>
+<td><code>collaboration.request|answer|list</code> (the structured layer), <code>messages.open_thread|post|list|resolve</code> (a note is attached to a subject and never moves a card), <code>queues.position|queues.working_set|queues.team</code> (the shared surface, computed over <code>card</code>, <code>run</code> and <code>lease</code> — never stored)</td>
 </tr>
 <tr>
 <td>procedures</td>
@@ -2178,7 +2246,8 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </table>
 <p>The route cell is the measurement contract: the first path is the V2 route, a <code>V1:</code> path is the ancestor it extends. <code>scripts/build-v2-coverage.py</code> reads this table, <code>apps/web/src/app.rs</code> and <code>apps/web/e2e/*.spec.ts</code>; a destination is <code>exists</code> only when its V2 route <strong>and</strong> its named spec exist. The mock's page is cited as design reference, never as implementation evidence (D65).</p>
 <h4 id="1051-shell-and-route-model">10.5.1 Shell and route model</h4>
-<p>One <code>Router</code> in <code>apps/web/src/app.rs</code>, one sidebar, one top bar. The nav groups are the mock's, trimmed to the destinations that exist: <strong>Portfolio &amp; plan</strong> (Today, Portfolio, Meetings, Programme, Projects, Outputs, Plan, Validation, Execution, Decisions, Runs), <strong>Organisation</strong> (Organisation, Jobs, Agents, Tools, Project types), <strong>Procedures &amp; authoring</strong> (Procedures, Capabilities, Authoring), <strong>Govern &amp; design</strong> (Assurance, Requirements, Principles, Models, Architecture capability, System architecture, Documents), <strong>Knowledge &amp; memory</strong> (Knowledge design, Sources, Memory), <strong>Measure &amp; improve</strong> (Improve, Evals, Benchmarks, Hillclimb, Usage, Metering), <strong>Operations</strong>. A nav item appears only when the signed-in principal holds the scope for at least one of its actions or read routes; the existing <code>has_action</code> gate is the rule, not a role name. The tenant switcher, command palette, theme control and profile sit in the top bar. A deep link to a destination the principal cannot read is a sign-in or permission gate, not an empty page.</p>
+<p>One <code>Router</code> in <code>apps/web/src/app.rs</code>, one sidebar, one top bar. The nav groups are the mock's, trimmed to the destinations that exist: <strong>Portfolio &amp; plan</strong> (Today, Portfolio, Meetings, Programme, Projects, Outputs, Plan, Validation, Execution, Decisions, Runs), <strong>Organisation</strong> (Organisation, Org chart, RACI, Jobs, Agents, Tools, Project types), <strong>Procedures &amp; authoring</strong> (Procedures, Capabilities, Authoring), <strong>Govern &amp; design</strong> (Assurance, Requirements, Principles, Models, Architecture capability, System architecture, Documents), <strong>Knowledge &amp; memory</strong> (Knowledge design, Sources, Memory), <strong>Measure &amp; improve</strong> (Improve, Evals, Benchmarks, Hillclimb, Usage, Metering), <strong>Operations</strong>. A nav item appears only when the signed-in principal holds the scope for at least one of its actions or read routes; the existing <code>has_action</code> gate is the rule, not a role name. The tenant switcher, command palette, theme control and profile sit in the top bar. A deep link to a destination the principal cannot read is a sign-in or permission gate, not an empty page.</p>
+<p><strong>The org-chart destinations (§4.7).</strong> <code>/organisation/chart</code> is one destination with a scope switcher — whole organisation, programme, project, work package — because the four charts are one read of one graph, and a route per scope would let them diverge. The chart is a DOM tree: a node is a button, and its ancestors and their authority are a list beside it, so no capability exists only in the drawing. <code>/organisation/raci</code> is the assignment matrix: a row is a subject of §4.7, a cell is a position, and a second <code>A</code> on a subject is refused in the form with the server's own <code>409 accountable_exists</code>. <code>/organisation/positions/:id</code> is one seat — its chain, its delegated authorities with their expiry, and the resolved escalation per decision class — so a chart node is a URL and the escalation path is linkable.</p>
 <h4 id="1052-destination-contracts">10.5.2 Destination contracts</h4>
 <p>Every destination is a contract, not a page. It names its route(s), its screen module, its read path (literal <code>GET</code>s or read actions), its write path (<code>POST /api/actions/{name}/invocations</code>), the permission scope each control needs, its empty/partial/error/denied states, and its Playwright spec. The action families are §10.4's; the UI adds none. A destination whose owning slice is not built renders <strong>not yet live</strong>, names the missing action or slice, and keeps its route so the deep link is honest. Authoring is a contract of five actions: <code>authoring.assets</code> reads the catalogue and <code>authoring.intake|draft|review|publish</code> write the brief, the draft, the reviewed decision and the release. Its intake queue is the catalogue grouped by the intake each draft cites — the family exposes the intake write-only, so a recorded brief is not a read a screen may show — and §5.7's dependency order is refused when the draft is attempted, not at publish. The board remains the work surface and the execution canvas remains the run surface; the run inspector keeps the provenance pattern (every stage's input → output is inspectable), gains the tools panel (tool version, credential alias, returned evidence) and drills to step and tool call (D52). The tools panel is T13's ledger (<code>tool_calls.list</code>); until that action exists the inspector names the gap and carries the step's input, output and judge. Metering panels appear on Portfolio, Organisation and Measure.</p>
 <h4 id="1053-states-and-the-no-fixture-rule">10.5.3 States and the no-fixture rule</h4>
@@ -2589,9 +2658,14 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 <td><strong>Decision-forum governance (follow-on)</strong> — the <code>meeting_type</code> authoring route through the tenant's authoring pipeline, and the explicit T9 board / T10 cadence binding to forum types</td>
 <td>a reviewed policy asset publishes a new immutable <code>meeting_type</code> version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one <code>approval_decision</code> with <code>via='meeting'</code>; a cadence row names its type and materialises exactly one meeting; the direct board path is unchanged</td>
 </tr>
+<tr>
+<td><strong>T20</strong></td>
+<td><strong>Org charts, the chain of command and RACI</strong> — <code>position</code> with the line and change chains over the six scopes, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code>, <code>message</code>; the <code>chain_of_command</code> view; the authority resolver at the gate; the chart, RACI and seat destinations in <code>apps/web</code> and the walk</td>
+<td>a programme and a project each render their chart from the one graph; a seat resolves <code>accept</code> to the lowest ancestor holding it and refuses <code>409 no_authority_in_chain</code> where none does; a second <code>A</code> on a subject is refused <code>409 accountable_exists</code> and one holder as both <code>R</code> and <code>A</code> is refused <code>422 dual_control_same_holder</code>; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is <code>409 position_vacant</code> and no note moves a card</td>
+</tr>
 </tbody>
 </table>
-<p>Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 <strong>and T13</strong>; T7 after T2/T4 <strong>and T13</strong>; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after T13 and T6; T16 after T2 and T13; T17 after T16 and T3. T9 and T10 may run in parallel once T1 and T3 exist. <strong>T18</strong> starts after T0/T1/T2/T3; each destination's live acceptance waits on its owning slice (T4, T5, T7, T9, T10, T11, T13, T16, T17), and T18 closes after T12. <strong>T19</strong> starts after T1, T2 and T3; it tests with a <code>job_binding</code> or <code>app_user</code> convener, and the <code>governance_body</code> convener is testable because T9 is built (measured 2026-11-23). T9 and T10 are already built; their board and cadence binding to T19's meeting types is a follow-up integration unit, not a rebuild. <strong>T19F</strong> is that follow-up (measured 2026-11-24): it starts after T19 and T17, both built, and adds the reviewed policy route and the explicit board/cadence binding while leaving the direct board path unchanged.</p>
+<p>Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 <strong>and T13</strong>; T7 after T2/T4 <strong>and T13</strong>; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after T13 and T6; T16 after T2 and T13; T17 after T16 and T3. T9 and T10 may run in parallel once T1 and T3 exist. <strong>T18</strong> starts after T0/T1/T2/T3; each destination's live acceptance waits on its owning slice (T4, T5, T7, T9, T10, T11, T13, T16, T17), and T18 closes after T12. <strong>T19</strong> starts after T1, T2 and T3; it tests with a <code>job_binding</code> or <code>app_user</code> convener, and the <code>governance_body</code> convener is testable because T9 is built (measured 2026-11-23). T9 and T10 are already built; their board and cadence binding to T19's meeting types is a follow-up integration unit, not a rebuild. <strong>T19F</strong> is that follow-up (measured 2026-11-24): it starts after T19 and T17, both built, and adds the reviewed policy route and the explicit board/cadence binding while leaving the direct board path unchanged. <strong>T20</strong> starts after T0 and T1; T9, T10 and T19 are already built, so its board, cadence and forum bindings are testable immediately, and T12's acceptance re-runs with the chart in place so the organisation loop names the seat that is accountable for each benefit it claims.</p>
 <p><strong>The first three months of work are T0–T3 plus T13.</strong> They install the organisation spine and the tool spine; everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it; T17 generalises T16 to every tenant asset. The legacy kag and w2v Rust rewrites are governed by <code>docs/SPEC_LEGACY_KAG.md</code> — a separate spec, not a V2 slice; V2 fixes only their direction (D54). A tenant that does not use a V2 aggregate does not ship it (P10).</p>
 <hr />
 <h2 id="13-what-this-buys">13. What this buys</h2>
@@ -3025,6 +3099,8 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 </tr>
 </tbody>
 </table>
+<p>| <strong>D70</strong> <em>(proposed)</em> | <strong>One position graph, two chains</strong> | A <code>position</code> is a seat with one command parent, in one of two chains: the <strong>line</strong> chain (tenant → department → job, permanent) or the <strong>change</strong> chain (portfolio → programme → project → work package, temporary). A parent must be in the same chain at the same or a broader scope (<code>422 position_scope_violation</code>), and a loop is <code>422 position_cycle</code>. A seat names its holder, so a decision records the seat and not only the user | | <strong>D71</strong> <em>(proposed)</em> | <strong>The four org charts are projections, not four structures</strong> | The whole-organisation, programme, project and work-package charts are one read of one graph filtered at its scope, with the line seats holding a RACI letter over the scope overlaid. There is one route with a scope switcher, and no chart is authored, so no chart can disagree with another | | <strong>D72</strong> <em>(proposed)</em> | <strong>RACI names a position, with exactly one <code>A</code></strong> | <code>raci_assignment</code> names a position (never a user) per capability, department, programme, project and work package. Exactly one <code>A</code> per subject (<code>409 accountable_exists</code>), at least one <code>R</code> (<code>422 responsible_required</code>), and one holder as both is <code>422 dual_control_same_holder</code> — the general form of D-T1's <code>implementer_id</code> rule, not a second rule | | <strong>D73</strong> <em>(proposed)</em> | <strong>Position authority refines the meta-role default, and only downward</strong> | <code>position_authority</code> resolves before §6.7's matrix and the compiled <code>Scope::granted_to</code>. A position may withhold what the meta-role allows and may never grant what it withholds (<code>409 authority_escalation_denied</code>) — §4.2's "lower a limit, never raise it" extended from limits to decisions | | <strong>D74</strong> <em>(proposed)</em> | <strong>Delegation is time-boxed and never moves the seat</strong> | <code>position_delegation</code> transfers one authority class until its <code>ends_at</code> and expires on its own; the resolver ignores a lapsed delegation, so no sweep is needed and no delegation can be forgotten into permanence | | <strong>D75</strong> <em>(proposed)</em> | <strong>Messaging is recorded, and never decides</strong> | A <code>message</code> is a note attached to a subject, in a thread that resolves into a card or an approval. It amends §6.6 rule 1 (the handoff is still a card) and rule 6 (escalation is the chain). A note to a vacant seat is <code>409 position_vacant</code>, a thread spends the work's run budget, and no note moves a card or creates a second decision store | | <strong>D76</strong> <em>(proposed)</em> | <strong>The escalation path is computed, not described</strong> | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses <code>409 no_authority_in_chain</code>. <code>charter.escalation path</code> becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order |</p>
+<p><strong>D70–D76 are proposed, not adopted.</strong> They record the recommendation this session prepared (2026-11-30, issue #1070); the owner's signature in this section's adoption record is what adopts them, and no session writes that line.</p>
 <h3 id="152-open-questions-at-review">15.2 Open questions at review</h3>
 <p><strong>Resolved 2026-11-11 (owner, second review):</strong> #1 portfolio and programme (D49); #3 laya thresholds (D51); #4 auto-merge and every gate condition (D50); #7 metering (D52); #8 legacy kag (D54); #9 external-source migration (D54); #12 n8n (closed); #13 PKO depth (direction fixed in D53). Resolved in the first review: #2 (D33), #5 (D45/D48), #10 and #11 (the agent platform's own product, D33/D44). <strong>Resolved 2026-11-11 (owner, third review):</strong> the discovery tool is the AHTAPol <code>discovery</code> :8807 draft (D56); the live-estate classification and direct MinIO storage (D57); tool code in the conveyor monorepo (D58); the two tool paths stay separate permanently, re-closing #11 under D59; AHTAPol and w2v are conveyor-covered, each its own tenant and industry (D60). <strong>Proposed 2026-11-11 (D61, from the independent runtime review; open until accepted):</strong> the runtime split with the agent platform is closed — one runtime, two live executor kinds behind an internal seam.</p>
 <ol type="1">
@@ -3107,9 +3183,49 @@ region?  ── optional sub-layer of any layer (folds immediately after its par
 <td>a chat, a kanban board, a single approval</td>
 </tr>
 <tr>
-<td><strong>Position</strong></td>
+<td><strong>Position (seat)</strong></td>
+<td>§4.7's row: a chain (<code>line</code>|<code>change</code>), a scope, an optional job, one parent, a holder and an authority set; the unit every chart, RACI letter, delegation and escalation names</td>
+<td>a meeting stance, a user account</td>
+</tr>
+<tr>
+<td><strong>Meeting position</strong></td>
 <td>a participant's recorded stance on an agenda item, with rationale, conditions and an optional commitment</td>
-<td>a comment, a vote count</td>
+<td>a seat, a comment, a vote count</td>
+</tr>
+<tr>
+<td><strong>Line chain</strong></td>
+<td>the permanent seats: tenant → department in declared order → job</td>
+<td>the change chain, a project's WBS</td>
+</tr>
+<tr>
+<td><strong>Change chain</strong></td>
+<td>the temporary seats: portfolio → programme → project → work package</td>
+<td>the line chain, <code>project.programme_id</code> (a placement, not a chain)</td>
+</tr>
+<tr>
+<td><strong>Org chart</strong></td>
+<td>a projection of the position graph at one scope (whole organisation, programme, project, work package)</td>
+<td>a stored structure, a separate table</td>
+</tr>
+<tr>
+<td><strong>RACI</strong></td>
+<td>the assignment of Responsible / Accountable / Consulted / Informed to seats per subject: exactly one <code>A</code>, at least one <code>R</code>, and no holder as both</td>
+<td>a role, a gate, an approval</td>
+</tr>
+<tr>
+<td><strong>Delegation</strong></td>
+<td>one authority class transferred to another holder until a date, never the seat</td>
+<td>a reassignment, a role change</td>
+</tr>
+<tr>
+<td><strong>Chain of command</strong></td>
+<td>the ancestor path from a seat to its chain's root, from which an escalation resolves</td>
+<td>a reporting tree drawn by hand, a charter's prose</td>
+</tr>
+<tr>
+<td><strong>Note</strong></td>
+<td>a <code>message</code> attached to a subject in a thread; informs, asks, answers or notifies</td>
+<td>a handoff (a card), a decision (an approval), a comment on a card</td>
 </tr>
 <tr>
 <td><strong>Commitment</strong></td>
