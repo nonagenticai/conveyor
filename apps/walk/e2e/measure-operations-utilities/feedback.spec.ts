@@ -19,7 +19,7 @@ function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
 }
 
-test("without feedback.list the screen is the plan gate naming it", async ({ page }) => {
+test("without feedback.list the write still renders and the read is named", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
@@ -27,7 +27,8 @@ test("without feedback.list the screen is the plan gate naming it", async ({ pag
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
   await page.goto("/feedback");
-  await expect(page.getByRole("heading", { name: "Feedback is planned" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Feedback", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send feedback" })).toBeVisible();
   await expect(page.getByText(/feedback\.list is not in this role's manifest/)).toBeVisible();
 });
 
