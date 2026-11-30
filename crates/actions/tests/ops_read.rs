@@ -86,6 +86,13 @@ async fn an_unconfigured_client_refuses() {
     // An address that answers nothing, and an empty token: the client refuses to be built. The
     // empty token also makes the mounted service account the fallback, which is absent here — on
     // any machine that has one, this test fails loudly rather than passing for the wrong reason.
+    //
+    // ⛔ THE ESTATE'S ARC RUNNERS RUN INSIDE A KUBERNETES POD: KUBERNETES_SERVICE_HOST/_PORT are
+    // always set there and the pod's own service account satisfies the token fallback, so the
+    // client builds and the assertion sees the address's transport error instead of the refusal
+    // (measured on conveyor #1123). Strip the two variables so the refusal is what runs anywhere.
+    support::unset_env("KUBERNETES_SERVICE_HOST");
+    support::unset_env("KUBERNETES_SERVICE_PORT");
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
     support::set_env("OPS_TOKEN", "");
 

@@ -1585,3 +1585,13 @@ pub fn set_env(key: &str, value: &str) {
     // the engine reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
 }
+
+/// Remove an environment variable for THIS test process.
+///
+/// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
+/// nextest runs each test in its own process, so the removal cannot reach another test.
+pub fn unset_env(key: &str) {
+    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
+    // reads the environment in this test process.
+    unsafe { std::env::remove_var(key) };
+}
