@@ -1127,6 +1127,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/DESIGN-PUBLISH/transcript.jsonl.summary.md"
     },
     {
+      "title": "GEMBA-WALK — retrospective rework acts (2026-11-30)",
+      "path": "docs/evidence/rework/GEMBA-WALK/acts.html",
+      "source": "docs/evidence/rework/GEMBA-WALK/acts.md",
+      "section": "Evidence",
+      "sha256": "6d26fe3091129453a79c74b82ae52a1ed03adae23e4f2884064078a5038b807e",
+      "bytes": 4153,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/GEMBA-WALK/acts.md"
+    },
+    {
       "title": "P0 — retrospective rework note (2026-11-21)",
       "path": "docs/evidence/rework/P0.html",
       "source": "docs/evidence/rework/P0.md",
