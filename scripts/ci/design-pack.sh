@@ -47,6 +47,7 @@ DATA=(
   "bash scripts/ci/tests/design_pack.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "python3 scripts/ci/board.py --self-test"
+  "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"

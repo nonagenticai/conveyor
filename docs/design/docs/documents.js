@@ -1514,6 +1514,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/acts.md"
     },
     {
+      "title": "T15 — retrospective rework acts (2026-11-30)",
+      "path": "docs/evidence/rework/T15/acts.html",
+      "source": "docs/evidence/rework/T15/acts.md",
+      "section": "Evidence",
+      "sha256": "911d2508a77ed6cef409b1c775503df50f6814e099d1cc432bfc1b8cb4394e47",
+      "bytes": 179,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T15/acts.md"
+    },
+    {
       "title": "T16 — retrospective rework acts (2026-11-25)",
       "path": "docs/evidence/rework/T16/acts.html",
       "source": "docs/evidence/rework/T16/acts.md",
@@ -2385,6 +2394,60 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "09837228814e21012e90f51b493c53817a72f942f97ecb8ef29c8b1196595b6b",
       "bytes": 3204,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/T8-bodies/T8/project-wbs.md"
+    },
+    {
+      "title": "Change Control — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.md",
+      "section": "Evidence",
+      "sha256": "aa4b3f327e42866d9b1ffe6d116bc34a11cf86cdd0fbc9cdef8ba5cfcdcb4321",
+      "bytes": 5580,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.md"
+    },
+    {
+      "title": "Compliance Review — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md",
+      "section": "Evidence",
+      "sha256": "fe8f2e70f7c17a83158c2811b5bc113072d8e2b3244dfa5ee73cb0914cb8f3a5",
+      "bytes": 14856,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md"
+    },
+    {
+      "title": "Delivery Contract — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "b335485b138de221b0567530eb55b1941aa7889a854463db76adc511e00e5af1",
+      "bytes": 16731,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "56fa703f3ebdedc2e777a5a158c37740d19eab81c14268d0eeb2172ef9327089",
+      "bytes": 96206,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.md",
+      "section": "Evidence",
+      "sha256": "9e86a93cce35bb4dd04755e5dc02548dcdb7383e1c18897c22cd747e2cd260a5",
+      "bytes": 20382,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "3fda7fd7daed5accba9dfe0b7e36e2ca7f162818433351f6198fbb5ae8e17990",
+      "bytes": 3124,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.md"
     },
     {
       "title": "Change Control — Domain and schema — aggregates, state machines, baseline domain migration",
@@ -4437,6 +4500,114 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "ef9c0a9e79dcbd3de3931ed578159bbeb50d789be2fb6e95c9c24a32868ead0e",
       "bytes": 32471,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-11/readiness-gate.md"
+    },
+    {
+      "title": "Evidence — tranche-12 demo cadence",
+      "path": "docs/evidence/rework/tranche-12/evidence/demo-cadence.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/demo-cadence.md",
+      "section": "Evidence",
+      "sha256": "a1e10f9a7ccc24f79f99b0e7c2fc246fe30eb668cf4387c4d786d184ac88f7c3",
+      "bytes": 277,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/demo-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-12 retro lesson",
+      "path": "docs/evidence/rework/tranche-12/evidence/lesson.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/lesson.md",
+      "section": "Evidence",
+      "sha256": "c287b3f66e1930c6a2eda5c4394902c177ce2a92b4fd6c35631a3aac242915e7",
+      "bytes": 878,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/lesson.md"
+    },
+    {
+      "title": "Evidence — tranche-12 PI plan approval",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-approval.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-approval.md",
+      "section": "Evidence",
+      "sha256": "e25fbc4b28368b16095c51bdf3b08becc21e1e1e37bd0be3533cecb622e8e30a",
+      "bytes": 351,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-approval.md"
+    },
+    {
+      "title": "Evidence — tranche-12 pi cadence",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-cadence.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-cadence.md",
+      "section": "Evidence",
+      "sha256": "587646354dc1ed42927442d9b46c2d6666aa9bd7ae776817f8763658ebbe07b3",
+      "bytes": 524,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-12 PI documents carry the unit",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-documents-unit.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-documents-unit.md",
+      "section": "Evidence",
+      "sha256": "46aa7fc367ab9965d673f866c419dfac19fbd04dedde9d97e937ac3cd3f43e03",
+      "bytes": 311,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-documents-unit.md"
+    },
+    {
+      "title": "Evidence — tranche-12 PI metadata",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-meta.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-meta.md",
+      "section": "Evidence",
+      "sha256": "69a4b0120a03f7e5a5e0ee897e747247506500a3a7ec75dda2c78145f6509365",
+      "bytes": 318,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-meta.md"
+    },
+    {
+      "title": "Evidence — tranche-12 PI objectives",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-objectives.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-objectives.md",
+      "section": "Evidence",
+      "sha256": "1ab9fc8bf72f4516531fb908994ceba644b220c9bf52f720947cd577f61ea048",
+      "bytes": 201,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-objectives.md"
+    },
+    {
+      "title": "Evidence — tranche-12 PI plan",
+      "path": "docs/evidence/rework/tranche-12/evidence/pi-plan.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/pi-plan.md",
+      "section": "Evidence",
+      "sha256": "905ab3f30b0f8f99d1044614f2d32a92b19a0e2b2e489dec19f973de6557a636",
+      "bytes": 222,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-plan.md"
+    },
+    {
+      "title": "Evidence — tranche-12 refinement cadence",
+      "path": "docs/evidence/rework/tranche-12/evidence/refinement-cadence.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/refinement-cadence.md",
+      "section": "Evidence",
+      "sha256": "cf75c5aff6ea7ffee0729feab2417f2457922edf9a03579f702b626e2ba6d1fb",
+      "bytes": 423,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/refinement-cadence.md"
+    },
+    {
+      "title": "Evidence — tranche-12 backlog refinement",
+      "path": "docs/evidence/rework/tranche-12/evidence/refinement-wsjf.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/refinement-wsjf.md",
+      "section": "Evidence",
+      "sha256": "c524da8e7991185ded376a1e958be7ab61a313be2393136040754350ed2c144b",
+      "bytes": 413,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/refinement-wsjf.md"
+    },
+    {
+      "title": "Evidence — tranche-12 retro cadence",
+      "path": "docs/evidence/rework/tranche-12/evidence/retro-cadence.html",
+      "source": "docs/evidence/rework/tranche-12/evidence/retro-cadence.md",
+      "section": "Evidence",
+      "sha256": "d59a08a24da41bf8eabb27339c1979baaa0e20081278edde084544781ea2ae72",
+      "bytes": 241,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/retro-cadence.md"
+    },
+    {
+      "title": "Tranche-12 readiness gate — measured 2026-11-28",
+      "path": "docs/evidence/rework/tranche-12/readiness-gate.html",
+      "source": "docs/evidence/rework/tranche-12/readiness-gate.md",
+      "section": "Evidence",
+      "sha256": "cafe1142289ca471cdd138ce8ea8dbbf38b333244ca5461d83648776c59f4778",
+      "bytes": 29737,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/readiness-gate.md"
     },
     {
       "title": "T2 — the superseding delivery contract and its Phase-G re-review",
