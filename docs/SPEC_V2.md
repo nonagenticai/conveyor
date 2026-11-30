@@ -1665,14 +1665,28 @@ record is the programme's measure of the real routes; the PR's `web.yml` is the 
 
 The work model is drawn at four levels from one read model: **L1** the portfolio Gantt of
 programmes and standalone change initiatives, **L2** a programme's projects grouped by tranche with
-the benefit and capability rails, **L3** a project's kanban of work packages and loose cards, and
-**L4** a work package's own board (`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. A bar is **actuals** —
+the benefit and capability rails, **L3** a project's Gantt of its root work packages beside its
+kanban of work packages and loose cards, and **L4** a work package's own board
+(`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. A bar is **actuals** —
 first observed card or run activity to completion, or to the snapshot time while in flight — and a
 planned window is a dashed track only when the project records both dates; a row with no dated
 activity says so. Spend is the ledger's tokens plus the pinned commercial price; an unpriced row
 renders `—*` with its count, never `$0`. The public boundary is the tenant portfolio; the app shows
 the signed-in tenant's rows. The read model is the same derived `work`/`measure`/programme sections
 the public site publishes, exposed through the owning slices' read actions.
+
+Progress is **derived, never authored**. The snapshot publishes `work.progress`: one entry per
+portfolio, programme, tranche, project and card, each carrying integer `done`/`total`/`state`
+counts, `execution` counts (`queued`, `running`, `succeeded`, `failed`, `cancelled`),
+`scenarios.evidenced`/`scenarios.total`, and `unproven`/`inconsistent` counts. A project counts its
+**root** work packages only, so a parent and its children are never both counted; the tranche,
+programme and portfolio sum the projects beneath them. A leaf is done when its lane is done **and**
+its §5.8 DoD is fully evidenced; a done lane whose DoD is not evidenced is `done_unproven` and a
+done parent with an unfinished child is `inconsistent` — neither is counted done. Runs are
+execution evidence, never completion: a succeeded run closes nothing. A level with no root work
+package carries `state: "empty"` and renders as "no work packages", never as 0% or 100%. The
+studio, the mock game and every later client read these counts; a client that predates the field
+may compute a child-aware fallback, but no client authors a percentage.
 
 #### 10.5.10 What is not claimed
 

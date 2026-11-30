@@ -879,7 +879,7 @@ window.installV2 = function (api, enterprise) {
     const view = candidate && candidate.programme ? candidate : null;
     const l1 = view ? null : D.portfolioRows(data.programme, index, Number.isFinite(clock) ? clock : Date.now(), data.msp);
     const rows = view
-      ? D.trancheRows(view.projects, view.artefacts)
+      ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
       : [...l1.programmes, ...l1.standalone];
     const linked = rows.map((row) =>
       row.group
@@ -977,6 +977,45 @@ window.installV2 = function (api, enterprise) {
       view
         ? `<span class="console-live">${totals.count} ${totals.count === 1 ? "project" : "projects"}</span>`
         : `<span class="console-live">${totals.count} ${totals.count === 1 ? "row" : "rows"}</span>`,
+    );
+  }
+
+  // The project's own Gantt (#1112): one bar per root work package, fed by the snapshot's derived
+  // `work.progress`. It sits above the project's Kanban; the Kanban stays the lane board.
+  function projectTimeline(project) {
+    const D = deliveryPack();
+    const data = deliveryData();
+    if (!D || !data) {
+      return panel(
+        "Work package Gantt",
+        note(
+          "No published snapshot is loaded. The Gantt reads the project's own work packages; sign in at the app origin to operate them.",
+          "bad",
+        ),
+      );
+    }
+    const rows = D.projectRows(data.work, project);
+    if (consoleOn() && !cs.byProject[project.id]) {
+      return panel("Work package Gantt", note("Loading this project's board…"));
+    }
+    if (!rows.length) {
+      return panel(
+        "Work package Gantt",
+        note(
+          "No work package is recorded for this project, so no bar is drawn; the project's progress stays empty rather than invented.",
+        ),
+      );
+    }
+    const done = rows.filter((row) => row.state === "completed").length;
+    return panel(
+      `${project.key} · Work package Gantt`,
+      `${D.gantt(rows, {
+        label: "Work package",
+        emptyNote: "No root work package is recorded for this project.",
+      })}${note(
+        "One bar per root work package: the first observed card or run event to the done time, or the snapshot clock while in flight. The count is the app's derived <span class=\"mono\">work.progress</span> — a done lane without its Definition of Done evidence is named <span class=\"mono\">done_unproven</span> and is not counted; a done parent with an unfinished child is named <span class=\"mono\">inconsistent</span>.",
+      )}`,
+      B(`${done}/${rows.length} done`, rows.length && done === rows.length ? "green" : ""),
     );
   }
 
@@ -2679,7 +2718,7 @@ window.installV2 = function (api, enterprise) {
           }</td></tr>`,
       )
       .join("");
-    return `${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
+    return `${projectTimeline(current)}${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
       "All projects",
       `${table(["Project", "Status", "Track", "Plan"], [body])}${note(
         "This is the published snapshot, read-only. Sign in at the app origin to edit a project, compose outputs or publish.",
@@ -3027,7 +3066,7 @@ window.installV2 = function (api, enterprise) {
     const failure = cs.lastError
       ? note(`<strong>Last refusal</strong> · ${E(consoleError(cs.lastError))}`, "bad")
       : "";
-    return `${failure}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
+    return `${failure}${projectTimeline(project)}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
   }
 
   function projectOutputs(project) {

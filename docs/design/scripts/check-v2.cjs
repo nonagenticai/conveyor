@@ -758,6 +758,163 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
               },
             },
             work: {
+              // #1112: the app's derived read model. Portfolio = the counted programmes (live and
+              // closed) + the standalone projects; tranche by `meta.tranche`; a project counts its
+              // ROOT work packages only; a card entry is a work package, not a child card.
+              progress: {
+                portfolio: {
+                  done: 2,
+                  total: 4,
+                  state: "in_progress",
+                  execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 2, total: 3 },
+                  unproven: 1,
+                  inconsistent: 0,
+                },
+                programme: {
+                  "11111111-1111-4111-8111-111111111111": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "22222222-2222-4222-8222-222222222222": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                tranche: {
+                  "tr-1": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "tr-2": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                project: {
+                  "33333333-3333-4333-8333-333333333331": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "33333333-3333-4333-8333-333333333332": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "44444444-4444-4444-8444-444444444441": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "44444444-4444-4444-8444-444444444442": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "55555555-5555-4555-8555-555555555551": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "66666666-6666-4666-8666-666666666661": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 1, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "77777777-7777-4777-8777-777777777771": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                card: {
+                  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 1, total: 2 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 1, total: 1 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 1, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+              },
               boards: [
                 { id: "board-t1", project_id: "33333333-3333-4333-8333-333333333331" },
                 { id: "board-lone", project_id: "55555555-5555-4555-8555-555555555551" },
@@ -917,6 +1074,16 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       !l2Rows.includes("Standalone live initiative"),
       "L2's timeline lists only this programme's projects",
     );
+    // #1112 P1.2: the tranche group carries the snapshot's derived counts, and an empty level is
+    // an explicit zero, never a percentage.
+    check(
+      l2.includes("1 project · 0 completed · 1/2 work packages · 1 done_unproven"),
+      "a tranche group carries the derived work-package count and the unproven name",
+    );
+    check(
+      l2.includes("1 project · 0 completed · 0/0 work packages"),
+      "an empty tranche level is an explicit zero, not a percentage",
+    );
 
     // 10c. L3: the project kanban with a work package and a loose card.
     await nav(`projects/${P_T1}`);
@@ -937,6 +1104,33 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         .locator(`#main a.kanban-open[href="#projects/${P_T1}/wp/${CARD_WP}"]`)
         .count()) === 1,
       "the work-package card links to its L4 route",
+    );
+    // #1112 P1.1/P1.3: the project page renders its own Gantt over the ROOT work packages — the
+    // child cards are not drawn as separate units — and every count is the snapshot's derived
+    // `work.progress`, with the unproven card named rather than silently counted.
+    check(l3.includes("T1 · Work package Gantt"), "the project page renders its work-package Gantt");
+    check(
+      (await page
+        .locator(`#main a.gantt-name[href="#projects/${P_T1}/wp/${CARD_LOOSE}"]`)
+        .count()) === 1,
+      "a Gantt row opens its work package",
+    );
+    const projectGanttNames = await page.locator("#main .gantt-row .gantt-name").allInnerTexts();
+    check(
+      projectGanttNames.includes("Work package alpha") && !projectGanttNames.includes("Child one"),
+      "the project Gantt draws the root work packages, never their children",
+    );
+    check(
+      l3.includes("0/1 work packages") && l3.includes("1/1 work packages"),
+      "each work-package row carries the derived count",
+    );
+    check(
+      l3.includes("1 done_unproven"),
+      "a done lane without its evidence is named, never counted silently",
+    );
+    check(
+      (await page.locator('#main .gantt-row[data-state="completed"]').count()) === 1,
+      "the completed work package row states completed",
     );
 
     // 10d. L4: the work package's own board with its child cards.
@@ -973,8 +1167,15 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "an unknown project id falls back to a real project's named identity",
     );
     check(
-      !badProject.includes("· Work package"),
+      !badProject.includes("T1 · Work package</h2>"),
       "an unknown project id does not fabricate a work-package level",
+    );
+    // #1112 P1.3: a project with no work package says so; no bar is invented for it.
+    await nav(`projects/${P_T2}`);
+    const quietProject = await content();
+    check(
+      quietProject.includes("No work package is recorded for this project"),
+      "a project with no work package says so rather than inventing a bar",
     );
     await nav(`projects/${P_T1}/wp/${UNKNOWN_CARD}`);
     const badCard = await content();
