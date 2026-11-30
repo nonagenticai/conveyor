@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Pins the one-source rule of scripts/ci/design-pack.sh (#1086).
+#
+# The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
+# declared local gate and each failed `design-pack` in CI, because the local gates did not run
+# the list — `coverage.json` stale, the documents index stale, `check-v2`'s failed asset.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+pass=0; fail=0
+chk() {
+  if [ "$2" = "$3" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL [$1] want='$3' got='$2'"; fi
+}
+
+wf=.github/workflows/ci-public.yml
+chk "the workflow calls the data list" "$(grep -cF 'scripts/ci/design-pack.sh --data' "$wf" 2>/dev/null || true)" "1"
+chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
+# The one-source rule: a command literal in an executed step is the drift that reds the queue.
+# Comment lines are exempt — the workflow's own notes may name a check without running it.
+chk "no data command is copied into the workflow" \
+  "$(grep -v '^[[:space:]]*#' "$wf" | grep -cF 'build-coverage.py --check' || true)" "0"
+# Every listed command's script exists (delegates to the list owner's own check).
+bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
+chk "design-pack --self-test passes" "$?" "0"
+chk "the data list names the coverage check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
+chk "the surfaces list names check-portfolio (#1045's verify)" \
+  "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
+
+echo "design_pack test: passed=$pass failed=$fail"
+[ "$fail" -eq 0 ]
