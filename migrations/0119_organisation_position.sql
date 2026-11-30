@@ -1,4 +1,4 @@
--- 0118_organisation_position.sql — T20 U1: the position graph, the chain of command and its
+-- 0119_organisation_position.sql — T20 U1: the position graph, the chain of command and its
 -- refusals (SPEC_V2 §4.7; docs/plans/T20-org-charts-and-chain-of-command.md §4, §8 U1; issue
 -- #1130).
 --
