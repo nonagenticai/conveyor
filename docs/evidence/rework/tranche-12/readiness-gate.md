@@ -188,6 +188,22 @@ The older `scripts/tranche-readiness-apply.py` remains the private-copy fallback
 `--self-test`ed and re-proved on a fresh private record (ten acts applied, `script-applied
 readiness: ok`).
 
+**Live transport, proved 2026-11-30T09:45Z.** `set -a; . /tmp/conv-deliver/env.local; set +a`
+(0600), `PROGRAMME_RECORD_BIN=/tmp/conv-deliver/conveyor`, `SNAPSHOT_DATABASE_URL=$DATABASE_URL`,
+`TENANT=nonagentic`, `APP_KEY=conveyor`; the tunnel `127.0.0.1:55440` to the primary is up. A
+read-only `scripts/snapshot-live.sh /tmp/tr12-live/snap-probe` wrote **1,410 files** (17 data
+files), manifest `432655c2…`, `generated_at 2026-11-30T09:08:09Z`. Against that live snapshot the
+T15 content check exits 0 and the dry run exits 1 with exactly the planned-tranche refusal. The
+local-binary route needs no pod shim; the shim's `--input`-to-stdin trap applies only if the pod
+binary is used.
+
+**Live divergence to handle at step 0 (measured on tr9, 2026-11-30).** The live worker moves a new
+`pi` cadence to `awaiting_approval` before the driver's approve branch, so `rework-readiness.py`
+prints `cadences.approve_plan: adopted (awaiting_approval)` and records **no approval row**. After
+the driver, invoke `cadences.approve_plan` directly with the live pi cadence id, `decision:
+approve`, delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`, actor `conveyor-approver`, and append
+the act to `cadences-exec.json`. One call opens and decides the gate; one approval row.
+
 **Substrate resolved (2026-11-30).** #964 promoted the tranche-10 readiness rows to production, ran
 the live factory there and #1043 consumed its post-write snapshot; #963 follows the same recipe for
 tranche 11. This lane does the same for tranche 12 on production. If the live transport cannot be
