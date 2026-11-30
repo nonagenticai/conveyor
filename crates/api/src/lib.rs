@@ -26,6 +26,7 @@ pub mod job_routes;
 pub mod meetings;
 pub mod metrics;
 pub mod models;
+pub mod record;
 pub mod request_id;
 pub mod routes;
 pub mod services;

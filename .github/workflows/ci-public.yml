@@ -375,6 +375,7 @@ jobs:
           docs/design/scripts/publish-standards.sh --check
           bash scripts/ci/tests/standards_pack.sh
           bash scripts/ci/tests/publish_audit.sh
+          bash scripts/ci/tests/record_ref.sh
           bash scripts/ci/tests/build_docs_preserve.sh
           bash scripts/ci/tests/walk_coverage.sh
           bash scripts/ci/tests/gate_affected.sh
@@ -400,6 +401,9 @@ jobs:
           node docs/design/scripts/check-learning.cjs
           node docs/design/scripts/check-workbench.cjs
           node docs/design/scripts/check-architecture.cjs
+          # #1045's P2/P4 DoD rows name this checker as their verify; without this line the
+          # acceptance is a manual claim, not a gate.
+          node docs/design/scripts/check-portfolio.cjs
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest

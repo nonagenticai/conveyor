@@ -1,0 +1,72 @@
+name: publish-record
+
+# #1022: the served standards record follows main.
+#
+# One writer, coalesced and atomic: the concurrency group cancels an in-flight publication when a
+# newer head arrives; the generator runs against the checked-out snapshot; and the two record
+# files are force-committed to the rolling `record-live` ref as a single commit. There is no
+# generated-data pull request and no commit on main — the app reads that ref and serves it behind
+# a 30 s cache (`crates/api/src/record.rs`).
+#
+# The committed pack stays the fallback: if this workflow has never run, or last failed, the app
+# serves the baked record with its real age, and the page shows it red past the interval.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/design/data/**"
+      - "docs/design/docs/**"
+      - "docs/evidence/conformance-gap-register.json"
+      - "seed/**"
+      - "scripts/generate-standards.py"
+      - ".github/workflows/publish-record.yml"
+  schedule:
+    # The interval's backstop: a merge that changes the record is published by the push trigger;
+    # the schedule republishes on a quiet tree, so a served record never drifts past the interval
+    # while this workflow is healthy.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-record
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  publish:
+    # The public pack and its record are a public-repository surface (#922).
+    if: ${{ !github.event.repository.private }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: the record from the checked-out snapshot
+        run: |
+          set -euo pipefail
+          python3 scripts/publish-record.py --out "$RUNNER_TEMP/record"
+          test -s "$RUNNER_TEMP/record/standards.json"
+          test -s "$RUNNER_TEMP/record/standards.js"
+      - name: one atomic ref update, never a pull request
+        env:
+          GIT_AUTHOR_NAME: conveyor record publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: conveyor record publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          generated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["generated_at"])' "$RUNNER_TEMP/record/standards.json")
+          commit=$(bash scripts/build-record-ref.sh "$RUNNER_TEMP/record/standards.json" "$RUNNER_TEMP/record/standards.js" "record-live: from ${GITHUB_SHA} at ${generated}")
+          # A force-update of this one ref is atomic: a reader sees the old record or the new one,
+          # and a failed generation above never reaches this step, so the previous ref stands.
+          git push --force \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$commit:refs/heads/record-live"
