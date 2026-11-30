@@ -58,9 +58,10 @@ existing surface.
    is a **document with a viewpoint**: the document carries the Mermaid `.mmd` source and the
    light/dark SVG, `meta.viewpoint` names the stakeholder question, and `document_id` is set. A
    catalog, principles catalog or matrix carries its entries. For Phase C, the data set is the
-   data entity/component catalog, the data entity/business-function matrix, the application/data
-   matrix, and the conceptual (`conceptual_data`), logical (`logical_data`) and data
-   dissemination (`data_dissemination`) diagrams.
+   data entity/component catalog (`data_entity_catalog`), the data entity/business-function
+   matrix (`data_entity_business_function`), the application/data matrix (`application_data`),
+   and the conceptual (`conceptual_data`), logical (`logical_data`) and data dissemination
+   (`data_dissemination`) diagrams.
 5. **Contract.** `architecture.contracts_request` with the project, kind, phase, title and body;
    read it back with `architecture.contracts_get`. A distinct approver signs
    (`architecture.contracts_approve`); never the requester.

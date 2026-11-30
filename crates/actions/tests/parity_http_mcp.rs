@@ -2516,6 +2516,33 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             .fetch_one(&mut *conn)
             .await
             .expect("read the seeded artifact_type");
+            let document_id: Option<Uuid> = if kind == "diagram" {
+                Some(
+                    sqlx::query_scalar(
+                        "INSERT INTO document (tenant_id, project_id, title)
+                         VALUES ($1, $2, $3) RETURNING id",
+                    )
+                    .bind(ctx.tenant.as_uuid())
+                    .bind(project)
+                    .bind(format!("Parity {key} diagram"))
+                    .fetch_one(&mut *conn)
+                    .await
+                    .expect("insert a parity document"),
+                )
+            } else {
+                None
+            };
+            let meta = (kind == "diagram").then(|| json!({ "viewpoint": "the preliminary gate" }));
+            let entries = if matches!(kind, "catalog" | "principles_catalog" | "matrix") {
+                vec![store::architecture::NewEntry {
+                    axis_a: key.to_owned(),
+                    axis_b: "value".to_owned(),
+                    value: json!("present"),
+                    position: 0,
+                }]
+            } else {
+                Vec::new()
+            };
             let artifact = store::architecture::create_artifact_tx(
                 &mut *conn,
                 ctx.tenant,
@@ -2530,12 +2557,12 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                     purpose: Some("the preliminary gate's fixture".to_owned()),
                     stakeholders: None,
                     scope: None,
-                    document_id: None,
+                    document_id,
                     contract_id: None,
-                    meta: None,
+                    meta,
                     author_id: Some(ctx.alice_user),
                 },
-                &[],
+                &entries,
             )
             .await
             .expect("seed a preliminary artefact");
@@ -7783,6 +7810,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "plateau": "psa",
                     "artifact_kind": "catalog",
                     "title": format!("Parity artefact {}", Uuid::now_v7().simple()),
+                    "entries": [{ "axis_a": "parity", "value": "present" }],
                 })
             });
             expecting(sample, 201)

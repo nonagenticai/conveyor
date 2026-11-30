@@ -104,7 +104,7 @@ async fn approved(
         plateau,
         kind,
         key,
-        json!({ "project_id": project, "artifact_type_id": artifact_type_id }),
+        arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
     arch::approve_artifact(&f.running, &arch::id_of(&created)).await;

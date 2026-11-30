@@ -447,11 +447,23 @@ async fn the_phase_c_catalogue_is_seeded() {
     }
 }
 
-/// #1090: migration 0117 is idempotent — applying it twice adds one row per key.
+/// #1090: migration 0117 backfills an existing tenant and is idempotent — applying it twice
+/// restores one row per key.
 #[tokio::test]
 async fn migration_0117_is_idempotent() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db, &[]).await;
+    // The fixture's seed already carries the new rows; delete them so the migration's backfill
+    // path is what the assertion measures, not the seed path.
+    sqlx::query(
+        "DELETE FROM artifact_type
+          WHERE tenant_id = $1 AND phase_code = 'c' AND mandatory = false",
+    )
+    .bind(f.tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the seeded Phase C rows");
+
     const MIGRATION: &str = include_str!("../../../migrations/0117_phase_c_artifacts.sql");
     sqlx::raw_sql(MIGRATION)
         .execute(&db.super_pool)
@@ -464,6 +476,15 @@ async fn migration_0117_is_idempotent() {
 
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND phase_code = 'c' AND mandatory = false",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the backfilled keys");
+    assert_eq!(count, 16, "0117 did not restore the full Phase C set");
+    let conceptual: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
           WHERE tenant_id = $1 AND key = 'conceptual_data'
             AND phase_code = 'c' AND plateau = 'hld'",
     )
@@ -471,5 +492,5 @@ async fn migration_0117_is_idempotent() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count the seeded key");
-    assert_eq!(count, 1, "0117 is not idempotent");
+    assert_eq!(conceptual, 1, "0117 is not idempotent");
 }

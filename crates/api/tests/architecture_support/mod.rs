@@ -459,6 +459,31 @@ pub async fn artifact(
     created(running, "architecture.artifacts_create", input, None).await
 }
 
+/// The content `architecture.artifacts_approve` now requires (#1090): a diagram's document and
+/// viewpoint, or a catalog/principles-catalog/matrix's entries. Test fixtures that only exercise
+/// the phase gate use this so their approval is a legitimate artefact, not an empty row.
+pub async fn artifact_extra(
+    f: &Fixture,
+    project: &str,
+    key: &str,
+    kind: &str,
+    artifact_type_id: String,
+) -> Value {
+    let mut extra = json!({ "project_id": project, "artifact_type_id": artifact_type_id });
+    match kind {
+        "diagram" => {
+            let document = document(&f.pg, f.seeded.tenant_id, Some(project), key).await;
+            extra["document_id"] = json!(document);
+            extra["meta"] = json!({ "viewpoint": "the delivery chain" });
+        }
+        "catalog" | "principles_catalog" | "matrix" => {
+            extra["entries"] = json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]);
+        }
+        _ => {}
+    }
+    extra
+}
+
 pub async fn approve_artifact(running: &support::Running, id: &str) -> Value {
     ok(
         running,

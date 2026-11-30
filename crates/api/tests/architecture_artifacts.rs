@@ -151,7 +151,14 @@ async fn reuse_is_searchable_across_plateaus() {
         "hld",
         "diagram",
         "Enterprise capability map",
-        json!({ "project_id": project, "artifact_type_id": enterprise_type }),
+        arch::artifact_extra(
+            &f,
+            &project,
+            "business_capability_map",
+            "diagram",
+            enterprise_type,
+        )
+        .await,
     )
     .await;
     let enterprise_id = arch::id_of(&enterprise);
@@ -164,7 +171,7 @@ async fn reuse_is_searchable_across_plateaus() {
         "sd",
         "diagram",
         "Solution concept reuse probe",
-        json!({ "project_id": project, "artifact_type_id": solution_type }),
+        arch::artifact_extra(&f, &project, "solution_concept", "diagram", solution_type).await,
     )
     .await;
     let solution_id = arch::id_of(&solution);

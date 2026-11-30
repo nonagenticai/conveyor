@@ -97,7 +97,7 @@ async fn approved(
         plateau,
         kind,
         key,
-        json!({ "project_id": project, "artifact_type_id": artifact_type_id }),
+        arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
     arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
@@ -582,13 +582,24 @@ async fn the_standard_carries_the_architecture_tracks_e_to_h() {
 #[tokio::test]
 async fn the_prepared_profile_names_the_phase_c_set() {
     let f = arch::fixture().await;
-    const PHASE_C: [&str; 6] = [
+    const PHASE_C: [&str; 17] = [
         "data_entity_catalog",
         "data_entity_business_function",
         "application_data",
         "conceptual_data",
         "logical_data",
         "data_dissemination",
+        "application_portfolio",
+        "interface_catalog",
+        "application_organization",
+        "role_application",
+        "application_function",
+        "application_interaction",
+        "application_communication",
+        "application_use_case",
+        "process_application_realization",
+        "application_migration",
+        "software_distribution",
     ];
     let draft = arch::ok(
         &f.running,

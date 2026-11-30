@@ -64,9 +64,10 @@ approves — you prepare and never sign.
    the document carries the Mermaid `.mmd` source and the light/dark SVG, `meta.viewpoint` names
    the stakeholder question, and `document_id` is set. A catalog, principles catalog or matrix
    carries its entries. For **Phase C**, the standard's data set is explicit: the data
-   entity/component catalog, the data entity/business-function matrix, the application/data
-   matrix, and the conceptual (`conceptual_data`), logical (`logical_data`) and data
-   dissemination (`data_dissemination`) diagrams; one catalog does not satisfy Phase C.
+   entity/component catalog (`data_entity_catalog`), the data entity/business-function matrix
+   (`data_entity_business_function`), the application/data matrix (`application_data`), and the
+   conceptual (`conceptual_data`), logical (`logical_data`) and data dissemination
+   (`data_dissemination`) diagrams; one catalog does not satisfy Phase C.
 4. **Prepare the Board act.** `architecture.contracts_request` (or the existing draft), then
    `architecture.board_decide` with the evidence and a `delegation_ref`, then
    `architecture.contracts_approve` by a **distinct approver** (never the requester). Read the

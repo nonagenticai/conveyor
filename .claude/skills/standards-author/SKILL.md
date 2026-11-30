@@ -52,8 +52,9 @@ resolvable links, and a rendered page. Never approve your own output.
    diagram is a **document with a viewpoint**: the document carries the Mermaid `.mmd` source and
    the light/dark SVG, `meta.viewpoint` names the stakeholder question, and `document_id` is set.
    A catalog, principles catalog or matrix carries its entries. Phase C's data set is the data
-   entity/component catalog, the data entity/business-function matrix, the application/data
-   matrix, and the `conceptual_data` / `logical_data` / `data_dissemination` diagrams.
+   entity/component catalog (`data_entity_catalog`), the data entity/business-function matrix
+   (`data_entity_business_function`), the application/data matrix (`application_data`), and the
+   `conceptual_data` / `logical_data` / `data_dissemination` diagrams.
 3. **Author with the common metadata.** Owner, reviewer, review date, version, purpose,
    stakeholders, scope, project and published document, as the standard defines them.
 4. **Link only what exists.** Every relative Markdown link must resolve at the head; a private host
