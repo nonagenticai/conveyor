@@ -1,6 +1,7 @@
 # BDD delivery at the work package — the standard, the app, the public record and the skills
 
-**Status:** D0 of #933. This plan is the audit and the queue; D1–D4 are created by #933.
+**Status:** delivered. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are merged; this plan is the
+record of the audit and the queue it produced.
 **Programme project:** `SPEC-V2` (the V2 operating model). This is a cross-cutting plan, not a §12
 slice.
 
@@ -61,11 +62,13 @@ summary, so the owner's progress page cannot show whether a unit uses the standa
 global skill. A session can pass every current gate without using the standard by name.
 
 **F6 — the unit certificate is unchanged.** `docs/spec/lean/DeliveryModel.lean` `UnitObs` carries
-only `verifyParts`. This is a follow-on, not a prerequisite.
+only `verifyParts`. This is a follow-on, not a prerequisite. **Delivered by #1047**; its
+deployment-gated live certificate ran on the F6 model at #1064.
 
 **F7 — the four templates cite §8.5.** They should cite §5.8 once it exists. Correcting them edits
-`seed/output-standard.json` and regenerates `standards.*`, which the campaign lane (#930) is
-publishing. It is handed to that lane's next regeneration; this plan never writes the record.
+`seed/output-standard.json` and regenerates `standards.*`. **Delivered by #1073**: the four
+Delivery categories now cite §5.8 in the seed, the committed record and the 204 published pages;
+`templates/evidence` keeps §8.5 (it is a trace-chain document, not one of the four).
 
 ## The standard
 
@@ -143,9 +146,9 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 - The 222-document backfill (#930 and the campaign batches); no record writes here.
 - The evidence ratchet and scorecard (#929); their U3 shares `docs/design/delivery.js` and
   `scripts/ci/board.py` and is not started. D1 must sequence behind their U3 if it lands first.
-- The four templates' `spec: §8.5` → `§5.8` correction (F7): the campaign's next regeneration.
-- The Lean certificate facts (F6): a follow-on; `UnitObs` gains `story` and `scenarios`, and
-  `collect_units.py` uses the D1 parser.
+- ~~The four templates' `spec: §8.5` → `§5.8` correction (F7)~~ — delivered by #1073.
+- ~~The Lean certificate facts (F6)~~ — delivered by #1047; the live certificate on the deployed
+  model is #1064.
 
 ## Verification
 
@@ -160,8 +163,11 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 
 | Unit | Issue | Branch / PR | State |
 |---|---|---|---|
-| D0 | #933 | `issue/933-bdd-delivery` | this unit |
-| D1 | #934 | — | blocked-by #933 |
-| D2 | #935 | — | blocked-by #933 |
-| D3 | #936 | — | blocked-by #935 |
-| D4 | #937 | — | blocked-by #934 |
+| D0 | #933 | `issue/933-bdd-delivery` / #940 | merged |
+| D1 | #934 | #948 | merged |
+| D2 | #935 | #960 | merged (`5530c74d7`) |
+| D3 | #936 | #999 | merged (`69767e5a8`) |
+| D4 | #937 | #979 | merged (`9d2ce21fb`) |
+| F6 | #1047 | #1054 | merged (`08d4ab18e`) |
+| F6 live | #1064 | #1067 | merged (`8efc189ba`) |
+| F7 | #1073 | this unit | in flight |
