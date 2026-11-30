@@ -201,6 +201,14 @@ export async function render(ctx) {
   }
 
   if (canOpen) actions.append(button("kata.open", "Open an improvement"));
+  else {
+    actions.append(
+      el("p", {
+        class: "field-hint",
+        text: "kata.open is not in this role's manifest; the open sheet appears when the action is granted.",
+      }),
+    );
+  }
   if (canPropose) actions.append(button("lessons.propose", "Propose a lesson"));
   for (const [label, name] of ACTS) {
     if (ctx.hasAction(name)) acts.append(act(name, label));

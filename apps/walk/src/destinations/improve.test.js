@@ -12,6 +12,7 @@ test("a propose-only principal sees the write and the named missing read", async
   assert.ok(button, "the lesson write renders under its own grant");
   await click(button);
   assert.ok(ctx.calls.some(([kind, name]) => kind === "open" && name === "lessons.propose"));
+  assert.match(allText(element), /kata\.open is not in this role's manifest/);
   assert.match(allText(element), /kata\.get is not in this role's manifest/);
   assert.equal(
     ctx.calls.some(([kind, name]) => kind === "invoke" && name === "kata.get"),
