@@ -532,7 +532,7 @@ pub async fn seed_standard_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, ArchitectureStoreError> {
-    let rows: [(&str, &str, &str, &str, &str, bool); 34] = [
+    let rows: [(&str, &str, &str, &str, &str, bool); 36] = [
         (
             "principles_catalog",
             "Principles Catalog",
@@ -809,6 +809,25 @@ pub async fn seed_standard_tx(
             "Software Distribution Diagram",
             "diagram",
             "c",
+            "hld",
+            false,
+        ),
+        // SPEC_V2 §8.1's Phase B notation types (migration 0118): the UML business use case and
+        // the BPMN process flow. Seeded non-mandatory so no live phase gate grows; the Board may
+        // name them in a later profile, and a later migration may flip them to mandatory.
+        (
+            "business_use_case",
+            "Business Use Case Diagram",
+            "diagram",
+            "b",
+            "hld",
+            false,
+        ),
+        (
+            "process_flow",
+            "Process Flow Diagram",
+            "diagram",
+            "b",
             "hld",
             false,
         ),
