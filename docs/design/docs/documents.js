@@ -6797,6 +6797,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-gate-audit.md"
     },
     {
+      "title": "GEMBA-WALK — The real sign-in proof",
+      "path": "docs/evidence/walk-identity-proof.html",
+      "source": "docs/evidence/walk-identity-proof.md",
+      "section": "Evidence",
+      "sha256": "9a4fc57cd5a987c1d9834ce2a33c28a34f91915923afc0cf6ec28d6c3c0981ab",
+      "bytes": 3868,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-identity-proof.md"
+    },
+    {
       "title": "The walk's performance record (W7)",
       "path": "docs/evidence/walk-perf.html",
       "source": "docs/evidence/walk-perf.md",
