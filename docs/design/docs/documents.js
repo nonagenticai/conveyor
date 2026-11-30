@@ -1122,8 +1122,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/GEMBA-WALK/acts.html",
       "source": "docs/evidence/rework/GEMBA-WALK/acts.md",
       "section": "Evidence",
-      "sha256": "f2d5572ce7ecc9319bb641198ba462a1f158c9043e9487b3171c8cf9a95c57b8",
-      "bytes": 120,
+      "sha256": "6d26fe3091129453a79c74b82ae52a1ed03adae23e4f2884064078a5038b807e",
+      "bytes": 4153,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/GEMBA-WALK/acts.md"
     },
     {
