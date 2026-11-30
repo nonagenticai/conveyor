@@ -1,0 +1,560 @@
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/scripts/rework-project.py --project T6 --content docs/evidence/rework/tranche-11/rework-content-T6.json --tranche-label tranche 11 --demo-cadence 01a22b97-16da-7c3e-a1c5-a61f3d37996f
+
+  01 projects.reopen ok
+  02 projects.charter ok
+  03 approvals.decide ok
+  closure outputs: already ['closure-review']
+  04 architecture.contracts_request ok
+  05 architecture.board_decide ok
+  06 architecture.contracts_approve ok
+  07 documents.compose ok
+  08 documents.publish ok
+  09 architecture.artifacts_create ok
+  10 architecture.artifacts_approve ok
+  11 documents.compose ok
+  12 documents.publish ok
+  13 architecture.artifacts_create ok
+  14 architecture.artifacts_approve ok
+  15 documents.compose ok
+  16 documents.publish ok
+  17 architecture.artifacts_create ok
+  18 architecture.artifacts_approve ok
+  19 documents.compose ok
+  20 documents.publish ok
+  21 architecture.artifacts_create ok
+  22 architecture.artifacts_approve ok
+  23 documents.compose ok
+  24 documents.publish ok
+  25 architecture.artifacts_create ok
+  26 architecture.artifacts_approve ok
+  27 documents.compose ok
+  28 documents.publish ok
+  29 architecture.artifacts_create ok
+  30 architecture.artifacts_approve ok
+  31 documents.compose ok
+  32 documents.publish ok
+  33 architecture.artifacts_create ok
+  34 architecture.artifacts_approve ok
+  35 architecture.artifacts_link ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 documents.compose ok
+  43 documents.publish ok
+  document architecture-artifact: published
+  44 documents.compose ok
+  45 documents.publish ok
+  document user-stories: published
+  46 documents.compose ok
+  47 documents.publish ok
+  document acceptance-criteria: published
+  48 documents.compose ok
+  49 documents.publish ok
+  document definition-of-ready: published
+  50 documents.compose ok
+  51 documents.publish ok
+  document definition-of-done: published
+  document inception-analysis: already present and published
+  52 documents.compose ok
+  53 documents.publish ok
+  document architecture-analysis: published
+  document architecture-design: already present and published
+  54 documents.compose ok
+  55 documents.publish ok
+  document statement-of-architecture-work: published
+  56 architecture.contracts_request ok
+  57 architecture.board_decide ok
+  58 architecture.contracts_approve ok
+  59 registers.create ok
+  60 registers.create ok
+  61 registers.create ok
+  62 registers.create ok
+  63 registers.create ok
+  64 registers.create ok
+  benefit transitions: none in the content
+  65 projects.baseline ok
+  66 projects.baseline ok
+  67 approvals.decide ok
+  68 projects.baseline ok
+  69 approvals.decide ok
+  70 documents.compose ok
+  71 documents.publish ok
+  72 documents.publish ok
+  73 documents.update ok
+  74 documents.publish ok
+  project-brief output: body corrected and republished
+  75 documents.publish ok
+  76 documents.update ok
+  77 documents.publish ok
+  evidence output: body corrected and republished
+  78 architecture.reviews_record ok
+  79 wbs.update ok
+  80 cadences.credit_demo ok
+  81 approvals.decide ok
+  82 changes.request ok
+  83 registers.update ok
+  84 approvals.decide ok
+  record fixes: none in the content
+  85 approvals.request ok
+  86 approvals.decide ok
+  87 cards.comment ok
+  88 cards.move ok
+  89 cards.move ok
+  card cleared: std-togaf-architecture-artifact-t6:T6
+  card discharge: 1 card(s) cleared of 30 open package(s)
+  90 projects.close_request ok
+  91 approvals.decide ok
+  92 approvals.request ok
+  93 approvals.decide ok
+
+rework: projects.close refused at act 94: error: projects.close refused (409): project T6 cannot close until its mandatory artefacts exist (missing: project-registers, project-wbs)
+FAILED: projects.close: transport exited 1
+
+[exit 1]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/scripts/publish-artefact-bodies.py --apply --project T6 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T6-snap-9f47osxb/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T6-snap-9f47osxb/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/docs/evidence/rework/batch/tranche-11/T6-bodies --local-bin /tmp/963-bin/conveyor
+
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "change-control",
+      "document_id": "01a22ba9-7d7d-72e2-8ba8-1488060c83e3",
+      "natural_key": "artefact:T6:change-control:3ef870d0c63c4129",
+      "body_sha256": "3ef870d0c63c41290b519c5c2e1fdf228bce4775a3df0b9072fda9a5947d90b5"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "compliance-review",
+      "document_id": "01a22ba9-a421-727a-9b7d-9563aed8bcb4",
+      "natural_key": "artefact:T6:compliance-review:1226f856ed3166fb",
+      "body_sha256": "1226f856ed3166fbdb5d89e694c42060e04813e93cd89fda09c18caeb9c8cd03"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "delivery-contract",
+      "document_id": "01a22ba9-cb62-7635-8526-ea577be85691",
+      "natural_key": "artefact:T6:delivery-contract:12bb13efa7efd9ba",
+      "body_sha256": "12bb13efa7efd9ba98faeb13c1a5fa13a980dae4ede1449b57975a280538489a"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-baseline",
+      "document_id": "01a22ba9-f2f5-767b-a4a1-a2ee09563ca1",
+      "natural_key": "artefact:T6:project-baseline:9f2618cb79e7c637",
+      "body_sha256": "9f2618cb79e7c6372830dd0a6c7f0cfb22c48e79cc3cf9bd1fa12b92edddd32a"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-registers",
+      "document_id": "01a22baa-1acd-7361-87a3-2257b5d990e3",
+      "natural_key": "artefact:T6:project-registers:d8188f8b26491e31",
+      "body_sha256": "d8188f8b26491e31e58982c5d02e2f70f93a31b5f02d2f2c945d84589bbd6636"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-wbs",
+      "document_id": "01a22baa-4182-74a9-9322-b49bec2f516c",
+      "natural_key": "artefact:T6:project-wbs:eb490e33b829baff",
+      "body_sha256": "eb490e33b829baff3baa48e0977391ce66871e73a71da1038877d32b22346745"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "closure-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 8,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
+  }
+}
+
+
+[exit 1]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/scripts/rework-project.py --project T6 --content docs/evidence/rework/tranche-11/rework-content-T6.json --tranche-label tranche 11 --demo-cadence 01a22b97-16da-7c3e-a1c5-a61f3d37996f
+
+  reopen: not needed
+  charter: already approved
+  closure outputs: already ['closure-review']
+  SoAW: already live
+  artefact: Stakeholder Map — T6 Development project (Phase A) already present
+  artefact: Driver/Goal/Objective Catalog — T6 Development project (Phase A) already present
+  artefact: Requirements Catalog — T6 Development project (Phase A) already present
+  artefact: Solution Concept Diagram — T6 Development project (Phase A) already present
+  artefact: Business Capability Map — T6 Development project (Phase B) already present
+  artefact: Data Entity/Data Component Catalog — T6 Development project (Phase C) already present
+  artefact: Technology Standards Catalog — T6 Development project (Phase D) already present
+  01 architecture.artifacts_link ok
+  02 architecture.artifacts_link ok
+  03 architecture.artifacts_link ok
+  04 architecture.artifacts_link ok
+  05 architecture.artifacts_link ok
+  06 architecture.artifacts_link ok
+  07 architecture.artifacts_link ok
+  document architecture-artifact: already present and published
+  document user-stories: already present and published
+  document acceptance-criteria: already present and published
+  document definition-of-ready: already present and published
+  document definition-of-done: already present and published
+  document inception-analysis: already present and published
+  document architecture-analysis: already present and published
+  document architecture-design: already present and published
+  document statement-of-architecture-work: already present and published
+  delivery contract: already live
+  register risk: A gate could exist in code and still be bypassed by a hand merge already present
+  register risk: The rollback behaviour is proved for one migration boundary only already present
+  register issue: The deploy applier gap: the live rollback ran through the deployment repository, not conveyor's applier already present
+  register assumption: The tenant auto-merge policy row is authoritative already present
+  register dependency: T6 depends on T5, T13 and P0 already present
+  register benefit: B3 Self-development: the conveyor changes itself with rollback already present
+  benefit transitions: none in the content
+  baseline: already taken
+  schedule baseline: already taken
+  cost baseline: already taken
+  closure-review output: already published
+  project-brief output: current
+  evidence output: current
+  Phase-G review: already recorded
+  08 cadences.credit_demo ok
+  baseline approval: none pending
+  change control: 1 change row(s) present
+  record fixes: none in the content
+  card discharge: 0 card(s) cleared of 30 open package(s)
+  closure gate: already approved
+  destructive gate: already approved
+  09 projects.close ok
+  closed T6: 01a1d039-0d34-7973-8989-0b83246fc888
+T6: 9 acts recorded
+
+
+[exit 0]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/scripts/publish-artefact-bodies.py --apply --project T6 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T6-snap-ndqnq38k/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T6-snap-ndqnq38k/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-963/docs/evidence/rework/batch/tranche-11/T6-bodies --local-bin /tmp/963-bin/conveyor
+
+{
+  "schema": "artefact-publication/v1",
+  "applied": [],
+  "skipped": [
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "change-control",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "closure-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "compliance-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "delivery-contract",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-baseline",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-registers",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "project-wbs",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "T6",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 2,
+    "present": 6,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
+  }
+}
+
+
+[exit 1]
+
