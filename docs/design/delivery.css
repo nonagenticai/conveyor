@@ -736,6 +736,16 @@ a.kanban-open:hover {
   font-size: 0.68rem;
   opacity: 0.65;
 }
+.std-stamp {
+  margin-left: 0.5rem;
+  font-size: 0.68rem;
+  opacity: 0.75;
+}
+.std-stamp.stale {
+  color: #b91c1c;
+  opacity: 1;
+  font-weight: 600;
+}
 .std-missing {
   display: block;
   font-size: 0.72rem;

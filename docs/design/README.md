@@ -6,12 +6,15 @@ Open it directly in a browser; no build or server is required. When `data/snapsh
 Organisation, Jobs, Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the
 snapshot hash and timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.
 The Plan **Boards** tab is a join, not a seed: it renders each project's GitHub issues from the
-issue registry fetched at publish, joined to the conveyor's own cards and runs. A unit with no real
-card is shown as **not intaken**. V1 surfaces implemented in the Rust app are unlabelled.
-The registry is refreshed by the `issue-registry` workflow
-(`.github/workflows/issue-registry.yml`), which runs `scripts/fetch-issues.sh` on every push to
-`main` and daily, and opens one generated-data PR when GitHub's issues have moved; merging that PR
-rebuilds the image the API serves the file from.
+live issue registry (or its committed fallback), joined to the conveyor's own cards and runs. A
+unit with no real card is shown as **not intaken**. V1 surfaces implemented in the Rust app are
+unlabelled.
+The registry is served live by the app at `/design/data/issues.json`
+(`crates/api/src/issues.rs`, a 30 s cache) when the deployment carries a read-only GitHub token.
+The committed `data/issues.json` is the **build-time fallback**: its payload carries
+`source: file`, `stale: true` and its age, and no page renders it as a live read.
+`scripts/fetch-issues.sh` remains runnable to regenerate that fallback by hand; there is no
+generated registry pull request (#1082).
 
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
@@ -318,6 +321,29 @@ placeholder snapshot and the public issue registry) beside the runtime files, so
 Documents destination and data links resolve. `node
 docs/design/scripts/check-console.cjs` is the console gate: a signed-out pack makes zero API
 requests, a signed-in one sends the actions it renders, and the 401/412 paths are rendered.
+
+## Lifecycle words
+
+A unit of work moves through four reader-facing states. The wire values on the record stay
+`OPEN`/`CLOSED`; the pack and the app render the lifecycle word, and no unit or project render
+says `Closed`.
+
+**Open → Claimed → In review → Completed**
+
+| State | What it means | The exit |
+|---|---|---|
+| Open | the unit is in the queue and unclaimed | a pushed `issue/<n>-*` branch claims it → Claimed |
+| Claimed | a session owns the branch | the PR opens when the acceptance command is green → In review |
+| In review | the PR is open and CI runs | merged → Completed; closed without a merge → Not planned |
+| Completed | delivered | — |
+
+The two exits are **Completed** (the PR merged) and **Not planned** (the issue closed without a
+merge). A closed issue with no PR data reads Completed: absence of PR data is not evidence of
+abandonment. Incident rows keep `Closed`/`Resolved` (an incident is not a unit of work), and an
+ADM phase reads `Complete`.
+
+`docs/design/scripts/check-vocabulary.cjs` refuses a unit or project render that maps a closed
+state to the literal `Closed`; it runs in the `design-pack` job.
 
 ## Documents
 

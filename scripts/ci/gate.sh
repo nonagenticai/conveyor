@@ -41,6 +41,12 @@ if [ "${1:-}" = "--print-route" ]; then
   exit 0
 fi
 
+# The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
+# scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
+# "the same checks the repository's CI runs" was false for the thirty data checks.
+echo "==> design pack (data): the list ci-public runs"
+bash scripts/ci/design-pack.sh --data
+
 need cargo "install Rust from https://rustup.rs"
 
 # Check the guard's floor before any service starts: this is the cheapest guarded command

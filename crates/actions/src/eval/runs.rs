@@ -108,6 +108,11 @@ pub struct RunView {
     pub eval_id: String,
     /// The frozen instrument.
     pub version_id: String,
+    /// The instrument digest **as the rows stood when this run was created** — the measurement's
+    /// own record, which a later edit to a case cannot re-point (v1-p93-1). `null` only on runs
+    /// that predate migration 0111.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument_digest: Option<String>,
     /// `baseline | v<N>`.
     pub variant: String,
     /// The climb round; `0` outside a climb.
@@ -148,6 +153,7 @@ fn run_view(run: &Run) -> RunView {
         id: run.id.to_string(),
         eval_id: run.eval_id.to_string(),
         version_id: run.version_id.to_string(),
+        instrument_digest: run.instrument_digest.clone(),
         variant: run.variant.as_str(),
         round: run.round,
         mode: run.mode.as_str().to_owned(),

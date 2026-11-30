@@ -1,0 +1,94 @@
+{
+  "body_sha256": "15bee11f22ba971e84f0c0e493c797b992fc8a6a4fe564b89de7cb2bcf2794a1",
+  "category": "delivery-contract",
+  "headings": [
+    {
+      "heading": "Commitments",
+      "required": true,
+      "sources": [
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "contract_field",
+          "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 0,
+          "file": "",
+          "kind": "absence",
+          "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Compliance method",
+      "required": true,
+      "sources": [
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "contract_field",
+          "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 0,
+          "file": "",
+          "kind": "absence",
+          "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Approval",
+      "required": true,
+      "sources": [
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "contract_approval",
+          "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "delivery-contract",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "d8bbc1788eff4b1aed8e594d4080d217114acf7d0c0be4183910639121fcff3b",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+    "key": "S13",
+    "kind": "project",
+    "title": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored"
+  },
+  "title": "Delivery Contract \u2014 Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored"
+}

@@ -1,0 +1,700 @@
+//! U1 (#998): the live issue registry.
+//!
+//! `cargo test -p conveyor-api --test issues`.
+//!
+//! A stub GitHub serves the lists; the signed-in route matches its counts and its merged map;
+//! no token serves the committed file marked stale; a signed-out caller is refused; a title is
+//! redacted on both doors (the signed-in route and the signed-out pack path).
+
+#[path = "../../actions/tests/support/mod.rs"]
+mod support;
+
+use axum::extract::{Query, State};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+
+/// The GraphQL answer for "no open pull requests".
+fn empty_queue() -> Value {
+    json!({"data": {"repository": {"pullRequests": {"nodes": []}, "refs": {"nodes": []}}}})
+}
+
+#[derive(Clone)]
+struct Stub {
+    issues: Value,
+    pulls: Value,
+    queue: Value,
+}
+
+async fn stub_issues(State(stub): State<Stub>) -> Json<Value> {
+    Json(stub.issues.clone())
+}
+
+async fn stub_pulls(State(stub): State<Stub>) -> Json<Value> {
+    Json(stub.pulls.clone())
+}
+
+async fn stub_graphql(State(stub): State<Stub>) -> Json<Value> {
+    Json(stub.queue.clone())
+}
+
+/// A stub GitHub serving one page of issues and pulls, on its own loopback port.
+async fn start_stub(issues: Value, pulls: Value) -> String {
+    start_stub_with_queue(issues, pulls, empty_queue()).await
+}
+
+/// The same stub with a GraphQL queue answer.
+async fn start_stub_with_queue(issues: Value, pulls: Value, queue: Value) -> String {
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(stub_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(stub_pulls))
+        .route("/graphql", post(stub_graphql))
+        .with_state(Stub {
+            issues,
+            pulls,
+            queue,
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    format!("http://{address}")
+}
+
+#[derive(Clone)]
+struct PagedStub {
+    issue_pages: Vec<Value>,
+    pull_pages: Vec<Value>,
+    queue: Value,
+}
+
+fn page_of(pages: &[Value], query: &HashMap<String, String>) -> Json<Value> {
+    let page: usize = query
+        .get("page")
+        .and_then(|page| page.parse().ok())
+        .unwrap_or(1);
+    Json(
+        pages
+            .get(page.saturating_sub(1))
+            .cloned()
+            .unwrap_or_else(|| json!([])),
+    )
+}
+
+async fn paged_issues(
+    State(stub): State<PagedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    page_of(&stub.issue_pages, &query)
+}
+
+async fn paged_pulls(
+    State(stub): State<PagedStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> Json<Value> {
+    page_of(&stub.pull_pages, &query)
+}
+
+async fn paged_graphql(State(stub): State<PagedStub>) -> Json<Value> {
+    Json(stub.queue.clone())
+}
+
+/// A stub GitHub serving a distinct list per `page` query, so the pagination loop is exercised.
+async fn start_paged_stub(issue_pages: Vec<Value>, pull_pages: Vec<Value>) -> String {
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(paged_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(paged_pulls))
+        .route("/graphql", post(paged_graphql))
+        .with_state(PagedStub {
+            issue_pages,
+            pull_pages,
+            queue: empty_queue(),
+        });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    format!("http://{address}")
+}
+
+fn config(
+    pg: &support::Pg,
+    token: Option<&str>,
+    github_base: Option<&str>,
+    web_root: Option<&str>,
+) -> conveyor_api::Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let token = token.map(str::to_owned);
+    let github_base = github_base.map(str::to_owned);
+    let web_root = web_root.map(str::to_owned);
+    conveyor_api::Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_PUBLIC_TENANT" => Some("public".into()),
+        "CONVEYOR_WEB_ROOT" => web_root.clone(),
+        "GITHUB_READ_TOKEN" => token.clone(),
+        "CONVEYOR_GITHUB_API_BASE" => github_base.clone(),
+        _ => None,
+    })
+    .expect("test config")
+}
+
+async fn signed_in_get(running: &support::Running, path: &str) -> reqwest::Response {
+    reqwest::Client::new()
+        .get(format!("{}{path}", running.base()))
+        .header(reqwest::header::AUTHORIZATION, "Bearer dev:alice")
+        .send()
+        .await
+        .expect("http request")
+}
+
+async fn anonymous_get(running: &support::Running, path: &str) -> reqwest::Response {
+    reqwest::Client::new()
+        .get(format!("{}{path}", running.base()))
+        .send()
+        .await
+        .expect("http request")
+}
+
+fn issue(number: u64, title: &str, state: &str) -> Value {
+    json!({
+        "number": number,
+        "title": title,
+        "state": state,
+        "state_reason": if state == "closed" { Value::String("completed".into()) } else { Value::Null },
+        "html_url": format!("https://github.com/nonagenticai/conveyor/issues/{number}"),
+        "updated_at": "2026-11-29T00:00:00Z",
+        "created_at": "2026-11-01T00:00:00Z",
+        "labels": [{"name": "unit", "color": "1D76DB"}],
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn live_route_matches_github() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let issues = json!([
+        issue(3, "the third", "open"),
+        issue(2, "the second", "closed"),
+        issue(1, "the first", "open"),
+    ]);
+    let pulls = json!([
+        {
+            "number": 100,
+            "state": "closed",
+            "merged_at": "2026-11-29T01:00:00Z",
+            "updated_at": "2026-11-29T01:00:00Z",
+            "head": {"ref": "issue/2-the-second"},
+            "body": "Closes #2",
+        },
+        {
+            "number": 101,
+            "state": "open",
+            "merged_at": null,
+            "updated_at": "2026-11-29T02:00:00Z",
+            "head": {"ref": "issue/1-the-first"},
+            "body": "Fixes #1",
+        },
+    ]);
+    let base = start_stub(issues, pulls).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 200, "the signed-in route answers");
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "github");
+    assert_eq!(body["stale"], false);
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 3, "one row per issue, no pull row");
+    let by_number = |number: u64| {
+        rows.iter()
+            .find(|row| row["number"] == number)
+            .expect("a row")
+            .clone()
+    };
+    assert_eq!(by_number(2)["state"], "closed");
+    assert_eq!(by_number(1)["state"], "open");
+    assert_eq!(by_number(2)["labels"][0]["name"], "unit");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn merged_pr_marks_completion() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let issues = json!([
+        issue(10, "closed by the body", "closed"),
+        issue(11, "closed by the branch", "closed"),
+        issue(12, "not linked", "closed"),
+    ]);
+    let pulls = json!([
+        {
+            "number": 200,
+            "state": "closed",
+            "merged_at": "2026-11-29T03:00:00Z",
+            "updated_at": "2026-11-29T03:00:00Z",
+            "head": {"ref": "docs/unrelated"},
+            "body": "This one RESOLVES: #10 in prose.",
+        },
+        {
+            "number": 201,
+            "state": "closed",
+            "merged_at": "2026-11-29T04:00:00Z",
+            "updated_at": "2026-11-29T04:00:00Z",
+            "head": {"ref": "issue/11-closed-by-the-branch"},
+            "body": "No keyword here.",
+        },
+        {
+            "number": 202,
+            "state": "open",
+            "merged_at": null,
+            "updated_at": "2026-11-29T05:00:00Z",
+            "head": {"ref": "issue/12-not-linked"},
+            "body": "Closes #12",
+        },
+    ]);
+    let base = start_stub(issues, pulls).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let rows = body["issues"].as_array().expect("rows");
+    let by_number = |number: u64| {
+        rows.iter()
+            .find(|row| row["number"] == number)
+            .expect("a row")
+            .clone()
+    };
+    assert_eq!(by_number(10)["merged"], true, "the body's keyword links it");
+    assert_eq!(by_number(10)["mergedAt"], "2026-11-29T03:00:00Z");
+    assert_eq!(by_number(11)["merged"], true, "the lane branch links it");
+    assert_eq!(by_number(11)["mergedAt"], "2026-11-29T04:00:00Z");
+    assert_eq!(
+        by_number(12)["merged"],
+        false,
+        "an open pull merges nothing"
+    );
+    assert_eq!(by_number(12)["mergedAt"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_merged_pull_is_found_beyond_the_oldest_open_issue() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+
+    // The old stop compared the pull page with the oldest *open* issue. The open issue here is
+    // newer than every pull on page 1, and the merged pull is on page 2: the old code stopped
+    // before it and reported merged:false for a closed issue that had been delivered.
+    let mut target = issue(5000, "delivered long ago", "closed");
+    target["created_at"] = json!("2026-09-01T00:00:00Z");
+    let mut open = issue(5001, "still open", "open");
+    open["created_at"] = json!("2026-11-29T00:00:00Z");
+
+    let mut issue_page = vec![target, open];
+    for number in 1..=98u64 {
+        issue_page.push(issue(number, "filler", "closed"));
+    }
+    let issue_pages = vec![json!(issue_page), json!([])];
+
+    let mut old_pulls = Vec::new();
+    for number in 1..=100u64 {
+        old_pulls.push(json!({
+            "number": number,
+            "state": "closed",
+            "merged_at": null,
+            "updated_at": "2026-09-02T00:00:00Z",
+            "head": {"ref": format!("docs/filler-{number}")},
+            "body": "",
+        }));
+    }
+    let merged = json!({
+        "number": 900,
+        "state": "closed",
+        "merged_at": "2026-09-03T00:00:00Z",
+        "updated_at": "2026-09-03T00:00:00Z",
+        "head": {"ref": "issue/5000-delivered-long-ago"},
+        "body": "",
+    });
+    let pull_pages = vec![json!(old_pulls), json!([merged])];
+
+    let base = start_paged_stub(issue_pages, pull_pages).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let row = body["issues"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["number"] == 5000)
+        .expect("the target row")
+        .clone();
+    assert_eq!(row["merged"], true, "the page-2 pull links it");
+    assert_eq!(row["mergedAt"], "2026-09-03T00:00:00Z");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn missing_token_serves_file_stale() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let web_root = std::env::temp_dir().join(format!("conveyor-998-{}", uuid::Uuid::new_v4()));
+    let design = web_root.join("design/data");
+    std::fs::create_dir_all(&design).expect("temp root");
+    std::fs::write(
+        design.join("issues.json"),
+        serde_json::to_vec(&json!({
+            "schema": "issue-registry/v1",
+            "issues": [issue(7, "from the committed file", "open")],
+        }))
+        .expect("fixture"),
+    )
+    .expect("write the fixture");
+    let running =
+        support::Running::start_with_config(config(&pg, None, None, web_root.to_str())).await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 200);
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file", "no token means the committed file");
+    assert_eq!(body["stale"], true, "and it says so");
+    assert!(body["age_seconds"].is_u64(), "with its age");
+    assert_eq!(body["issues"].as_array().expect("rows").len(), 1);
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn redacts_titles_on_both_paths() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let raw = "at /Users/georgedekker/secret and a@b.com and ghp_ABCDEFGHIJKLMNOPQRSTUVWX and 10.1.2.3 via nonagenticai/gitops-production / strato-vps";
+    let issues = json!([issue(20, raw, "open")]);
+    let base = start_stub(issues, json!([])).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let signed_in: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let signed_in_title = signed_in["issues"][0]["title"]
+        .as_str()
+        .expect("a title")
+        .to_owned();
+    assert!(
+        !signed_in_title.contains("/Users/georgedekker"),
+        "{signed_in_title}"
+    );
+    assert!(!signed_in_title.contains("a@b.com"), "{signed_in_title}");
+    assert!(!signed_in_title.contains("ghp_"), "{signed_in_title}");
+    assert!(!signed_in_title.contains("10.1.2.3"), "{signed_in_title}");
+    assert!(
+        !signed_in_title.contains("nonagenticai/gitops-production"),
+        "the org link is stripped: {signed_in_title}"
+    );
+    assert!(!signed_in_title.contains("strato-vps"), "{signed_in_title}");
+    assert!(
+        signed_in_title.contains("[redacted-path]"),
+        "{signed_in_title}"
+    );
+
+    let signed_out: Value = anonymous_get(&running, "/design/data/issues.json")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let signed_out_title = signed_out["issues"][0]["title"].as_str().expect("a title");
+    assert_eq!(
+        signed_out_title, signed_in_title,
+        "the pack path serves the same redacted rows from the same cache"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signed_out_is_refused() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running = support::Running::start_with_config(config(&pg, None, None, None)).await;
+    let response = anonymous_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 401, "the live route is signed in");
+}
+
+/// P1.3: every issue row carries the pull requests that name it — open and merged.
+#[tokio::test(flavor = "multi_thread")]
+async fn issue_rows_carry_their_prs() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let issues = json!([
+        issue(30, "in review", "open"),
+        issue(31, "delivered", "closed"),
+        issue(32, "with no pull", "open"),
+    ]);
+    let pulls = json!([
+        {
+            "number": 300,
+            "state": "open",
+            "merged_at": null,
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/300",
+            "head": {"ref": "issue/30-in-review"},
+            "body": "Closes #30",
+        },
+        {
+            "number": 301,
+            "state": "closed",
+            "merged_at": "2026-11-29T06:00:00Z",
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/301",
+            "head": {"ref": "issue/31-delivered"},
+            "body": "Closes #31",
+        },
+    ]);
+    let base = start_stub(issues, pulls).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let rows = body["issues"].as_array().expect("rows");
+    let by_number = |number: u64| {
+        rows.iter()
+            .find(|row| row["number"] == number)
+            .expect("a row")
+            .clone()
+    };
+    let review = by_number(30);
+    assert_eq!(review["prs"][0]["number"], 300);
+    assert_eq!(review["prs"][0]["state"], "open");
+    assert_eq!(review["prs"][0]["merged"], false);
+    assert_eq!(
+        review["prs"][0]["url"],
+        "https://github.com/nonagenticai/conveyor/pull/300"
+    );
+    let delivered = by_number(31);
+    assert_eq!(delivered["prs"][0]["number"], 301);
+    assert_eq!(delivered["prs"][0]["merged"], true);
+    assert_eq!(delivered["prs"][0]["mergedAt"], "2026-11-29T06:00:00Z");
+    let none = by_number(32);
+    assert_eq!(
+        none["prs"].as_array().expect("a list").len(),
+        0,
+        "an issue with no pull carries an empty list, never an invented delivery fact"
+    );
+}
+
+/// P1.1: a registry spread over several pages is fetched in full.
+#[tokio::test(flavor = "multi_thread")]
+async fn sweep_is_complete() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+
+    let mut first_page = Vec::new();
+    for number in 1..=100u64 {
+        first_page.push(issue(number, "filler", "open"));
+    }
+    let issue_pages = vec![json!(first_page), json!([issue(101, "the last", "open")])];
+
+    let mut first_pulls = Vec::new();
+    for number in 1..=100u64 {
+        first_pulls.push(json!({
+            "number": 1000 + number,
+            "state": "closed",
+            "merged_at": null,
+            "html_url": format!("https://github.com/nonagenticai/conveyor/pull/{}", 1000 + number),
+            "head": {"ref": format!("docs/filler-{number}")},
+            "body": "",
+        }));
+    }
+    let pull_pages = vec![
+        json!(first_pulls),
+        json!([{
+            "number": 2000,
+            "state": "closed",
+            "merged_at": "2026-11-29T07:00:00Z",
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/2000",
+            "head": {"ref": "issue/101-the-last"},
+            "body": "Closes #101",
+        }]),
+    ];
+    let base = start_paged_stub(issue_pages, pull_pages).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(body["source"], "github");
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 101, "every page of issues is served");
+    let last = rows
+        .iter()
+        .find(|row| row["number"] == 101)
+        .expect("the page-2 issue");
+    assert_eq!(last["prs"][0]["number"], 2000, "the page-2 pull links it");
+    assert_eq!(last["merged"], true);
+}
+
+/// P1.2: a budget that cannot finish the sweep serves the committed file, not a short map.
+#[tokio::test(flavor = "multi_thread")]
+async fn truncated_refresh_serves_stale() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let web_root = std::env::temp_dir().join(format!("conveyor-1045-{}", uuid::Uuid::new_v4()));
+    let design = web_root.join("design/data");
+    std::fs::create_dir_all(&design).expect("temp root");
+    std::fs::write(
+        design.join("issues.json"),
+        serde_json::to_vec(&json!({
+            "schema": "issue-registry/v1",
+            "issues": [issue(999, "from the committed file", "open")],
+        }))
+        .expect("fixture"),
+    )
+    .expect("write the fixture");
+
+    // 40 pages that are always full: any budget below 40 truncates the sweep.
+    let full_page: Vec<Value> = (1..=100u64)
+        .map(|number| issue(number, "filler", "open"))
+        .collect();
+    let issue_pages: Vec<Value> = (0..40).map(|_| json!(full_page.clone())).collect();
+    let base = start_paged_stub(issue_pages, vec![json!([])]).await;
+    let running = support::Running::start_with_config(config(
+        &pg,
+        Some("read-token"),
+        Some(&base),
+        web_root.to_str(),
+    ))
+    .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        body["source"], "file",
+        "a truncated sweep must not be served as a github snapshot"
+    );
+    assert_eq!(body["stale"], true);
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(
+        rows.len(),
+        1,
+        "the committed file is served, not a short map"
+    );
+    assert_eq!(rows[0]["number"], 999);
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
+/// P1.4: the signed-in body carries the open-PR queue; the public body does not.
+#[tokio::test(flavor = "multi_thread")]
+async fn open_pulls_carry_merge_state() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let issues = json!([issue(1045, "the delivery tree", "open")]);
+    let queue = json!({"data": {"repository": {"pullRequests": {"nodes": [
+        {
+            "number": 1045,
+            "title": "the delivery tree",
+            "url": "https://github.com/nonagenticai/conveyor/pull/1045",
+            "state": "OPEN",
+            "isDraft": false,
+            "mergeStateStatus": "CLEAN",
+            "mergeable": "MERGEABLE",
+            "autoMergeRequest": null,
+            "statusCheckRollup": {"state": "SUCCESS"},
+            "headRefName": "issue/1045-readmodel-panels",
+            "createdAt": "2026-11-29T17:00:00Z",
+            "updatedAt": "2026-11-29T18:00:00Z",
+            "closingIssuesReferences": {"nodes": [{"number": 1045}]},
+        },
+        {
+            "number": 1046,
+            "title": "armed",
+            "url": "https://github.com/nonagenticai/conveyor/pull/1046",
+            "state": "OPEN",
+            "isDraft": true,
+            "mergeStateStatus": "DRAFT",
+            "mergeable": "UNKNOWN",
+            "autoMergeRequest": {"enabledAt": "2026-11-29T17:30:00Z"},
+            "statusCheckRollup": null,
+            "headRefName": "issue/1046-armed",
+            "createdAt": "2026-11-29T17:10:00Z",
+            "updatedAt": "2026-11-29T17:40:00Z",
+            "closingIssuesReferences": {"nodes": []},
+        },
+    ]}, "refs": {"nodes": [
+        {"name": "issue/1045-readmodel-panels", "target": {"committedDate": "2026-11-29T17:05:00Z"}},
+        {"name": "issue/1047-claimed-no-pr", "target": {"committedDate": "2026-11-29T16:00:00Z"}},
+    ]}}}});
+    let base = start_stub_with_queue(issues, json!([]), queue).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let body: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let queue = &body["queue"];
+    assert_eq!(queue["stale"], false);
+    assert!(queue["error"].is_null());
+    let pulls = queue["pulls"].as_array().expect("queue rows");
+    assert_eq!(pulls.len(), 2);
+    assert_eq!(pulls[0]["mergeStateStatus"], "CLEAN");
+    assert_eq!(pulls[0]["armed"], false);
+    assert_eq!(pulls[0]["checks"], "SUCCESS");
+    assert_eq!(pulls[0]["issues"][0]["number"], 1045);
+    assert_eq!(pulls[0]["head"], "issue/1045-readmodel-panels");
+    assert_eq!(pulls[1]["armed"], true);
+    assert_eq!(pulls[1]["isDraft"], true);
+    assert!(pulls[1]["checks"].is_null());
+    let claims = queue["claims"].as_array().expect("claims");
+    assert_eq!(claims.len(), 1, "the open PR's branch is not a claim");
+    assert_eq!(claims[0]["branch"], "issue/1047-claimed-no-pr");
+    assert_eq!(claims[0]["issue"], 1047);
+    assert_eq!(claims[0]["at"], "2026-11-29T16:00:00Z");
+
+    let public: Value = anonymous_get(&running, "/design/data/issues.json")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert!(
+        public.get("queue").is_none(),
+        "the public pack never pays for the signed-in queue"
+    );
+    assert!(
+        public["issues"][0].get("prs").is_some(),
+        "the public rows still carry their PR identity for the tree"
+    );
+}

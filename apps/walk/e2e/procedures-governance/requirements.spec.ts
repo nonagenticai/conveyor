@@ -63,10 +63,17 @@ test("the list renders each requirement and its state", async ({ page }) => {
 
 test("the detail renders the requirement and its trace links", async ({ page }) => {
   await page.route("**/api/actions/requirements.get/invocations", (route: any) => json(route, REQUIREMENT));
-  await page.route("**/api/actions/trace_links.list/invocations", (route: any) => json(route, { items: [LINK] }));
+  const linkBodies: any[] = [];
+  await page.route("**/api/actions/trace_links.list/invocations", (route: any) => {
+    linkBodies.push(route.request().postDataJSON());
+    return json(route, { items: [LINK] });
+  });
   await page.goto(`/design/requirements/${REQUIREMENT.id}`);
   await expect(page.getByRole("heading", { name: "Every unit carries a certificate" })).toBeVisible();
   await expect(page.getByTestId("requirements-links")).toContainText("satisfied_by");
+  // #1049: the links are requested by the requirement's ends, not filtered from a global page.
+  expect(linkBodies.some((body) => body?.input?.from_id === REQUIREMENT.id)).toBe(true);
+  expect(linkBodies.some((body) => body?.input?.to_id === REQUIREMENT.id)).toBe(true);
   await expect(page.getByRole("button", { name: "Transition" })).toBeVisible();
 });
 

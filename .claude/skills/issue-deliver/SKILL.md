@@ -19,11 +19,21 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
    - Rust: `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the
      compile verdict is the repo's GitHub preflight (`gh workflow run preflight.yml --ref
      <branch>`), and the PR's CI is the final gate.
+   - Any code diff: `bash scripts/ci/gate-affected.sh` — the diff-scoped shard (clippy
+     `--all-targets` on the affected crates, a changed constant's old value across the tests
+     that still expect it, the migration tail against `origin/main`, the stale-rlib retry).
+     It also **refuses a branch that does not include `origin/main`** (CI checks the merge ref)
+     and runs the **design-pack data checks** from `scripts/ci/design-pack.sh` — the same list
+     CI's design-pack job runs. **The PR opens only when this exits 0.** `gate.sh` remains the
+     full gate. The browser surfaces are `bash scripts/ci/design-pack.sh --surfaces`; they need
+     the pinned playwright installed in the checkout (`npm install --prefix "$PWD" --no-save
+     --no-package-lock playwright@1.62.1`), and CI always runs them.
    - Docs/skills: `git diff --check` + every relative Markdown link resolves.
    Paste command, result and SHA. **No PR until green.**
-4. **One issue is one branch and exactly one PR.** Concurrent lanes are unlimited — there is no
-   repository-wide ceiling on open `issue/*` PRs, so nothing here waits on a count. Never open a
-   second PR for the same issue, and never a draft PR to probe CI.
+4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
+   one is the work in flight; a claimed issue with neither is a reservation. The queue is visible,
+   not fenced — there is no lane cap (the owner withdrew it on 2026-11-29): read the board's queue
+   report and choose. Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR**:
    ```bash
    gh pr create --base main --head issue/N-<slug> \

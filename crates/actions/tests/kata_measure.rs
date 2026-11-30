@@ -12,19 +12,20 @@ use serde_json::json;
 
 async fn open_and_propose(
     running: &support::Running,
-    binding: &str,
+    anchor: &support::kata::Anchor,
     instrument_version: &str,
 ) -> String {
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
-                "job_binding_id": binding,
+                "job_binding_id": anchor.binding_id,
                 "signature": "retry-rule-held-out",
                 "title": "Restore the retry rule",
                 "target_surface": "procedure",
                 "target_ref": "process:kata-fixture",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument_version,
                 "threshold": 0.1,
             }),
@@ -62,7 +63,7 @@ async fn open_and_propose(
         ),
     ] {
         let (status, body) = running
-            .invoke(action, "dev:alice", input, None, None, None)
+            .invoke(action, anchor.token, input, None, None, None)
             .await;
         assert_eq!(status, 200, "{action}: {body}");
     }
@@ -72,7 +73,7 @@ async fn open_and_propose(
 #[tokio::test]
 async fn a_procedure_change_is_measured_on_the_held_out_split() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let instrument = support::kata::instrument(
         &pg,
         &anchor.seeded,
@@ -84,17 +85,12 @@ async fn a_procedure_change_is_measured_on_the_held_out_split() {
     .await;
     let running = support::Running::start(&pg).await;
 
-    let kata_id = open_and_propose(
-        &running,
-        &anchor.binding_id.to_string(),
-        &instrument.version_id.to_string(),
-    )
-    .await;
+    let kata_id = open_and_propose(&running, &anchor, &instrument.version_id.to_string()).await;
 
     let (status, body) = running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "candidate_run_id": instrument.candidate_run_id,
@@ -136,7 +132,7 @@ async fn a_procedure_change_is_measured_on_the_held_out_split() {
     let (status, body) = running
         .invoke(
             "kata.get",
-            "dev:alice",
+            anchor.token,
             json!({"id": kata_id}),
             None,
             None,

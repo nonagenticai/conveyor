@@ -13,7 +13,7 @@ use serde_json::json;
 #[tokio::test]
 async fn a_kata_propagates_closes_and_lists() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let instrument =
         support::kata::instrument(&pg, &anchor.seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
     let running = support::Running::start(&pg).await;
@@ -31,7 +31,7 @@ async fn a_kata_propagates_closes_and_lists() {
     let (status, body) = running
         .invoke(
             "kata.propagate",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata,
                 "target_ref": {"kind": "job", "id": "job-1", "base_version": 1},
@@ -47,7 +47,7 @@ async fn a_kata_propagates_closes_and_lists() {
 
     // The list reads it back.
     let (status, body) = running
-        .invoke("kata.list", "dev:alice", json!({}), None, None, None)
+        .invoke("kata.list", anchor.token, json!({}), None, None, None)
         .await;
     assert_eq!(status, 200, "{body}");
     assert!(
@@ -61,7 +61,7 @@ async fn a_kata_propagates_closes_and_lists() {
     let (status, body) = running
         .invoke(
             "kata.close",
-            "dev:alice",
+            anchor.token,
             json!({"kata_id": kata, "outcome": "reverted", "reason": "regression"}),
             None,
             None,
@@ -77,7 +77,7 @@ async fn a_kata_propagates_closes_and_lists() {
     let (status, body) = running
         .invoke(
             "kata.close",
-            "dev:alice",
+            anchor.token,
             json!({"kata_id": kata, "outcome": "kept", "reason": "the hypothesis held"}),
             None,
             None,
@@ -89,7 +89,7 @@ async fn a_kata_propagates_closes_and_lists() {
     let (status, body) = running
         .invoke(
             "kata.close",
-            "dev:alice",
+            anchor.token,
             json!({"kata_id": kata, "outcome": "kept", "reason": "again"}),
             None,
             None,

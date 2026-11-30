@@ -54,6 +54,7 @@ pub mod inference;
 pub mod ingest;
 pub mod integrations;
 pub mod invoke;
+pub mod invoke_stream;
 
 // T5 (SPEC_V2 §6.3, §9.3–§9.4; issue #77): the kata — six Gets, the pre-registered
 // prediction and the held-out measurement, on an ordinary V2 binding.

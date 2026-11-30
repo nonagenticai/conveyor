@@ -20,3 +20,7 @@ S05: 266 acts in `transcript.jsonl`; the last run recorded 87.
 S05: 277 acts in `transcript.jsonl`; the last run recorded 11.
 
 S05: 287 acts in `transcript.jsonl`; the last run recorded 10.
+
+S05: 393 acts in `transcript.jsonl`; the last run recorded 106.
+
+S05: 499 acts in `transcript.jsonl`; the last run recorded 106.

@@ -1,0 +1,287 @@
+{
+  "tranche": 9,
+  "period": "tranche-9",
+  "inputs": "docs/evidence/record/inputs/tr9-exec",
+  "tenant": "nonagentic",
+  "cadences": {
+    "pi": {
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0",
+      "version": 3,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "documents": {
+          "pi-objectives": "01a22b1d-c587-73ec-908e-24ec18a78f09",
+          "pi-plan": "01a22b1d-d69d-70f2-abda-16a382f7ccfa"
+        },
+        "pi_plan": {
+          "capacity": {
+            "build_concurrency": 1,
+            "live_record_writer": 1,
+            "projects": [
+              "S18",
+              "S20",
+              "S21"
+            ],
+            "read_agents_max": 6
+          },
+          "dependencies": [
+            {
+              "from": "S18",
+              "note": "S18 declares depends_on S13, delivered by tranche 8 (#952)",
+              "to": "S13"
+            },
+            {
+              "from": "S18",
+              "note": "S18 declares depends_on S15, delivered by tranche 7 (#951)",
+              "to": "S15"
+            },
+            {
+              "from": "S21",
+              "note": "S21 declares depends_on S13, delivered by tranche 8 (#952)",
+              "to": "S13"
+            },
+            {
+              "from": "S21",
+              "note": "S21 declares depends_on S15, delivered by tranche 7 (#951)",
+              "to": "S15"
+            },
+            {
+              "from": "S20",
+              "note": "S20 declares depends_on S19, delivered by tranche 8 (#952)",
+              "to": "S19"
+            }
+          ],
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+            "docs/evidence/rework/tranche-9/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "objectives": [
+            {
+              "business_value": 7,
+              "committed": true,
+              "id": "O1",
+              "statement": "S20 is accepted and closed through its closure gate with a published closure review."
+            },
+            {
+              "business_value": 9,
+              "committed": true,
+              "id": "O2",
+              "statement": "S21 is accepted on evidence with its authored set and both output bodies published, staying active."
+            },
+            {
+              "business_value": 9,
+              "committed": true,
+              "id": "O3",
+              "statement": "S18 is reworked to the standard with its WBS deliverable carrying the refinement's integers, staying active."
+            },
+            {
+              "business_value": 8,
+              "committed": false,
+              "id": "O4",
+              "statement": "The tranche-9 exit gate exits 0 on three fresh receipts and hands a green tranche to the #755 review."
+            }
+          ],
+          "period": "tranche-9",
+          "refinement": {
+            "cadence_id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c"
+          },
+          "scope": [
+            "S18",
+            "S20",
+            "S21"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          }
+        },
+        "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+        "tranche_number": 9
+      },
+      "state": "awaiting_approval"
+    },
+    "refinement": {
+      "id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+        "tranche_number": 9,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-9",
+          "reordered": [
+            {
+              "item": "S20 first, then S21, then S18",
+              "from": "the seed's membership order (S18, S20, S21)",
+              "to": "S20, S21, S18",
+              "why": "S20 is the smallest member and carries the tranche's only P0 package plus the never-published closure review, so it is cleared first against a quiet record; S21 is built (all nine linked issues closed) and owes acceptance evidence, not construction; S18 is the largest job and declares S13 and S15 as dependencies, so it goes last against a settled tranche."
+            }
+          ],
+          "reestimate": {
+            "S18": "4 open packages (3 P1: project_in_unauthorised_tranche, unpublished_declared_output, mandatory_artefacts; 1 P2: wbs_absent)",
+            "S20": "5 open packages (1 P0: project_in_unauthorised_tranche; 4 P1: closed_without_closure_review, closure_outputs_undeclared, unpublished_declared_output, mandatory_artefacts)",
+            "S21": "5 open packages (1 P0: project_in_unauthorised_tranche, P0 because the record carries S21 closed; 4 P1: closed_without_closure_review, closure_outputs_undeclared, unpublished_declared_output, mandatory_artefacts) \u2014 the two closure packages clear on the factory's reopen"
+          },
+          "wsjf_inputs": {
+            "S18": {
+              "business_value": 9,
+              "time_criticality": 6,
+              "risk_reduction": 9,
+              "job_size": 13
+            },
+            "S20": {
+              "business_value": 7,
+              "time_criticality": 5,
+              "risk_reduction": 6,
+              "job_size": 5
+            },
+            "S21": {
+              "business_value": 9,
+              "time_criticality": 6,
+              "risk_reduction": 7,
+              "job_size": 8
+            }
+          }
+        }
+      },
+      "state": "materialised"
+    },
+    "demo": {
+      "id": "01a22b1d-ae22-798d-902c-a3673fbe75a2",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+        "tranche_number": 9
+      }
+    },
+    "retro": {
+      "id": "01a22b1d-b656-78fd-8571-49ce8c965ecc",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+        "tranche_number": 9
+      }
+    }
+  },
+  "documents": {
+    "pi-objectives": {
+      "id": "01a22b1d-c587-73ec-908e-24ec18a78f09",
+      "title": "PI objectives \u2014 tranche 9 (retrospective, 2026-11-28)"
+    },
+    "pi-plan": {
+      "id": "01a22b1d-d69d-70f2-abda-16a382f7ccfa",
+      "title": "PI plan \u2014 tranche 9 (retrospective, 2026-11-28)"
+    }
+  },
+  "lessons": {
+    "k1": "01a22b1e-1fef-7049-9eda-7b8561248e9d"
+  },
+  "actions": [
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-9_pi.json",
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-9_refinement.json",
+      "id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-9_demo.json",
+      "id": "01a22b1d-ae22-798d-902c-a3673fbe75a2"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-9_retro.json",
+      "id": "01a22b1d-b656-78fd-8571-49ce8c965ecc"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-objectives_tranche-9.json",
+      "id": "01a22b1d-c587-73ec-908e-24ec18a78f09"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-plan_tranche-9.json",
+      "id": "01a22b1d-d69d-70f2-abda-16a382f7ccfa"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-9_pi.json",
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-9_refinement.json",
+      "id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-9_demo.json",
+      "id": "01a22b1d-ae22-798d-902c-a3673fbe75a2"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-9_retro.json",
+      "id": "01a22b1d-b656-78fd-8571-49ce8c965ecc"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-objectives_tranche-9.json",
+      "id": "01a22b1d-c587-73ec-908e-24ec18a78f09"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-plan_tranche-9.json",
+      "id": "01a22b1d-d69d-70f2-abda-16a382f7ccfa"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-9_pi_meta.json",
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-9_refinement_meta.json",
+      "id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c"
+    },
+    {
+      "action": "lessons.propose",
+      "input": "lesson_tranche-9_k1.json",
+      "id": "01a22b1e-1fef-7049-9eda-7b8561248e9d"
+    },
+    {
+      "action": "cadences.approve_plan",
+      "input": "pi-plan_tranche-9.json",
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0"
+    }
+  ],
+  "readback": [
+    {
+      "id": "01a22b1d-ae22-798d-902c-a3673fbe75a2",
+      "kind": "demo",
+      "state": "planned"
+    },
+    {
+      "id": "01a22b1d-9e62-701a-a2a1-c5f4c6565bb0",
+      "kind": "pi",
+      "state": "awaiting_approval"
+    },
+    {
+      "id": "01a22b1d-a697-784b-b1c1-1db5ceb39c6c",
+      "kind": "refinement",
+      "state": "materialised"
+    },
+    {
+      "id": "01a22b1d-b656-78fd-8571-49ce8c965ecc",
+      "kind": "retro",
+      "state": "planned"
+    }
+  ]
+}

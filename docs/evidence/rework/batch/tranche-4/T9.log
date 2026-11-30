@@ -1,73 +1,349 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/rework-project.py --project T9 --content docs/evidence/rework/tranche-4/rework-content-T9.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/rework-project.py --project T9 --content docs/evidence/rework/tranche-4/rework-content-T9.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd
 
   01 projects.reopen ok
   charter: already approved
-  closure outputs: already ['closure-review']
+  02 projects.programme_meta ok
   SoAW: already live
-  artefact: Stakeholder Map — T9 TOGAF ADM capability (Phase A) already present
-  artefact: Driver/Goal/Objective Catalog — T9 TOGAF ADM capability (Phase A) already present
-  artefact: Requirements Catalog — T9 TOGAF ADM capability (Phase A) already present
-  artefact: Solution Concept Diagram — T9 TOGAF ADM capability (Phase A) already present
-  artefact: Business Capability Map — T9 TOGAF ADM capability (Phase B) already present
-  artefact: Data Entity/Data Component Catalog — T9 TOGAF ADM capability (Phase C) already present
-  artefact: Technology Standards Catalog — T9 TOGAF ADM capability (Phase D) already present
-  02 architecture.artifacts_link ok
-  03 architecture.artifacts_link ok
-  04 architecture.artifacts_link ok
-  05 architecture.artifacts_link ok
-  06 architecture.artifacts_link ok
-  07 architecture.artifacts_link ok
-  08 architecture.artifacts_link ok
-  09 architecture.artifacts_link ok
+  03 documents.compose ok
+  04 documents.publish ok
+  05 architecture.artifacts_supersede ok
+  06 architecture.artifacts_update ok
+  07 architecture.artifacts_approve ok
+  artefact: Stakeholder Map — T9 TOGAF ADM capability (Phase A) re-versioned, bound and documented
+  08 documents.compose ok
+  09 documents.publish ok
+  10 architecture.artifacts_supersede ok
+  11 architecture.artifacts_update ok
+  12 architecture.artifacts_approve ok
+  artefact: Driver/Goal/Objective Catalog — T9 TOGAF ADM capability (Phase A) re-versioned, bound and documented
+  13 documents.compose ok
+  14 documents.publish ok
+  15 architecture.artifacts_supersede ok
+  16 architecture.artifacts_update ok
+  17 architecture.artifacts_approve ok
+  artefact: Requirements Catalog — T9 TOGAF ADM capability (Phase A) re-versioned, bound and documented
+  18 documents.compose ok
+  19 documents.publish ok
+  20 architecture.artifacts_supersede ok
+  21 architecture.artifacts_update ok
+  22 architecture.artifacts_approve ok
+  artefact: Solution Concept Diagram — T9 TOGAF ADM capability (Phase A) re-versioned, bound and documented
+  23 documents.compose ok
+  24 documents.publish ok
+  25 architecture.artifacts_supersede ok
+  26 architecture.artifacts_update ok
+  27 architecture.artifacts_approve ok
+  artefact: Business Capability Map — T9 TOGAF ADM capability (Phase B) re-versioned, bound and documented
+  28 documents.compose ok
+  29 documents.publish ok
+  30 architecture.artifacts_supersede ok
+  31 architecture.artifacts_update ok
+  32 architecture.artifacts_approve ok
+  artefact: Data Entity/Data Component Catalog — T9 TOGAF ADM capability (Phase C) re-versioned, bound and documented
+  33 documents.compose ok
+  34 documents.publish ok
+  35 architecture.artifacts_supersede ok
+  36 architecture.artifacts_update ok
+  37 architecture.artifacts_approve ok
+  artefact: Technology Standards Catalog — T9 TOGAF ADM capability (Phase D) re-versioned, bound and documented
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 architecture.artifacts_link ok
+  43 architecture.artifacts_link ok
+  44 architecture.artifacts_link ok
+  45 architecture.artifacts_link ok
   document architecture-artifact: already present and published
-  delivery contract: already live
-  register risk: The plan fragment and the measured status are never reconciled already present
-  register risk: The phase gate's refusal is declared but has no measured runtime run already present
-  register issue: The plan path docs/SPEC_V2.md#12 is a draft fragment, not a standalone plan file already present
-  register issue: No tranche-level review of T9 is recorded already present
-  register issue: No Architecture Board minutes are in the facts already present
-  register assumption: The three compliant reviews remain valid and are not superseded by this rework already present
-  register assumption: The 2026-11-24 facts snapshot is the authoritative record for T9 already present
-  register dependency: T9 is blocked by T1, T3 and P0 already present
-  register dependency: The tranche-4 exit criteria gate the tranche review on every project's published evidence already present
-  register benefit: A phase missing a mandatory artefact is refused, not discovered late already present
-  register benefit: A delivery project without a live contract is refused at design already present
-  register benefit: One recorded compliance level and a dated waiver make governance auditable already present
+  46 documents.compose ok
+  47 documents.publish ok
+  document user-stories: published
+  48 documents.compose ok
+  49 documents.publish ok
+  document acceptance-criteria: published
+  50 documents.compose ok
+  51 documents.publish ok
+  document definition-of-ready: published
+  52 documents.compose ok
+  53 documents.publish ok
+  document definition-of-done: published
+  document inception-analysis: already present and published
+  54 documents.compose ok
+  55 documents.publish ok
+  document architecture-analysis: published
+  document architecture-design: already present and published
+  document statement-of-architecture-work: already present and published
+  56 architecture.contracts_supersede ok
+  57 architecture.contracts_request ok
+  58 architecture.board_decide ok
+  59 architecture.contracts_approve ok
+  delivery contract: revised to carry the authored body
+  60 registers.create ok
+  61 registers.create ok
+  62 registers.create ok
+  63 registers.create ok
+  64 registers.create ok
+  65 registers.create ok
+  66 registers.create ok
+  67 registers.create ok
+  68 registers.create ok
+  69 registers.create ok
+  70 registers.create ok
+  71 registers.create ok
   benefit transitions: none in the content
   baseline: already taken
-  schedule baseline: already taken
-  cost baseline: already taken
+  72 projects.baseline ok
+  73 approvals.decide ok
+  74 projects.baseline ok
+  75 approvals.decide ok
   closure-review output: already published
-  project-brief output: current
-  inception-analysis output: current
-  architecture-design output: current
-  architecture-principles output: current
-  adm-profile output: current
-  artifact-standard output: current
-  architecture-artifact output: current
-  statement-of-architecture-work output: current
-  compliance-review output: current
-  waiver output: current
-  maturity-assessment output: current
-  skills-assessment output: current
-  Phase-G review: already recorded
-  10 cadences.credit_demo ok
+  76 documents.publish ok
+  77 documents.update ok
+  78 documents.publish ok
+  project-brief output: body corrected and republished
+  79 documents.publish ok
+  80 documents.update ok
+  81 documents.publish ok
+  inception-analysis output: body corrected and republished
+  82 documents.publish ok
+  83 documents.update ok
+  84 documents.publish ok
+  architecture-design output: body corrected and republished
+  85 documents.publish ok
+  86 documents.update ok
+  87 documents.publish ok
+  architecture-principles output: body corrected and republished
+  88 documents.publish ok
+  89 documents.update ok
+  90 documents.publish ok
+  adm-profile output: body corrected and republished
+  91 documents.publish ok
+  92 documents.update ok
+  93 documents.publish ok
+  artifact-standard output: body corrected and republished
+  94 documents.publish ok
+  95 documents.update ok
+  96 documents.publish ok
+  architecture-artifact output: body corrected and republished
+  97 documents.publish ok
+  98 documents.update ok
+  99 documents.publish ok
+  statement-of-architecture-work output: body corrected and republished
+  100 documents.publish ok
+  101 documents.update ok
+  102 documents.publish ok
+  compliance-review output: body corrected and republished
+  103 documents.publish ok
+  104 documents.update ok
+  105 documents.publish ok
+  waiver output: body corrected and republished
+  106 documents.publish ok
+  107 documents.update ok
+  108 documents.publish ok
+  maturity-assessment output: body corrected and republished
+  109 documents.publish ok
+  110 documents.update ok
+  111 documents.publish ok
+  skills-assessment output: body corrected and republished
+  112 architecture.reviews_record ok
+  113 cadences.credit_demo ok
   baseline approval: none pending
   change control: 1 change row(s) present
+  114 registers.update ok
   record fixes: none in the content
-  card discharge: no open rework card owned by the project
-  11 projects.close_request ok
-  12 approvals.decide ok
-  13 approvals.request ok
-  14 approvals.decide ok
-  15 projects.close ok
+  115 approvals.request ok
+  116 approvals.decide ok
+  117 cards.comment ok
+  118 cards.move ok
+  119 cards.move ok
+  card cleared: mandatory_artefacts:tranche-1
+  120 approvals.request ok
+  121 approvals.decide ok
+  122 cards.comment ok
+  123 cards.move ok
+  124 cards.move ok
+  card cleared: mandatory_artefacts:tranche-3
+  125 approvals.request ok
+  126 approvals.decide ok
+  127 cards.comment ok
+  128 cards.move ok
+  129 cards.move ok
+  card cleared: mandatory_artefacts:tranche-5
+  130 approvals.request ok
+  131 approvals.decide ok
+  132 cards.comment ok
+  133 cards.move ok
+  134 cards.move ok
+  card cleared: mandatory_artefacts:tranche-11
+  135 approvals.request ok
+  136 approvals.decide ok
+  137 cards.comment ok
+  138 cards.move ok
+  139 cards.move ok
+  card cleared: mandatory_artefacts:tranche-7
+  140 approvals.request ok
+  141 approvals.decide ok
+  142 cards.comment ok
+  143 cards.move ok
+  144 cards.move ok
+  card cleared: mandatory_artefacts:tranche-8
+  145 approvals.request ok
+  146 approvals.decide ok
+  147 cards.comment ok
+  148 cards.move ok
+  149 cards.move ok
+  card cleared: mandatory_artefacts:tranche-10
+  150 approvals.request ok
+  151 approvals.decide ok
+  152 cards.comment ok
+  153 cards.move ok
+  154 cards.move ok
+  card cleared: mandatory_artefacts:tranche-13
+  155 approvals.request ok
+  156 approvals.decide ok
+  157 cards.comment ok
+  158 cards.move ok
+  159 cards.move ok
+  card cleared: mandatory_artefacts:tranche-4
+  160 approvals.request ok
+  161 approvals.decide ok
+  162 cards.comment ok
+  163 cards.move ok
+  164 cards.move ok
+  card cleared: mandatory_artefacts:tranche-12
+  165 approvals.request ok
+  166 approvals.decide ok
+  167 cards.comment ok
+  168 cards.move ok
+  169 cards.move ok
+  card cleared: compliance_review_missing:T9
+  170 approvals.request ok
+  171 approvals.decide ok
+  172 cards.comment ok
+  173 cards.move ok
+  174 cards.move ok
+  card cleared: mandatory_artefacts:tranche-0
+  175 approvals.request ok
+  176 approvals.decide ok
+  177 cards.comment ok
+  178 cards.move ok
+  179 cards.move ok
+  card cleared: mandatory_artefacts:tranche-2
+  180 approvals.request ok
+  181 approvals.decide ok
+  182 cards.comment ok
+  183 cards.move ok
+  184 cards.move ok
+  card cleared: mandatory_artefacts:tranche-6
+  185 approvals.request ok
+  186 approvals.decide ok
+  187 cards.comment ok
+  188 cards.move ok
+  189 cards.move ok
+  card cleared: mandatory_artefacts:tranche-9
+  190 approvals.request ok
+  191 approvals.decide ok
+  192 cards.comment ok
+  193 cards.move ok
+  194 cards.move ok
+  card cleared: std-togaf-phase-e-t9-e:T9
+  195 approvals.request ok
+  196 approvals.decide ok
+  197 cards.comment ok
+  198 cards.move ok
+  199 cards.move ok
+  card cleared: std-togaf-phase-g-t9-g:T9
+  200 approvals.request ok
+  201 approvals.decide ok
+  202 cards.comment ok
+  203 cards.move ok
+  204 cards.move ok
+  card cleared: std-togaf-phase-h-t9-h:T9
+  205 approvals.request ok
+  206 approvals.decide ok
+  207 cards.comment ok
+  208 cards.move ok
+  209 cards.move ok
+  card cleared: v1-p81-4:T9
+  210 approvals.request ok
+  211 approvals.decide ok
+  212 cards.comment ok
+  213 cards.move ok
+  214 cards.move ok
+  card cleared: v1-p81-5:T9
+  215 approvals.request ok
+  216 approvals.decide ok
+  217 cards.comment ok
+  218 cards.move ok
+  219 cards.move ok
+  card cleared: v1-w2a-2:T9
+  220 approvals.request ok
+  221 approvals.decide ok
+  222 cards.comment ok
+  223 cards.move ok
+  224 cards.move ok
+  card cleared: v1-w2a-3:T9
+  225 approvals.request ok
+  226 approvals.decide ok
+  227 cards.comment ok
+  228 cards.move ok
+  229 cards.move ok
+  card cleared: v1-w2a-4:T9
+  230 approvals.request ok
+  231 approvals.decide ok
+  232 cards.comment ok
+  233 cards.move ok
+  234 cards.move ok
+  card cleared: std-pmp-project-registers-t9:T9
+  235 approvals.request ok
+  236 approvals.decide ok
+  237 cards.comment ok
+  238 cards.move ok
+  239 cards.move ok
+  card cleared: std-togaf-phase-b-t9-b:T9
+  240 approvals.request ok
+  241 approvals.decide ok
+  242 cards.comment ok
+  243 cards.move ok
+  244 cards.move ok
+  card cleared: std-togaf-phase-c-t9-c:T9
+  245 approvals.request ok
+  246 approvals.decide ok
+  247 cards.comment ok
+  248 cards.move ok
+  249 cards.move ok
+  card cleared: std-togaf-phase-d-t9-d:T9
+  250 approvals.request ok
+  251 approvals.decide ok
+  252 cards.comment ok
+  253 cards.move ok
+  254 cards.move ok
+  card cleared: std-togaf-phase-f-t9-f:T9
+  255 approvals.request ok
+  256 approvals.decide ok
+  257 cards.comment ok
+  258 cards.move ok
+  259 cards.move ok
+  card cleared: v1-p81-6:T9
+  260 approvals.request ok
+  261 approvals.decide ok
+  262 cards.comment ok
+  263 cards.move ok
+  264 cards.move ok
+  card cleared: v1-w2a-6:T9
+  card discharge: 30 card(s) cleared of 433 open package(s)
+  265 projects.close_request ok
+  266 approvals.decide ok
+  267 approvals.request ok
+  268 approvals.decide ok
+  269 projects.close ok
   closed T9: 01a1d039-0d35-7bd1-945d-cea12c5dfd6d
-T9: 15 acts recorded
+T9: 269 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/publish-artefact-bodies.py --apply --project T9 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-e2q7rh54/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-e2q7rh54/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/docs/evidence/rework/batch/tranche-4/T9-bodies --local-bin /tmp/conv526-t14-bin-20261126
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T9 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-7bt1zg86/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T9-snap-7bt1zg86/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T9-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -76,10 +352,29 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     {
       "project_key": "T9",
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T9",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T9",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "category": "architecture-artifact",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -87,7 +382,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "architecture-design",
       "mandatory": false,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -103,7 +399,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "closure-review",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -112,6 +409,24 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "mandatory": true,
       "trigger": null,
       "state": "stale"
+    },
+    {
+      "project_key": "T9",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T9",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -127,7 +442,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "inception-analysis",
       "mandatory": false,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -143,7 +459,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "project-brief",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T9",
@@ -172,6 +489,15 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     {
       "project_key": "T9",
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T9",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "category": "waiver",
       "mandatory": false,
       "trigger": null,
@@ -179,18 +505,6 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     }
   ],
   "refused": [
-    {
-      "project_key": "T9",
-      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
-      "category": "architecture-analysis",
-      "mandatory": false,
-      "trigger": null,
-      "state": "due",
-      "refusal": {
-        "code": "EMPTY_POINTER",
-        "message": "required heading 'Current state' has a source that resolves to zero rows"
-      }
-    },
     {
       "project_key": "T9",
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
@@ -205,11 +519,12 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     }
   ],
   "counts": {
-    "due": 2,
+    "due": 1,
     "present": 0,
     "missing-edge": 0,
-    "stale": 13,
-    "ambiguous": 0
+    "stale": 8,
+    "ambiguous": 0,
+    "authored": 10
   }
 }
 

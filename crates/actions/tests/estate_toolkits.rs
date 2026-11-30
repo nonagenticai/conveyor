@@ -296,8 +296,9 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
     let rows = outcomes(&first);
     // #450 removed the three manifests whose actions are internal now (`artifacts`, `billing`,
     // `worker_management`); a toolkit binds External handlers only. #560 adds the scientific
-    // processor's draft; #561 adds the webscraper and Lean prover drafts.
-    assert_eq!(rows.len(), 8, "one row per embedded manifest: {first}");
+    // processor's draft; #561 adds the webscraper and Lean prover drafts. T7 (#958) adds the
+    // internal `ops` toolkit, which binds the engine's own cluster actions.
+    assert_eq!(rows.len(), 9, "one row per embedded manifest: {first}");
     for (key, outcome, version) in &rows {
         assert_eq!(outcome, "created", "{key} on the first publish");
         assert_eq!(*version, 1, "{key} starts at version 1");

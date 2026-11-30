@@ -34,9 +34,12 @@ pub mod secrets;
 /// The upload cap, in bytes: 10 MiB exactly (S09 §5.2).
 pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 
-/// The text-output cap, in bytes: 256 KiB. An output is a design note, evidence record or
-/// decision, not a file; binary content stays on the 10 MiB object path.
-pub const MAX_OUTPUT_BYTES: usize = 256 * 1024;
+/// The text-output cap, in bytes: 1 MiB. An output is a design note, evidence record or
+/// decision, not a file; binary content stays on the 10 MiB object path. Raised from 256 KiB
+/// on 2026-11-29: the standard's SoAW composition on a fully populated record measured 603 KiB
+/// (the close gate reads the published document, so the 256 KiB cap blocked every closed
+/// member's factory).
+pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 
 /// The content types a document may declare. `application/octet-stream` is deliberately absent.
 /// Every type the store will hold, each with a magic-byte check in

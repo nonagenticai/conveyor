@@ -245,11 +245,19 @@ def check_contract(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row = snapshot.project(key)
-    live = [c for c in snapshot.contracts(row["id"]) if c.get("status") == "live"]
+    # A project carries a Statement of Architecture Work and a delivery contract, both live and
+    # both approved; the check is the DELIVERY contract, so selecting the first live row let the
+    # SoAW pass as the contract (measured on T14, 2026-11-28: 01a2239b-652b is the SoAW, the
+    # contract is 01a2239f-6915). The kind is explicit and may be overridden per manifest.
+    kind = str(params.get("kind") or "delivery_contract")
+    live = [
+        c for c in snapshot.contracts(row["id"])
+        if c.get("status") == "live" and str(c.get("kind") or "") == kind
+    ]
     if not live:
         if params.get("required", True):
-            return False, "no live board-approved delivery contract"
-        return True, "no delivery contract required for this row"
+            return False, f"no live board-approved {kind.replace('_', ' ')}"
+        return True, f"no {kind.replace('_', ' ')} required for this row"
     for contract in live:
         approval_id = contract.get("approval_id")
         requester = contract.get("requested_by")
@@ -1884,9 +1892,11 @@ severity = "P0"
     hard_arch = {
         "contracts": [
             {"id": "ct-live", "project_id": "project-1", "status": "live",
+             "kind": "delivery_contract",
              "approval_id": "ap-contract", "requested_by": "u-requester",
              "approved_by": "u-approver"},
             {"id": "ct-old", "project_id": "project-1", "status": "superseded",
+             "kind": "delivery_contract",
              "approval_id": "ap-contract-old", "requested_by": "u-requester",
              "approved_by": "u-approver"},
         ],

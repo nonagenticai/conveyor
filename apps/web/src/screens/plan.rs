@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::screens::v2_data::{int, read_rows, rows, text};
+use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -68,6 +69,16 @@ pub fn PlanScreen() -> impl IntoView {
         async move { load(ctx).await }
     });
     let selected = RwSignal::new(Option::<String>::None);
+    // The work_package node whose §5.8 spec is open below the WBS; a different project cannot
+    // keep the previous project's card open.
+    let spec_card = RwSignal::new(Option::<String>::None);
+    // A plan `work_package` node is a work package by its kind; the panel still decides from
+    // the read whether a spec exists.
+    let package_applicable = Signal::derive(|| true);
+    Effect::new(move |_| {
+        selected.get();
+        spec_card.set(None);
+    });
     let detail = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let project = selected.get();
@@ -99,9 +110,16 @@ pub fn PlanScreen() -> impl IntoView {
                 None => view! { <p class="muted">"Choose a project to load its plan."</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=detail_retry/> }.into_any(),
                 Some(Ok(detail)) => view! {
-                    <PlanDetailBody detail=detail project_id=selected.get().unwrap_or_default() refresh=detail_retry/>
+                    <PlanDetailBody detail=detail project_id=selected.get().unwrap_or_default() refresh=detail_retry spec_card=spec_card/>
                 }.into_any(),
             }}
+            {move || spec_card.get().map(|card_id| view! {
+                <WorkPackagePanel
+                    card_id=card_id
+                    applicable=package_applicable
+                    initial=None
+                />
+            })}
         </section>
     }
 }
@@ -145,7 +163,12 @@ fn PlanBody(data: PlanData, selected: RwSignal<Option<String>>) -> impl IntoView
 }
 
 #[component]
-fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>) -> impl IntoView {
+fn PlanDetailBody(
+    detail: PlanDetail,
+    project_id: String,
+    refresh: Callback<()>,
+    spec_card: RwSignal<Option<String>>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let wbs = detail.wbs;
     let baselines = detail.baselines;
@@ -291,14 +314,28 @@ fn PlanDetailBody(detail: PlanDetail, project_id: String, refresh: Callback<()>)
                 <table class="table" data-testid="plan-wbs">
                     <thead><tr><th>"Kind"</th><th>"Title"</th><th>"Parent"</th><th>"Card"</th><th>"Status"</th></tr></thead>
                     <tbody>
-                        {wbs.into_iter().map(|row| view! {
-                            <tr>
-                                <td>{text(&row, "kind")}</td>
-                                <td>{text(&row, "title")}</td>
-                                <td class="mono">{text(&row, "parent_id")}</td>
-                                <td class="mono">{text(&row, "card_id")}</td>
-                                <td><StatusPill status=text(&row, "status")/></td>
-                            </tr>
+                        {wbs.into_iter().map(|row| {
+                            let kind = text(&row, "kind");
+                            let card = text(&row, "card_id");
+                            let is_package = kind == "work_package" && !card.is_empty();
+                            let open_card = card.clone();
+                            view! {
+                                <tr>
+                                    <td>{kind}</td>
+                                    <td>{text(&row, "title")}</td>
+                                    <td class="mono">{text(&row, "parent_id")}</td>
+                                    <td class="mono">
+                                        {card}
+                                        {is_package.then(|| view! {
+                                            <button class="btn small"
+                                                on:click=move |_| spec_card.set(Some(open_card.clone()))>
+                                                "Spec"
+                                            </button>
+                                        })}
+                                    </td>
+                                    <td><StatusPill status=text(&row, "status")/></td>
+                                </tr>
+                            }
                         }).collect_view()}
                     </tbody>
                 </table>

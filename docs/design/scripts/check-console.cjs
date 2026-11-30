@@ -486,6 +486,37 @@ function freshState() {
         labels: [{ name: "feedback" }],
       },
     ],
+    // #1045: one open pull whose next action is "merge now", and one pushed branch with no PR.
+    queue: {
+      schema: "issue-queue/v1",
+      pulls: [
+        {
+          number: 1034,
+          title: "prove board SSE liveness",
+          url: "https://github.com/nonagenticai/conveyor/pull/1034",
+          state: "OPEN",
+          isDraft: false,
+          mergeStateStatus: "CLEAN",
+          mergeable: "MERGEABLE",
+          armed: false,
+          checks: "SUCCESS",
+          head: "issue/1008-flake-deadlines",
+          createdAt: "2026-11-29T15:00:00Z",
+          updatedAt: "2026-11-29T16:00:00Z",
+          issues: [{ number: 1008 }],
+        },
+      ],
+      claims: [
+        {
+          branch: "issue/1047-claimed-no-pr",
+          issue: 1047,
+          at: "2026-11-29T16:30:00Z",
+        },
+      ],
+      stale: false,
+      age_seconds: 1,
+      error: null,
+    },
     cards: [
       {
         id: "c-1",
@@ -626,9 +657,9 @@ function freshState() {
 // levels have a row each and the absent/partial states are exercised rather than assumed.
 const STANDARDS = {
   schema: "design-standards/v1",
-  generated_at: "2026-11-20T12:00:00Z",
+  generated_at: "2026-11-18T00:00:00Z",
   git_sha: "0".repeat(40),
-  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2 },
+  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
   by_standard: {
     MSP: { artefacts: 1, evidenced: 0, partial: 1, absent: 0 },
     TOGAF: { artefacts: 1, evidenced: 0, partial: 0, absent: 1 },
@@ -797,7 +828,7 @@ const SNAPSHOT = {
         status: "closed",
         created_at: "2026-11-01T00:00:00Z",
         updated_at: "2026-11-12T00:00:00Z",
-        meta: { track: "v1", plan: "", issues: [], depends_on: [], tranche: 1 },
+        meta: { track: "v1", plan: "", issues: [2, 5, 6, 7], depends_on: [], tranche: 1 },
       },
     ],
     issue_registry: {
@@ -822,6 +853,31 @@ const SNAPSHOT = {
           state: "OPEN",
           url: "https://github.com/nonagenticai/conveyor/issues/4",
           labels: [{ name: "status:ready" }],
+        },
+        // #992: the three closed-unit shapes. `merged` arrives from the registry when the row
+        // carries it; a CLOSED row without the field reads Completed.
+        {
+          number: 5,
+          title: "A delivered unit",
+          state: "CLOSED",
+          merged: true,
+          url: "https://github.com/nonagenticai/conveyor/issues/5",
+          labels: [{ name: "unit" }, { name: "status:claimed" }],
+        },
+        {
+          number: 6,
+          title: "A unit closed without delivery",
+          state: "CLOSED",
+          merged: false,
+          url: "https://github.com/nonagenticai/conveyor/issues/6",
+          labels: [{ name: "unit" }, { name: "status:ready" }],
+        },
+        {
+          number: 7,
+          title: "A closed unit with no PR data",
+          state: "CLOSED",
+          url: "https://github.com/nonagenticai/conveyor/issues/7",
+          labels: [{ name: "unit" }],
         },
       ],
     },
@@ -1770,6 +1826,24 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
     }
     if (pathname.startsWith("/api/")) {
       state.requests.push({ method: req.method, path: `${pathname}${url.search}`, headers: req.headers });
+      if (pathname === "/api/issues" && req.method === "GET") {
+        // U1 (#998): the signed-in console reads the live registry; the same rows the pack's
+        // signed-out path serves. #1045 adds the queue the same cache builds.
+        return json(res, 200, {
+          issues: state.issues,
+          source: "github",
+          stale: false,
+          age_seconds: 1,
+          queue: state.queue || {
+            schema: "issue-queue/v1",
+            pulls: [],
+            claims: [],
+            stale: false,
+            age_seconds: 1,
+            error: null,
+          },
+        });
+      }
       if (pathname === "/api/me" && req.method === "GET") {
         return json(res, 200, {
           principal: { id: "u-1", subject: "test:operator", display_name: "Test Operator", email: null },
@@ -2298,8 +2372,11 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       }
       if (pathname === "/api/actions/wbs.list/invocations") {
         return readBody(req, (body) => {
-          assert.equal(body.input.project_id, "p-s02", "wbs.list is project-scoped");
-          json(res, 200, { items: state.msp.wbs, next_cursor: null });
+          assert.ok(body.input.project_id, "wbs.list is project-scoped");
+          json(res, 200, {
+            items: body.input.project_id === "p-s02" ? state.msp.wbs : [],
+            next_cursor: null,
+          });
         });
       }
       if (pathname === "/api/actions/baselines.list/invocations") {
@@ -3525,6 +3602,29 @@ function readBody(req, done) {
       );
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
+      // #997: the record states its standard, scope and generation tree; a record generated
+      // before the snapshot it is served in renders the stale chip (the fixture's record is
+      // dated 2026-11-18, its snapshot 2026-11-19).
+      assert.match(
+        standardsSummary,
+        /v4 · scope 0–8/i,
+        `the rail carries the record's standard version and scope; got: ${standardsSummary}`,
+      );
+      assert.match(standardsSummary, /tree 0{12}/i, "the rail names the generating tree");
+      // #1022 P3: the served record's age is on the rail; past the publication interval the
+      // stamp is red. The fixture's record predates the harness's clock by hours.
+      assert.match(
+        standardsSummary,
+        /age \d+ h/i,
+        `the rail names the record's age; got: ${standardsSummary}`,
+      );
+      const stampClass = await page.locator("#main .std-stamp").first().getAttribute("class");
+      assert.match(String(stampClass || ""), /\bstale\b/, "the age-red stamp carries the stale class");
+      assert.match(
+        standardsSummary,
+        /· stale/i,
+        "a record older than its snapshot renders the stale chip",
+      );
       // L2: the programme drill — only its projects, grouped by MSP tranche.
       await page.goto(
         `http://127.0.0.1:${snapshotServer.port}/studio.html#portfolio/11111111-1111-7111-8111-111111111111`,
@@ -4038,6 +4138,19 @@ function readBody(req, done) {
       );
       await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#plan`);
       await page.waitForSelector('[data-v2="tab"][data-key="plan"][data-value="WBS"]');
+      // #992: the Boards tab renders the selected project's GitHub issues from the registry.
+      // DONE is the closed project linked to the three closed-unit shapes (issues 5, 6 and 7).
+      await page.selectOption('[data-v2-input="plan-project"]', "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa");
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("DONE · GitHub issues"),
+      );
+      const unitsPanel = page.locator(".e-panel", { hasText: "GitHub issues" }).first();
+      await unitsPanel.waitFor();
+      const unitsText = await unitsPanel.innerText();
+      assert.match(unitsText, /Completed/, "a delivered unit reads Completed");
+      assert.match(unitsText, /Not planned/, "a unit closed without delivery reads Not planned");
+      assert.match(unitsText, /1 open · 2 completed/, "the summary counts completed work");
+      assert.doesNotMatch(unitsText, /Closed/, "no unit render says Closed");
       await page.click('[data-v2="tab"][data-key="plan"][data-value="WBS"]');
       await page.waitForFunction(() =>
         document.querySelector("#main").innerText.includes("Published WBS node"),
@@ -4245,6 +4358,24 @@ function readBody(req, done) {
         /draft_artifact_id/,
         "a card's expected outputs render from its type definition",
       );
+
+      // #1045: the delivery tree renders the project's WBS from the project's own rows, and a
+      // work package with no issue is named rather than hidden.
+      await page.waitForSelector("text=Delivery tree");
+      const treeText = await page.locator("#main").innerText();
+      assert.match(treeText, /Skeleton phase/, "the WBS node renders");
+      assert.match(treeText, /deliverable/, "a deliverable keeps its kind");
+      assert.match(treeText, /no issue/, "a node with no issue is named");
+      assert.match(treeText, /GitHub · read \d+s ago/, "the tree labels its provenance");
+
+      // #1045: the console's queue names every open PR's next action and every claim with no PR.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#portfolio`);
+      await page.waitForSelector("text=Queue · open PRs and claims");
+      const consoleQueueText = await page.locator("#main").innerText();
+      assert.match(consoleQueueText, /merge now/, "a mergeable, unarmed PR says merge now");
+      assert.match(consoleQueueText, /claimed, no PR/, "a pushed branch with no PR is visible");
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('[data-v2-input="project-page"]');
 
       await page.click('[data-v2="project-edit"][data-id="p-s02"]');
       await page.waitForSelector("#project-name");
@@ -5282,6 +5413,29 @@ function readBody(req, done) {
         "the live capability carries no write control this unit",
       );
       assert.deepEqual(errors, [], "no page error on the live capability: " + errors.join("; "));
+      await page.close();
+    }
+
+    /* #992 P2.1 — a closed project reads Completed; archived stays Archived. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const original = consoleState.project.status;
+      consoleState.project.status = "closed";
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      let text = await page.locator("#main").innerText();
+      assert.match(text, /Status\s+Completed/, "a closed project reads Completed");
+      assert.doesNotMatch(text, /Status\s+Closed/, "a project never renders the literal Closed");
+      consoleState.project.status = "archived";
+      await page.reload();
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Status\s+Archived/, "archived stays Archived");
+      consoleState.project.status = original;
+      assert.deepEqual(errors, [], "no page error on the project status render");
       await page.close();
     }
 

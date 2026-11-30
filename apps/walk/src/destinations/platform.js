@@ -3,6 +3,7 @@
 // per read: a failing read shows its own problem panel and never blanks the others.
 
 import { el, clear } from "../dom.js";
+import { opsGate, unavailableProblem } from "./ops-gate.js";
 
 /** @param {any} row @param {string} key @returns {string} */
 function text(row, key) {
@@ -117,6 +118,13 @@ export async function render(ctx) {
   );
 
   /**
+   * The first unconfigured refusal this load saw. When set, the destination renders one honest
+   * gate in place of the per-read problem panels (issue 981).
+   * @type {{code?: string, detail?: string}|null}
+   */
+  let unconfigured = null;
+
+  /**
    * One read, one section. A failed read renders the shell's problem panel in this section and
    * leaves every other section standing; the table is rendered even with no rows so an empty
    * read is visibly empty rather than missing.
@@ -139,6 +147,11 @@ export async function render(ctx) {
         block.append(el("p", { class: "field-hint", text: "Nothing in this read. This is the empty state, not an error." }));
       }
     } catch (error) {
+      const problem = unavailableProblem(error);
+      if (problem) {
+        unconfigured = unconfigured ?? problem;
+        return block;
+      }
       block.append(ctx.shell.problemPanel(error));
     }
     return block;
@@ -192,6 +205,7 @@ export async function render(ctx) {
 
   async function load() {
     clear(body);
+    unconfigured = null;
     body.append(
       await sectionFor("Flux reconciliation", "ops.flux_status", ["Name", "Kind", "State"], "platform-flux", async () => {
         const output = (await ctx.api.invoke("ops.flux_status", {})).output;
@@ -222,6 +236,12 @@ export async function render(ctx) {
         return rowsOf(output).map((row) => [nameOf(row), namespaceOf(row), stateOf(row)]);
       }),
     );
+    if (unconfigured) {
+      clear(body);
+      body.append(opsGate("Platform", unconfigured));
+      status.textContent = "";
+      return;
+    }
     body.append(hostSection());
     status.textContent = "";
   }

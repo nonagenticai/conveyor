@@ -1,0 +1,15 @@
+{"blocked": null, "content": "docs/evidence/rework/tranche-5/rework-content-S06.json", "key": "S06", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "PREFLIGHTED", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-5/rework-content-S08.json", "key": "S08", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "PREFLIGHTED", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-5/rework-content-S17.json", "key": "S17", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "PREFLIGHTED", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-5/rework-content-T17.json", "key": "T17", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "PREFLIGHTED", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"blocked": null, "content": "docs/evidence/rework/tranche-5/rework-content-T7.json", "key": "T7", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "PREFLIGHTED", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"key": "S06", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RUNNING", "tranche": 5, "ts": "2026-11-29T16:35:37+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S06", "log": "docs/evidence/rework/batch/tranche-5/S06.log", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RECEIPT_GREEN", "tranche": 5, "ts": "2026-11-29T16:45:41+00:00"}
+{"key": "S08", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RUNNING", "tranche": 5, "ts": "2026-11-29T16:45:41+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S08", "log": "docs/evidence/rework/batch/tranche-5/S08.log", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RECEIPT_GREEN", "tranche": 5, "ts": "2026-11-29T16:58:22+00:00"}
+{"key": "S17", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RUNNING", "tranche": 5, "ts": "2026-11-29T16:58:22+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "S17", "log": "docs/evidence/rework/batch/tranche-5/S17.log", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RECEIPT_GREEN", "tranche": 5, "ts": "2026-11-29T17:07:06+00:00"}
+{"key": "T17", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RUNNING", "tranche": 5, "ts": "2026-11-29T17:07:06+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "T17", "log": "docs/evidence/rework/batch/tranche-5/T17.log", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RECEIPT_GREEN", "tranche": 5, "ts": "2026-11-29T17:16:06+00:00"}
+{"key": "T7", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RUNNING", "tranche": 5, "ts": "2026-11-29T17:16:06+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "T7", "log": "docs/evidence/rework/batch/tranche-5/T7.log", "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2", "state": "RECEIPT_GREEN", "tranche": 5, "ts": "2026-11-29T17:28:57+00:00"}

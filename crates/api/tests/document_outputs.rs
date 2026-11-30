@@ -128,7 +128,7 @@ async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
         .expect("valid base64");
     assert_eq!(bytes, body.as_bytes());
 
-    let too_large = "a".repeat(256 * 1024 + 1);
+    let too_large = "a".repeat(1024 * 1024 + 1);
     let (status, refused) = running
         .invoke(
             "documents.compose",

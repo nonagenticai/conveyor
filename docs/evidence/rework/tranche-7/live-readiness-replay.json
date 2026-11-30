@@ -1,0 +1,112 @@
+{
+ "schema": "conveyor-record-promotion/v1",
+ "generated_at": "2026-11-29T13:52:00.265225+00:00",
+ "tranche": 7,
+ "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+ "target": {
+  "transport": "deployed pod admin CLI",
+  "record": "live production",
+  "conveyor_git_sha": "58d744f0ab018123f3254533989e70fd8354eb23"
+ },
+ "map": {
+  "01a22294-e13c-7314-879f-3e0399182587": "01a22792-575f-7704-b9c5-90fd14f935b3",
+  "01a22294-e1da-741b-8df3-afc340915630": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+  "01a22294-e26f-77e6-9424-3ae8e8c5eaa0": "01a22792-6752-7757-800e-3f4a35c95177",
+  "01a22294-e301-72ed-b18c-ad4a66498b36": "01a22792-6ae8-783c-9118-dfe31a5d21a6",
+  "01a22295-ca02-71ab-bd1b-93d4b1ded72a": "01a22792-7bb2-7009-acc5-577220e62ea9",
+  "01a22295-cad4-741d-bf7d-7c6640125518": "01a22792-7f4e-72b7-a2f7-508c2b766ad0",
+  "01a22792-575f-7704-b9c5-90fd14f935b3": "01a22792-575f-7704-b9c5-90fd14f935b3",
+  "01a22792-643b-7937-b52c-a0b55bffbbc7": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+  "01a22296-3270-76c3-be7e-77da477806ed": "01a22793-224b-75a1-a622-2e6f34121b10",
+  "01a222a4-22a7-7610-93a8-0ea3ae426be6": "01a22793-3b28-7286-99bf-69bcab1919f5"
+ },
+ "entries": [
+  {
+   "line": 1,
+   "action": "cadences.create",
+   "natural_key": "cadence:tranche-7/pi",
+   "staging_id": "01a22294-e13c-7314-879f-3e0399182587",
+   "production_id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+   "verdict": "created"
+  },
+  {
+   "line": 2,
+   "action": "cadences.create",
+   "natural_key": "cadence:tranche-7/refinement",
+   "staging_id": "01a22294-e1da-741b-8df3-afc340915630",
+   "production_id": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+   "verdict": "created"
+  },
+  {
+   "line": 3,
+   "action": "cadences.create",
+   "natural_key": "cadence:tranche-7/demo",
+   "staging_id": "01a22294-e26f-77e6-9424-3ae8e8c5eaa0",
+   "production_id": "01a22792-6752-7757-800e-3f4a35c95177",
+   "verdict": "created"
+  },
+  {
+   "line": 4,
+   "action": "cadences.create",
+   "natural_key": "cadence:tranche-7/retro",
+   "staging_id": "01a22294-e301-72ed-b18c-ad4a66498b36",
+   "production_id": "01a22792-6ae8-783c-9118-dfe31a5d21a6",
+   "verdict": "created"
+  },
+  {
+   "line": 5,
+   "action": "documents.compose",
+   "natural_key": "document:PI plan \u2014 tranche 7 (retrospective, 2026-11-28)",
+   "staging_id": "01a22295-ca02-71ab-bd1b-93d4b1ded72a",
+   "production_id": "01a22792-7bb2-7009-acc5-577220e62ea9",
+   "verdict": "created"
+  },
+  {
+   "line": 6,
+   "action": "documents.compose",
+   "natural_key": "document:PI objectives \u2014 tranche 7 (retrospective, 2026-11-28)",
+   "staging_id": "01a22295-cad4-741d-bf7d-7c6640125518",
+   "production_id": "01a22792-7f4e-72b7-a2f7-508c2b766ad0",
+   "verdict": "created"
+  },
+  {
+   "line": 7,
+   "action": "cadences.update",
+   "natural_key": "cadence:tranche-7/pi/meta",
+   "staging_id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+   "production_id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+   "verdict": "created"
+  },
+  {
+   "line": 8,
+   "action": "cadences.update",
+   "natural_key": "cadence:tranche-7/refinement/meta",
+   "staging_id": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+   "production_id": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+   "verdict": "created"
+  },
+  {
+   "line": 9,
+   "action": "cadences.approve_plan",
+   "natural_key": "pi-plan:tranche-7",
+   "staging_id": "01a22296-3270-76c3-be7e-77da477806ed",
+   "production_id": "01a22793-224b-75a1-a622-2e6f34121b10",
+   "verdict": "created"
+  },
+  {
+   "line": 10,
+   "action": "programme_lessons.propose",
+   "natural_key": "lesson:tranche-7:k1",
+   "staging_id": "01a222a4-22a7-7610-93a8-0ea3ae426be6",
+   "production_id": "01a22793-3b28-7286-99bf-69bcab1919f5",
+   "verdict": "created"
+  }
+ ],
+ "readback": {
+  "cadences": "four rows at period tranche-7 (pi, refinement, demo, retro); the pi row carries meta.documents and meta.pi_plan; the refinement row carries meta.refinement.wsjf_inputs",
+  "documents": "01a22792-7bb2-7009-acc5-577220e62ea9 and 01a22792-7f4e-72b7-a2f7-508c2b766ad0, both published, project_id P0, unit tranche-7",
+  "plan_approval": "01a22793-224b-75a1-a622-2e6f34121b10: gate cadences.approve_plan, status approved, decided_by_kind rule, delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "lesson": "01a22793-3b28-7286-99bf-69bcab1919f5: state proposed, finding_key k1, on the retro cadence",
+  "tranche_state": "tranche 7 remains planned; the factory and the review wait on #959"
+ }
+}

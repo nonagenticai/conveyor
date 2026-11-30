@@ -1,0 +1,34 @@
+{
+  "blocked": 0,
+  "generated_at": "2026-11-29T21:46:09+00:00",
+  "green": 3,
+  "members": [
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S06d",
+      "log": "docs/evidence/rework/batch/tranche-8/S06d.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S13",
+      "log": "docs/evidence/rework/batch/tranche-8/S13.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S19",
+      "log": "docs/evidence/rework/batch/tranche-8/S19.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    }
+  ],
+  "red": 0,
+  "snapshot_sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c",
+  "tranche": 8
+}

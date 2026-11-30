@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# design-pack.sh — the ONE design-pack command list. CI and the local gates execute this file.
+#
+#   bash scripts/ci/design-pack.sh --data        # the CI "pack's data and claims" step
+#   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
+#   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
+#   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#
+# ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
+# `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
+# typed into a workflow instead is drift — and drift is what produced 2026-11-30's red wave: PRs
+# #1056, #1057 and #1058 each passed the declared local gate and each failed `design-pack` in CI
+# (`build-coverage.py --check`, the documents index, `check-v2`).
+#
+# --surfaces needs the pinned playwright installed IN THIS CHECKOUT, exactly as CI does it:
+#   npm install --prefix "$PWD" --no-save --no-package-lock playwright@1.62.1
+#   npx playwright install chromium
+# An ancestor install (~/node_modules) resolves `playwright` but pairs a different browser build
+# and produced a false "failed assets" red on 2026-11-30 — hence the local-directory test below.
+# When the module is absent the surfaces are SKIPPED with a named line; CI still runs them.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# The CI step's report directory; $RUNNER_TEMP exists only on a runner.
+export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXXXX")}"
+
+DATA=(
+  "python3 scripts/build-coverage.py --check"
+  "python3 scripts/build-v2-coverage.py --check"
+  "python3 scripts/audit-programme-conformance.py --self-test"
+  "python3 scripts/audit-programme-conformance.py --check-standard"
+  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
+  # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
+  # caught here, on the pull request, naming the entry — never at the live publish.
+  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
+  "python3 scripts/check-output-standard.py --self-test"
+  "python3 scripts/check-output-standard.py"
+  "python3 scripts/generate-standards.py --self-test"
+  "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  "docs/design/scripts/publish-standards.sh --check"
+  "bash scripts/ci/tests/standards_pack.sh"
+  "bash scripts/ci/tests/publish_audit.sh"
+  "bash scripts/ci/tests/record_ref.sh"
+  "bash scripts/ci/tests/build_docs_preserve.sh"
+  "bash scripts/ci/tests/walk_coverage.sh"
+  "bash scripts/ci/tests/gate_affected.sh"
+  "bash scripts/ci/tests/design_pack.sh"
+  "bash scripts/ci/tests/evidence_ratchet_base.sh"
+  "python3 scripts/ci/board.py --self-test"
+  "python3 scripts/tranche-readiness-apply.py --self-test"
+  "python3 scripts/proof/collect_units.py --self-test"
+  "node docs/design/scripts/check-coverage.cjs --self-test"
+  "node docs/design/scripts/check-data.cjs"
+  "node docs/design/scripts/check-delivery.cjs"
+  "node docs/design/scripts/check-standards.cjs --self-test"
+  "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
+  "node docs/design/scripts/check-outputs.cjs --self-test"
+  "node docs/design/scripts/check-outputs.cjs"
+  "node docs/design/scripts/check-docs.cjs"
+  "node docs/design/scripts/check-vocabulary.cjs --self-test"
+  "node docs/design/scripts/check-vocabulary.cjs"
+  "python3 docs/design/scripts/build-docs.py --check"
+)
+
+SURFACES=(
+  "node docs/design/scripts/check-console.cjs"
+  "node docs/design/scripts/check-v2.cjs"
+  "node docs/design/scripts/check-studio.cjs"
+  "node docs/design/scripts/check-learning.cjs"
+  "node docs/design/scripts/check-workbench.cjs"
+  "node docs/design/scripts/check-architecture.cjs"
+  # #1045's P2/P4 DoD rows name this checker as their verify; it is a gate, not a claim.
+  "node docs/design/scripts/check-portfolio.cjs"
+)
+
+MODE=""
+LIST=0
+for arg in "$@"; do
+  case "$arg" in
+    --data|--surfaces) MODE="$arg" ;;
+    --list) LIST=1 ;;
+    --self-test) MODE="self-test" ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    *) echo "design-pack: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+list_for() {
+  case "$1" in
+    --data) printf '%s\n' "${DATA[@]}" ;;
+    --surfaces) printf '%s\n' "${SURFACES[@]}" ;;
+  esac
+}
+
+playwright_local() {
+  # The pinned module must live in THIS checkout (see the header).
+  [ -f node_modules/playwright/package.json ]
+}
+
+run_list() {
+  local label="$1"; shift
+  local cmd
+  for cmd in "$@"; do
+    echo "==> $cmd"
+    if ! bash -c "$cmd"; then
+      echo "design-pack: FAILED ($label) — $cmd" >&2
+      exit 1
+    fi
+  done
+}
+
+case "$MODE" in
+  --data)
+    [ "$LIST" = 1 ] && { list_for --data; exit 0; }
+    run_list data "${DATA[@]}"
+    echo "design-pack: data OK"
+    ;;
+  --surfaces)
+    [ "$LIST" = 1 ] && { list_for --surfaces; exit 0; }
+    if ! playwright_local; then
+      echo "design-pack: NOTE — surfaces NOT run locally: npm install --prefix \"\$PWD\" --no-save --no-package-lock playwright@1.62.1 && npx playwright install chromium; CI runs them."
+      exit 0
+    fi
+    run_list surfaces "${SURFACES[@]}"
+    echo "design-pack: surfaces OK"
+    ;;
+  self-test)
+    pass=0; failed=0
+    check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
+    check "data list is non-empty" "$([ "${#DATA[@]}" -gt 0 ] && echo yes)" "yes"
+    check "surface list is non-empty" "$([ "${#SURFACES[@]}" -gt 0 ] && echo yes)" "yes"
+    missing=no
+    for cmd in "${DATA[@]}" "${SURFACES[@]}"; do
+      # The script the command runs: the first token that names a path.
+      script=""
+      for tok in $cmd; do
+        case "$tok" in */*) script="${tok//\"/}"; break ;; esac
+      done
+      [ -n "$script" ] || { echo "FAIL [no script in command] $cmd"; missing=yes; continue; }
+      [ -e "$script" ] || { echo "FAIL [listed script is absent] $script"; missing=yes; }
+    done
+    check "every listed script exists" "$missing" "no"
+    # The one-source rule: the workflow calls this file and carries no command literal. Comment
+    # lines are exempt — the workflow's own notes may name a check without executing it.
+    drift=no
+    yml="$(grep -v '^[[:space:]]*#' .github/workflows/ci-public.yml || true)"
+    if printf '%s\n' "$yml" | grep -qF "build-coverage.py --check"; then drift=yes; fi
+    if ! grep -qF "scripts/ci/design-pack.sh --data" .github/workflows/ci-public.yml; then drift=yes; fi
+    check "ci-public calls this list, not a copy" "$drift" "no"
+    check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
+    echo "design-pack self-test: passed=$pass failed=$failed"
+    [ "$failed" -eq 0 ]
+    ;;
+  *)
+    echo "design-pack: choose --data, --surfaces or --self-test (--list prints without running)" >&2
+    exit 2
+    ;;
+esac

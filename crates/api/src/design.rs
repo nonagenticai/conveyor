@@ -81,6 +81,13 @@ enum LivePath {
     Programme,
     /// `/design/data/programme.csv` — the same rows as CSV.
     ProgrammeCsv,
+    /// `/design/data/issues.json` — the live issue registry (U1, #998), from the shared cache.
+    Issues,
+    /// `/design/data/standards.json` — the live standards record (#1022), from the publisher's
+    /// rolling ref.
+    StandardsJson,
+    /// `/design/data/standards.js` — the same record as the page's `window.CONVEYOR_STANDARDS`.
+    StandardsJs,
     /// `/design/docs/outputs.js`
     Outputs,
     /// `/design/docs/output-<uuid>.html`
@@ -97,6 +104,9 @@ fn live_path(path: &str) -> Option<LivePath> {
         "/design/data/snapshot.js" => return Some(LivePath::Snapshot),
         "/design/data/programme.json" => return Some(LivePath::Programme),
         "/design/data/programme.csv" => return Some(LivePath::ProgrammeCsv),
+        "/design/data/issues.json" => return Some(LivePath::Issues),
+        "/design/data/standards.json" => return Some(LivePath::StandardsJson),
+        "/design/data/standards.js" => return Some(LivePath::StandardsJs),
         "/design/docs/outputs.js" => return Some(LivePath::Outputs),
         _ => {}
     }
@@ -139,6 +149,55 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if let LivePath::Attachment(id) = live {
         return answer_attachment(state, slug, id, head, headers).await;
     }
+    // U1 (#998): the issue registry is GitHub behind the shared 30 s cache; the committed file
+    // is its stale fallback. It needs neither the tenant lookup nor a database read.
+    if matches!(live, LivePath::Issues) {
+        let (body, stale, _age) = crate::issues::registry(state).await;
+        let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{\"issues\":[]}".to_vec());
+        let etag = etag_for(&body);
+        if let Some(response) = not_modified(headers, &etag) {
+            return response;
+        }
+        return hit(
+            &bytes,
+            "application/json; charset=utf-8",
+            &etag,
+            head,
+            stale,
+        );
+    }
+
+    // #1022: the standards record is the publisher's rolling ref behind the shared 30 s cache;
+    // the committed pack beside the image is its stale fallback. It needs neither the tenant
+    // lookup nor a database read.
+    if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
+        let js = matches!(live, LivePath::StandardsJs);
+        return match crate::record::record(state, js).await {
+            Some((body, stale, age)) => {
+                let etag = format!("\"{}\"", sha256_hex(body.as_bytes()));
+                if let Some(response) = not_modified(headers, &etag) {
+                    return response;
+                }
+                let content_type = if js {
+                    "application/javascript; charset=utf-8"
+                } else {
+                    "application/json; charset=utf-8"
+                };
+                let mut response = hit(body.as_bytes(), content_type, &etag, head, stale);
+                if let Ok(value) = HeaderValue::from_str(&age.to_string()) {
+                    response.headers_mut().insert(
+                        axum::http::HeaderName::from_static("x-record-age-seconds"),
+                        value,
+                    );
+                }
+                response
+            }
+            None => problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the standards record is unavailable",
+            ),
+        };
+    }
 
     let (view, stale) = match build_or_cached(state, slug).await {
         Ok(value) => value,
@@ -171,8 +230,11 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
             Some(page) => (page.as_bytes(), "text/html; charset=utf-8"),
             None => return miss(StatusCode::NOT_FOUND, "no such output"),
         },
-        LivePath::Attachment(_) | LivePath::Malformed => {
-            unreachable!("attachment and malformed paths answer before the build")
+        LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
+            unreachable!("attachment, malformed and issues paths answer before the build")
+        }
+        LivePath::StandardsJson | LivePath::StandardsJs => {
+            unreachable!("the standards record answers before the build")
         }
     };
 
@@ -511,4 +573,33 @@ fn problem(status: StatusCode, detail: &str) -> Response {
 fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The content ETag: the body without `age_seconds`, which changes every second and would turn
+/// every conditional request into a cache miss. The body still carries the age; only its identity
+/// excludes it.
+fn etag_for(body: &Value) -> String {
+    let mut stable = body.clone();
+    if let Some(object) = stable.as_object_mut() {
+        object.remove("age_seconds");
+    }
+    let bytes = serde_json::to_vec(&stable).unwrap_or_default();
+    format!("\"{}\"", sha256_hex(&bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::etag_for;
+    use serde_json::json;
+
+    #[test]
+    fn the_etag_ignores_the_second_but_not_the_content() {
+        let first = json!({"issues": [], "stale": false, "age_seconds": 1});
+        let later = json!({"issues": [], "stale": false, "age_seconds": 2});
+        assert_eq!(etag_for(&first), etag_for(&later));
+        let changed = json!({"issues": [{"number": 1}], "stale": false, "age_seconds": 1});
+        assert_ne!(etag_for(&first), etag_for(&changed));
+        let stale = json!({"issues": [], "stale": true, "age_seconds": 1});
+        assert_ne!(etag_for(&first), etag_for(&stale));
+    }
 }

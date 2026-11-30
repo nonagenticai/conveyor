@@ -14,6 +14,7 @@ use serde_json::json;
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{ApprovalOut, CardView, RunOut};
+use crate::screens::work_package::WorkPackagePanel;
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -161,6 +162,17 @@ fn CockpitBody(
     // The claim controls read it in one closure and the decisions list in another; both are
     // `move` closures created here, so each takes its own copy.
     let me_for_decisions = me.clone();
+
+    // The §5.8 work-package panel is created ONCE, outside any reactive branch, so an SSE
+    // refetch cannot rebuild an open spec editor (#375). Its applicability is the client-visible
+    // half of `is_work_package_card_tx` — the `delivery` card type or a spec already stored; the
+    // WBS-link half is the plan screen's, where the node's kind is known.
+    let package_card = data.get().card.card.id.clone();
+    let package_initial = data.get().card.work_package_spec.clone();
+    let package_applicable = Signal::derive(move || {
+        let view = data.get();
+        view.card.card.card_type_code == "delivery" || view.card.work_package_spec.is_some()
+    });
 
     // The card edit is a small inline form: title + description under the row's own If-Match.
     // A 412 is the caller's stale read, so the screen refetches rather than guessing a version.
@@ -433,6 +445,11 @@ fn CockpitBody(
                     }}
                 </section>
             </div>
+            <WorkPackagePanel
+                card_id=package_card
+                applicable=package_applicable
+                initial=package_initial
+            />
             <section class="panel">
                 <div class="panel-head">
                     <h2>"Runs"</h2>

@@ -8,7 +8,7 @@
 //!
 //! Everything the loop needs arrives in the step input (CONTRACT §17 / SPEC D22): `agent.run` never
 //! queries a `capability_agent` row. The caps are the contract's 8/20 turns, 20/50 tool calls and
-//! 300 s; a caller may lower one, never raise it above the ceiling, and hitting one fails **typed**
+//! 1200 s; a caller may lower one, never raise it above the ceiling, and hitting one fails **typed**
 //! (`agent.turn_limit`, `agent.tool_limit`, `agent.timeout`) — never a silent stop (S13 §8 trap 5).
 
 use std::collections::{BTreeMap, VecDeque};
@@ -25,10 +25,12 @@ pub const MAX_TURNS: u8 = 20;
 pub const DEFAULT_TOOL_CALLS: u8 = 20;
 /// The tool-call ceiling.
 pub const MAX_TOOL_CALLS: u8 = 50;
-/// The wall-clock ceiling for one loop, in milliseconds (300 s).
-pub const MAX_TIMEOUT_MS: i64 = 300_000;
-/// The wall clock a step input gets when it names none.
-pub const DEFAULT_TIMEOUT_MS: i64 = MAX_TIMEOUT_MS;
+/// The wall-clock ceiling for one loop, in milliseconds (1200 s since 2026-11-29, owner ruling:
+/// the largest benchmark prompts take longer than the old 300 s at the engine's throughput).
+pub const MAX_TIMEOUT_MS: i64 = 1_200_000;
+/// The wall clock a step input gets when it names none — the pre-2026-11-29 ceiling, kept as the
+/// default so raising the bound does not silently lengthen every run that names none.
+pub const DEFAULT_TIMEOUT_MS: i64 = 300_000;
 /// Agent→agent depth: an `agent.run` inside an `agent.run` is refused (S13 §9.5).
 pub const MAX_DEPTH: u8 = 0;
 

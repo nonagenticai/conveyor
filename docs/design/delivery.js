@@ -1933,7 +1933,55 @@ window.CONVEYOR_DELIVERY = (function () {
         return `<span class="rail-chip std-chip"><b>${esc(standard)}</b> ${row.evidenced}/${row.total} required evidenced · ${row.partial} partial · ${row.absent} absent</span>`;
       })
       .join("");
-    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">index</a></span><div class="rail-chips">${lead}${optionalChip}${chips}</div></div>`;
+    // The record is a committed artefact served beside a live snapshot. Carrying its own
+    // standard version, scope and generation sha is what lets a reader tell a current record
+    // from a stale one; a record that predates the snapshot it is served in, or that was
+    // generated under another standard version, is red — never silently green (#997).
+    const summary = standards.summary || {};
+    const output = window.CONVEYOR_OUTPUT_STANDARD || {};
+    const snapshot = window.CONVEYOR_SNAPSHOT || {};
+    const recordVersion = summary.standard_version;
+    const versionMismatch =
+      recordVersion != null && output.version != null && String(recordVersion) !== String(output.version);
+    const recordAt = Date.parse(standards.generated_at || "");
+    const snapshotAt = Date.parse(snapshot.generated_at || "");
+    const stale = Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt;
+    // #1022 P3: the served record's age is on the rail. Past the publication interval it is red —
+    // a stale count is never passed off as current.
+    const RECORD_INTERVAL_MINUTES = 30;
+    const recordAgeMinutes = Number.isFinite(recordAt)
+      ? Math.max(0, Math.floor((Date.now() - recordAt) / 60000))
+      : null;
+    const ageStale = recordAgeMinutes != null && recordAgeMinutes > RECORD_INTERVAL_MINUTES;
+    const ageText =
+      recordAgeMinutes == null
+        ? ""
+        : recordAgeMinutes < 1
+          ? "under a minute"
+          : recordAgeMinutes < 60
+            ? `${recordAgeMinutes} min`
+            : `${Math.floor(recordAgeMinutes / 60)} h`;
+    const stampParts = [
+      recordVersion != null ? `v${recordVersion}` : "",
+      summary.scope_through_tranche != null ? `scope 0–${summary.scope_through_tranche}` : "",
+      Number.isFinite(recordAt) ? `record ${String(standards.generated_at).slice(0, 10)}` : "",
+      ageText ? `age ${ageText}` : "",
+      // The sha is the tree that generated the pack. A squash merge rewrites the commit, so
+      // calling it "main" would name a sha main never carried (#997 review).
+      standards.git_sha ? `tree ${String(standards.git_sha).slice(0, 12)}` : "",
+    ].filter(Boolean);
+    const stamp = stampParts.length
+      ? `<span class="std-stamp${versionMismatch || stale || ageStale ? " stale" : ""}" title="${
+          versionMismatch
+            ? `the record is v${recordVersion}, the code is v${output.version}`
+            : stale
+              ? "the record was generated before the snapshot it is served in"
+              : ageStale
+                ? `the record is ${ageText} old; the publication interval is ${RECORD_INTERVAL_MINUTES} minutes`
+                : "the record's standard version, scope and generation"
+        }">${esc(stampParts.join(" · "))}${versionMismatch || stale || ageStale ? " · stale" : ""}</span>`
+      : "";
+    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">index</a>${stamp}</span><div class="rail-chips">${lead}${optionalChip}${chips}</div></div>`;
   }
 
   function artefactRail(standards, options = {}) {

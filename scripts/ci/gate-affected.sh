@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# gate-affected.sh — the local mirror of a CI shard, scoped to the diff.
+#
+#   bash scripts/ci/gate-affected.sh
+#   bash scripts/ci/gate-affected.sh --no-fetch
+#   bash scripts/ci/gate-affected.sh --self-test
+#
+# It answers one question: would the PR's shard go red for a reason this diff caused?
+#   0. refuses a branch that does not include origin/main's tip, then runs the design-pack data
+#      list from its one source, scripts/ci/design-pack.sh — the same commands CI runs (#1086);
+#   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
+#      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
+#   2. the tests that name a changed constant AND still carry its old value (#1079);
+#   3. a migration version added on BOTH this branch and origin/main (a collision);
+#   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
+#      → clean -p, retry once;
+#   5. fmt, cargo metadata --locked, git diff --check, check-docs, collect_units.
+# Exit 0 = the PR may open. Anything else names the check and the file.
+#
+# ⛔ It does not replace scripts/ci/gate.sh. That is the full gate; this is the shard for the
+# diff, ~5 minutes on a warm target. Use it before every PR; use gate.sh when the diff is
+# broad or the full suite is the acceptance.
+set -euo pipefail
+
+START=$SECONDS
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+BASE="${BASE:-origin/main}"
+HEAD="${HEAD:-HEAD}"
+FETCH=1
+MODE=""
+for arg in "$@"; do
+  case "$arg" in
+    --no-fetch) FETCH=0 ;;
+    --self-test) MODE=self-test ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+# ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
+
+# Removed `const NAME ... = <value>` lines from a unified diff, one `NAME value` per number.
+# Values below 10 are skipped: they match almost every test file and would select the world.
+changed_consts() {
+  sed -n 's/^-//p' | while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    name="$(printf '%s\n' "$line" | sed -nE 's/.*const[[:space:]]+([A-Z][A-Z0-9_]*)[^=]*=.*/\1/p')"
+    [ -n "$name" ] || continue
+    value="$(printf '%s\n' "$line" | sed -nE 's/^[^=]*=//p')"
+    numbers="$(printf '%s\n' "$value" | grep -oE '[0-9]+' || true)"
+    printf '%s\n' "$numbers" | while IFS= read -r n; do
+      if [ "${#n}" -ge 2 ]; then printf '%s %s\n' "$name" "$n"; fi
+    done
+  done
+}
+
+# Test files that name a changed constant AND still carry its old value. Selecting on the bare
+# value alone matched every file holding a common number: measured 2026-11-30 on #1056's diff,
+# `MAX_CALLS`'s old `12` selected ~100 unrelated tests, none of which reference the constant.
+select_const_tests() {
+  local name="$1" value="$2"
+  shift 2
+  grep -rlnw --include='*.rs' -- "$name" "$@" 2>/dev/null | while IFS= read -r f; do
+    case "$f" in
+      */tests/*|*/tests.rs) ;;
+      *) grep -q '#\[cfg(test)\]' "$f" || continue ;;
+    esac
+    grep -qw -- "$value" "$f" || continue
+    printf '%s\n' "$f"
+  done || true
+}
+
+# The version numbers present in BOTH newline-separated lists.
+migration_collisions() {
+  comm -12 \
+    <(printf '%s\n' "$1" | sed '/^$/d' | sort -u) \
+    <(printf '%s\n' "$2" | sed '/^$/d' | sort -u)
+}
+
+# `crate symbol` from a compile log, when the error names a symbol that does not exist in this
+# tree: the fingerprint of a stale rlib from another worktree.
+stale_parts() {
+  log="$(cat)"
+  crate="$(printf '%s\n' "$log" | sed -nE 's/.*could not compile `([A-Za-z0-9_-]+)`.*/\1/p' | head -1 || true)"
+  sym="$(printf '%s\n' "$log" | grep -E 'error\[E(0063|0412|0425|0432|0433)\]' | head -1 \
+    | grep -oE '`[A-Za-z_][A-Za-z0-9_]*`' | head -1 | tr -d '`' || true)"
+  printf '%s %s\n' "$crate" "$sym"
+}
+
+# The crate named by a missing/foreign-artifact error — a corrupted or cross-worktree artifact,
+# not a source defect. `clean -p <crate>` then one retry is the documented recovery.
+artifact_parts() {
+  sed -nE 's/.*extern location for ([A-Za-z0-9_-]+) does not exist.*/\1/p' | head -1 || true
+}
+
+# Touch the Cargo-visible roots of a package directory, so the shared target cannot serve an
+# artifact built from ANOTHER worktree's source: every source root and the manifest become newer
+# than any artifact that predates this call, and cargo rebuilds from this tree (#1033).
+touch_roots() {
+  dir="$1"
+  n=0
+  for f in "$dir/Cargo.toml" "$dir/src/lib.rs" "$dir/src/main.rs"; do
+    if [ -f "$f" ]; then touch "$f"; n=$((n + 1)); fi
+  done
+  printf '%s\n' "$n"
+}
+
+# Touch each named package's roots (via cargo metadata) so the shared target cannot serve an
+# artifact built from another worktree. Prints the number of files touched (#1033).
+invalidate_packages() {
+  [ "$#" -gt 0 ] || { echo 0; return 0; }
+  meta="$(cargo metadata --format-version 1 --no-deps --locked 2>/dev/null || true)"
+  [ -n "$meta" ] || { echo 0; return 0; }
+  n=0
+  for p in "$@"; do
+    dir="$(printf '%s' "$meta" | python3 -c 'import sys,json,os
+d=json.load(sys.stdin)
+name=sys.argv[1]
+for pkg in d.get("packages",[]):
+    if pkg.get("name")==name:
+        print(os.path.dirname(pkg.get("manifest_path","")))
+        break
+' "$p" 2>/dev/null || true)"
+    [ -n "$dir" ] || continue
+    t="$(touch_roots "$dir")"
+    n=$((n + t))
+  done
+  echo "$n"
+  return 0
+}
+
+# 0 when $2 is an ancestor of $3 — i.e. the base is contained, the branch is current. The repo is
+# an argument so the self-test can prove both directions in a throwaway repository (#1086).
+# CI checks the MERGE REF (branch + origin/main), not the branch tree: a committed generated index
+# regenerated on a stale branch is green here and red on the pull request (measured 2026-11-30 on
+# #1056 and #1058), so a behind-main branch is refused before any compile.
+is_behind() {
+  git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
+}
+
+if [ "$MODE" = "self-test" ]; then
+  pass=0; failed=0
+  check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
+  got="$(printf '%s\n' \
+    '-pub const MIGRATION_LEDGER_VERSION: usize = 112;' \
+    '-pub const TICKET_CAP_SECONDS: u64 = Duration::from_secs(300);' \
+    '-const TINY: u8 = 3;' \
+    '+pub const MIGRATION_LEDGER_VERSION: usize = 113;' | changed_consts)"
+  check "const extractor" "$got" "$(printf 'MIGRATION_LEDGER_VERSION 112\nTICKET_CAP_SECONDS 300')"
+  # #1079: the old value alone is not evidence. A common number selects nothing unless the test
+  # also names the constant; a test naming it with the new value is not a stale expectation.
+  sel="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-consts.XXXXXX")"
+  mkdir -p "$sel/crates/x/tests" "$sel/crates/x/src"
+  printf 'pub fn f() { let n = 12; }\n' > "$sel/crates/x/tests/bare.rs"
+  printf 'assert_eq!(MAX_CALLS, 12);\n' > "$sel/crates/x/tests/named.rs"
+  printf 'assert_eq!(MAX_CALLS, 24);\n' > "$sel/crates/x/tests/new.rs"
+  printf 'const MAX_CALLS: usize = 12;\npub fn g() {}\n' > "$sel/crates/x/src/prod.rs"
+  printf '#[cfg(test)]\nmod t { const MAX_CALLS: usize = 12; }\n' > "$sel/crates/x/src/unit.rs"
+  sel_got="$(select_const_tests MAX_CALLS 12 "$sel" | sed "s#^$sel/##" | sort | tr '\n' ' ')"
+  check "constant selection names the constant, not the bare value" "$sel_got" "crates/x/src/unit.rs crates/x/tests/named.rs "
+  rm -rf "$sel"
+  check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
+  check "migration no collision" "$(migration_collisions '0114' '0113')" ""
+  check "stale parts" \
+    "$(printf 'error[E0063]: missing field `threshold_text` in initializer of `X`\nerror: could not compile `conveyor-server` (test "events")\n' | stale_parts)" \
+    "conveyor-server threshold_text"
+  check "artifact extractor" \
+    "$(printf 'error: extern location for scopeguard does not exist: /t/debug/build/scopeguard/x/out/libscopeguard-x.rmeta\n' | artifact_parts)" \
+    "scopeguard"
+  # #1033: after invalidation, a source root is NEWER than an artifact that predates it, so cargo
+  # rebuilds from this tree instead of reusing another worktree's build. The probe is the refusal
+  # condition: `artifact -nt source` must be false.
+  tmpd="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-touch.XXXXXX")"
+  mkdir -p "$tmpd/src"
+  printf 'pub fn f() {}\n' > "$tmpd/src/lib.rs"
+  printf 'stale-rlib' > "$tmpd/fake-artifact"
+  touch -t 202601010000 "$tmpd/src/lib.rs"        # the source was written earlier…
+  touch -t 202601020000 "$tmpd/fake-artifact"     # …the foreign build is NEWER than it
+  before=0; [ "$tmpd/fake-artifact" -nt "$tmpd/src/lib.rs" ] && before=1
+  check "stale artifact is newer before invalidation" "$before" "1"
+  touched="$(touch_roots "$tmpd")"
+  check "touch_roots touches manifest-or-sources" "$([ "$touched" -ge 1 ] && echo yes)" "yes"
+  after=0; [ "$tmpd/fake-artifact" -nt "$tmpd/src/lib.rs" ] && after=1
+  check "stale artifact is not newer after invalidation" "$after" "0"
+  rm -rf "$tmpd"
+  # The real mapping: a package name resolves through cargo metadata to its directory and its
+  # roots are touched (mtime only — no content change).
+  pkg_touched="$(invalidate_packages conveyor-actions 2>/dev/null || echo 0)"
+  if [ "${pkg_touched:-0}" -ge 1 ] 2>/dev/null; then pkg_ok=yes; else pkg_ok=no; fi
+  check "invalidate_packages resolves a workspace package to its roots" "$pkg_ok" "yes"
+  # #1086: the base predicate, both directions, in a throwaway repository (shallow checkouts on
+  # CI have no HEAD~1, so the fixture must not depend on this checkout's history).
+  tmpg="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-base.XXXXXX")"
+  git -C "$tmpg" init -q
+  git -C "$tmpg" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m one
+  git -C "$tmpg" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m two
+  old="$(git -C "$tmpg" rev-parse HEAD~1)"
+  new="$(git -C "$tmpg" rev-parse HEAD)"
+  check "stale base: an ancestor base is current" "$(is_behind "$tmpg" "$old" "$new")" "no"
+  check "stale base: a newer base is behind" "$(is_behind "$tmpg" "$new" "$old")" "yes"
+  check "stale base: head is current with itself" "$(is_behind "$tmpg" "$new" "$new")" "no"
+  rm -rf "$tmpg"
+  echo "gate-affected self-test: passed=$pass failed=$failed"
+  [ "$failed" -eq 0 ]
+  exit $?
+fi
+
+# ── route ──────────────────────────────────────────────────────────────────────────────────────
+if [ "$FETCH" = 1 ]; then
+  git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
+fi
+git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "REFUSED: $BASE does not resolve"; exit 1; }
+
+# ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
+MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
+  echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
+  echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
+  echo "  Merge it first: git merge --signoff origin/main"
+  exit 1
+fi
+echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
+
+# ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
+if ! bash scripts/ci/design-pack.sh --data; then
+  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  exit 1
+fi
+
+CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+[ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
+
+GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
+if [ -x "$GUARD" ] && TARGET="$("$GUARD" --print-target 2>/dev/null)"; then
+  CARGO_RUN=("$GUARD")
+  export CARGO_TARGET_DIR="$TARGET"
+  echo "route: cargo-guard; target $TARGET"
+else
+  CARGO_RUN=(cargo)
+  COMMON="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  TARGET=""
+  [ -n "$COMMON" ] && TARGET="$(dirname "$COMMON")/target/claude"
+  [ -n "$TARGET" ] && export CARGO_TARGET_DIR="$TARGET"
+  echo "route: plain cargo — cargo-guard NOT installed; compiling checks will refuse"
+fi
+[ -n "$TARGET" ] && [ ! -d "$TARGET" ] && echo "COLD: $TARGET does not exist; the first compile may exceed 5 minutes"
+
+failed=0
+
+# ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
+# Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
+# (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
+# sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
+TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
+if [ -n "$TOUCH_FILES" ]; then
+  TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')" 2>/dev/null || true)"
+  if [ -n "$TOUCH_PKGS" ]; then
+    echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
+  fi
+fi
+
+run_guarded() {
+  log="$(mktemp "${TMPDIR:-/tmp}/gate-affected.XXXXXX")"
+  if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
+    tail -3 "$log"; rm -f "$log"; return 0
+  fi
+  cat "$log"
+  parts="$(stale_parts < "$log")"
+  crate="$(printf '%s\n' "$parts" | awk '{print $1}')"
+  sym="$(printf '%s\n' "$parts" | awk '{print $2}')"
+  # Capture this BEFORE any retry overwrites $log: a failed phantom retry must not hide the
+  # missing-artifact shape that a later attempt would recover from.
+  art="$(artifact_parts < "$log")"
+  if [ -n "$crate" ] && [ -n "$sym" ] && ! git grep -qw -- "$sym"; then
+    echo "STALE-ARTIFACT: '$sym' is absent from git grep; cleaning $crate and retrying once"
+    "${CARGO_RUN[@]}" clean -p "$crate" >/dev/null 2>&1 || true
+    if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
+      echo "STALE-ARTIFACT: the retry passed"
+      tail -3 "$log"; rm -f "$log"; return 0
+    fi
+    cat "$log"
+  fi
+  if [ -n "$art" ]; then
+    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; cleaning it and retrying once"
+    "${CARGO_RUN[@]}" clean -p "$art" >/dev/null 2>&1 || true
+    if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
+      echo "STALE-ARTIFACT: the retry passed"
+      tail -3 "$log"; rm -f "$log"; return 0
+    fi
+    cat "$log"
+  fi
+  rm -f "$log"; return 1
+}
+
+# ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
+if [ -n "$CHANGED" ]; then
+  PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
+  if [ -n "$PKGS" ]; then
+    if [ -x "$GUARD" ]; then
+      args=(); for p in $PKGS; do args+=(-p "$p"); done
+      echo "check 1: clippy -p $PKGS"
+      run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings || failed=1
+    else
+      echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
+      failed=1
+    fi
+  else
+    echo "check 1: no Rust package is affected"
+  fi
+else
+  echo "check 1: skipped (empty diff)"
+fi
+
+# ── 2. a changed constant's old value still expected by a test ───────────────────────────────
+CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
+if [ -n "$CONSTS" ]; then
+  echo "check 2: changed constants: $(printf '%s' "$CONSTS" | tr '\n' ';')"
+  MATCHES=""
+  while read -r name value; do
+    [ -n "${value:-}" ] || continue
+    files="$(select_const_tests "$name" "$value" crates apps)"
+    [ -n "$files" ] && MATCHES="$MATCHES
+$files"
+  done <<< "$CONSTS"
+  MATCHES="$(printf '%s\n' "$MATCHES" | sed '/^$/d' | sort -u)"
+  if [ -n "$MATCHES" ]; then
+    echo "check 2: tests still carry an old value:"
+    printf '%s\n' "$MATCHES" | sed 's/^/    /'
+    if [ -z "${TEST_DATABASE_URL:-}" ]; then
+      echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
+      failed=1
+    else
+      PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')" 2>/dev/null || true)"
+      if [ -z "$PKGS" ]; then
+        echo "REFUSED check 2: could not map the matching tests to a package"
+        failed=1
+      else
+        args=(); for p in $PKGS; do args+=(-p "$p"); done
+        echo "check 2: cargo test -p $PKGS --lib --tests"
+        run_guarded test "${args[@]}" --lib --tests || failed=1
+      fi
+    fi
+  else
+    echo "check 2: no test still carries an old value"
+  fi
+else
+  echo "check 2: no changed numeric constant"
+fi
+
+# ── 3. migration version added on both this branch and origin/main ───────────────────────────
+MB="$(git merge-base "$HEAD" "$BASE")"
+BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
+  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
+MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
+  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
+COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
+if [ -n "$COLL" ]; then
+  echo "REFUSED check 3: migration version(s) added on both $HEAD and $BASE: $COLL"
+  failed=1
+else
+  echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
+fi
+
+# ── 5. the cheap invariants ──────────────────────────────────────────────────────────────────
+echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
+echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
+echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
+echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
+echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
+
+if [ "$failed" -ne 0 ]; then
+  echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+  exit 1
+fi
+echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

@@ -1,12 +1,12 @@
 {
  "schema": "tranche-exit/v1",
  "tranche": 7,
- "snapshot_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+ "snapshot_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
  "members": [
   {
    "key": "S06c",
    "status": "closed",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+   "receipt_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
    "verdict": "green",
    "state": "green",
    "reason": "18 checks"
@@ -14,7 +14,7 @@
   {
    "key": "S15",
    "status": "active",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+   "receipt_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
    "verdict": "green",
    "state": "green",
    "reason": "16 checks"
@@ -22,7 +22,7 @@
   {
    "key": "S16",
    "status": "closed",
-   "receipt_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+   "receipt_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
    "verdict": "green",
    "state": "green",
    "reason": "18 checks"

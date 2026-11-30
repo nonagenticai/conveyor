@@ -1,0 +1,45 @@
+{
+  "schema": "conveyor-tranche-member-pin/v1",
+  "project": "T5",
+  "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+  "measured_at": "2026-11-28",
+  "snapshot": {
+    "path": "/tmp/snap-10",
+    "source_sha": "5389ef2b6ae1a8e38767ce7bed16d629f5fb8eb8",
+    "generated_at": "2026-11-28T16:09:13.158006Z"
+  },
+  "before": {
+    "record_status": "closed",
+    "manifest_pin": "active",
+    "check_project": "fails P0: the row is closed, the pin expects active",
+    "closes_project": false,
+    "consequence": "an active pack may not carry closure content, so the closure review the register demands could never be published"
+  },
+  "after": {
+    "manifest_pin": "closed",
+    "check_project": "passes: the pin and the row agree; T5-project is absent from the /tmp/snap-10 preview failures",
+    "closes_project": true,
+    "closure_outputs": "declared [closure-review] and published: 01a21219-ccba-7349-ad69-53093e798c8c (Closure review — T5 Kata, 2026-11-25)",
+    "closure_gate": "no approved closure gate at the pin; the factory's step 11 reopens the row (step 1), requests and decides the gate by a distinct approver, then closes",
+    "factory_route": "reopen (step 1) -> declare closure_outputs=[closure-review] (step 3) -> publish the retrospective closure review (step 8) -> closure gate decided by a distinct approver (step 11)",
+    "content_still_required": "rework-project.py refuses a close without content.closure and content.closure_review"
+  },
+  "manifest_checks": {
+    "added": [
+      "T5-closure-outputs",
+      "T5-closure-gate"
+    ],
+    "gate_checks_total": 17,
+    "mirrors": "S12-closure-outputs/S12-closure-gate and the tranche-9 S20 correction (D4)"
+  },
+  "gate_statement": {
+    "change": "the gate text moved from \"T5 is NOT built, and its acceptance ... is the condition on which it may be closed, not a claim that it is met\" to the accepted form \"T5 is accepted when SPEC_V2 §12's T5 acceptance is met: ...\"",
+    "why": "the project closes in this unit; a closed project whose own manifest still says it is not built is false in the acceptance record itself; the accepted form mirrors S12.toml's gate",
+    "checks_unchanged": "prose only: gate_checks changes solely by the two closure checks recorded above; no check is removed or downgraded"
+  },
+  "readbacks": {
+    "manifest_status": "python3 -c 'import importlib.util; spec=importlib.util.spec_from_file_location(\"rb\",\"scripts/rework-batch.py\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); assert m.manifest_status(\"T5\")==\"closed\", m.manifest_status(\"T5\"); print(\"T5-project pin: closed\")' -> T5-project pin: closed",
+    "closes_project": "python3 -c 'import importlib.util,json; spec=importlib.util.spec_from_file_location(\"rb\",\"scripts/rework-batch.py\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); c=json.load(open(\"docs/evidence/rework/tranche-10/rework-content-T5.json\")); print(m.closes_project({\"key\":\"T5\",\"meta\":{\"issues\":[77,653]}}, {77:\"CLOSED\",653:\"CLOSED\"}, c))' -> True",
+    "preview": "with the record env sourced (PROGRAMME_RECORD_LOCAL_BIN), python3 scripts/verify-project.py --project T5 --snapshot /tmp/snap-10/data --evidence-dir /tmp/tr10/verify -> T5-project passes; T5-closure-outputs passes (1 closure output published); T5-closure-gate fails (no approved closure gate for the project)"
+  }
+}

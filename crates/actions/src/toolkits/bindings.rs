@@ -50,6 +50,11 @@ pub struct BindingCreateIn {
     /// The per-minute rate limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate_limit_per_min: Option<i32>,
+    /// The Kubernetes namespace this grant binds its cluster-destination tools to (T7, #958).
+    /// Required to call a tool the `ops` toolkit publishes: the broker takes the namespace from
+    /// here, not from the call, and refuses a call that names another one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub namespace: Option<String>,
 }
 
 /// `tool_bindings.update`'s input. Absent fields keep their stored value; an empty credential
@@ -264,6 +269,13 @@ async fn tool_bindings_create(
             ),
         ));
     }
+    // T7 (#958): a cluster-destination grant names one Kubernetes namespace. It carries the same
+    // DNS-label shape every ops action validates its own input in, because it becomes the path
+    // segment the broker substitutes for the caller's namespace.
+    let namespace = match input.namespace.as_deref() {
+        Some(namespace) => Some(crate::ops::name_of("namespace", namespace)?),
+        None => None,
+    };
     let row = store::tool::insert_binding(
         &mut *tx,
         ctx.tenant,
@@ -274,6 +286,7 @@ async fn tool_bindings_create(
             effect_ceiling: ceiling.as_str(),
             credential_alias: input.credential_alias.as_deref(),
             rate_limit_per_min: input.rate_limit_per_min,
+            namespace: namespace.as_deref(),
         },
     )
     .await
