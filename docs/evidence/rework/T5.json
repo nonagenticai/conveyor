@@ -169,7 +169,7 @@
   ],
   "failures": [],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-11-30T07:55:29.426724+00:00",
+  "generated_at": "2026-11-30T07:56:18.556828+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",
@@ -177,8 +177,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-11-30T07:48:54.966357+00:00",
-    "git_sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
-    "path": "retained-snapshot/3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753"
+    "git_sha": "3323818ee583ba5f4e5efcf28aeb9e64a75e6180",
+    "path": "retained-snapshot/3323818ee583ba5f4e5efcf28aeb9e64a75e6180"
   },
   "verdict": "green",
   "warnings": []

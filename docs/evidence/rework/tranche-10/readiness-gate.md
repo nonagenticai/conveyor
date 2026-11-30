@@ -1,5 +1,13 @@
 # Tranche-10 readiness gate — measured 2026-11-28 (second review round)
 
+**Execution (2026-11-30).** The live run is recorded in `execution-live.md`: tranche 10 was
+authorised by the tranche-9 review `01a22b4a-01d3-7976-b598-371487f880e3`, the journal was
+promoted (ten acts; one historical `tranche-authorise:4` refused 409 as non-replayable), the
+dry run was `S12 DRY / T5 DRY`, the factory ran live with T5's closure gate decided at step 11,
+and both receipts re-render green at `3323818ee` with `check-tranche-exit --tranche 10` exit 0.
+The register's three T5 code packages were recorded resolved with their merged commits and
+executable tests; the detail and the exact ids are in `execution-live.md`.
+
 snapshot: `/tmp/snap-10` — 15 JSON files plus `register.js` and `snapshot.js`, 987 published
 output pages, taken from `issue/964-tranche-10` at
 `5389ef2b6ae1a8e38767ce7bed16d629f5fb8eb8` (the commit that lands the readiness set, both packs and

@@ -1316,6 +1316,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S11/acts.md"
     },
     {
+      "title": "S12 — retrospective rework acts (2026-11-30)",
+      "path": "docs/evidence/rework/S12/acts.html",
+      "source": "docs/evidence/rework/S12/acts.md",
+      "section": "Evidence",
+      "sha256": "e315f7dab7772062ff49eaa9fdea067b1c616c496e192b633ac9acefa10578b1",
+      "bytes": 179,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S12/acts.md"
+    },
+    {
       "title": "S13 — retrospective rework acts (2026-11-29)",
       "path": "docs/evidence/rework/S13/acts.html",
       "source": "docs/evidence/rework/S13/acts.md",
@@ -1521,6 +1530,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "125490ad0e0f93b82d3b9b801ac88302913b86273613c20cf44fbc3259045c36",
       "bytes": 1602,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T4/acts.md"
+    },
+    {
+      "title": "T5 — retrospective rework acts (2026-11-30)",
+      "path": "docs/evidence/rework/T5/acts.html",
+      "source": "docs/evidence/rework/T5/acts.md",
+      "section": "Evidence",
+      "sha256": "40ab9b616825f41681841b96cdccaa440431559222c7606a8b623447c94f06d9",
+      "bytes": 177,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T5/acts.md"
     },
     {
       "title": "T7 — retrospective rework acts (2026-11-27)",
@@ -2025,6 +2043,114 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "92c7e48adeccf65f6ade53160775d65b30889849ae2964a7c26e8b18bc5b5223",
       "bytes": 14499,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-1/T11-bodies/T11/statement-of-architecture-work.md"
+    },
+    {
+      "title": "Change Control — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/change-control.md",
+      "section": "Evidence",
+      "sha256": "e128e35197244af49322cb9405eb84ac1bac036fbf7cd81754e6cd43ffea4ec8",
+      "bytes": 5566,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/change-control.md"
+    },
+    {
+      "title": "Compliance Review — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/compliance-review.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/compliance-review.md",
+      "section": "Evidence",
+      "sha256": "e24569978e8660ac180bef89f87c2c583d6d283a6499abc3b27bcbd06626bc9d",
+      "bytes": 12567,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/compliance-review.md"
+    },
+    {
+      "title": "Delivery Contract — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "f9741b08e5c8b827a8747f356ed41db296d70ad78f4e9bc79d66953f342127a9",
+      "bytes": 10838,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "60896d8d46a7b23b2933342e191017a0771102ec4c98a7ff5f26cebc72c80eaa",
+      "bytes": 87946,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-registers.md",
+      "section": "Evidence",
+      "sha256": "ee673e6dcb10ffc1fc2ffbb2d25e0e690ba2ba35de7485d83988886d0ad00d12",
+      "bytes": 16758,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — UI build-out",
+      "path": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "648e5461cf91b0fc769f2bbf6d5ad5f6ab3ea5e151c6d39e50c28c29e4b2675f",
+      "bytes": 3120,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/project-wbs.md"
+    },
+    {
+      "title": "Change Control — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/change-control.md",
+      "section": "Evidence",
+      "sha256": "e0c8b40201242c1e4eef3b3a2678043f980bb305b122c43c147b2eb93189625f",
+      "bytes": 5550,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/change-control.md"
+    },
+    {
+      "title": "Compliance Review — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/compliance-review.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/compliance-review.md",
+      "section": "Evidence",
+      "sha256": "142937a986981386140c7a48e1746d12f8a7f1bbaf7f77d5e6dcc13392c648cd",
+      "bytes": 13241,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/compliance-review.md"
+    },
+    {
+      "title": "Delivery Contract — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "14545e1e976287f91cd7d03d7607c74c47eca79087d1cf7ffb5a2e4c21ef8fb4",
+      "bytes": 11573,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "b81484e2d57200608b9844021095df56a2dd96f565f308f5366fe7b3c45c3442",
+      "bytes": 88193,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-registers.md",
+      "section": "Evidence",
+      "sha256": "b84ef22cb608aba2f7181692bfc7475a72edc164393ac440a9789f6421133207",
+      "bytes": 17100,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — Kata",
+      "path": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "cbe187d4c05c828b77574c920616215fe6b0dbffd2d4b7288ef042230bc74b99",
+      "bytes": 3187,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/T5-bodies/T5/project-wbs.md"
     },
     {
       "title": "Change Control — Domain and schema — aggregates, state machines, baseline domain migration",
@@ -3768,8 +3894,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-10/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-10/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "a71e2b723f8a03b0e21f2efad4824e88f2aa92c810242f95245ecea146d4fc86",
-      "bytes": 33922,
+      "sha256": "3cc31c3e63cdef66a009c32515c275c4e9e28112a6c83a39307b109e2688403a",
+      "bytes": 34557,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/readiness-gate.md"
     },
     {
