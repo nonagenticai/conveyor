@@ -330,6 +330,8 @@ fn unit_ledger_facts(marker: &str) -> Value {
                 "closesKeyword": true,
                 "verifyParts": true,
                 "unit": true,
+                "story": true,
+                "scenarios": 2,
             },
             {
                 "key": format!("conveyor#{marker}-b"),
@@ -342,6 +344,8 @@ fn unit_ledger_facts(marker: &str) -> Value {
                 "closesKeyword": true,
                 "verifyParts": true,
                 "unit": true,
+                "story": true,
+                "scenarios": 2,
             },
         ],
     })

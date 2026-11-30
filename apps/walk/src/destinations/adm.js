@@ -87,9 +87,9 @@ export async function render(ctx) {
     body.replaceChildren();
     try {
       const profile = await ctx.api.invoke("architecture.profile_get", {}).then((r) => r.output ?? {});
-      const board = await ctx.api.invoke("architecture.board_list", { page: { limit: 20 } }).then((r) => rows(r.output));
-      const contracts = await ctx.api.invoke("architecture.contracts_list", { page: { limit: 50 } }).then((r) => rows(r.output));
-      const artifacts = await ctx.api.invoke("architecture.artifacts_list", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const board = await ctx.api.invoke("architecture.board_list", { limit: 20 }).then((r) => rows(r.output));
+      const contracts = await ctx.api.invoke("architecture.contracts_list", { limit: 50 }).then((r) => rows(r.output));
+      const artifacts = await ctx.api.invoke("architecture.artifacts_list", { limit: 100 }).then((r) => rows(r.output));
 
       if (ctx.hasAction("architecture.phases_advance")) actions.append(button("architecture.phases_advance", "Advance a phase"));
       if (ctx.hasAction("architecture.artifacts_create")) actions.append(button("architecture.artifacts_create", "New artefact"));

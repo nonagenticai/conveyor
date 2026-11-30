@@ -20,7 +20,7 @@ const ASSET = {
   key: "onboarding-sop",
   payload: {},
   depends_on: [],
-  status: "approved",
+  status: "reviewed",
   review_approval_id: null,
   published_at: null,
   version: 1,
@@ -49,16 +49,32 @@ test("the intakes and their assets render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Authoring", level: 1 })).toBeVisible();
   await expect(page.getByTestId("authoring-intakes")).toContainText("Convert the onboarding SOP");
   await expect(page.getByTestId("authoring-assets")).toContainText("onboarding-sop");
-  await expect(page.getByTestId("authoring-assets")).toContainText("approved");
+  await expect(page.getByTestId("authoring-assets")).toContainText("reviewed");
   await expect(page.getByRole("button", { name: "New intake" })).toBeVisible();
+});
+
+// #1049: Publish is offered for the reviewed status the store sets, and not for a draft.
+test("a draft asset has Send for review but no Publish", async ({ page }) => {
+  await page.route("**/api/actions/authoring.intakes/invocations", (route: any) => json(route, { items: [INTAKE] }));
+  await page.route("**/api/actions/authoring.assets/invocations", (route: any) =>
+    json(route, { items: [{ ...ASSET, status: "draft" }] }),
+  );
+  await page.goto("/authoring");
+  const assets = page.getByTestId("authoring-assets");
+  await expect(assets.getByRole("button", { name: "Send for review" })).toBeVisible();
+  await expect(assets.getByRole("button", { name: "Publish" })).toHaveCount(0);
 });
 
 test("the Publish write carries the asset id it was opened from", async ({ page }) => {
   await page.route("**/api/actions/authoring.intakes/invocations", (route: any) => json(route, { items: [INTAKE] }));
   await page.route("**/api/actions/authoring.assets/invocations", (route: any) => json(route, { items: [ASSET] }));
   let sent: any;
+  let idempotencyKey: string | undefined;
   await page.route("**/api/actions/authoring.publish/invocations", async (route: any) => {
     sent = route.request().postDataJSON();
+    // #1028: authoring.publish is declared idempotent=false and is not named `.create`; the old
+    // `.create$` rule sent no key.
+    idempotencyKey = route.request().headers()["idempotency-key"];
     await json(route, {});
   });
   await page.goto("/authoring");
@@ -67,6 +83,7 @@ test("the Publish write carries the asset id it was opened from", async ({ page 
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Submit" }).click();
   await expect.poll(() => sent?.input?.asset_id).toBe(ASSET.id);
+  expect(idempotencyKey).toBeTruthy();
   await expect(dialog).toBeHidden({ timeout: 10_000 });
 });
 

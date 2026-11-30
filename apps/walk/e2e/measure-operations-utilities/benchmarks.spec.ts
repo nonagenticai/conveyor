@@ -13,6 +13,8 @@ const RUN = {
   score: 0.82,
   status: "succeeded",
   name: "run-1",
+  n_resolved: 41,
+  n_graded: 50,
 };
 
 function json(route: any, body: unknown) {
@@ -45,6 +47,8 @@ test("a run's detail renders its score", async ({ page }) => {
   await page.route("**/api/actions/benchmark_runs.get/invocations", (route: any) => json(route, RUN));
   await page.goto(`/evals/benchmarks/run/${RUN.id}`);
   await expect(page.getByTestId("benchmark-run")).toContainText("baseline");
+  // #1051: the run fixture carries the resolved/graded counts the detail reads.
+  await expect(page.getByTestId("benchmark-run")).toContainText("41");
   await expect(page.getByRole("button", { name: "Compare" })).toBeVisible();
 });
 

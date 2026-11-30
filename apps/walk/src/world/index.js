@@ -150,6 +150,15 @@ export class World {
   }
 
   keyDown(event) {
+    // #1028: the world's keys are global, so without this guard typing a/w/s/d or pressing an
+    // arrow in any form moved the avatar, toggled the camera, or stole the caret.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) {
+      const tag = active.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable) {
+        return;
+      }
+    }
     const key = event.key.toLowerCase();
     if (key === "v" && this.engine) {
       this.push({

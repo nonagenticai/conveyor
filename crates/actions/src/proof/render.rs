@@ -642,6 +642,8 @@ struct UnitEntry {
     closes_keyword: Option<bool>,
     verify_parts: Option<bool>,
     unit: Option<bool>,
+    story: Option<bool>,
+    scenarios: Option<u64>,
 }
 
 impl UnitEntry {
@@ -675,6 +677,10 @@ impl UnitEntry {
 
     fn parts_verified(&self) -> bool {
         self.unit == Some(false) || self.verify_parts == Some(true)
+    }
+
+    fn story_shape(&self) -> bool {
+        self.unit == Some(false) || self.story == Some(true)
     }
 }
 
@@ -739,6 +745,8 @@ fn unit_entry(item: &Value, index: usize) -> Result<UnitEntry, RenderError> {
         closes_keyword: unit_bool(object, index, "closesKeyword")?,
         verify_parts: unit_bool(object, index, "verifyParts")?,
         unit: unit_bool(object, index, "unit")?,
+        story: unit_bool(object, index, "story")?,
+        scenarios: unit_nat(object, index, "scenarios")?,
     })
 }
 
@@ -816,7 +824,8 @@ fn unit_pull(object: &Map<String, Value>, index: usize) -> Result<Option<PullObs
 fn unit_literal(entry: &UnitEntry) -> String {
     format!(
         "  {{ issue := {}, branches := {}, branchDeleted := {}, pulls := {}, pull := {}, \
-         ciRuns := {}, closesKeyword := {}, verifyParts := {}, unit := {} }}",
+         ciRuns := {}, closesKeyword := {}, verifyParts := {}, unit := {}, story := {}, \
+         scenarios := {} }}",
         option_lean(entry.issue, |value| value.lean().to_owned()),
         option_lean(entry.branches, |value| value.to_string()),
         option_lean(entry.branch_deleted, |value| value.to_string()),
@@ -826,6 +835,8 @@ fn unit_literal(entry: &UnitEntry) -> String {
         option_lean(entry.closes_keyword, |value| value.to_string()),
         option_lean(entry.verify_parts, |value| value.to_string()),
         option_lean(entry.unit, |value| value.to_string()),
+        option_lean(entry.story, |value| value.to_string()),
+        option_lean(entry.scenarios, |value| value.to_string()),
     )
 }
 
@@ -854,6 +865,7 @@ fn rules_literal(entries: &[UnitEntry]) -> String {
             entries.iter().all(UnitEntry::closes_stated),
         ),
         pair("verifyParts", entries.iter().all(UnitEntry::parts_verified)),
+        pair("storyShape", entries.iter().all(UnitEntry::story_shape)),
     ]
     .join(", ");
     format!("[{inner}]")

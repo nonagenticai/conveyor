@@ -131,6 +131,16 @@ export async function render(ctx) {
   }
 
   async function loadInference() {
+    // #1051: a missing grant is named, not a 403 problem panel.
+    if (!ctx.hasAction("approval_policies.list")) {
+      body.append(
+        el("div", { class: "panel" },
+          el("h2", { text: "Not yet live" }),
+          el("p", { class: "field-hint", text: "approval_policies.list is not in this principal's manifest" }),
+        ),
+      );
+      return;
+    }
     const policies = rows((await ctx.api.invoke("approval_policies.list", {})).output);
     if (policies.length === 0) {
       body.append(
@@ -191,6 +201,16 @@ export async function render(ctx) {
   }
 
   async function loadMembers() {
+    // #1051: a missing grant is named, not a 403 problem panel.
+    if (!ctx.hasAction("members.list")) {
+      body.append(
+        el("div", { class: "panel" },
+          el("h2", { text: "Not yet live" }),
+          el("p", { class: "field-hint", text: "members.list is not in this principal's manifest" }),
+        ),
+      );
+      return;
+    }
     const members = rows((await ctx.api.invoke("members.list", { limit: 100 })).output);
     if (members.length === 0) {
       body.append(
@@ -216,19 +236,19 @@ export async function render(ctx) {
   }
 
   async function loadRoles() {
-    const policy = (await ctx.api.invoke("roles.policy_get", {})).output;
-    const entries = rows(policy?.entries);
-    const cells = rows(policy?.cells);
-    if (entries.length > 0) {
+    // #1051: the read is gated; roles.policy_get answers {scopes, roles, cells}.
+    if (!ctx.hasAction("roles.policy_get")) {
       body.append(
-        table(
-          "Channel policy",
-          ["Action", "Allowed"],
-          entries.map((entry) => [text(entry, "action"), text(entry, "allowed")]),
-          "settings-roles",
+        el("div", { class: "panel" },
+          el("h2", { text: "Not yet live" }),
+          el("p", { class: "field-hint", text: "roles.policy_get is not in this principal's manifest" }),
         ),
       );
-    } else if (cells.length > 0) {
+      return;
+    }
+    const policy = (await ctx.api.invoke("roles.policy_get", {})).output;
+    const cells = rows(policy?.cells);
+    if (cells.length > 0) {
       body.append(
         table(
           "Role policy",

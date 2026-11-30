@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Eval builder · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-8/S19-bodies/S19/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--eval-builder">Compliance Review — Eval builder</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22941-06d6-7d24-bead-8ce9762d54c1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S19.toml&quot;,
+        &quot;plan&quot;: &quot;docs/plans/slices/S19-eval-builder.md&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suites&quot;: [
+          &quot;conveyor-store eval_schema&quot;,
+          &quot;conveyor-store eval_signoff_idx&quot;,
+          &quot;conveyor-actions eval_signoff_gate&quot;,
+          &quot;conveyor-domain eval_isolation&quot;,
+          &quot;conveyor-api eval_heldout&quot;,
+          &quot;conveyor-store eval_slot&quot;,
+          &quot;conveyor-store eval_constraints&quot;,
+          &quot;conveyor-server eval_controls&quot;,
+          &quot;conveyor-actions registry&quot;
+        ]
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22941-06d6-7d24-bead-8ce9762d54c1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S19.toml&quot;,
+        &quot;plan&quot;: &quot;docs/plans/slices/S19-eval-builder.md&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suites&quot;: [
+          &quot;conveyor-store eval_schema&quot;,
+          &quot;conveyor-store eval_signoff_idx&quot;,
+          &quot;conveyor-actions eval_signoff_gate&quot;,
+          &quot;conveyor-domain eval_isolation&quot;,
+          &quot;conveyor-api eval_heldout&quot;,
+          &quot;conveyor-store eval_slot&quot;,
+          &quot;conveyor-store eval_constraints&quot;,
+          &quot;conveyor-server eval_controls&quot;,
+          &quot;conveyor-actions registry&quot;
+        ]
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22941-06d6-7d24-bead-8ce9762d54c1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S19.toml&quot;,
+        &quot;plan&quot;: &quot;docs/plans/slices/S19-eval-builder.md&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suites&quot;: [
+          &quot;conveyor-store eval_schema&quot;,
+          &quot;conveyor-store eval_signoff_idx&quot;,
+          &quot;conveyor-actions eval_signoff_gate&quot;,
+          &quot;conveyor-domain eval_isolation&quot;,
+          &quot;conveyor-api eval_heldout&quot;,
+          &quot;conveyor-store eval_slot&quot;,
+          &quot;conveyor-store eval_constraints&quot;,
+          &quot;conveyor-server eval_controls&quot;,
+          &quot;conveyor-actions registry&quot;
+        ]
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22941-06d6-7d24-bead-8ce9762d54c1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S19.toml&quot;,
+        &quot;plan&quot;: &quot;docs/plans/slices/S19-eval-builder.md&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suites&quot;: [
+          &quot;conveyor-store eval_schema&quot;,
+          &quot;conveyor-store eval_signoff_idx&quot;,
+          &quot;conveyor-actions eval_signoff_gate&quot;,
+          &quot;conveyor-domain eval_isolation&quot;,
+          &quot;conveyor-api eval_heldout&quot;,
+          &quot;conveyor-store eval_slot&quot;,
+          &quot;conveyor-store eval_constraints&quot;,
+          &quot;conveyor-server eval_controls&quot;,
+          &quot;conveyor-actions registry&quot;
+        ]
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;compliant&quot;,
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22942-8b1e-716b-87f1-5eb8830dd84f: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22941-06d6-7d24-bead-8ce9762d54c1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;gate&quot;: &quot;the twelve-checks gate of docs/plans/slices/S19-eval-builder.md#7&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S19.toml&quot;,
+        &quot;plan&quot;: &quot;docs/plans/slices/S19-eval-builder.md&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suites&quot;: [
+          &quot;conveyor-store eval_schema&quot;,
+          &quot;conveyor-store eval_signoff_idx&quot;,
+          &quot;conveyor-actions eval_signoff_gate&quot;,
+          &quot;conveyor-domain eval_isolation&quot;,
+          &quot;conveyor-api eval_heldout&quot;,
+          &quot;conveyor-store eval_slot&quot;,
+          &quot;conveyor-store eval_constraints&quot;,
+          &quot;conveyor-server eval_controls&quot;,
+          &quot;conveyor-actions registry&quot;
+        ]
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set this pack supplies at the 2026-11-28 snapshot under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The open packages it discharges are std-pmp-change-control-s19:S19 and std-pmp-project-baseline-s19:S19 (P0); std-pmp-project-registers-s19:S19; std-togaf-delivery-contract-s19:S19; the four delivery-standard packages std-delivery-user-stories-s19:S19, std-delivery-acceptance-criteria-s19:S19, std-delivery-definition-of-ready-s19:S19 and std-delivery-definition-of-done-s19:S19; and the partial TOGAF artefacts std-togaf-architecture-artifact-s19:S19, std-togaf-compliance-review-s19:S19 and std-togaf-phase-g-s19-g:S19. The tranche-8 cards closure_outputs_undeclared:tranche-8, unpublished_declared_output:tranche-8 and wbs_absent:tranche-8 are answered by the two declared outputs and the WBS deliverable this pack authors, and the project-scoped register&#39;s unpublished_declared_output:S19 and wbs_absent:S19 by the same rows. project_in_unauthorised_tranche:S19 is not a content pack&#39;s to discharge: only the programme owner&#39;s gate decision can authorise the tranche, and it is recorded open rather than papered over. The pack does not claim the product&#39;s twelve-step gate has been re-run at this snapshot; acceptance/programme/S19.toml is the acceptance and the build lane&#39;s preflight is the compile verdict.&quot;,
+      &quot;id&quot;: &quot;01a22942-8b1e-716b-87f1-5eb8830dd84f&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:42:36.567115+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-8/S19-bodies/S19/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

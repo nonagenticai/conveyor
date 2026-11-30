@@ -48,11 +48,17 @@ export function trapFocus(container, onEscape) {
   return () => container.removeEventListener("keydown", onKey);
 }
 
-/** @param {HTMLElement|null} node */
-export function focusFirst(node) {
+/**
+ * Focus the first preferred control inside `node`, else the first focusable, else the node.
+ * A sheet's first focusable is its Close button; a sheet with a field should start at the field.
+ * @param {HTMLElement|null} node
+ * @param {string} [prefer] a CSS selector for the controls to try first
+ */
+export function focusFirst(node, prefer) {
   if (!node) return;
-  const target = focusables(node)[0] ?? node;
-  target.focus();
+  const preferred = prefer ? node.querySelector(prefer) : null;
+  const target = preferred ?? focusables(node)[0] ?? node;
+  /** @type {HTMLElement} */ (target).focus();
 }
 
 /** @param {string} message */

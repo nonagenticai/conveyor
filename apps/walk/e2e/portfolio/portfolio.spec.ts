@@ -27,6 +27,8 @@ test("a create carries Idempotency-Key, refetches, and a duplicate is refused ve
   await page.getByRole("button", { name: /New programme|Create the first programme/ }).first().click();
   const dialog = page.getByRole("dialog", { name: "New programme" });
   await expect(dialog).toBeVisible();
+  // #1028: a sheet with fields starts at its first field, not at the Close button.
+  await expect(dialog.getByLabel(/Name/)).toBeFocused();
   const created = page.waitForRequest(
     (request) => request.url().includes("/api/actions/programmes.create/invocations"),
   );
@@ -68,6 +70,41 @@ test("an update carries If-Match and refetches the new name", async ({ page }) =
   await edit.getByRole("button", { name: "Submit" }).click();
   expect((await updated).headers()["if-match"]).toBeTruthy();
   await expect(page.getByRole("link", { name: renamed })).toBeVisible();
+});
+
+// #1028: the client's detail links are plain anchors. Before the router intercepted them the
+// document reloaded, and on the game host the memory-only token meant the sign-in gate returned.
+test("a detail link navigates inside the SPA without a document load", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__docLoads = ((window as any).__docLoads ?? 0) + 1;
+  });
+  const name = unique();
+  await page.goto("/portfolio");
+  await page.getByRole("button", { name: /New programme|Create the first programme/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New programme" });
+  await dialog.getByLabel(/Name/).fill(name);
+  await dialog.getByRole("button", { name: "Submit" }).click();
+  const link = page.getByRole("link", { name });
+  await expect(link).toBeVisible();
+  const before = await page.evaluate(() => (window as any).__docLoads);
+  await link.click();
+  await expect(page).toHaveURL(/\/portfolio\/[0-9a-f-]{36}$/);
+  const after = await page.evaluate(() => (window as any).__docLoads);
+  expect(after).toBe(before);
+
+  // A target=_blank link belongs to the browser; the router must not swallow it.
+  await page.evaluate(() => {
+    const anchor = document.createElement("a");
+    anchor.id = "blank-link";
+    anchor.href = "/portfolio";
+    anchor.target = "_blank";
+    anchor.textContent = "blank";
+    document.body.append(anchor);
+  });
+  const mainUrl = page.url();
+  const [popup] = await Promise.all([page.waitForEvent("popup"), page.click("#blank-link")]);
+  expect(page.url()).toBe(mainUrl);
+  await popup.close();
 });
 
 test("a signed-out 401 is a sign-in gate, not a blank screen", async ({ page }) => {

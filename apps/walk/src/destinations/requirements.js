@@ -59,12 +59,41 @@ export async function render(ctx) {
 /** @param {any} ctx @param {string} id */
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
+  // #1049: the detail read is gated like its list.
+  if (!ctx.hasAction("requirements.get")) {
+    section.append(
+      el("p", { class: "eyebrow" }, el("a", { href: "/design/requirements", text: "← All requirements" })),
+      el("div", { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "requirements.get is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Requirement" };
+  }
   try {
     const result = await ctx.api.invoke("requirements.get", { id });
     const requirement = result.output ?? {};
-    const links = ctx.hasAction("trace_links.list")
-      ? await ctx.api.invoke("trace_links.list", { page: { limit: 50 } }).then((r) => rows(r.output).filter((link) => link.from_id === id || link.to_id === id)).catch(() => [])
-      : [];
+    // #1049: the links are the requirement's own, fetched by its two ends; the old read took the
+    // first 50 links globally, so a requirement's links vanished beyond page one.
+    let linksError = null;
+    let links = [];
+    if (ctx.hasAction("trace_links.list")) {
+      try {
+        const [from, to] = await Promise.all([
+          ctx.api.invoke("trace_links.list", { from_id: id, limit: 50 }).then((r) => rows(r.output)),
+          ctx.api.invoke("trace_links.list", { to_id: id, limit: 50 }).then((r) => rows(r.output)),
+        ]);
+        const seen = new Set();
+        links = [...from, ...to].filter((link) => {
+          const key = String(link?.id ?? "");
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      } catch (error) {
+        linksError = error;
+      }
+    }
     const actions = el("div", { class: "destination-actions" });
     if (ctx.hasAction("requirements.update")) {
       actions.append(
@@ -105,7 +134,9 @@ async function detail(ctx, id) {
       ),
       actions,
     );
-    if (links.length > 0) {
+    if (linksError) {
+      section.append(el("p", { class: "problem", text: "The trace links read failed; no link is shown." }));
+    } else if (links.length > 0) {
       section.append(table("Trace links", ["From", "To", "Kind"], links.map((link) => [text(link, "from_type"), text(link, "to_type"), text(link, "kind")]), "requirements-links"));
     }
     return { element: section, title: text(requirement, "title") };
@@ -136,7 +167,7 @@ async function list(ctx) {
     actions.replaceChildren();
     body.replaceChildren();
     try {
-      const requirements = await ctx.api.invoke("requirements.list", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const requirements = await ctx.api.invoke("requirements.list", { limit: 100 }).then((r) => rows(r.output));
       if (ctx.hasAction("requirements.create")) {
         actions.append(el("button", { class: "button primary", type: "button", text: "New requirement", onClick: () => ctx.shell.openAction("requirements.create", { title: "New requirement", onDone: load }) }));
       }

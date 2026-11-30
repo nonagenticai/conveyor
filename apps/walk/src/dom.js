@@ -62,7 +62,65 @@ export function toast(message, kind = "info") {
   setTimeout(() => item.remove(), 6000);
 }
 
-/** @param {number} n @returns {string} */
-export function plural(n, one, many) {
-  return `${n} ${n === 1 ? one : many}`;
+// ── the shared read projections the destinations used to copy (#1028) ─────────────────────
+// `rows`, `text` and `int` were redefined in 38 destination files and `table` in several. These
+// are the common semantics; a wing adopts them as it touches its own screens.
+
+/**
+ * The array a list read carries, whatever its envelope.
+ * @param {any} value
+ * @returns {any[]}
+ */
+export function rows(value) {
+  if (Array.isArray(value?.items)) return value.items;
+  return Array.isArray(value) ? value : [];
+}
+
+/**
+ * A server string, or the em dash the walk's tables use for an absent value.
+ * @param {any} row @param {string} key
+ * @returns {string}
+ */
+export function text(row, key) {
+  const value = row?.[key];
+  return typeof value === "string" && value !== "" ? value : "—";
+}
+
+/**
+ * A server integer, or the em dash for an absent/non-numeric value.
+ * @param {any} row @param {string} key
+ * @returns {string}
+ */
+export function int(row, key) {
+  const value = Number(row?.[key]);
+  return Number.isFinite(value) ? String(Math.trunc(value)) : "—";
+}
+
+/**
+ * A titled table block. A cell that is a Node is placed in the cell; anything else is text.
+ * @param {string} title @param {string[]} labels @param {any[][]} bodyRows @param {string} [testId]
+ * @returns {HTMLElement}
+ */
+export function table(title, labels, bodyRows, testId) {
+  const block = el("section", {}, el("h2", { text: title }));
+  const node = el("table", {
+    class: "table",
+    ...(testId ? { "data-testid": testId } : {}),
+  });
+  node.append(el("thead", {}, el("tr", {}, ...labels.map((label) => el("th", { text: label })))));
+  const tbody = el("tbody");
+  for (const cells of bodyRows) {
+    tbody.append(
+      el(
+        "tr",
+        {},
+        ...cells.map((cell) =>
+          cell instanceof Node ? el("td", {}, cell) : el("td", { text: String(cell ?? "—") }),
+        ),
+      ),
+    );
+  }
+  node.append(tbody);
+  block.append(node);
+  return block;
 }
