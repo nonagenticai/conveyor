@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "ec11bce324ba799e031c555ba599dec47b73dfe637a5669042d1025c9e01563b",
-      "bytes": 226289,
+      "sha256": "6cf2e80c401e806233f15535bda2d4bfd4e4cdb5e91251793baa5eaff0190deb",
+      "bytes": 226447,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
