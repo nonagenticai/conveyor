@@ -1,0 +1,14 @@
+{
+  "authorisation_review_id": "01a22b81-b988-7e56-9e59-663baf15b359",
+  "authorised_at": "2026-11-30T08:10:51.635984Z",
+  "baseline_ref": "01a1fba9-308c-7cde-9d00-edb7f483f3af",
+  "entry_criteria": "the tranche 10 review decides continue; its exit criteria are met",
+  "exit_criteria": "every project in tranche 11 (S14, T6, T8) meets its acceptance with published evidence, and the review records continue, pause or stop",
+  "id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+  "number": 11,
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "retired_reason": "",
+  "review_at": "2026-11-30T12:21:03.758752Z",
+  "state": "closed",
+  "version": 4
+}

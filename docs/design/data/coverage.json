@@ -290,7 +290,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 2,
         "numbers": [
           792,
           806,
@@ -298,9 +298,10 @@
           814,
           815,
           816,
-          817
+          817,
+          1085
         ],
-        "open": 1,
+        "open": 2,
         "ready": 0,
         "unknown": 0
       }
@@ -717,6 +718,7 @@
         "S08",
         "S17",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S06-control-plane.md",
@@ -974,6 +976,7 @@
         "S06",
         "S17",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S08-governance-modelling.md",
@@ -1391,6 +1394,7 @@
         "S06",
         "S08",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S17-benchmark-harness.md",
@@ -2077,6 +2081,7 @@
         "S06",
         "S08",
         "S17",
+        "T20",
         "T7"
       ],
       "plan": "docs/SPEC_V2.md#12",
@@ -2306,6 +2311,50 @@
       "evidence": [
         "docs/SPEC_V2.md"
       ],
+      "gap": "table position, table position_authority, table position_delegation, table raci_assignment, table collaboration_request, table message_thread",
+      "key": "T20",
+      "measured": {
+        "actions": [
+          0,
+          28
+        ],
+        "modules": [
+          0,
+          3
+        ],
+        "tables": [
+          0,
+          6
+        ]
+      },
+      "name": "Org charts, the chain of command and RACI",
+      "parallel_with": [
+        "S06",
+        "S08",
+        "S17",
+        "T17",
+        "T7"
+      ],
+      "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
+      "status": "proposed",
+      "track": "v2",
+      "tranche": 5,
+      "units": {
+        "blocked": 0,
+        "claimed": 1,
+        "numbers": [
+          1070
+        ],
+        "open": 1,
+        "ready": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "evidence": [
+        "docs/SPEC_V2.md"
+      ],
       "gap": null,
       "key": "T3",
       "measured": {
@@ -2503,7 +2552,8 @@
         "S06",
         "S08",
         "S17",
-        "T17"
+        "T17",
+        "T20"
       ],
       "plan": "docs/SPEC_V2.md#12",
       "status": "built",
@@ -2610,10 +2660,11 @@
         "claimed": 0,
         "numbers": [
           81,
-          503
+          503,
+          1090
         ],
-        "open": 0,
-        "ready": 0,
+        "open": 1,
+        "ready": 1,
         "unknown": 0
       }
     }
@@ -2880,13 +2931,13 @@
         "built": 48,
         "partial": 1,
         "planned": 1,
-        "proposed": 0,
+        "proposed": 1,
         "standing": 1
       },
-      "total": 52,
+      "total": 53,
       "uncovered": [],
-      "with_open_units": 8,
-      "without_open_units": 44
+      "with_open_units": 10,
+      "without_open_units": 43
     },
     "screens": {
       "actions_invoked": 40,

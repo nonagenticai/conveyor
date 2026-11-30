@@ -47,8 +47,8 @@ owner signs the primacy decision. Until then `apps/web` is normative.
 
 | Part | State | Evidence |
 |---|---|---|
-| Operator UI | Leptos CSR/WASM; **52** route patterns, **43** screen modules, **46** Playwright specs | `apps/web/src/app.rs`, `apps/web/src/screens/`, `apps/web/e2e/` |
-| Backend contract | **598** registered actions (572 attributes + 26 manual registrations); manifest, `actions.describe` (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, `next_cursor`, SSE | `docs/design/data/actions.json`, `apps/web/src/api.rs`, `crates/actions/src/views.rs` |
+| Operator UI | Leptos CSR/WASM; **52** route patterns, **43** screen modules, **46** Playwright specs at this plan's baseline (2026-11-26); the current frozen census is 56 routes / 640 actions (§6) | `apps/web/src/app.rs`, `apps/web/src/screens/`, `apps/web/e2e/` |
+| Backend contract | **640** registered actions (612 attributes + 28 manual registrations); manifest, `actions.describe` (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, `next_cursor`, SSE | `docs/design/data/actions.json`, `apps/web/src/api.rs`, `crates/actions/src/views.rs` |
 | Auth | auth-code + PKCE S256, token in memory, verifier in `sessionStorage`; dev cookie; `/config.json`; realm `conveyor`, public client `conveyor-web`, `aud`/`azp` pinned | `apps/web/src/auth.rs`, `crates/auth/src/{config,jwks}.rs`, `crates/api/src/web.rs` |
 | Serving | the same image serves a static tree and a directory sub-site; the design pack is copied to `/out/site/design`; host dispatch does not exist yet, so a game host would serve the operator app | `crates/api/src/web.rs`, `Dockerfile:79-93` |
 | Hosting | Cloudflare → `cloudflared-apps` → istio gateway → `conveyor-public-vs` → `conveyor:8930`; DNS by the `dns-ensure` CronJob; `game.nonagentic.ai` exists nowhere | gitops-production `clusters/strato/**` |
@@ -131,7 +131,7 @@ a signed commit:
   "actions": [{"name": "cards.move", "kind": "internal", "scopes": ["cards:write"],
                "effect": "write", "confirm": "none", "tenancy": "tenant",
                "idempotent": true}],
-  "counts": {"routes": 52, "actions": 598}
+  "counts": {"routes": 56, "actions": 640}
 }
 ```
 
@@ -141,7 +141,7 @@ The census is built from:
   `app_route_views()` (its `ROUTE` regex, line 42), the same parser the V2 record uses;
 - action names, scopes, kind, effect, confirm, tenancy and idempotence — parsed from the
   `#[action(...)]` attributes under `crates/actions/src/**/*.rs`; the parsed names are
-  cross-checked against the 598 names in `docs/design/data/actions.json`, so a parse miss fails
+  cross-checked against the 640 names in `docs/design/data/actions.json`, so a parse miss fails
   the build instead of shrinking the census;
 - `apps/walk/src/router/routes/{core,portfolio-organisation,procedures-governance,measure-operations-utilities,v1}.js`
   — one row per surface (walk path, app path, room, spec file), composed by
@@ -186,7 +186,7 @@ successor) once the walk app is on `main`; it needs no server, database or netwo
 | **P1** | Foundation + Portfolio end-to-end | Sign-in (dev cookie in CI; the real `conveyor-game` PKCE sign-in in the deployed proof), tenant switch, manifest-driven nav, world entrance, Room `portfolio` read + **one real write**, deep link and back/forward, dev server, Dockerfile copy, the host dispatch + router gate + Rust host matrix, the Keycloak client and its read-back, spec green |
 | **P2** | Read parity across §10.5 | Every destination renders its reads with loading/empty/partial/error/denied and the honest gate; each has its spec |
 | **P3** | Write parity + gates | Every destination's writes go through the action sheet with `If-Match`/`Idempotency-Key`/approval, refusals shown verbatim, no optimistic mutation |
-| **P4** | Retained V1 surfaces | All 52 route patterns have a walk route; the V1 families have reads and their writes; specs |
+| **P4** | Retained V1 surfaces | All 56 route patterns have a walk route; the V1 families have reads and their writes; specs |
 | **P5** | Slice-dependent surfaces | Meetings (T19), tools (T13–T15), operations (T7), ADM (T9), knowledge (T17) mirror `apps/web`'s state; S4 audits every gate, and a gate flips to live only when the owning slice does — as a follow-on issue on the sibling that owns the destination, never as an S4 edit |
 | **P6** | Parity gate + primacy runbook | Instrument green; a11y/perf met; owner sign-off; if yes, old-route redirect map, `apps/web` freeze, stabilisation period, retirement; if no, the walk stays an alternative client |
 
@@ -209,7 +209,7 @@ approved.
 
 **Approved exception (2026-11-26) — one parent + four siblings (5 total).** Approved as the written
 exception by the build's rule approver under the published delegation; the inception unit (#792) is
-the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (43 screens, 598
+the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (56 routes, 640
 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint
 destination wings:
 
@@ -219,7 +219,7 @@ destination wings:
 | **S1** | W3/W4 for Portfolio & plan (except `portfolio.*`) + Organisation | `src/destinations/{programme,plan,validation,execution,decisions,runs,meetings,organisation,jobs,agents,tools,project-types}.js`, `src/router/routes/portfolio-organisation.js`, `e2e/portfolio-organisation/**` | Every owned destination `read` and `write`; specs assert empty/error/happy/refusal/write; instrument green for its rows |
 | **S2** | W3/W4 for Procedures & authoring + Govern & design | `src/destinations/{procedures,processes,process-map,authoring,adm,architecture,requirements,models,copilot}.js`, `src/router/routes/procedures-governance.js`, `e2e/procedures-governance/**` | Same |
 | **S3** | W3/W4 for Knowledge + Measure & improve + Operations + Utilities | `src/destinations/{knowledge,improve,evals,benchmarks,usage,prompt-audit,metering,operations,search,platform,settings,approvals}.js`, `src/router/routes/measure-operations-utilities.js`, `e2e/measure-operations-utilities/**` | Same |
-| **S4** | W5 retained V1, W6 slice-gate audit, W7 P6 gate + primacy, W8 hardening | `src/destinations/v1/**`, `src/router/routes/v1.js`, `e2e/v1/**`, the regenerated `docs/evidence/walk-coverage.json`, the P6 runbook and redirect map | All 52 routes; every slice gate matches `apps/web`; P6 gate; a11y/perf; owner sign-off |
+| **S4** | W5 retained V1, W6 slice-gate audit, W7 P6 gate + primacy, W8 hardening | `src/destinations/v1/**`, `src/router/routes/v1.js`, `e2e/v1/**`, the regenerated `docs/evidence/walk-coverage.json`, the P6 runbook and redirect map | All 56 routes; every slice gate matches `apps/web`; P6 gate; a11y/perf; owner sign-off |
 
 **Dependencies.** The parent `blocks` S1–S4. S1–S3 are parallel and file-disjoint. S4 is
 `blocked-by` S1–S3. The parent creates all five route files as empty row lists, so a sibling fills
@@ -280,7 +280,7 @@ plan states both paths so no session has to improvise.
    B-WALK-1 (enabling). Parts W0/W1/W2, each with a BDD `Verify:`; dependencies as in §8; the game client and host as owned delivery work (CR-WALK-001).
 5. **G0's W0 freezes the census and builds the instrument** exactly as §6. Commit
    `docs/evidence/walk-census.json`, `docs/evidence/walk-exemptions.json` and
-   `scripts/build-walk-coverage.py`. Acceptance: the script reproduces 52 routes and 598 actions;
+   `scripts/build-walk-coverage.py`. Acceptance: the script reproduces 56 routes and 640 actions;
    `--check` returns non-zero for a missing registry row, an unreachable action, a missing spec
    and an expired exemption; it runs with no server or database.
 6. **Record the spike and the engine ADR** (§7 P0 / §8 W1), then the foundation (§7 P1 / §8 W2).
@@ -309,14 +309,14 @@ rows were recorded on 2026-11-27 (#814/#877, #815/#874, #816/#880), and S4's two
 **Post-freeze surfaces (2026-11-27, #888).** Four `apps/web` routes landed after the census freeze
 and are part of the parity target: `/feedback` (`feedback.spec.ts`), `/knowledge/sources`
 (`sources.spec.ts`), `/knowledge/memory` (`memory.spec.ts`) and `/measure` (`measure.spec.ts`).
-The census is re-frozen to 56 routes / 602 actions; `--gate=P6` still waits on S4's `/boards` and
+The census is re-frozen to 56 routes / 640 actions; `--gate=P6` still waits on S4's `/boards` and
 `/card/:card_id`.
 
 ## 10. Risks
 
 | Risk | Mitigation |
 |---|---|
-| 602 actions and 56 routes is a multi-tranche build | schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible |
+| 640 actions and 56 routes is a multi-tranche build | schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible |
 | A second shell/auth/test harness drifts from the app | one contract, one census, behavioural trace parity on named flows, per-destination specs; a change to a contract updates both |
 | The world engine: wasm bundle and startup; the canvas renderer's density limit | the P0 spike measured canvas-2D (60 fps, 24 KB, 1.27 s cold load, stable heap); ADR 0023 selects it; the port keeps WebGL2 and the engine replaceable; the baseline is never deleted |
 | No local Rust builds (owner rule) slows the Bevy loop | all wasm builds on GitHub-hosted CI; the baseline needs no Rust; the spike is CI-first |

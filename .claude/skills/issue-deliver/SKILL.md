@@ -23,7 +23,13 @@ The authority is `docs/plans/03-DELIVERY.md`. One issue = one branch = exactly o
      `--all-targets` on the affected crates, the affected crates' **tests** through
      `cargo-guard.py`, a changed constant's old value across the tests that still expect it, the
      migration version collision against `origin/main`, the **migration-ledger name check**, and
-     the stale-rlib retry. **The PR opens only when this exits 0.** `gate.sh` remains the full gate.
+     the stale-rlib retry. It also **refuses a branch that does not include `origin/main`** (CI
+     checks the merge ref) and runs the **design-pack data checks** from
+     `scripts/ci/design-pack.sh` — the same list CI's design-pack job runs. **The PR opens only
+     when this exits 0.** `gate.sh` remains the full gate. The browser surfaces are
+     `bash scripts/ci/design-pack.sh --surfaces`; they need the pinned playwright installed in
+     the checkout (`npm install --prefix "$PWD" --no-save --no-package-lock playwright@1.62.1`),
+     and CI always runs them.
    - Docs/skills: `git diff --check` + every relative Markdown link resolves; run
      `python3 scripts/check-skills.py --check` when a skill changed.
    Paste command, result and SHA. **No PR until green.**

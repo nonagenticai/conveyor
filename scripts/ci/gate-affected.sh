@@ -6,9 +6,11 @@
 #   bash scripts/ci/gate-affected.sh --self-test
 #
 # It answers one question: would the PR's shard go red for a reason this diff caused?
+#   0. refuses a branch that does not include origin/main's tip, then runs the design-pack data
+#      list from its one source, scripts/ci/design-pack.sh — the same commands CI runs (#1086);
 #   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
 #      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
-#   2. a changed constant's OLD value, grepped across the tests that still expect it;
+#   2. the tests that name a changed constant AND still carry its old value (#1079);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
@@ -53,6 +55,22 @@ changed_consts() {
       if [ "${#n}" -ge 2 ]; then printf '%s %s\n' "$name" "$n"; fi
     done
   done
+}
+
+# Test files that name a changed constant AND still carry its old value. Selecting on the bare
+# value alone matched every file holding a common number: measured 2026-11-30 on #1056's diff,
+# `MAX_CALLS`'s old `12` selected ~100 unrelated tests, none of which reference the constant.
+select_const_tests() {
+  local name="$1" value="$2"
+  shift 2
+  grep -rlnw --include='*.rs' -- "$name" "$@" 2>/dev/null | while IFS= read -r f; do
+    case "$f" in
+      */tests/*|*/tests.rs) ;;
+      *) grep -q '#\[cfg(test)\]' "$f" || continue ;;
+    esac
+    grep -qw -- "$value" "$f" || continue
+    printf '%s\n' "$f"
+  done || true
 }
 
 # The version numbers present in BOTH newline-separated lists.
@@ -114,6 +132,15 @@ for pkg in d.get("packages",[]):
   return 0
 }
 
+# 0 when $2 is an ancestor of $3 — i.e. the base is contained, the branch is current. The repo is
+# an argument so the self-test can prove both directions in a throwaway repository (#1086).
+# CI checks the MERGE REF (branch + origin/main), not the branch tree: a committed generated index
+# regenerated on a stale branch is green here and red on the pull request (measured 2026-11-30 on
+# #1056 and #1058), so a behind-main branch is refused before any compile.
+is_behind() {
+  git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
+}
+
 if [ "$MODE" = "self-test" ]; then
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
@@ -123,6 +150,18 @@ if [ "$MODE" = "self-test" ]; then
     '-const TINY: u8 = 3;' \
     '+pub const MIGRATION_LEDGER_VERSION: usize = 113;' | changed_consts)"
   check "const extractor" "$got" "$(printf 'MIGRATION_LEDGER_VERSION 112\nTICKET_CAP_SECONDS 300')"
+  # #1079: the old value alone is not evidence. A common number selects nothing unless the test
+  # also names the constant; a test naming it with the new value is not a stale expectation.
+  sel="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-consts.XXXXXX")"
+  mkdir -p "$sel/crates/x/tests" "$sel/crates/x/src"
+  printf 'pub fn f() { let n = 12; }\n' > "$sel/crates/x/tests/bare.rs"
+  printf 'assert_eq!(MAX_CALLS, 12);\n' > "$sel/crates/x/tests/named.rs"
+  printf 'assert_eq!(MAX_CALLS, 24);\n' > "$sel/crates/x/tests/new.rs"
+  printf 'const MAX_CALLS: usize = 12;\npub fn g() {}\n' > "$sel/crates/x/src/prod.rs"
+  printf '#[cfg(test)]\nmod t { const MAX_CALLS: usize = 12; }\n' > "$sel/crates/x/src/unit.rs"
+  sel_got="$(select_const_tests MAX_CALLS 12 "$sel" | sed "s#^$sel/##" | sort | tr '\n' ' ')"
+  check "constant selection names the constant, not the bare value" "$sel_got" "crates/x/src/unit.rs crates/x/tests/named.rs "
+  rm -rf "$sel"
   check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
   check "migration no collision" "$(migration_collisions '0114' '0113')" ""
   check "stale parts" \
@@ -152,6 +191,18 @@ if [ "$MODE" = "self-test" ]; then
   pkg_touched="$(invalidate_packages conveyor-actions 2>/dev/null || echo 0)"
   if [ "${pkg_touched:-0}" -ge 1 ] 2>/dev/null; then pkg_ok=yes; else pkg_ok=no; fi
   check "invalidate_packages resolves a workspace package to its roots" "$pkg_ok" "yes"
+  # #1086: the base predicate, both directions, in a throwaway repository (shallow checkouts on
+  # CI have no HEAD~1, so the fixture must not depend on this checkout's history).
+  tmpg="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-base.XXXXXX")"
+  git -C "$tmpg" init -q
+  git -C "$tmpg" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m one
+  git -C "$tmpg" -c user.email=t@example.invalid -c user.name=t commit -q --allow-empty -m two
+  old="$(git -C "$tmpg" rev-parse HEAD~1)"
+  new="$(git -C "$tmpg" rev-parse HEAD)"
+  check "stale base: an ancestor base is current" "$(is_behind "$tmpg" "$old" "$new")" "no"
+  check "stale base: a newer base is behind" "$(is_behind "$tmpg" "$new" "$old")" "yes"
+  check "stale base: head is current with itself" "$(is_behind "$tmpg" "$new" "$new")" "no"
+  rm -rf "$tmpg"
   echo "gate-affected self-test: passed=$pass failed=$failed"
   [ "$failed" -eq 0 ]
   exit $?
@@ -162,6 +213,22 @@ if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
 fi
 git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "REFUSED: $BASE does not resolve"; exit 1; }
+
+# ── 1a. the base is current — CI validates the merge ref, not this branch tree ────────────────
+MAIN_TIP="$(git rev-parse --verify --quiet origin/main || echo "")"
+if [ -n "$MAIN_TIP" ] && [ "$(is_behind . "$MAIN_TIP" "$HEAD")" = "yes" ]; then
+  echo "REFUSED check 1a: $HEAD does not include origin/main's tip (${MAIN_TIP:0:9})."
+  echo "  CI checks the merge ref, so a tree without main can pass here and fail design-pack."
+  echo "  Merge it first: git merge --signoff origin/main"
+  exit 1
+fi
+echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
+
+# ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
+if ! bash scripts/ci/design-pack.sh --data; then
+  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  exit 1
+fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
@@ -254,12 +321,7 @@ if [ -n "$CONSTS" ]; then
   MATCHES=""
   while read -r name value; do
     [ -n "${value:-}" ] || continue
-    files="$(grep -rlnw --include='*.rs' -- "$value" crates apps 2>/dev/null | while IFS= read -r f; do
-      case "$f" in
-        */tests/*|*/tests.rs) printf '%s\n' "$f" ;;
-        *) grep -q '#\[cfg(test)\]' "$f" && printf '%s\n' "$f" ;;
-      esac
-    done || true)"
+    files="$(select_const_tests "$name" "$value" crates apps)"
     [ -n "$files" ] && MATCHES="$MATCHES
 $files"
   done <<< "$CONSTS"
