@@ -101,18 +101,21 @@ window.CONVEYOR_PORTFOLIO = (function () {
 
   const ACTIVE = new Set(["Open", "Claimed", "In review"]);
 
-  /** A project's delivery state from its work-package rows, never from a stored status. */
-  function deliveryState(rows) {
+  /** A project's delivery state from its work-package rows and its project-level issues. */
+  function deliveryState(rows, looseIssues) {
     const work = list(rows).filter((row) => row && row.isWorkPackage);
+    const loose = list(looseIssues);
+    const looseActive = loose.filter((issue) => ACTIVE.has(phase(issue))).length;
     if (!work.length) {
       return {
-        state: "No work packages",
+        state: looseActive > 0 ? "In progress" : "No work packages",
         attached: 0,
         total: 0,
-        inFlight: 0,
+        inFlight: looseActive,
         done: 0,
         unattached: 0,
         unresolved: 0,
+        looseActive,
       };
     }
     let attached = 0;
@@ -131,9 +134,18 @@ window.CONVEYOR_PORTFOLIO = (function () {
       });
     });
     let state = "Not started";
-    if (inFlight > 0) state = "In progress";
+    if (inFlight > 0 || looseActive > 0) state = "In progress";
     else if (attached > 0 && unattached === 0 && unresolved === 0) state = "Complete";
-    return { state, attached, total: work.length, inFlight, done, unattached, unresolved };
+    return {
+      state,
+      attached,
+      total: work.length,
+      inFlight,
+      done,
+      unattached,
+      unresolved,
+      looseActive,
+    };
   }
 
   /**
@@ -219,7 +231,7 @@ window.CONVEYOR_PORTFOLIO = (function () {
       projectLevel,
       programmeLevel,
       counts,
-      delivery: deliveryState(rows),
+      delivery: deliveryState(rows, projectLevel),
       orphanWpLabels,
       gaps: {
         workPackagesWithoutIssue: workPackages.filter((row) => row.gap === "no issue").length,

@@ -196,6 +196,18 @@ eq(
   "No work packages",
   "P2.1 a deliverable-only project has No work packages",
 );
+eq(
+  P.deliveryState([wp(null)], [{ state: "OPEN", prs: [], labels: [] }]).state,
+  "In progress",
+  "P2.1 an active project-level issue reads In progress over unattached work packages",
+);
+eq(
+  P.deliveryState([wp({ state: "CLOSED", state_reason: "completed", prs: [], labels: [] })], [
+    { state: "CLOSED", state_reason: "completed", prs: [], labels: [] },
+  ]).state,
+  "Complete",
+  "P2.1 a closed project-level issue does not block Complete",
+);
 
 /* ------------------------------------------------- the committed data itself */
 const committed = JSON.parse(fs.readFileSync(path.join(DESIGN, "data", "issues.json"), "utf8")).issues;
