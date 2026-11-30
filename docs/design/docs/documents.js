@@ -3156,8 +3156,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-12/evidence/pi-cadence.html",
       "source": "docs/evidence/rework/tranche-12/evidence/pi-cadence.md",
       "section": "Evidence",
-      "sha256": "aefa780d0a1262c0b6f5732fdec336d8d60f4d059587d01a3d51a46e8f310665",
-      "bytes": 523,
+      "sha256": "587646354dc1ed42927442d9b46c2d6666aa9bd7ae776817f8763658ebbe07b3",
+      "bytes": 524,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/evidence/pi-cadence.md"
     },
     {
@@ -3228,8 +3228,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/tranche-12/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-12/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "eb90c9711473692851a33d46ab8c8aae9469f9ffffee61c453a026ab5c79a072",
-      "bytes": 28270,
+      "sha256": "945318fc3c81d4e126782206c870cc6c3364b3b1c11acf594ea7b80fa7567c4c",
+      "bytes": 28472,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-12/readiness-gate.md"
     },
     {

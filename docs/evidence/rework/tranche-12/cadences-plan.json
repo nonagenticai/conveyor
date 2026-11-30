@@ -4,7 +4,7 @@
   "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
   "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
-  "note": "The inputs for the tranche-12 readiness step, in order. Each is written through scripts/programme-record.py (write + read-back + evidence); the returned ids are recorded in cadences.json beside this file. The four cadences are created first; the two PI documents are composed at project P0 and their ids are written into the pi row's meta.documents; the refinement row's meta carries T15's four WSJF integers, which rework-batch.py::wsjf_for reads and rework-content-check.py --wsjf must match. The tranche stays `planned` until #755 records the tranche-11 review; these rows are construction, never authorisation.",
+  "note": "The inputs for the tranche-12 readiness step, in order. Each is written through scripts/programme-record.py (write + read-back + evidence); the returned ids are recorded in cadences.json beside this file. The four cadences are created first; the two PI documents are composed at project P0 and their ids are written into the pi row's meta.documents; the refinement row's meta carries T15's four WSJF integers, which rework-batch.py::wsjf_for reads and rework-content-check.py --wsjf must match. The tranche stays `planned` until #1044 records the tranche-11 review; these rows are construction, never authorisation.",
   "creates": [
     {
       "kind": "pi",

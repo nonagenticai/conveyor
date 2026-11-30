@@ -143,12 +143,12 @@ is live today.** Measured independently by the tranche-11 lane and re-measured h
   — and the published delegation `01a1ff1f-e4ba-…`, so the pack's citations and the Phase-G
   review's delegation stay valid. Only the ten preparation acts are gone.
 
-**Execution step 0** (before any fresh snapshot): re-apply the ten committed inputs under
-`docs/evidence/record/inputs/tr12/` against a **private copy of the exact record in which #755's
-tranche-11 review and tranche-12 authorisation are readable**, re-read at execution time — never
-assume the shared `conveyor-restore` instance, which peers recreate. A journal or dump restore is
-**not** a substitute for that record: the review is a live governance act, and the committed journal
-carries the staging tr3 `tranches.review`/`tranches.authorise` acts, which must never be replayed.
+**Execution step 0** (before any fresh snapshot): apply the ten committed inputs under
+`docs/evidence/record/inputs/tr12/` to the **production record in which #1044's tranche-11 review
+and tranche-12 authorisation are readable**, read at execution time through the deployed transport.
+This is the record #964's tranche-10 factory wrote and #1043 reviewed; #963 follows the same recipe.
+The committed journal carries the staging tr3 `tranches.review`/`tranches.authorise` acts, which
+must never be replayed; step 0 uses `scripts/rework-readiness.py`, not a journal replay.
 
 Read each act back and record the **new ids** in
 `docs/evidence/rework/tranche-12/cadences-exec.json`. Never reuse the old ids. The mechanism matters:
@@ -169,23 +169,29 @@ array with the new PI output ids, re-run this gate's P1.1 assertion against the 
 assert the lineage reads tranche 11 `closed` and tranche 12 `authorised` with a non-null
 `authorisation_review_id`.
 
-`scripts/tranche-readiness-apply.py` implements exactly this: it runs the ten acts through a
-branch-built binary, substitutes every minted id (pi/refinement/demo/retro, the two PI documents,
-the `cadence_id` in the approve and lesson payloads), asserts the read-back and writes the mapping to
-`--out`. `--self-test` proves the substitution with no record; it was then re-proved on a fresh
-private record — ten acts applied, `script-applied readiness: ok`. The command step 2 should use is:
+`scripts/rework-readiness.py` is the live driver (used by #954's and #964's executions): it adopts
+rows the record already carries, creates the missing cadences, composes the PI documents, substitutes
+every minted id (pi/refinement/demo/retro, the two PI documents, the `cadence_id` in the approve and
+lesson payloads) and writes the mapping to `--out`. It is resumable — a 412 on the pi cadence after
+its create is adopted on the next pass. Its dry-run over this lane's inputs was proved on
+2026-11-30 (all ten acts construct). The command step 2 should use is:
 
 ```bash
-python3 scripts/tranche-readiness-apply.py --tranche 12 \
+python3 scripts/rework-readiness.py --tranche 12 \
   --inputs docs/evidence/record/inputs/tr12 \
-  --bin /tmp/snap-12-exec/conveyor \
+  --snapshot /tmp/tr12-live/snap-pre \
+  --bin /tmp/tr12-live/bin.sh \
   --out docs/evidence/rework/tranche-12/cadences-exec.json
 ```
 
-**Open item — the substrate is the owner/#755's decision, not this lane's.** #961 says the unit
-"writes the replay copy, never production", while #755 is a live governance act. If #755 writes a
-record this lane cannot copy or re-read, stop and route the sync/promotion decision; the factory
-must not run against a record whose ids and tranche state have not been re-read.
+The older `scripts/tranche-readiness-apply.py` remains the private-copy fallback; it was
+`--self-test`ed and re-proved on a fresh private record (ten acts applied, `script-applied
+readiness: ok`).
+
+**Substrate resolved (2026-11-30).** #964 promoted the tranche-10 readiness rows to production, ran
+the live factory there and #1043 consumed its post-write snapshot; #963 follows the same recipe for
+tranche 11. This lane does the same for tranche 12 on production. If the live transport cannot be
+reached, stop and hand off; never simulate a live run.
 
 **Measured state (re-read 2026-11-28T19:18Z):** the `conveyor` database holds `programme_tranche`
 0–3 `closed`, 4 `authorised` (review `01a22231-474d-…` at `12:46:24Z`), 5–13 `planned`; five
@@ -218,12 +224,12 @@ exit=0
 **This is a construction rehearsal, not evidence.** It exercises the roster, the authorisation gate,
 WSJF/demo-cadence resolution, `closes_project`, the real content check and command construction —
 not the factory, publisher, verifier, receipt, exit or step 0. It flips one bit in a temp copy; the
-real run still needs #755's record fact, and this is **not** P1.2's exit-0 half.
+real run still needs #1044's record fact, and this is **not** P1.2's exit-0 half.
 
 ## Full execution rehearsal — private record, construction only (2026-11-28)
 
 The whole execution path was then rehearsed on a **private record**, not the shared one, so that the
-only remaining unknown is #755's authorisation.
+only remaining unknown is #1044's authorisation.
 
 **Record and engine.** A private `postgres:18` container (`conveyor-tr12-rehearsal`,
 `127.0.0.1:55464`) was restored from the shared replay's `conveyor` database (the promoted production
@@ -272,8 +278,8 @@ receipt as stale — an artefact trap for the real run, not a product defect.
    head (above). Same staleness rule as `conveyor-record-binary-staleness`.
 
 **Not evidence.** The receipt and exit above are construction artefacts of a private copy with a
-synthetic authorisation. P3.1/P4.1 stay blocked on #755; the real run repeats this recipe against a
-private copy of the record that carries the actual tranche-11 review, with no fixture.
+synthetic authorisation. P3.1/P4.1 stay blocked on #1044; the real run repeats this recipe against
+the production record that carries the actual tranche-11 review, with no fixture.
 
 ## Execution readiness — the fifteen `T15-*` gate checks
 
@@ -309,7 +315,7 @@ identical-shape packs produced green receipts for T14, T4, T16, T19, T19F, S05 a
 
 | scope | P0 | P1 | P2 | cleared by |
 |---|---|---|---|---|
-| T15 | 1 | 2 | 0 | `project_in_unauthorised_tranche` by authorisation only (#755); `contract_missing` by the delivery contract; `mandatory_artefacts` by the seven A–D artefacts, the SoAW, the charter, the nine authored documents and both declared output bodies |
+| T15 | 1 | 2 | 0 | `project_in_unauthorised_tranche` by authorisation only (#1044); `contract_missing` by the delivery contract; `mandatory_artefacts` by the seven A–D artefacts, the SoAW, the charter, the nine authored documents and both declared output bodies |
 
 The register at the baseline (`generated_at` `2026-11-28T12:46:29Z`, `git_sha` `4f771d53`) carries
 these 3 open packages. The 2026-11-25 receipt named 10: its seven P2 standard packages
@@ -354,7 +360,7 @@ exit=1
 ```
 
 This is the **only** refusal: `rework-batch.py::ensure_authorised` refuses a `planned` tranche
-before it reads the roster or the pack. #755 records the tranche-11 review and authorises tranche
+before it reads the roster or the pack. #1044 records the tranche-11 review and authorises tranche
 12; on a fresh snapshot after that, the same command must exit 0 with **T15 `DRY`**
 (`PREFLIGHTED` is the non-dry journal state, never a dry-run output). Exit 0 is not claimed here;
 the rehearsal above proves every other step of the preflight path.
@@ -388,16 +394,16 @@ auto-merged and `build-docs.py` reproduced them byte-for-byte (no diff). At the 
 
 ## Post-authorisation (not claimed)
 
-After #755 records the tranche-11 review and authorises tranche 12:
+After #1044 records the tranche-11 review and authorises tranche 12:
 
 1. Re-merge `origin/main` if it moved; resolve the journal as above; re-run every gate in this file.
-2. **Execution step 0:** re-apply the ten readiness inputs against the private copy of the record
-   that carries #755's review (see the substrate note), substituting ids by the mechanism above;
-   write `cadences-exec.json`; verify the lineage authorises tranche 12. Use a binary built from the
-   branch head, copied out of the shared target, as **both** `PROGRAMME_RECORD_BIN` and
-   `PROGRAMME_RECORD_LOCAL_BIN`; `scripts/tranche-readiness-apply.py --tranche 12 --inputs
-   docs/evidence/record/inputs/tr12 --bin <copy> --out …` is the proved path (direct
-   `admin action invoke` calls with `--if-match` are what it runs).
+2. **Execution step 0:** run `scripts/rework-readiness.py --tranche 12 --inputs
+   docs/evidence/record/inputs/tr12 --snapshot <pre> --out
+   docs/evidence/rework/tranche-12/cadences-exec.json --bin <live shim>` against the production
+   record that carries #1044's review. It is resumable (a 412 on the pi cadence is adopted on pass 2),
+   substitutes every minted id — including the two PI document ids — and asserts the four cadence
+   ids. Verify the lineage authorises tranche 12. The older `tranche-readiness-apply.py` remains the
+   private-copy fallback.
 3. Take a fresh snapshot at the branch head (`/tmp/snap-12-exec`); record its **full** `git_sha` and
    `generated_at`; re-run the P1.1 assertion against it.
 4. Dry run against the fresh snapshot → exit 0 with **T15 `DRY`** and
@@ -411,4 +417,4 @@ After #755 records the tranche-11 review and authorises tranche 12:
 8. Commit the receipt, the exit, the batch journal and the rendered pages; fill P3.1/P4.1 in #961;
    open the one PR `Closes #961`; merge; delete the branch.
 
-P3 and P4 of #961 are acceptance-blocked on #755 and on step 0, not on any content gap.
+P3 and P4 of #961 are acceptance-blocked on #1044 and on step 0, not on any content gap.
