@@ -633,6 +633,9 @@ async fn the_prepared_profile_names_the_phase_c_set() {
 #[tokio::test]
 async fn the_standard_carries_the_phase_b_notation_types() {
     let f = arch::fixture().await;
+    // The fixture does not seed the standard; `tailor` does it on the profile path, and this
+    // test reads the standard directly.
+    arch::seed_standard(&f).await;
     let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
     let standard = read["standard"]
         .as_array()

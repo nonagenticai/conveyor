@@ -287,7 +287,7 @@ pub async fn raw_project(pg: &support::Pg, tenant_id: Uuid, name: &str) -> Uuid 
 ///
 /// The served `profile_tailor` seeds it too, but only after validating the payload; the fixture
 /// must read the standard's mandatory rows BEFORE it can keep them in that payload.
-async fn seed_standard(f: &Fixture) {
+pub async fn seed_standard(f: &Fixture) {
     let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
         .await
         .expect("scope the standard seed");
