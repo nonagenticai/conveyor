@@ -1514,6 +1514,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/acts.md"
     },
     {
+      "title": "T15 — retrospective rework acts (2026-11-30)",
+      "path": "docs/evidence/rework/T15/acts.html",
+      "source": "docs/evidence/rework/T15/acts.md",
+      "section": "Evidence",
+      "sha256": "911d2508a77ed6cef409b1c775503df50f6814e099d1cc432bfc1b8cb4394e47",
+      "bytes": 179,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T15/acts.md"
+    },
+    {
       "title": "T16 — retrospective rework acts (2026-11-25)",
       "path": "docs/evidence/rework/T16/acts.html",
       "source": "docs/evidence/rework/T16/acts.md",
@@ -2385,6 +2394,60 @@
       "sha256": "09837228814e21012e90f51b493c53817a72f942f97ecb8ef29c8b1196595b6b",
       "bytes": 3204,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/T8-bodies/T8/project-wbs.md"
+    },
+    {
+      "title": "Change Control — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.md",
+      "section": "Evidence",
+      "sha256": "aa4b3f327e42866d9b1ffe6d116bc34a11cf86cdd0fbc9cdef8ba5cfcdcb4321",
+      "bytes": 5580,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/change-control.md"
+    },
+    {
+      "title": "Compliance Review — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md",
+      "section": "Evidence",
+      "sha256": "fe8f2e70f7c17a83158c2811b5bc113072d8e2b3244dfa5ee73cb0914cb8f3a5",
+      "bytes": 14856,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/compliance-review.md"
+    },
+    {
+      "title": "Delivery Contract — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.md",
+      "section": "Evidence",
+      "sha256": "b335485b138de221b0567530eb55b1941aa7889a854463db76adc511e00e5af1",
+      "bytes": 16731,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/delivery-contract.md"
+    },
+    {
+      "title": "Project Baseline — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md",
+      "section": "Evidence",
+      "sha256": "56fa703f3ebdedc2e777a5a158c37740d19eab81c14268d0eeb2172ef9327089",
+      "bytes": 96206,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-baseline.md"
+    },
+    {
+      "title": "Project Registers — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.md",
+      "section": "Evidence",
+      "sha256": "9e86a93cce35bb4dd04755e5dc02548dcdb7383e1c18897c22cd747e2cd260a5",
+      "bytes": 20382,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-registers.md"
+    },
+    {
+      "title": "Project Wbs — Tool authoring and BYO",
+      "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.html",
+      "source": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.md",
+      "section": "Evidence",
+      "sha256": "3fda7fd7daed5accba9dfe0b7e36e2ca7f162818433351f6198fbb5ae8e17990",
+      "bytes": 3124,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.md"
     },
     {
       "title": "Change Control — Domain and schema — aggregates, state machines, baseline domain migration",
