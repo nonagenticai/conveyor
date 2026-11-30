@@ -1066,6 +1066,21 @@ pub async fn snapshot_tx(
         "units": {"total": unit_total, "by_status": units_by_status},
         "provenance": provenance,
     });
+    // #1112: the derived delivery progress every client reads (SPEC_V2 §10.5.9).
+    let progress = crate::progress::work_progress(
+        &mut *conn,
+        tenant,
+        &programme,
+        &projects,
+        &boards,
+        &lists,
+        &cards,
+        &card_types,
+        &runs,
+        &tranches,
+        &wbs_nodes,
+    )
+    .await?;
 
     Ok(SnapshotData {
         programme: json!({
@@ -1089,6 +1104,7 @@ pub async fn snapshot_tx(
             "schedules": schedules
         }),
         work: json!({
+            "progress": progress,
             "boards": boards,
             "lists": lists,
             "cards": cards,

@@ -870,15 +870,39 @@ window.CONVEYOR_DELIVERY = (function () {
       boardCount.set(projectId, (boardCount.get(projectId) || 0) + 1);
     });
     const lanes = new Map(list((work || {}).lists).map((row) => [row.id, row]));
-    const progress = new Map();
+    // #1112: the app's read model is the authority. The card-derived counts below are the
+    // child-aware fallback for a snapshot published before `work.progress` existed: a project
+    // counts its ROOT cards only, and a parent is done when all of its children are.
+    const appProgress = ((work || {}).progress || {}).project || {};
+    const projectCards = new Map();
     list((work || {}).cards).forEach((card) => {
       const projectId = boardProject.get(card.board_id);
       if (!projectId) return;
-      const entry = progress.get(projectId) || { done: 0, total: 0 };
-      entry.total += 1;
+      const rows = projectCards.get(projectId) || [];
+      rows.push(card);
+      projectCards.set(projectId, rows);
+    });
+    const doneMemo = new Map();
+    const cardDone = (card, cards) => {
+      if (doneMemo.has(card.id)) return doneMemo.get(card.id);
+      doneMemo.set(card.id, false);
+      const children = cards.filter((other) => other.parent_card_id === card.id);
       const kind = (lanes.get(card.list_id) || {}).kind;
-      if (card.archived_at || kind === "done" || kind === "archive") entry.done += 1;
-      progress.set(projectId, entry);
+      const laneDone = Boolean(card.archived_at) || kind === "done" || kind === "archive";
+      const result = children.length
+        ? children.every((child) => cardDone(child, cards))
+        : laneDone;
+      doneMemo.set(card.id, result);
+      return result;
+    };
+    const progress = new Map();
+    projectCards.forEach((cards, projectId) => {
+      const ids = new Set(cards.map((card) => card.id));
+      const roots = cards.filter((card) => !card.parent_card_id || !ids.has(card.parent_card_id));
+      progress.set(projectId, {
+        done: roots.filter((card) => cardDone(card, cards)).length,
+        total: roots.length,
+      });
     });
     const index = new Map();
     projects.forEach((project) => {
@@ -892,12 +916,21 @@ window.CONVEYOR_DELIVERY = (function () {
               derived: true,
             }
           : null);
-      const completed = project.status === "closed" || project.status === "archived";
+      const derivedProgress = appProgress[project.id] || null;
+      // The row's completed/active split is the project's own status OR the derived read model's
+      // `completed`. An empty derived level (no work package) does not demote a closed project,
+      // and a fully evidenced project completes the row even before its status catches up.
+      const completed =
+        project.status === "closed" ||
+        project.status === "archived" ||
+        (derivedProgress ? derivedProgress.state === "completed" : false);
       const start = window ? parse(window.started_at) : null;
       const observedEnd = window ? parse(window.last_activity_at) : null;
       const end = start == null ? null : completed ? observedEnd ?? start : now;
       const spend = usage.get(project.id) || null;
-      const counts = progress.get(project.id) || { done: 0, total: 0 };
+      const counts = derivedProgress
+        ? { done: Number(derivedProgress.done || 0), total: Number(derivedProgress.total || 0) }
+        : progress.get(project.id) || { done: 0, total: 0 };
       index.set(project.id, {
         id: project.id,
         key: project.key,
@@ -915,6 +948,7 @@ window.CONVEYOR_DELIVERY = (function () {
         planEnd: parse((project.meta || {}).plan_end),
         done: counts.done,
         total: counts.total,
+        progress: derivedProgress,
         hasBoard: (boardCount.get(project.id) || 0) > 0,
         tokens: spend ? Number(spend.total_tokens) : null,
         usd: spend ? spend.cost_usd : null,
@@ -1044,8 +1078,9 @@ window.CONVEYOR_DELIVERY = (function () {
   }
 
   // Insert a group row per tranche; the Gantt draws it as a full-width divider.
-  function trancheRows(projects, artefacts) {
+  function trancheRows(projects, artefacts, progress) {
     const a = artefacts || {};
+    const snapshotTranches = (progress || {}).tranche || {};
     const groups = new Map();
     list(projects).forEach((row) => {
       const key = row.tranche == null ? "—" : String(row.tranche);
@@ -1060,6 +1095,12 @@ window.CONVEYOR_DELIVERY = (function () {
       const rows = groups.get(key).sort(byKey);
       const tranche = key === "—" ? null : (a.stateByNumber || new Map()).get(Number(key));
       const done = rows.filter((row) => row.state === "completed").length;
+      const entry = tranche && tranche.id ? snapshotTranches[tranche.id] || null : null;
+      const integrity = entry
+        ? `${entry.unproven ? ` · ${entry.unproven} done_unproven` : ""}${
+            entry.inconsistent ? ` · ${entry.inconsistent} inconsistent` : ""
+          }`
+        : "";
       out.push({
         group: true,
         id: `tranche-${key}`,
@@ -1067,7 +1108,10 @@ window.CONVEYOR_DELIVERY = (function () {
           key === "—"
             ? "Tranche not recorded"
             : `Tranche ${key}${tranche ? ` · ${tranche.state || "planned"}` : ""}`,
-        sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed`,
+        sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed${
+          entry ? ` · ${entry.done}/${entry.total} work packages` : ""
+        }${integrity}`,
+        progress: entry,
       });
       out.push(...rows);
     });
@@ -1165,7 +1209,15 @@ window.CONVEYOR_DELIVERY = (function () {
       : `<span class="gantt-name">${esc(row.name)}</span>`;
     const progress =
       row.total > 0
-        ? `<span class="gantt-progress" title="${row.done} of ${row.total} cards done">${row.done}/${row.total} cards</span>`
+        ? `<span class="gantt-progress" title="${row.done} of ${row.total} work packages done">${row.done}/${row.total} work packages</span>`
+        : "";
+    const integrity =
+      row.progress && (row.progress.unproven || row.progress.inconsistent)
+        ? `<span class="gantt-integrity">${
+            row.progress.unproven ? `${row.progress.unproven} done_unproven` : ""
+          }${row.progress.unproven && row.progress.inconsistent ? " · " : ""}${
+            row.progress.inconsistent ? `${row.progress.inconsistent} inconsistent` : ""
+          }</span>`
         : "";
     // A completed row says so in words, not only in `data-state` and a hover title, and carries
     // its observed span as text: a phone has no title attribute. History rows always have a
@@ -1193,7 +1245,7 @@ window.CONVEYOR_DELIVERY = (function () {
         row.kind === "programme"
           ? ""
           : ` · ${esc(row.status)}${row.type ? ` · ${esc(row.type)}` : ""}`
-      }</small>${state}${progress}${artefacts}${costCell(row)}</div>
+      }</small>${state}${progress}${integrity}${artefacts}${costCell(row)}</div>
       <div class="gantt-track">${track}</div>
     </div>`;
   }
@@ -1268,6 +1320,70 @@ window.CONVEYOR_DELIVERY = (function () {
       )
       .join("");
     return `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Work</th><th>State</th><th>Start</th><th>End</th><th>Tokens</th><th>Cost</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  // The project's own Gantt rows: one per root work package (#1112). A work package is a card the
+  // app's read model published under `progress.card`; one whose parent is also a work package is
+  // not a root, so a parent and its children are never drawn as two separate units. A snapshot
+  // published before `work.progress` fell back to the project's root cards: the bar is still drawn
+  // from observed events, and no count is claimed for it.
+  function projectRows(work, project) {
+    const boards = new Set(
+      list((work || {}).boards)
+        .filter((board) => board.project_id === project.id)
+        .map((board) => board.id),
+    );
+    const cards = list((work || {}).cards).filter((card) => boards.has(card.board_id));
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    const cardProgress = ((work || {}).progress || {}).card || {};
+    const proven = new Set(Object.keys(cardProgress));
+    const roots = cards.filter((card) =>
+      proven.size
+        ? proven.has(card.id) && !(card.parent_card_id && proven.has(card.parent_card_id))
+        : !card.parent_card_id || !byId.has(card.parent_card_id),
+    );
+    const runsByCard = new Map();
+    list((work || {}).runs).forEach((run) => {
+      if (!run.card_id) return;
+      const rows = runsByCard.get(run.card_id) || [];
+      rows.push(run);
+      runsByCard.set(run.card_id, rows);
+    });
+    const now = Date.now();
+    return roots.map((card) => {
+      const entry = cardProgress[card.id] || null;
+      const times = [
+        card.created_at,
+        card.list_changed_at,
+        card.updated_at,
+        card.archived_at,
+        ...list(runsByCard.get(card.id)).flatMap((run) => [
+          run.created_at,
+          run.started_at,
+          run.finished_at,
+        ]),
+      ]
+        .map(parse)
+        .filter((value) => value != null);
+      const start = times.length ? Math.min(...times) : null;
+      // A completed row ends at its last observed event; a live row ends at the snapshot clock.
+      const end =
+        start == null ? null : entry && entry.state === "completed" ? Math.max(...times) : now;
+      return {
+        id: card.id,
+        name: card.name,
+        sub: card.unit_key || card.rework_key || "",
+        status: entry && entry.state === "completed" ? "closed" : "active",
+        kind: "card",
+        state: entry && entry.state === "completed" ? "completed" : "in_progress",
+        start,
+        end: end == null ? null : Math.max(end, start),
+        done: entry ? Number(entry.done || 0) : 0,
+        total: entry ? Number(entry.total || 0) : 0,
+        progress: entry,
+        href: entry ? `#projects/${project.id}/wp/${card.id}` : null,
+      };
+    });
   }
 
   /* ---------------------------------------------------------------- the kanban */
@@ -2144,6 +2260,7 @@ window.CONVEYOR_DELIVERY = (function () {
 
   return {
     activityIndex,
+    projectRows,
     portfolioRows,
     programmeRows,
     trancheRows,

@@ -370,18 +370,10 @@ fn gate_waiver(meta: Option<&Value>) -> Option<String> {
 
 /// Derive one verified Definition-of-Done row per scenario from the gate's evidence.
 ///
-/// This is the one DoD projection: `cards.spec_get`, `cards.spec_put` and the `done` move
-/// (`assert_card_done_tx`) all read it, so what an author sees is exactly what the gate judges.
-///
-/// An evidence object verifies a scenario only when **both** halves hold:
-/// - it names the scenario key as a string, in `scenario` or `scenario_id`; and
-/// - it carries a `run_id` or `step_id` that is a **string** parsed as a UUID and belonging to
-///   `card_id` in this tenant ([`store::work_package_spec::evidence_on_card_tx`]).
-///
-/// The domain's [`conveyor_domain::work_package_spec::dod`] accepts any id and assumes the
-/// caller checked ownership; this helper is that caller. A numeric id is never a row id and so
-/// never matches, and a run or step of another card never verifies this card's scenario. Rows
-/// are returned in scenario order, one per scenario, and only matched objects are attached.
+/// Delegates to [`store::work_package_spec::verified_dod_tx`], the one DoD projection: the spec
+/// reads, the `done` move and the delivery progress all read it, so what an author sees is
+/// exactly what the gate judges. The scenario matcher and the run/step ownership check live in
+/// the store.
 pub(crate) async fn verified_dod_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -389,57 +381,9 @@ pub(crate) async fn verified_dod_tx(
     scenarios: &[Scenario],
     evidence: &[Value],
 ) -> Result<Vec<DodRow>, ActionError> {
-    let mut rows = Vec::with_capacity(scenarios.len());
-    for scenario in scenarios {
-        let mut matched = Vec::new();
-        for item in evidence {
-            if evidence_scenario(item) != Some(scenario.key.as_str()) {
-                continue;
-            }
-            let (run_id, step_id) = evidence_verification(item);
-            if run_id.is_none() && step_id.is_none() {
-                continue;
-            }
-            if store::work_package_spec::evidence_on_card_tx(
-                &mut *conn, tenant, card_id, run_id, step_id,
-            )
-            .await
-            .map_err(|error| store_error(error, "work_package_spec"))?
-            {
-                matched.push(item.clone());
-            }
-        }
-        rows.push(DodRow {
-            scenario: scenario.key.clone(),
-            verified: !matched.is_empty(),
-            evidence: matched,
-        });
-    }
-    Ok(rows)
-}
-
-/// The scenario key an evidence object names, in `scenario` or `scenario_id`; a non-string
-/// (a number, an object) names nothing.
-fn evidence_scenario(item: &Value) -> Option<&str> {
-    let object = item.as_object()?;
-    ["scenario", "scenario_id"]
-        .iter()
-        .find_map(|field| object.get(*field).and_then(Value::as_str))
-}
-
-/// The `run_id` and `step_id` an evidence object carries, parsed as row ids.
-///
-/// Only a string that parses as a UUID names a row; a numeric or otherwise malformed id cannot
-/// own anything, so it is never evidence.
-fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>) {
-    let object = item.as_object();
-    let id = |field: &str| {
-        object
-            .and_then(|object| object.get(field))
-            .and_then(Value::as_str)
-            .and_then(|text| Uuid::parse_str(text).ok())
-    };
-    (id("run_id"), id("step_id"))
+    store::work_package_spec::verified_dod_tx(&mut *conn, tenant, card_id, scenarios, evidence)
+        .await
+        .map_err(|error| store_error(error, "work_package_spec"))
 }
 
 /// A spec-store failure: a missing card is a `404`, an undecodable stored id is a `500`.
