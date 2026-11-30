@@ -220,8 +220,23 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 | F6 | #1047 | #1054 | merged (`08d4ab18e`) |
 | F6 live | #1064 | #1067 | merged (`8efc189ba`) |
 | F7 | #1073 | #1075 | merged (`70de53553`) |
-| A | #1096 | `issue/1096-spec-run-attempt-record` | in flight (this unit) |
-| B | #1097 | — | ready |
-| C | #1098 | — | ready |
+| A | #1096 | `issue/1096-spec-run-attempt-record` | merged (#1100, `c061019d8`) |
+| B | #1097 | `issue/1097-record-unit-artefacts` | merged (#1124, `35af45c76`) |
+| C | #1098 | `issue/1098-rework-artefacts` | in flight (this unit) |
 | D | #1099 | — | ready |
-| E | homepage#156 | — | ready (parallel session) |
+| E | homepage#156 | — | merged (#157); superseded by #1116, the game now lives in the design pack |
+
+## Phase 3 — the finish line (owner direction 2026-11-30, fourth round)
+
+The remaining work after C, with the same standard: one issue, one branch, one PR.
+
+| Unit | Issue | Scope | State |
+|---|---|---|---|
+| U1 | #1127 | a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded | PR #1128 |
+| U2 | #1098 | the live publish: every package carries the four artefacts, and the pack carries `work.progress` | this unit |
+| U3 | #1099 | runs and steps carry the scenario keys they execute and verify | ready |
+| U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | ready |
+
+The deployed design pack is the acceptance for U2–U4: the live `delivery.js` must carry
+`projectRows`, `rework.json` the artefacts and `snapshot.js` the `work.progress` counts. A merge is
+not that proof; the image roll is.

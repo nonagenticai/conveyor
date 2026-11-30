@@ -178,6 +178,39 @@ def create_payload(package: dict[str, Any], board_id: str, list_id: str) -> dict
     }
 
 
+def spec_payload(package: dict[str, Any], card_id: str) -> dict[str, Any] | None:
+    """The `cards.spec_put` input for one materialised package (#1098 P4).
+
+    The package's four §5.8 artefacts are projected by the audit; the materialiser writes the
+    same story, feature and Definition of Ready the card would be authored with. `None` when the
+    package carries no projected artefacts (a register older than the projection): the card is
+    still materialised, and no partial spec is invented. A first write omits `If-Match` — the
+    spec does not exist yet; the action preconditions on the spec's own version.
+    """
+    story = package.get("story") or {}
+    feature = str(package.get("feature") or "").strip()
+    if not feature or not all(
+        str(story.get(part) or "").strip() for part in ("persona", "action", "benefit")
+    ):
+        return None
+    dor = {
+        str(row.get("criterion") or "").strip().lower(): {
+            "met": bool(row.get("met")),
+            "evidence": str(row.get("evidence") or ""),
+        }
+        for row in package.get("definition_of_ready") or []
+        if str(row.get("criterion") or "").strip()
+    }
+    return {
+        "card_id": card_id,
+        "story_persona": str(story["persona"]),
+        "story_action": str(story["action"]),
+        "story_benefit": str(story["benefit"]),
+        "feature": feature,
+        "dor": dor,
+    }
+
+
 # ── the receipt ─────────────────────────────────────────────────────────────────────
 
 
@@ -491,6 +524,20 @@ def apply(
             write_json(receipt_path, receipt)
             counts["created"] += 1
             print(f"create {key} -> {card_id} ({package['severity']}, {package['apply_to']})")
+            # #1098 P4: the card carries the package's spec. A failure here is a loud receipt
+            # line — the card exists, and a silent skip would hide that the standard is unmet.
+            spec = spec_payload(package, card_id)
+            if spec is not None:
+                try:
+                    invoke(conveyor, tenant, database_url, "cards.spec_put", spec, actor_id)
+                    print(f"spec   {key} -> {card_id}")
+                except ActionError as error:
+                    receipt["failures"].append(
+                        {"key": key, "error": f"cards.spec_put: {error}"}
+                    )
+                    stamp(receipt)
+                    write_json(receipt_path, receipt)
+                    print(f"FAIL  spec {key}: {error}", file=sys.stderr)
         except (ActionError, KeyError) as error:
             counts["failed"] += 1
             clear_failure(receipt, key)
@@ -592,6 +639,35 @@ def self_test() -> None:
                     "owner_project": "T9",
                     "apply_to": "T1",
                     "acceptance_command": "audit",
+                    # The four §5.8 artefacts the audit's projection derives (#1098 P1).
+                    "story": {
+                        "persona": "T9",
+                        "action": "remedy contract_missing for tranche-1",
+                        "benefit": "a P1 finding closes against evidence",
+                    },
+                    "feature": (
+                        "Feature: Put the project under an approved architecture contract\n\n"
+                        "  @verify=contract_missing:tranche-1.1\n"
+                        "  Scenario: An approved contract exists\n"
+                        "    Given the package covering tranche-1\n"
+                        "    When the remedy is applied\n"
+                        "    Then An approved contract exists\n"
+                    ),
+                    "definition_of_ready": [
+                        {"criterion": "Independent", "evidence": "no declared dependency", "met": True},
+                        {"criterion": "Negotiable", "evidence": "outcome fixed", "met": True},
+                        {"criterion": "Valuable", "evidence": "closes a P1 gap", "met": True},
+                        {"criterion": "Estimable", "evidence": "audit", "met": True},
+                        {"criterion": "Small", "evidence": "1 subject(s) in one package", "met": True},
+                        {"criterion": "Testable", "evidence": "each scenario carries @verify", "met": True},
+                    ],
+                    "definition_of_done": [
+                        {
+                            "scenario": "contract_missing:tranche-1.1",
+                            "evidence": "",
+                            "met": False,
+                        }
+                    ],
                 },
                 {
                     "key": "benefit_baseline_placeholder:programme",
@@ -680,6 +756,24 @@ def self_test() -> None:
             raise SystemExit("self-test: the description omits the DoD")
         if card_meta(first)["rework_key"] != first["key"]:
             raise SystemExit("self-test: the meta omits rework_key")
+        # #1098 P4: a materialised package writes its spec through cards.spec_put, mapped to the
+        # action's input shape; a package without projected artefacts writes no partial spec.
+        spec = spec_payload(first, "card-1")
+        if spec is None or spec["card_id"] != "card-1":
+            raise SystemExit("self-test: the projected package produced no cards.spec_put payload")
+        if set(spec["dor"]) != {
+            "independent",
+            "negotiable",
+            "valuable",
+            "estimable",
+            "small",
+            "testable",
+        }:
+            raise SystemExit("self-test: the INVEST rows did not map to the spec's dor keys")
+        if "@verify=" not in spec["feature"]:
+            raise SystemExit("self-test: the spec payload carries no @verify scenario")
+        if spec_payload(items[1].package, "card-2") is not None:
+            raise SystemExit("self-test: a package without artefacts produced a spec payload")
         mandatory = [
             item.package["key"]
             for item in items

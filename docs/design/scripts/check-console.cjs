@@ -1848,6 +1848,34 @@ const SNAPSHOT = {
         dod: [{ item: "the tranche-4 delivery contract is published", met: false }],
         acceptance_command:
           "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
+        // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
+        story: {
+          persona: "T9",
+          action: "remedy contract_missing for tranche 4",
+          benefit: "the next audit reports no contract_missing gap",
+        },
+        feature:
+          "Feature: Publish the tranche-4 delivery contract\n\n  @verify=contract_missing:tranche-4.1\n  Scenario: the tranche-4 delivery contract is published\n    Given the package covering tranche 4\n    When the remedy is applied\n    Then the contract is published\n",
+        scenarios: [
+          {
+            key: "contract_missing:tranche-4.1",
+            name: "the tranche-4 delivery contract is published",
+            given: ["the package covering tranche 4"],
+            when: ["the remedy is applied"],
+            then: ["the contract is published"],
+          },
+        ],
+        definition_of_ready: [
+          { criterion: "Independent", evidence: "no declared dependency", met: true },
+          { criterion: "Negotiable", evidence: "outcome fixed", met: true },
+          { criterion: "Valuable", evidence: "closes a P0 gap for tranche 4", met: true },
+          { criterion: "Estimable", evidence: "audit", met: true },
+          { criterion: "Small", evidence: "1 subject(s) in one package", met: true },
+          { criterion: "Testable", evidence: "each scenario carries @verify", met: true },
+        ],
+        definition_of_done: [
+          { scenario: "contract_missing:tranche-4.1", evidence: "", met: false },
+        ],
       },
       {
         key: "wbs_absent:tranche-4",
@@ -3916,6 +3944,27 @@ function readBody(req, done) {
         reworkPackageText,
         /python3 scripts\/audit-programme-conformance\.py --snapshot docs\/design\/data --report/,
         "the verify command is shown",
+      );
+      // #1098 P3.1: the panel renders the package's four §5.8 artefacts.
+      assert.match(
+        reworkPackageText,
+        /As T9, I want remedy contract_missing for tranche 4/,
+        "the package's user story is shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /@verify=contract_missing:tranche-4\.1/,
+        "the scenario carries its @verify key",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Ready · INVEST/i,
+        "the six INVEST rows are shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Done · per scenario/i,
+        "the per-scenario DoD table is shown",
       );
       // #1106: the package's artefact resolves through the standard — a diagram key shows its
       // type card; a non-diagram key says honestly that no diagram artefact is produced.
