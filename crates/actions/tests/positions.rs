@@ -418,3 +418,62 @@ async fn a_vacant_seat_cannot_decide() {
     );
     tx.commit().await.expect("commit");
 }
+
+/// P1.2 and P1.3 at the wire: the store's refusals must reach the caller as the issue's codes.
+#[tokio::test]
+async fn the_scope_and_cycle_refusals_reach_the_wire() {
+    let fx = fixture().await;
+    let programme = create(
+        &fx,
+        json!({
+            "chain": "change", "scope_kind": "programme", "scope_id": fx.programme,
+            "title": "Programme seat"
+        }),
+    )
+    .await;
+    let project = create(
+        &fx,
+        json!({
+            "chain": "change", "scope_kind": "project", "scope_id": fx.project,
+            "parent_position_id": programme, "title": "Project seat"
+        }),
+    )
+    .await;
+    let work_package = create(
+        &fx,
+        json!({
+            "chain": "change", "scope_kind": "work_package", "scope_id": fx.work_package,
+            "parent_position_id": project, "title": "Work-package seat"
+        }),
+    )
+    .await;
+
+    // P1.2: a project-scoped seat under a work-package parent widens the scope.
+    let widening = call(
+        &fx,
+        "positions.create",
+        json!({
+            "chain": "change", "scope_kind": "project", "scope_id": fx.project,
+            "parent_position_id": work_package, "title": "Widening seat"
+        }),
+    )
+    .await
+    .expect_err("a wider child under a narrower parent is refused");
+    assert_eq!(widening.status, 422, "{}", widening.detail);
+    assert_eq!(widening.code, "position_scope_violation");
+
+    // P1.3: re-parent the project seat to its own descendant.
+    let detail = call(&fx, "positions.get", json!({"id": project}))
+        .await
+        .expect("positions.get");
+    let version = detail["version"].as_i64().expect("version");
+    let looped = call(
+        &fx,
+        "positions.update",
+        json!({"id": project, "version": version, "parent_position_id": work_package}),
+    )
+    .await
+    .expect_err("a re-parent to a descendant is refused");
+    assert_eq!(looped.status, 422, "{}", looped.detail);
+    assert_eq!(looped.code, "position_cycle");
+}
