@@ -16,7 +16,9 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// The two-scenario feature a work package authors; the evidence names `V1`/`V2`.
+/// The two-scenario feature a work package authors; the evidence names each scenario's key
+/// (`the-first-part`/`the-second-part` — the name slug), and the fixture carries the `@verify`
+/// tags the standard requires.
 const FEATURE: &str = r#"Feature: the work package
 
   @verify=V1
@@ -31,6 +33,12 @@ const FEATURE: &str = r#"Feature: the work package
     When the second part is executed
     Then the second scenario passes
 "#;
+
+/// The two scenarios' DoD **keys**: the domain's `Scenario::key` is the slug of the scenario
+/// name, and that key — not the `@verify` tag id — is what evidence and the `card_done` gate
+/// reference. The gate and this read model share the one matcher, so the fixture names the key.
+const FIRST_KEY: &str = "the-first-part";
+const SECOND_KEY: &str = "the-second-part";
 
 fn ready_dor() -> Value {
     json!({
@@ -232,14 +240,25 @@ async fn the_progress_rolls_up_from_root_work_packages() {
         .await;
         spec(&db.super_pool, seeded.tenant, card).await;
         if index < 2 {
-            evidence(&db.super_pool, seeded.tenant, card, run, &["V1", "V2"]).await;
+            evidence(
+                &db.super_pool,
+                seeded.tenant,
+                card,
+                run,
+                &[FIRST_KEY, SECOND_KEY],
+            )
+            .await;
         }
         roots.push(card);
     }
 
     let progress = snapshot(&db, tenant).await;
     let project = entry(&progress, "project", seeded.project);
-    assert_eq!(project["done"], json!(2), "two of the three roots are done");
+    assert_eq!(
+        project["done"],
+        json!(2),
+        "two of the three roots are done: {progress}"
+    );
     assert_eq!(
         project["total"],
         json!(3),
@@ -298,7 +317,7 @@ async fn a_done_lane_without_its_evidence_is_not_counted() {
     )
     .await;
     spec(&db.super_pool, seeded.tenant, card).await;
-    evidence(&db.super_pool, seeded.tenant, card, run, &["V1"]).await;
+    evidence(&db.super_pool, seeded.tenant, card, run, &[FIRST_KEY]).await;
 
     let progress = snapshot(&db, tenant).await;
     let card_entry = entry(&progress, "card", card);
