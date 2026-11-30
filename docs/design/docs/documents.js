@@ -5654,6 +5654,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/runbook/conv852-production-runbook.md"
     },
     {
+      "title": "Tranche 10 — the exit and the review that authorises tranche 11 (#1043)",
+      "path": "docs/evidence/tranche-review/tranche-10.html",
+      "source": "docs/evidence/tranche-review/tranche-10.md",
+      "section": "Evidence",
+      "sha256": "f3be4bbd5728e166d1b177a22be3f38d2cc2ddd7c5a7e19ebe04d1d99e80157a",
+      "bytes": 2968,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-10.md"
+    },
+    {
       "title": "Tranche 3 review — receipt",
       "path": "docs/evidence/tranche-review/tranche-3.html",
       "source": "docs/evidence/tranche-review/tranche-3.md",
