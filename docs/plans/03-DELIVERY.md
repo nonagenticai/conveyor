@@ -150,6 +150,11 @@ prose or a checklist is not a blocker line. The number is an issue, never a PR.
 Every deliverable also carries `unit` and its slice label (`S02` … `S21`; two labels when it
 spans plans).
 
+A unit that delivers a WBS work package also carries **`wp:<node-uuid>`** — the node id from
+`docs/design/data/msp.json`; the pack joins the work package to the issue by that label. An issue
+with only a project-key label is **Project-level**; an issue with neither is **Programme-level**.
+Never invent a node id — the pack's `wpLabelProblems` reports an unknown or malformed one.
+
 ⚠️ **Assignment is not available with this repo's GitHub App token** — `gh issue edit
 --add-assignee` fails with *"Assigning agents is not supported with GitHub App installation
 tokens"*. Do not depend on the assignee field. The claim is: `status:claimed` + the pushed

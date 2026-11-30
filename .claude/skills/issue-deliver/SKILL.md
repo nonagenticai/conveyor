@@ -65,6 +65,8 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
      every scenario ran (Testable) — one issue, one PR (Small);
    - the tests named per scenario exist and ran; none skipped;
    - the issue's docs/migrations/lock DoD items are handled;
+   - a unit that delivers a WBS work package keeps its `wp:<node-uuid>` label through the merge;
+     never replace it with a `meta.wbs_issues` map;
    - every CARRIED-BY-#9 part was re-checked on merged main (or is explicitly deferred to the
      post-train sweep, named in the PR);
    - a deployment-gated/live scenario or an end-to-end acceptance part carries an independent

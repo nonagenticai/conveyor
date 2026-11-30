@@ -1060,13 +1060,14 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><strong>Project-level</strong><small class="mono">no work package</small></td><td><span class="muted">—</span></td><td>${issueCell(issue)}</td><td>${phaseBadge(issue)}</td><td>${prCell(issue)}</td></tr>`,
     );
     const counts = kv([
+      ["Delivery", `${model.delivery.state} · ${model.delivery.attached}/${model.delivery.total} attached`],
       ["Open", String(model.counts.Open)],
       ["Claimed", String(model.counts.Claimed)],
       ["In review", String(model.counts["In review"])],
       ["Completed", String(model.counts.Completed)],
       ["Not planned", String(model.counts["Not planned"])],
     ]);
-    const gaps = `work packages with no issue: <strong>${model.gaps.workPackagesWithoutIssue}</strong> · project-level issues: <strong>${model.gaps.projectLevel}</strong> · programme-level issues: <strong>${model.gaps.programmeLevel}</strong>`;
+    const gaps = `work packages with no issue: <strong>${model.gaps.workPackagesWithoutIssue}</strong> · project-level issues: <strong>${model.gaps.projectLevel}</strong> · programme-level issues: <strong>${model.gaps.programmeLevel}</strong> · orphan wp labels: <strong>${model.gaps.orphanWpLabels}</strong>`;
     const loading = !list(cs.issues).length
       ? note(cs.issuesLoading ? "Reading the issue registry…" : "The issue registry is unavailable; no state is invented.")
       : "";
@@ -1079,17 +1080,21 @@ window.installV2 = function (api, enterprise) {
           : [`<tr><td colspan="5">No work package or linked issue.</td></tr>`],
       )}${note(`${gaps}<br><span class="mono">${E(registryProvenance(registry))}</span>`)}`,
       B(
-        `${model.rows.filter((entry) => entry.isWorkPackage).length} work packages · ${model.counts.Open + model.counts.Claimed + model.counts["In review"]} in flight`,
+        `${model.delivery.state} · ${model.delivery.attached}/${model.delivery.total} attached · ${model.delivery.inFlight} in flight`,
         model.gaps.workPackagesWithoutIssue ? "amber" : "green",
       ),
     );
   }
   function queuePanel() {
-    if (!consoleOn() || !C || !C.queue) return "";
+    if (!C || !C.queue) return "";
     const queue = C.queue();
     if (!queue) {
-      if (!cs.loaded && !cs.loading) consoleLoad();
-      return panel("Queue", note("Reading the open pull requests…"));
+      if (consoleOn() && !cs.loaded && !cs.loading) consoleLoad();
+      else ensureIssues();
+      return panel(
+        "Queue",
+        note(cs.issuesLoading ? "Reading the open pull requests…" : "The queue is unavailable; no state is invented."),
+      );
     }
     if (queue.error) {
       return panel("Queue", note(`<strong>Queue unavailable</strong> · ${E(queue.error)}`, "bad"));
@@ -1107,7 +1112,7 @@ window.installV2 = function (api, enterprise) {
     });
     const claimRows = claims.map(
       (claim) =>
-        `<tr><td><span class="mono">${E(claim.branch)}</span></td><td>${claim.issue ? `#${E(claim.issue)}` : "—"}</td><td>${E(ageText(claim.at))}</td><td><strong>claimed, no PR</strong></td></tr>`,
+        `<tr><td><span class="mono">${E(claim.branch || "—")}</span></td><td>${claim.issue ? `#${E(claim.issue)}` : "—"}</td><td>${E(ageText(claim.at))}</td><td><strong>${E(claim.state || "claimed, no PR")}</strong></td></tr>`,
     );
     return panel(
       "Queue · open PRs and claims",
@@ -5423,11 +5428,40 @@ window.installV2 = function (api, enterprise) {
 
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
+    ensureIssues();
     const rows = snapshotProjects();
     const programme = list((live.programme || {}).programme)[0] || {};
-    const body = rows.map((p) => {
+    const wbsAll = list(mspSource().wbs);
+    const deliveryOf = (p) => {
+      if (!PORTFOLIO) return null;
+      const wbs = wbsAll.filter((node) => node && node.project_id === p.id);
+      return PORTFOLIO.deliveryState(PORTFOLIO.tree(p, list(cs.issues), wbs, rows).rows);
+    };
+    const deliveries = rows.map((p) => ({ project: p, delivery: deliveryOf(p) }));
+    const byState = { Complete: 0, "In progress": 0, "Not started": 0, "No work packages": 0 };
+    deliveries.forEach((row) => {
+      if (row.delivery && byState[row.delivery.state] != null) byState[row.delivery.state] += 1;
+    });
+    const issueWords = { Open: 0, Claimed: 0, "In review": 0, Completed: 0, "Not planned": 0 };
+    list(cs.issues).forEach((issue) => {
+      const word = PORTFOLIO ? PORTFOLIO.phase(issue) : "";
+      if (issueWords[word] != null) issueWords[word] += 1;
+    });
+    const queue = C && C.queue ? C.queue() : null;
+    const queueRows = list(queue && queue.pulls).length;
+    const rollup = `<p class="muted">Delivery: <strong>${byState.Complete}</strong> complete · <strong>${byState["In progress"]}</strong> in progress · <strong>${byState["Not started"]}</strong> not started · <strong>${byState["No work packages"]}</strong> no work packages · issues: <strong>${issueWords.Open}</strong> open / <strong>${issueWords.Claimed}</strong> claimed / <strong>${issueWords["In review"]}</strong> in review / <strong>${issueWords.Completed}</strong> completed / <strong>${issueWords["Not planned"]}</strong> not planned · queue: <strong>${queueRows}</strong> open PR${queueRows === 1 ? "" : "s"}</p>${cs.issuesLoading ? note("Reading the issue registry…") : ""}`;
+    const body = deliveries.map(({ project: p, delivery }) => {
       const meta = p.meta || {};
-      return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
+      const tone =
+        delivery && delivery.state === "Complete"
+          ? "green"
+          : delivery && delivery.state === "In progress"
+            ? "amber"
+            : "";
+      const cell = delivery
+        ? `${B(delivery.state, tone)} <small>${delivery.attached}/${delivery.total} attached</small>`
+        : "—";
+      return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
     });
     const dependencies = rows.flatMap((p) =>
       list((p.meta || {}).depends_on).map((dep) => ({ from: p.key, to: dep })),
@@ -5437,7 +5471,7 @@ window.installV2 = function (api, enterprise) {
       .map((d) => `<tr><td class="mono">${E(d.from)}</td><td class="mono">${E(d.to)}</td></tr>`);
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's real projects, tranches and linked units, read from Postgres.",
+      "The conveyor programme's real projects, with their delivery state derived from the GitHub issues on their work packages.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
@@ -5445,14 +5479,14 @@ window.installV2 = function (api, enterprise) {
       rows.length > 0,
     )}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
       "Projects",
-      `<p class="muted">Every row is a programme project in the published snapshot, with the GitHub units linked on it.</p>${table(
-        ["Project", "Tranche", "Status", "Measured", "Units"],
+      `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
+        ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],
         rows.length
           ? body
-          : [`<tr><td colspan="5">No project is published yet.</td></tr>`],
+          : [`<tr><td colspan="6">No project is published yet.</td></tr>`],
       )}`,
       B(`${rows.length} projects`, rows.length ? "green" : ""),
-    )}${panel(
+    )}${queuePanel()}${panel(
       "Dependency edges",
       `${table(
         ["From", "To"],

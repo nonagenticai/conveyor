@@ -70,6 +70,8 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
   (every scenario carries `@verify`);
 - the DoD table has one row per scenario key (its `@verify` id); a per-part table or a prose
   checklist is not the DoD;
+- a `wp:<node-uuid>` label, if the issue delivers a work package, resolves to an open
+  `work_package` node in the issue's project (the pack's `wpLabelProblems`); report, never guess;
 - the gate is `--dor N`: it exits 1 for a `unit` issue created on/after 2026-11-18 whose
   `## Programme` section is missing or has an empty field, and for one created on/after 2026-11-28
   whose DoR omits an INVEST criterion or restates the template, whose `## User story` is missing
