@@ -5,7 +5,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-design-publish.html",
-        "sha256": "976361e63724c311d75e6921d29cce3562527364aa985f8ba5c19a7e835823e7"
+        "sha256": "07dd856f291bd27462a936b6dbc035b84197d213175ba955e82102e9d2bb565b"
       },
       "due_state": "due",
       "gate": {
@@ -175,7 +175,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -195,7 +195,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-gemba-walk.html",
-        "sha256": "aee6b15a1c8dd16d309a3e228e8b4c6ff4f2a61ec5733ea0b4c887d98822f967"
+        "sha256": "4a935de9b3141728d723d3cb6338f99931d55af3f5e1e01b699a15a628099ec0"
       },
       "due_state": "due",
       "gate": {
@@ -351,7 +351,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -370,7 +370,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-p0.html",
-        "sha256": "21f6af5baced027954e1696a2b6ea0b486ea264a098a2d81a4a25246a0009680"
+        "sha256": "3a313a69007285eb871019196bb6160283d0e28f75de1d7707591672c34e6eda"
       },
       "due_state": "due",
       "gate": {
@@ -540,7 +540,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -559,7 +559,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-platform.html",
-        "sha256": "9e70bdeda212e5d8961286bbd5b14c8eee7e3f6ca5b846b6d472b9e7ae715fdd"
+        "sha256": "c26841e4522b333781cf4b8730e478a2aaebc1b0792ab92ad4b9eaa9acb781e5"
       },
       "due_state": "due",
       "gate": {
@@ -729,7 +729,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -748,7 +748,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s00.html",
-        "sha256": "7ecedad89658ca6f43ebe1b754572d9a610e66d4d464069d635365f8b9c14ef3"
+        "sha256": "7c8977ec992fb2a079b88c8cd453d650378c7d53408eecd1db9b5e84ed2b7434"
       },
       "due_state": "due",
       "gate": {
@@ -934,7 +934,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -953,7 +953,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s01.html",
-        "sha256": "f436a56b5aeadbfcde70d8a71ba6cf5a861de8858f59e18555b43916ad00fdaf"
+        "sha256": "a850b3fabb961bacb06b05287fbafa1d371ba04ebe82dce82f713dc4c80675e5"
       },
       "due_state": "due",
       "gate": {
@@ -1123,7 +1123,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -1142,7 +1142,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s02.html",
-        "sha256": "005a6b66609c53b2674d2763fb8181095a494072048e4092c010240563e83c6a"
+        "sha256": "32545bacda58b8e3f051ff0af6367253fc8aaf0c20cd5fd155f9b7a25c6e23fd"
       },
       "due_state": "due",
       "gate": {
@@ -1312,7 +1312,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -1331,7 +1331,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s03.html",
-        "sha256": "791fb289a058cb44e8b20f5cab9478dfd7ddc8c3a248c686fd42cb4336a2a2af"
+        "sha256": "cb636bb842508e853748ccbcd3492137768abe91828a6943c0f86e7ff72483a4"
       },
       "due_state": "due",
       "gate": {
@@ -1501,7 +1501,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -1521,7 +1521,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s04.html",
-        "sha256": "7270f5f773009768e60dd78c107ffbe14ef9b255d44faafd41e947b30b8157ab"
+        "sha256": "30c7c3676e46c286e86bb643a8247b0b7351d0cc8d7a774f5702a54cc09fe5b5"
       },
       "due_state": "due",
       "gate": {
@@ -1689,7 +1689,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -1709,7 +1709,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s05.html",
-        "sha256": "0f3a642bbb33178be351d0d7d2745a9a25b7fc231964c8febe87351bd821837a"
+        "sha256": "fe551e1c82b589af1a498ccd3037a32d54c8e5817000d0c3ea1b814744b1e999"
       },
       "due_state": "due",
       "gate": {
@@ -1877,7 +1877,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -1897,7 +1897,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06.html",
-        "sha256": "d7a5d4644fcd2f344efb24088b8243626a9f79565b56fb18396783714a61cd74"
+        "sha256": "adb487a87b0585d779393a85aa79876a21e988193fe713d4f0e1e7b68590beec"
       },
       "due_state": "due",
       "gate": {
@@ -2053,7 +2053,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2073,7 +2073,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06b.html",
-        "sha256": "752d225095e043538b1ee3c7343abaf638ccedf8284f9a384bc42c88e32bcff0"
+        "sha256": "7082cd7ae49f357c8532dd9ee53a9337d156c86c6d4d17e00b54bc7dd6a90a2b"
       },
       "due_state": "due",
       "gate": {
@@ -2229,7 +2229,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2249,7 +2249,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06c.html",
-        "sha256": "110f65267169756ceab6798697c5a5e1e4d860a8861f0266e2c9d05f99f30507"
+        "sha256": "2b0faf89b3ab597ddfc3e2d37734e8bbde8f828d20036ac4daaa04dd432c7472"
       },
       "due_state": "due",
       "gate": {
@@ -2405,7 +2405,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2425,7 +2425,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s06d.html",
-        "sha256": "7f515bb1122c294b3cf93e49e6b458d6f0c83e187c5523a03ebacb8da81a2ab7"
+        "sha256": "d1cc6889dd6f03b62c9b1d739d5b0b93e723810d28b3920c5cfd586753e26407"
       },
       "due_state": "due",
       "gate": {
@@ -2581,7 +2581,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2601,7 +2601,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s07.html",
-        "sha256": "68bbacf4e032d9b8bd828f875739d10388c6081666e3676241b3086da22b1fc8"
+        "sha256": "1f47e6fc13e768b20224ebe0d7a5cb5e7766ed372f73c40284af030e9c871936"
       },
       "due_state": "due",
       "gate": {
@@ -2769,7 +2769,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2789,7 +2789,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s08.html",
-        "sha256": "9d5648293fd4f12c9c82b638921dfe52478cb26f1df2c7db06bd4dd6deb97a6e"
+        "sha256": "81128ee8fe10680297749c97c659fea69609f6f6e4b9a621be925c106d6e7d3e"
       },
       "due_state": "due",
       "gate": {
@@ -2945,7 +2945,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -2965,7 +2965,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s09.html",
-        "sha256": "95d8589025c759a9c2abd24f56c70d579dcf58e04ef7b68cdffa7825d5939613"
+        "sha256": "274bebbbe64d574485041a99a95c4fefc74a438f3c98408dc6078287b665e679"
       },
       "due_state": "due",
       "gate": {
@@ -3133,7 +3133,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -3153,7 +3153,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s10.html",
-        "sha256": "962968b7ba8b420bd87e792528a7820719431e3d8ff8b4ea8634d7c6e3fa6e7c"
+        "sha256": "c035890c059800552d1525994be14c1e475b788137d5c732cc1ef63037b65408"
       },
       "due_state": "due",
       "gate": {
@@ -3309,7 +3309,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -3329,7 +3329,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s11.html",
-        "sha256": "8514e0f202cf6eb764b9fa615310ccaefb676ee1cc741c7e4dd9c332c835f002"
+        "sha256": "59d168a16cf857918637205f52eea43487aa24d1bcd1f1898adc5e6ab269b1b5"
       },
       "due_state": "due",
       "gate": {
@@ -3485,7 +3485,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -3504,7 +3504,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s12.html",
-        "sha256": "50c2edbebb0d6d097ed6f89532d085f97f4d84a445bb7eed9a4b0eeb7c265a95"
+        "sha256": "586848b9626c03b064e8becde2814b4a43dcaf26f82e2cf8fe821aff6c54204c"
       },
       "due_state": "scheduled",
       "gate": {
@@ -3660,7 +3660,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -3680,7 +3680,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s13.html",
-        "sha256": "2584fe419bba0f6b00a2c294c913fcbed43ac923744f2edf99308738df3e55b4"
+        "sha256": "d0b1dcb4559e85257f6b809d45d23e599ea4f18c49d5ab9e2d3fccfe069563d2"
       },
       "due_state": "due",
       "gate": {
@@ -3836,7 +3836,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -3855,7 +3855,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s14.html",
-        "sha256": "1bf1b1741f56c92d8828094a60b9b3fe5ff2203284cf7aa4bdb76526906a13d1"
+        "sha256": "cd0e37ffa00abd98bb9f5686fed11a983b818ec62615ec7f127a58b198ecc347"
       },
       "due_state": "scheduled",
       "gate": {
@@ -4011,7 +4011,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4031,7 +4031,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s15.html",
-        "sha256": "9d47ca15c761c52327ff16f11dfa82034af11d86680961842e2c23bf30fd3da9"
+        "sha256": "7ee782183449858984290539bfd35b1285921e59de22d7d57542b71bbe7b602f"
       },
       "due_state": "due",
       "gate": {
@@ -4187,7 +4187,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4207,7 +4207,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s16.html",
-        "sha256": "557c6a040c8e2efe9b7a876e4f36e96556204b46a5d7308e69c07bf96f6dc053"
+        "sha256": "26c9ff34dd2e520b783350fcc8cd8207d2d6a0847bc03ff8750de0d44675ec53"
       },
       "due_state": "due",
       "gate": {
@@ -4363,7 +4363,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4383,7 +4383,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s17.html",
-        "sha256": "2e303d9c0e8ff8d46ce89dfee8c01bf843870e017e166524a958087408437328"
+        "sha256": "1d5be775f4ed387a2fb325e91004a963689ff1c343d88eac31fb78ef297ec31b"
       },
       "due_state": "due",
       "gate": {
@@ -4539,7 +4539,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4558,7 +4558,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s18.html",
-        "sha256": "3ff6a2916a8beb92ad45236df19117eacbbf55ccad08cb323ef5b156fdd403d8"
+        "sha256": "75d8df1e853c1a8b6642a1e7029d2703abbdc63785951e4098ddc7024669238d"
       },
       "due_state": "scheduled",
       "gate": {
@@ -4714,7 +4714,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4734,7 +4734,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s19.html",
-        "sha256": "939b9fe08421482be46c5d04cb49bc94a460d375bfbe778251a6230ddcd311a4"
+        "sha256": "83a29bc1c8c28f11249ee58ad95b54563f17d8353d393642c691f9aa466ceff7"
       },
       "due_state": "due",
       "gate": {
@@ -4890,7 +4890,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -4909,7 +4909,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s20.html",
-        "sha256": "4db8a9ddb0e24e4114c7860e99688a2f018865db1620541183a3a65fa2511da2"
+        "sha256": "0654f723c1d9b292557826186bc1f477d70c18142b400a6cdc889de16544b179"
       },
       "due_state": "scheduled",
       "gate": {
@@ -5065,7 +5065,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -5084,7 +5084,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-s21.html",
-        "sha256": "d560b12c283960b8cb491dc2c7ee914c516cdd332f63c5450e5ee8944673927c"
+        "sha256": "af013e009cb87ac849b0fc899a1a65fe6a8a2e00253a3821584511a0ab8452e2"
       },
       "due_state": "scheduled",
       "gate": {
@@ -5240,7 +5240,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -5259,7 +5259,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-spec-v2.html",
-        "sha256": "e1da7d37d039e5cd6664e2a88b4b6d50b6e86cb759811ec5ba1b2b8946a4826f"
+        "sha256": "94f2d9dfac71cbebe72369a88d231ccce99ce22d10e230bad1364065dbabfec3"
       },
       "due_state": "due",
       "gate": {
@@ -5429,7 +5429,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -5448,7 +5448,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t0.html",
-        "sha256": "42fa637bbbb1c3ada43b6c36821b4c70acf739e7390caf2f8f397c57f146a286"
+        "sha256": "386b2b9849e7c6fa45afedd9b6188c20688ca0d15ed45495e79888a3d8eae3d0"
       },
       "due_state": "due",
       "gate": {
@@ -5618,7 +5618,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -5637,7 +5637,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t1.html",
-        "sha256": "d85d09f7094e0a9c928b9b725a8f27103717302b62d85b75d2e942b2b06fb4d8"
+        "sha256": "fb9e33bcfcb342671a4749559c7821a0bda895c3ac158097b020d0d427d8fcb0"
       },
       "due_state": "due",
       "gate": {
@@ -5807,7 +5807,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -5827,7 +5827,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t10.html",
-        "sha256": "692dbcc0bbbaac15d4da89f7ae7957b1b7b585356df1a67fca6d5ef984cd9ce8"
+        "sha256": "e348382bfbfe926b2cc2d6ea91aed924d5df0a892178d14c02d4ba7b4d2cc903"
       },
       "due_state": "due",
       "gate": {
@@ -5995,7 +5995,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -6014,7 +6014,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t11.html",
-        "sha256": "5317ed906451a0513dc706f834d8bb087c23a0aa280b5a78d6e5eab9f2a8e649"
+        "sha256": "49aefd7f714bb43e33280fc506316dbf5724206d35338c8f47f25a9a435fe69f"
       },
       "due_state": "due",
       "gate": {
@@ -6184,7 +6184,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -6203,7 +6203,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t12.html",
-        "sha256": "228bae6c502e60f6a46c853788523eb40543b71593c4d67a9098874c2eea3ac6"
+        "sha256": "173206ed0bc004a0dd25fbe7ddeff18325a95203d7f655fd6356b7c898ef5428"
       },
       "due_state": "scheduled",
       "gate": {
@@ -6359,7 +6359,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -6379,7 +6379,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t13.html",
-        "sha256": "1d523e15aa79f083b4af546e5632fedcb2ad8cd7357ed77203005c422ac27c7b"
+        "sha256": "9a113412abcc294381f8e2087662813edb96231a05afa951eeff7937f19bc6e7"
       },
       "due_state": "due",
       "gate": {
@@ -6547,7 +6547,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -6567,7 +6567,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t14.html",
-        "sha256": "7374826fb0273988f5a075279a6a8e7704bf36571d8707772b1253a04d2c7095"
+        "sha256": "349a816a685b9915530e4b2818d1eb344548cd5ac0b4584bd5f230d04937169f"
       },
       "due_state": "due",
       "gate": {
@@ -6735,7 +6735,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -6754,7 +6754,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t15.html",
-        "sha256": "20c0c5149695b82ce0d40455b6ef1eb15e465eb9bf2d31506f506ba2dfd6f5f0"
+        "sha256": "d00c75f6856e1723e10f512cc42c9322c1c37aff2de4f57eb6d8bdeb42898926"
       },
       "due_state": "scheduled",
       "gate": {
@@ -6910,7 +6910,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -6930,7 +6930,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t16.html",
-        "sha256": "7daa0f93412d5006637aa06ddd10f7a5a20519524c0b64bb99038b6c3380a773"
+        "sha256": "d861fe2ecaa2aa0f040d0a45ed5eaee158aef3aaa4adaffadb0126ecc83feaab"
       },
       "due_state": "due",
       "gate": {
@@ -7098,7 +7098,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -7118,7 +7118,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t17.html",
-        "sha256": "c220be5040ee09810f58668891c184ce54483a2516c6b0f8c188ab6b1a0e8c10"
+        "sha256": "efbcc3dc981359a6acbe35a0e262fa0183f2b7fae30e2b9fa241fa88173ca990"
       },
       "due_state": "due",
       "gate": {
@@ -7274,7 +7274,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -7294,7 +7294,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t18.html",
-        "sha256": "6ed42502584c76d14db185bc3f581894ca9be0b233b5ede822e13cb631880005"
+        "sha256": "d6d387587ed225af23dd353a65bc339bcae39241e9244fa720a527bea1135dfe"
       },
       "due_state": "due",
       "gate": {
@@ -7462,7 +7462,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -7482,7 +7482,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t19.html",
-        "sha256": "b6653dfb862cd59862485d0040248ff4577e7e71fd325e5d2a55a34b3f2c5043"
+        "sha256": "4fdede6db9d27c5231f03acc625a87e04c369f1083a4057f27dc8667c1dcd728"
       },
       "due_state": "due",
       "gate": {
@@ -7650,7 +7650,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -7670,7 +7670,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t19f.html",
-        "sha256": "e06732b7a2f35f147e3124916fee3cc88b6082b82d011660254e1019b54d3fa7"
+        "sha256": "bfe520c20e87e1484b1d636b346f226074cf32104672167357f8075adedd86f1"
       },
       "due_state": "due",
       "gate": {
@@ -7826,7 +7826,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -7845,7 +7845,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t2.html",
-        "sha256": "fb3f95071301685db3716ad04fc619a88cc1cfc99e5e6bfecfd1f5fea088c786"
+        "sha256": "5b22e0751961553ef7b00b6cadbf2a6d0ab4e5e613d7553c3c197b0386120a8f"
       },
       "due_state": "due",
       "gate": {
@@ -8015,7 +8015,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -8035,7 +8035,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t3.html",
-        "sha256": "adcbf764acd3aa6f841f2ac57bddcd729c81fa93a38c94bfe48658b9e65bd9bc"
+        "sha256": "68057c511f1134ff453f99881db9449f162697850150664c2b2f04e60c4563e6"
       },
       "due_state": "due",
       "gate": {
@@ -8203,7 +8203,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -8223,7 +8223,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t4.html",
-        "sha256": "671da2f201e27ff23695b773bd0555aa5ab2273b372dd01168b3b27032f36511"
+        "sha256": "60cb0883423e3e01e49abacad7489139d3388fce196c47f9da9329fb313a92bd"
       },
       "due_state": "due",
       "gate": {
@@ -8391,7 +8391,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -8410,7 +8410,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t5.html",
-        "sha256": "c1b7a41f5158a4dae7967ee75444a797a49cb8cc7f330d13206f95e57ed1f850"
+        "sha256": "4e4c9dad0ce17b86efa410d94ee0046eb79554c2acd5a8aa38e610f5e1dfcba5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -8566,7 +8566,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -8585,7 +8585,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t6.html",
-        "sha256": "6801bac5ad6cad558b01d409940a19b4ac4fcbc1475e556487f6b13b7bfd4359"
+        "sha256": "81ef68a0ba57011be145d0e183a2b1b184f267610fe454ed392dc358b55de806"
       },
       "due_state": "scheduled",
       "gate": {
@@ -8741,7 +8741,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -8761,7 +8761,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t7.html",
-        "sha256": "4ca8dd2a6588f0b6cc4f05505677d2fd6c087e10dd57f5b4f10263a0e3140227"
+        "sha256": "4fc73af15a77cd8a7039f36508344c5c552628accb12450b33d2ddbf8ccd8878"
       },
       "due_state": "due",
       "gate": {
@@ -8917,7 +8917,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -8936,7 +8936,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t8.html",
-        "sha256": "4ecd383084346bc1f825cfdb08aea7f2fddf56a11eb9771f13286e3c8fff488e"
+        "sha256": "1c61f72956486cf4bb14fea41ec54c4b9b05e8d86bccab0d1897477ca880c5e4"
       },
       "due_state": "scheduled",
       "gate": {
@@ -9092,7 +9092,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -9112,7 +9112,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-acceptance-criteria-t9.html",
-        "sha256": "5bd77eadce26c8f96a1381f08d189b3aa0e9832f1b95b15e27c6fafeab70551e"
+        "sha256": "a9cd0a8f769a8f581e14d23370443cce61c160c099f3db85e5f4487d48a788f3"
       },
       "due_state": "due",
       "gate": {
@@ -9280,7 +9280,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -9299,7 +9299,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-design-publish.html",
-        "sha256": "fb0e3e9e8c6d69c31ae239c39b6cb5df9f766538453caa1356b0c37e0caacc0c"
+        "sha256": "405939b13cb5068ecb5dfecc7e112835ad67fa1975994690cef3dad3b149d789"
       },
       "due_state": "due",
       "gate": {
@@ -9434,7 +9434,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -9454,7 +9454,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-gemba-walk.html",
-        "sha256": "b73280ccea1de5620ccb171da80ccdb406f26b3f5a65f358d8f6acff724a3c27"
+        "sha256": "6dfc9fe7a566069406bf290412edf36b46dcd873dec906cd92c885acba7d3a82"
       },
       "due_state": "due",
       "gate": {
@@ -9575,7 +9575,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -9594,7 +9594,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-p0.html",
-        "sha256": "36dd2683e45310ab8b472566e0fb800d48666019b5cd9e51d4b2b1a51fdc0413"
+        "sha256": "e4c183d0fe6dfd274eb12cf3be3bf4d594dfb5422a6227ee76a998582c39de2f"
       },
       "due_state": "due",
       "gate": {
@@ -9729,7 +9729,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -9748,7 +9748,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-platform.html",
-        "sha256": "af5f9de4a37be4533fa983a11b6af2757f5d1ae42e5fe523470652fbd049e25d"
+        "sha256": "8de153794c83af89baae7f69ca210f35938a7760cea09c075aea7340208eb848"
       },
       "due_state": "due",
       "gate": {
@@ -9883,7 +9883,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -9902,7 +9902,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s00.html",
-        "sha256": "12a768bd5e689c5616eab9980ed9497fc59a37fcc3968fba34466b22e38d87a8"
+        "sha256": "59063b7bf22e31529e97aedaa2cb71d3eb017d48bc0ac86efa2d65d682d51b74"
       },
       "due_state": "due",
       "gate": {
@@ -10053,7 +10053,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -10072,7 +10072,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s01.html",
-        "sha256": "99c1525e579289ebcdf874fa5fadbeb5058abdcc49fa9e8ee9c182f06dab0a0e"
+        "sha256": "c2b50996c955f3c1ff31b3cfbc14b6d60eab3424daee47ad9def4f34899db394"
       },
       "due_state": "due",
       "gate": {
@@ -10207,7 +10207,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -10226,7 +10226,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s02.html",
-        "sha256": "dea7e93abf51202b227c24d97d9f5486a44cf27a9a942cbc021b657d8e05b892"
+        "sha256": "a83033b41884c7b7ab7e7d86ed5521a2ce68c95224d63a488a1ec42cfd384235"
       },
       "due_state": "due",
       "gate": {
@@ -10361,7 +10361,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -10380,7 +10380,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s03.html",
-        "sha256": "81b41d1287a0266ad4259431c197efb0fef851682101f5dd218baaecce7595f6"
+        "sha256": "d40918bf0d1e60c8f51c543809f29e0ba60ea5a816c23d9961384b01ef31128a"
       },
       "due_state": "due",
       "gate": {
@@ -10515,7 +10515,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -10535,7 +10535,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s04.html",
-        "sha256": "7fa32929bde61cf74b40f2d823d21b26ff7927e7a775d45452004fa00f5a9f55"
+        "sha256": "d05df2a3e68ee605578e17ba16ff610d791feb0545800b2bcae6c630e00cb523"
       },
       "due_state": "due",
       "gate": {
@@ -10668,7 +10668,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -10688,7 +10688,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s05.html",
-        "sha256": "a5dccf11ca73cea5b383b3a96d4e69496dc4b6b6fe34ca07c11d9b92f88abcc5"
+        "sha256": "2ab197d0e154aabe5d75a0024d996a7af98f18e278f05324f3f62c81a3303bc8"
       },
       "due_state": "due",
       "gate": {
@@ -10821,7 +10821,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -10841,7 +10841,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06.html",
-        "sha256": "8ffa88112dabdb7749b455b7a9b1128887e0717b43ce6c834285b6d3f98c39ea"
+        "sha256": "41a0123e95959f0c6ce4b3ffa2439cbe68bb6875af1d2e0c67631f7dcad932cc"
       },
       "due_state": "due",
       "gate": {
@@ -10962,7 +10962,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -10982,7 +10982,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06b.html",
-        "sha256": "d9cc528b83a14e91bd8f716d048df36aa40c600528260ab42d8ecf660392b26d"
+        "sha256": "90d17a59a2dd0d65e56b28c953357427f50c4783173a29ee305f541a156a6404"
       },
       "due_state": "due",
       "gate": {
@@ -11103,7 +11103,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -11123,7 +11123,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06c.html",
-        "sha256": "b68812048bf298098e66e53a06c4ff1f1d065fd43a1340875787fd735e5e95a5"
+        "sha256": "4d9635c1f3283a1bc45c338bcd49d7bd76e8169a0b8438c543849c8041ab6380"
       },
       "due_state": "due",
       "gate": {
@@ -11244,7 +11244,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -11264,7 +11264,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s06d.html",
-        "sha256": "f11e56b0de341235f71ab57ecf66943fbfe2db53c4432bf2a4274e3aa9234b3b"
+        "sha256": "22ef1969b9567c3efbd5985a9d30880f8453525ac6e1274e71d8033135706955"
       },
       "due_state": "due",
       "gate": {
@@ -11385,7 +11385,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -11405,7 +11405,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s07.html",
-        "sha256": "78a805e7f3ceaa776c6bfcaf397ca345b2bc4b4469ad8c405d7fdf008c974aea"
+        "sha256": "a936e2e9818cc244038e4bb07aa37ad590c020967ed7363ee5de508aba5c7938"
       },
       "due_state": "due",
       "gate": {
@@ -11538,7 +11538,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -11558,7 +11558,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s08.html",
-        "sha256": "9194585e6e01ccc7ca396aa4bed9098fc3f890c9c59702d355b22c8bbce73d63"
+        "sha256": "42ed58650d94a629d4f4c37b81062fa705b060c52603a2a96711d036908e0c61"
       },
       "due_state": "due",
       "gate": {
@@ -11679,7 +11679,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -11699,7 +11699,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s09.html",
-        "sha256": "69a1f6c333913ad8974f73cca6f421ef6fbfccdb2338ad380e12311614a06577"
+        "sha256": "9d734b1f5e2146ce6d65b70169688ae28f35bc82344b8ded80fd18281537b92c"
       },
       "due_state": "due",
       "gate": {
@@ -11832,7 +11832,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -11852,7 +11852,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s10.html",
-        "sha256": "18f77e69afd9196a6fdcd97131705703b74014b9782a0d8d77722b9c2a1cc14a"
+        "sha256": "f2e2aa1c9174af83acbc2b4da0f09ae3eb6f24ce854aaea074fc8b2c058c8add"
       },
       "due_state": "due",
       "gate": {
@@ -11973,7 +11973,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -11993,7 +11993,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s11.html",
-        "sha256": "85522cdc3c44bf6a49fb423ecb3cde9a0a54ecff0d1e9c59724dbfb20931c515"
+        "sha256": "1196060e17e0b77c12dd0da2e9b0d66c743b762d44bf57b91683bda543227ea1"
       },
       "due_state": "due",
       "gate": {
@@ -12114,7 +12114,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12133,7 +12133,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s12.html",
-        "sha256": "804e6354aee96bff9407adb354c3e5ea4cba2e602abcb42c8d9e818a0a3faf54"
+        "sha256": "985c9067d831048a12a4bac8575ddbf8cbcfa841b64dfb73774037b63d6f24d1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -12254,7 +12254,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12274,7 +12274,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s13.html",
-        "sha256": "286dbb3e9f11b6bd66c3bb551fc7bb29a6f512af59abecc8458f1f94fc8e543d"
+        "sha256": "efdde3ddd048791416df298aebd2508214247fef6a09b0775400206ec426de12"
       },
       "due_state": "due",
       "gate": {
@@ -12395,7 +12395,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12414,7 +12414,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s14.html",
-        "sha256": "430841a57760dfb3a5cf786281676fe10f386c3978df875b850a545fac2a3395"
+        "sha256": "56cc29ab136b4a6d4826995dd4caf65ea5e68669fe671b944561de9d10f71195"
       },
       "due_state": "scheduled",
       "gate": {
@@ -12535,7 +12535,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12555,7 +12555,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s15.html",
-        "sha256": "201134864d60c717ac40d949f3eb92698936edaf9a614d9b8f24a442fe74e385"
+        "sha256": "ce009ae66157e981c71c6fd4c613974f628e50834a4616867379a5656316c095"
       },
       "due_state": "due",
       "gate": {
@@ -12676,7 +12676,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12696,7 +12696,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s16.html",
-        "sha256": "a3cf6e469f32ddfe64aa30d281538f2af3a2402327d56b317a8cb01423c29b8d"
+        "sha256": "598aa43a68e8716c30ee7235de91971602d29a0eaed87c46e53dee1779907114"
       },
       "due_state": "due",
       "gate": {
@@ -12817,7 +12817,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12837,7 +12837,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s17.html",
-        "sha256": "533967ff8712399b5634fa870468695e07d458482a92ec2f0bce2c7d27c4cb30"
+        "sha256": "bcef379a610c265cfa2b4e5443830fa38d0391928d5555195dcdb956420bca5b"
       },
       "due_state": "due",
       "gate": {
@@ -12958,7 +12958,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -12977,7 +12977,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s18.html",
-        "sha256": "d6807fc761a85315469e33e5f9ffe39168a3edcf758122f3642af3af0ef6f508"
+        "sha256": "23776f8c2e056c428ccf9154f2402e092b0ac186346f319566eeb8e2d1ed783e"
       },
       "due_state": "scheduled",
       "gate": {
@@ -13098,7 +13098,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -13118,7 +13118,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s19.html",
-        "sha256": "21e56b5ad158e3eb19d314d42ff8afca910fe02bf9e1789dfc6696d44e4ea412"
+        "sha256": "fe57490dcbf96f18e9de0408aec20158c13c7760a918bd5aaced35dd4e574570"
       },
       "due_state": "due",
       "gate": {
@@ -13239,7 +13239,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -13258,7 +13258,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s20.html",
-        "sha256": "ea644d0dc890c4d073533d7c45e88f8008bf8f076d3b9f3983b0b68bab89c9bd"
+        "sha256": "f3bea058e0bbb53e209309bb7d9c9621f60e095b4249e5eb48d7201bee30adb7"
       },
       "due_state": "scheduled",
       "gate": {
@@ -13379,7 +13379,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -13398,7 +13398,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-s21.html",
-        "sha256": "6d2b2b859ae15a12981acf5a8f4c2059903b9f14345f5e6514986d78d1f2d2a6"
+        "sha256": "8d3a91541127fae8f992928186d9ae269c87a8f0ba3cfc71f317d99eeabfa0bc"
       },
       "due_state": "scheduled",
       "gate": {
@@ -13519,7 +13519,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -13538,7 +13538,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-spec-v2.html",
-        "sha256": "d547d0c6ee5dd0395e00a7f9c711c8f843bed002ebb937213669fcb48c85e23d"
+        "sha256": "5d7726458fff233e1563205b32086018694d351b9283ddf958393d8dd993cf66"
       },
       "due_state": "due",
       "gate": {
@@ -13673,7 +13673,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -13692,7 +13692,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t0.html",
-        "sha256": "80e1f8df35440c6e2fa673172c8c2ecdd5647ab9243add008b272903936ce14e"
+        "sha256": "b28ab7d734797af67668b8647cf98a90e1d0659e5262cdcc3373fe7eef130017"
       },
       "due_state": "due",
       "gate": {
@@ -13827,7 +13827,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -13846,7 +13846,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t1.html",
-        "sha256": "d68f080bb6e10cd39ce1f3f7814a4d3023c12b35f014b8eb28faf77d6bc27996"
+        "sha256": "0a5c4dd98c510e3cb1b1a648dda8b43fb8c4f3cf169c345e1c79c70b3ad5347f"
       },
       "due_state": "due",
       "gate": {
@@ -13981,7 +13981,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -14001,7 +14001,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t10.html",
-        "sha256": "957a35af1654ffa57923dc1f7809f591cbf3d2fbd9e493ce6d330f24ea292349"
+        "sha256": "ca29b91dc9c30d0f01d856f799230e1757ecd1b41651e2160c8dc66303f9d7bc"
       },
       "due_state": "due",
       "gate": {
@@ -14134,7 +14134,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -14153,7 +14153,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t11.html",
-        "sha256": "83267680b0a1d2d92b95fb4b40c778befd20eb51d6e3c5d7f0446049cc4f6033"
+        "sha256": "b3248fd3a4ea3be2326a2af7d13a7ca285b1103c6ae8fd209009330d319608b1"
       },
       "due_state": "due",
       "gate": {
@@ -14288,7 +14288,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -14307,7 +14307,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t12.html",
-        "sha256": "29e0eb64a8176ee427149053799be6a28123c6f9b6ef346ccfec9e259a2a2cf3"
+        "sha256": "0cc9b3abaca48df952baa99b2c96b7c0ad9ad0fd374ad6990200a3f4a8681411"
       },
       "due_state": "scheduled",
       "gate": {
@@ -14428,7 +14428,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -14448,7 +14448,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t13.html",
-        "sha256": "4e270d326171e06ecaf7a1fb85b7b0743b1ac25281dd9f7a5ce7e94036e7e712"
+        "sha256": "46442d5f69cec598478d5b03a38e1ce1ae56b90ac8ca5a744a7459c2530215cc"
       },
       "due_state": "due",
       "gate": {
@@ -14581,7 +14581,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -14601,7 +14601,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t14.html",
-        "sha256": "8f49b7624fa5e0e60c1286a96dbf3277c225127be713eb9b2f78d4c8b6cdfccd"
+        "sha256": "d573962392ee7550857e6ffc578fdba63c161969f7d6e048c777ea2eb15ad69e"
       },
       "due_state": "due",
       "gate": {
@@ -14734,7 +14734,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -14753,7 +14753,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t15.html",
-        "sha256": "d54e99cb7400904f3e86e1e85f02da99b0089ece4a957bb61f33782f08d5f2aa"
+        "sha256": "ccfbe07d6b75d553dc771d863c78cd27a95471b1a0ecf7cf832977278a56a84f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -14874,7 +14874,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -14894,7 +14894,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t16.html",
-        "sha256": "97ee80f64ff7e8ed2ac541624cc70f095b6029e1053975e033f3868639a0a5bb"
+        "sha256": "7d3cfc6a18e7ec4a9d04d136f653f92a09a0c42d7a28c4e3acc8cad7074353a9"
       },
       "due_state": "due",
       "gate": {
@@ -15027,7 +15027,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -15047,7 +15047,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t17.html",
-        "sha256": "6850ec963cbdfc67a837ec3bbccd403914c247e0f84f78922066ae32b5097312"
+        "sha256": "016211cdb65d08f439b770c616382979b9c31edb1bacd6c1092c96e2c591295c"
       },
       "due_state": "due",
       "gate": {
@@ -15168,7 +15168,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -15188,7 +15188,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t18.html",
-        "sha256": "c9f9eb6d677052b0cf600a22cc17345ce7c78caba9587fc0a319696a091ced59"
+        "sha256": "170d0ab3225f643cb1e7b711479339b219c6ce0a62303d7f496536512dc37d6d"
       },
       "due_state": "due",
       "gate": {
@@ -15321,7 +15321,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -15341,7 +15341,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t19.html",
-        "sha256": "ddc99d223f453b28a027279ae1cd3392d95202adaf7a61e88d1bb62eb72146ea"
+        "sha256": "f6f1fe73761694cbe14c4b9422a6ed00cf75a18a932e5e10759b4349353bdc0f"
       },
       "due_state": "due",
       "gate": {
@@ -15474,7 +15474,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -15494,7 +15494,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t19f.html",
-        "sha256": "3756d24a394393c6612591cc30ad2453945e56ce21a08fd77e3dde1adb15ef28"
+        "sha256": "2c392f395ae5666c6d0b0ec5ca81a8d174a59e163151b67b9ce0a56c1e2b5861"
       },
       "due_state": "due",
       "gate": {
@@ -15615,7 +15615,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -15634,7 +15634,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t2.html",
-        "sha256": "1bf9a09d982ef63fcbbe611bd1188e79d75f315c7cce3132b48b823cc124e4f2"
+        "sha256": "929dde0400e998f4247be94238ecd5a07673ce96ce3304e6ebb737ef1ea326eb"
       },
       "due_state": "due",
       "gate": {
@@ -15769,7 +15769,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -15789,7 +15789,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t3.html",
-        "sha256": "b781c2d78a35f071e049d929a73a970d3cdbb31091354858e6927e59ca7e3513"
+        "sha256": "28c64dfb2bdc8ff27beab0d97f48f95f7d8dce16298f2c22a5836c81c50c24bd"
       },
       "due_state": "due",
       "gate": {
@@ -15922,7 +15922,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -15942,7 +15942,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t4.html",
-        "sha256": "331128d5222ecba4174ccfb765d24febf883e99f87d12162e49de9f2e6d403dc"
+        "sha256": "09ea76705af262ce6b364f6be2180ba61346e947a57f4cc8caf68d244dffc11a"
       },
       "due_state": "due",
       "gate": {
@@ -16075,7 +16075,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -16094,7 +16094,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t5.html",
-        "sha256": "b9fc4d07e05ca9a3b13ac9726120c369e54f8e5b46de81f2a07b8c9eccf4d5ec"
+        "sha256": "1731999ad9fbfe88416bafabffb408b1a4780c98e18f37e7bdf84a9f82b68f95"
       },
       "due_state": "scheduled",
       "gate": {
@@ -16215,7 +16215,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -16234,7 +16234,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t6.html",
-        "sha256": "0a533986055f2915951aa5adc7758f19938edc2486228c3efbf6c3eec62e5017"
+        "sha256": "0fd85d9d5b53c7a19fa893a406e04345e63af0411742edba7ec7cfec14a86196"
       },
       "due_state": "scheduled",
       "gate": {
@@ -16355,7 +16355,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -16375,7 +16375,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t7.html",
-        "sha256": "cc931e617f79b4a141b19f610970b431a519f3cce83bccd3405dcd46336c3052"
+        "sha256": "4c20a819853b4c5d22afc19f0130977e6895776a72d9bb0fb0f4dad487409df8"
       },
       "due_state": "due",
       "gate": {
@@ -16496,7 +16496,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -16515,7 +16515,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t8.html",
-        "sha256": "4a3afe33d65f8d0613ed5afbb52ee6c462ce3c879394b3def39af2cb5451a1f3"
+        "sha256": "541853a70565a23ff845695111ce2d71b376433d6729e723eaa660170e56d1a6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -16636,7 +16636,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -16656,7 +16656,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-done-t9.html",
-        "sha256": "7d9b872cc38c0dd6eedf55390c8c7aa33dd90ccb83d938fb1315c949e2c98e2a"
+        "sha256": "682d13cbda69f23dee166e4e7c7db959c3477a4987f5ebd262a986a211940dc9"
       },
       "due_state": "due",
       "gate": {
@@ -16789,7 +16789,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -16808,7 +16808,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-design-publish.html",
-        "sha256": "da225762fefecc768f5271ea0bf583ebeb51a9c654dd7d3701fc6c720f5bde7f"
+        "sha256": "b5fc21d385de2abf72c604f4772027083fdf178b7dcba72593a6b2ea1e41a272"
       },
       "due_state": "due",
       "gate": {
@@ -17015,7 +17015,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -17035,7 +17035,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-gemba-walk.html",
-        "sha256": "47a8dfbacda11b74b0f978ee98d6f7b918e403687458a41abd3011fd66e25ac0"
+        "sha256": "a88f8e41fc26e6901603653abd873d4f5bd7d8989cbe31a3dda5c0a6542f4fc9"
       },
       "due_state": "due",
       "gate": {
@@ -17219,7 +17219,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -17238,7 +17238,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-p0.html",
-        "sha256": "20e16022fbd08b3962617873b41d833583908bf976af6e5cca0946e4d68bc509"
+        "sha256": "fc21134630680e14a87e14ef5538bc57810f61abc2404e579fa7f15e8e589863"
       },
       "due_state": "due",
       "gate": {
@@ -17445,7 +17445,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -17464,7 +17464,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-platform.html",
-        "sha256": "f17ca51be43f5a3d3a5073bbdecdf1ba21de1d0716afec83c03919f810bafb2a"
+        "sha256": "e64118eb4ae601b7527a81117d26cd906b31fbf616e6de6423a8ce687f8e3816"
       },
       "due_state": "due",
       "gate": {
@@ -17671,7 +17671,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -17690,7 +17690,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s00.html",
-        "sha256": "3a2c2106acd7f77b5c1bd4e449567d2467337d175f21c6ced3598d91499e96af"
+        "sha256": "30f114c4035ec535383a6926ec299042c59e332ee87738bad7731a1cb4dbc294"
       },
       "due_state": "due",
       "gate": {
@@ -17925,7 +17925,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -17945,7 +17945,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s01.html",
-        "sha256": "45e9014e0bc457bfe7a128d4e22d7c569499ac5058d64dbce0029a7ad878b92e"
+        "sha256": "6443760502460e8e4aac3bc1afd70c6c0e95451f7ce8d95270d2dab9178440d6"
       },
       "due_state": "due",
       "gate": {
@@ -18150,7 +18150,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -18169,7 +18169,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s02.html",
-        "sha256": "b620d098a583cad47a7118d2847d586e2539ec97001e924bfb8d98418eb456c5"
+        "sha256": "d77fe4dc3f344c6b0fc7d4e602c2bad1683841dd5b159531ba14dcdbb36ed7ba"
       },
       "due_state": "due",
       "gate": {
@@ -18376,7 +18376,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -18395,7 +18395,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s03.html",
-        "sha256": "b3b6dd183a17c615ddc2f3a2c6b4291ab34acdbec9de4861efa71991eda8a7ef"
+        "sha256": "39a5b852ef6df0fbadf78e73fa81c360bf2f2ce331c557ad2b13b540dbd61956"
       },
       "due_state": "due",
       "gate": {
@@ -18602,7 +18602,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -18622,7 +18622,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s04.html",
-        "sha256": "86adae993c1d402ff97b2daeb4b72128018c6a31e4a385abc0bdbf3f60a5f42c"
+        "sha256": "a2f30f36dda21aa5e096b77b151e86a3ff4000d9e80bbc83f4a1054c742a0c92"
       },
       "due_state": "due",
       "gate": {
@@ -18827,7 +18827,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -18847,7 +18847,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s05.html",
-        "sha256": "bc39aae379cd471643aedcbbf41ec3d8b2f2127c17c01e9dc0346ee86471deaa"
+        "sha256": "aacae83d09f4f8c7ee6bfb9c8aa5cd1512a65382873b85fa594912c40a8c4cc4"
       },
       "due_state": "due",
       "gate": {
@@ -19052,7 +19052,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -19072,7 +19072,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06.html",
-        "sha256": "20421aafeb7ecbda4beb5fc156508ead62b5356e4fbd91c43ba92486c2c9f9bd"
+        "sha256": "90fcb341c209218c336cd2e3762b551c6431618908ad91de2596ad102c1188d6"
       },
       "due_state": "due",
       "gate": {
@@ -19256,7 +19256,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -19276,7 +19276,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06b.html",
-        "sha256": "7b68344468498a19c2d5807ee30c5e9add54fb4e2b934af8361bd16d0099d140"
+        "sha256": "3a0a98303014cb4312ba26e06b43f48e6cff678d3eb223695b84064f239e41a7"
       },
       "due_state": "due",
       "gate": {
@@ -19460,7 +19460,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -19480,7 +19480,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06c.html",
-        "sha256": "570accfce970183459b0eb10b6bfe4aa562811722b51ad66f1e00aeb769a1a87"
+        "sha256": "c49de717953922d8ae8c0b53221826ad0a45f160757d46012ae5b95e695823d0"
       },
       "due_state": "due",
       "gate": {
@@ -19664,7 +19664,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -19684,7 +19684,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s06d.html",
-        "sha256": "8b107f56c996efbb66897f8c13143f80ef5d0a1f62058a83e5d5818ab7ac83e2"
+        "sha256": "a04e5b6f743e3625854fd74dca7e9b2d20269463e299cca4a75363e0c15300e6"
       },
       "due_state": "due",
       "gate": {
@@ -19868,7 +19868,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -19888,7 +19888,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s07.html",
-        "sha256": "18fbd5c4abcb1a034664c3c29fb873da3cc6dcbe95325e20fc5d86aaa9eeaad6"
+        "sha256": "8e190eb90e27a4a9abfe93f5cdb1906f8420107bd8ed9668c42393336f67bf8d"
       },
       "due_state": "due",
       "gate": {
@@ -20093,7 +20093,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -20113,7 +20113,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s08.html",
-        "sha256": "bee24dd32485a78c8e40c46ed8bf715ad4f73c3e4a15daa86c615cf16a7268e1"
+        "sha256": "0570821bd9ba8f27cfb77ef7fab87ae6eddc204953404a593acf102780feb541"
       },
       "due_state": "due",
       "gate": {
@@ -20297,7 +20297,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -20317,7 +20317,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s09.html",
-        "sha256": "21ff01644bee718310a001281ef1efb1dc00475b53947aab81ccff774249a0dc"
+        "sha256": "1288028bf915777c27094b0efb7691609549aff1744d84b23b2f8baba9e24afd"
       },
       "due_state": "due",
       "gate": {
@@ -20522,7 +20522,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -20542,7 +20542,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s10.html",
-        "sha256": "681d8adb3ce4eb382494e03d2758332606c154d193ec94ab663685e130dbaef7"
+        "sha256": "270329260deb41de1481dd3d7fef4d683cbfcf39398eae69fc27f90ee4e46aa5"
       },
       "due_state": "due",
       "gate": {
@@ -20726,7 +20726,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -20746,7 +20746,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s11.html",
-        "sha256": "7111de0642ff43ca302f77f8db216eee2e6eb23b788e11ab8fce77966bdccb43"
+        "sha256": "9a952755ef01e98a72c8c0ea6a04856f855146d7653568f873e757892a7e374d"
       },
       "due_state": "due",
       "gate": {
@@ -20930,7 +20930,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -20949,7 +20949,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s12.html",
-        "sha256": "76f97581266720417797e656450cb4ff1c84782b9bc42db6eb78834fcf4c4311"
+        "sha256": "551788997c8c72a29a057a91ace4585094feb610fc5ac4900d812bb956e7d247"
       },
       "due_state": "scheduled",
       "gate": {
@@ -21133,7 +21133,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -21153,7 +21153,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s13.html",
-        "sha256": "2cf7656d3660dcf5507aab0af861975df03bed7cbf8999565434eeedd31fd044"
+        "sha256": "331968ba4357c0d5f9e21e1f8728cc24ed8b3766ee1230f670bfaca9648612a9"
       },
       "due_state": "due",
       "gate": {
@@ -21337,7 +21337,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -21356,7 +21356,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s14.html",
-        "sha256": "e61d39839b4a6632b50d2f43a30cbcb893fb3ef5077ec8bccd8c65bcc32df1ef"
+        "sha256": "0c08d480d4396c865a13381c3bb4e55e5b02dcbe74ce9ae9bd06e6969b5a0791"
       },
       "due_state": "scheduled",
       "gate": {
@@ -21540,7 +21540,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -21560,7 +21560,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s15.html",
-        "sha256": "89d49eaddf4ad976b0f2535fd62f40968467a1e1380f6474eb4daab66ef8d273"
+        "sha256": "fa8b21a7832b4e92d20fb7eed2666a8040c3da8ce11466c23c9325cea2c40699"
       },
       "due_state": "due",
       "gate": {
@@ -21744,7 +21744,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -21764,7 +21764,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s16.html",
-        "sha256": "4f7d212b115e6616d34db9d5d7b7652dfc9cc3e85a1607eedaf6b48b678fbfd7"
+        "sha256": "230ae67cf249a2aa34f0fe7ca2b1eda8291951b9484f40705a043188f6c90468"
       },
       "due_state": "due",
       "gate": {
@@ -21948,7 +21948,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -21968,7 +21968,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s17.html",
-        "sha256": "c2f1a11125cacc71aec3273b29b5892a9a628de4bcc75c579f15aef3db7c316a"
+        "sha256": "14b0e2690a27a846e199665bc41e8e96f8eba5fcf5f005e9b4dab1fbe4adfefc"
       },
       "due_state": "due",
       "gate": {
@@ -22152,7 +22152,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -22171,7 +22171,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s18.html",
-        "sha256": "408306b942aa4b25f93e3b817d7b0464781f542aed695ab3b3807cc5055dc2f4"
+        "sha256": "e2f58ad2013490bfb5ccc3f2e7077d57343312e281d4d173e713e1cf41286de0"
       },
       "due_state": "scheduled",
       "gate": {
@@ -22355,7 +22355,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -22375,7 +22375,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s19.html",
-        "sha256": "ee99551ecd60989c2dc72306bd790edce30a112e78257c9dd191c1cf3bb7c77c"
+        "sha256": "7020665fe006c9406c9277ac110d3eb16eff39b79f5391dca83297abd59f5423"
       },
       "due_state": "due",
       "gate": {
@@ -22559,7 +22559,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -22578,7 +22578,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s20.html",
-        "sha256": "c9978675a0a2e95c8808e8174042646a9c35b654961177add7ee23123830a02b"
+        "sha256": "147b0ececb607efbb88024404688378f2ea4640890a27a4480c4d48de01fcdda"
       },
       "due_state": "scheduled",
       "gate": {
@@ -22762,7 +22762,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -22781,7 +22781,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-s21.html",
-        "sha256": "fc02f3053fa6829677497954fa7e1d4f5f3298fb10fac71435f3334834134820"
+        "sha256": "a3cde064b4820167a8a1acc0d570be9143e8abb0e4eef5a8d4aa6f3d548c92e4"
       },
       "due_state": "scheduled",
       "gate": {
@@ -22965,7 +22965,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -22984,7 +22984,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-spec-v2.html",
-        "sha256": "b492c05f01da6e5b7d9aeaa5d476b0bfee7e3261be9142e3b22254a9a8476eee"
+        "sha256": "ee1eb8b5fcc268fd4da4f54d63491fb24c10a2893f95b0128a623408b1cef9d9"
       },
       "due_state": "due",
       "gate": {
@@ -23191,7 +23191,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -23210,7 +23210,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t0.html",
-        "sha256": "470cb819cb9e2efd4892593118120032fc7b8745adf132bc1ff2a5fd226b0527"
+        "sha256": "68e45d41b4be1c0135466139d87de0c469adefbd4070714e6bd560686c5dec16"
       },
       "due_state": "due",
       "gate": {
@@ -23417,7 +23417,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -23436,7 +23436,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t1.html",
-        "sha256": "20472f62af29e585b1451315df2896daf413b373235f45abfaefae9c467ee134"
+        "sha256": "278e3df9e78d52ab9c9403f15fb030c37939d67b236f8bd9356eb16227d2e05c"
       },
       "due_state": "due",
       "gate": {
@@ -23643,7 +23643,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -23663,7 +23663,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t10.html",
-        "sha256": "75cacf7cda337872743d30485a4923319478b029ec08e11c5ae2c8d86070d831"
+        "sha256": "d5d60c33993f696ab6553a56817ae972f2f05a91b8311fa73530c6fade35a28a"
       },
       "due_state": "due",
       "gate": {
@@ -23868,7 +23868,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -23888,7 +23888,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t11.html",
-        "sha256": "106eef2ef1ec578a1af963b69bc6cb4fe25d8bbaef8666821ed36a25a351a79d"
+        "sha256": "047dbe25995ccbe9c11b49a781dc4af2fa6e84bed1e757fcdd948a001a312384"
       },
       "due_state": "due",
       "gate": {
@@ -24093,7 +24093,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -24112,7 +24112,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t12.html",
-        "sha256": "1b5276a4c593d10f69471cc9205ca4c114124af64ae4e829157e253ad763dd0b"
+        "sha256": "1f39a5251de3c61af1667648cdba77e9ecbf05b498c51da4da4ff9ea63deb72f"
       },
       "due_state": "scheduled",
       "gate": {
@@ -24296,7 +24296,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -24316,7 +24316,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t13.html",
-        "sha256": "342c6fef8094a89dd138db24074e535b01270d47dde2f2b12234226ade7a780f"
+        "sha256": "40e4ec294e7e956a8e46d0fed42659926248077c2536dc98e3aabdb7d77794b6"
       },
       "due_state": "due",
       "gate": {
@@ -24521,7 +24521,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -24541,7 +24541,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t14.html",
-        "sha256": "7ae026e6dab9b968faf57030cc58f20df15af2f7dd945f5ab49516aa518f0b71"
+        "sha256": "63947fa7b9f5823ec0fdd04a3e41921014839b0ff0fb6249cc66c07824969be1"
       },
       "due_state": "due",
       "gate": {
@@ -24746,7 +24746,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -24765,7 +24765,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t15.html",
-        "sha256": "689f1adfa16383ea58157257d0454dcae1d8f7d2cf2d6c49936969082d9d6d57"
+        "sha256": "49362a1261e8770949b6ca3518d54973392d3c913eca37d76e8f43c8f589b52e"
       },
       "due_state": "scheduled",
       "gate": {
@@ -24949,7 +24949,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -24969,7 +24969,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t16.html",
-        "sha256": "045adc863e6478963ac4fa7b14fd4a453e94cda69a59813374f975076ecede4b"
+        "sha256": "bdb9b387287046199e87b54e3667d6742e2bc3919d54fbceceef6ceb317e16ae"
       },
       "due_state": "due",
       "gate": {
@@ -25174,7 +25174,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -25194,7 +25194,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t17.html",
-        "sha256": "c0ef1c7f741a06e8f7d8c205db9769e8d3d2eceddccc9908d4555e557f5b3bfd"
+        "sha256": "3f759ca881adc0bb3de498ebf3d513bb8a164069627d6dd6cd58d55ca98dfce1"
       },
       "due_state": "due",
       "gate": {
@@ -25378,7 +25378,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -25398,7 +25398,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t18.html",
-        "sha256": "f25d231a90154a7073600fd7ceb6a6c01ab72614e5d5749c432d1f594355423b"
+        "sha256": "486c45b026cf694dbb696e442ce17e6e9d97a8c036b3a0e77c927c495456e2b7"
       },
       "due_state": "due",
       "gate": {
@@ -25603,7 +25603,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -25623,7 +25623,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t19.html",
-        "sha256": "4dbfaff4709d084b806d8c3eade84a3cb418914b0c0657259e0d249a435e7559"
+        "sha256": "e2f63ea429edbb9c1411e835f4c78715920fa8eab889c9cba32bdfe3b3dacacc"
       },
       "due_state": "due",
       "gate": {
@@ -25828,7 +25828,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -25848,7 +25848,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t19f.html",
-        "sha256": "935e6d9255de073c96f334380bc820dcb3066c7ac75ee52d7ca64694e70523b3"
+        "sha256": "29356e1e2062b5e191207f56a3367a36cbb97b4d52ffc146e115e906cc5c7b7a"
       },
       "due_state": "due",
       "gate": {
@@ -26032,7 +26032,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -26051,7 +26051,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t2.html",
-        "sha256": "bd27396efa42444884f033ef9aad0f140c5952eb6ce92cb09d2dee090ee357d3"
+        "sha256": "82bd75fbde0e1178840d744a70f9b362c26fb0667c0cd6461d2588b02813b5a5"
       },
       "due_state": "due",
       "gate": {
@@ -26258,7 +26258,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -26278,7 +26278,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t3.html",
-        "sha256": "b3d2f5c6ca3dcfa50d05cb66682f3e74426d553adc0cbf67beb82e8c81992dba"
+        "sha256": "6f166d5b9918743927926d688be961a6df4c21942cd689b0150fbce299f32e9c"
       },
       "due_state": "due",
       "gate": {
@@ -26483,7 +26483,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -26503,7 +26503,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t4.html",
-        "sha256": "80469f411ae6d3f5ab76bc9fc43bc45dd869388277a2e5e5091bed25abc5d466"
+        "sha256": "081d9f63e416a6e3ea6d4dbc91d7141e8d02bc3d2c2b946a54f26a9921aa59fe"
       },
       "due_state": "due",
       "gate": {
@@ -26708,7 +26708,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -26727,7 +26727,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t5.html",
-        "sha256": "17ac2c0e89379772fe1d4223f1bf4d25d314f7845f678a8b7fe5cff7dc7ea768"
+        "sha256": "63910e70482096bd9e139dbb1b440a9ede69d47731a94b03839a37e3756ec2f1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -26911,7 +26911,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -26930,7 +26930,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t6.html",
-        "sha256": "8253082323900c18b718efe099df77f3327f69d8db402d8a4de6ce17abb8ba23"
+        "sha256": "46b2eacacec2c0399ab157b509ac91c57343113b2d96537ca316883444892df6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -27114,7 +27114,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -27134,7 +27134,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t7.html",
-        "sha256": "892ac60f8d152171acf2cebffca811aa8bab47f1926fe3db5eb97cdd46f8f606"
+        "sha256": "329ac0be263f50cfb1f6b329afc53194b7b988dfbf67d0907e827c403e627117"
       },
       "due_state": "due",
       "gate": {
@@ -27318,7 +27318,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -27337,7 +27337,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t8.html",
-        "sha256": "29f8d46901f6a1bcdff07fe85388a10174801a4708df15950ba3126c70ddd5e4"
+        "sha256": "996984771864912c7acb10f97638eb6714267f5f298300f5f232329774b5baf5"
       },
       "due_state": "scheduled",
       "gate": {
@@ -27521,7 +27521,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -27541,7 +27541,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-definition-of-ready-t9.html",
-        "sha256": "52f62f93c186e302bf46be93f536e101271c923a0d53b9ebb4c785960e5846d9"
+        "sha256": "65b5a72c45d9fe8c01ca2f058b9c6d6b6f31e9155d9025cbabfd8e0f1ff153ec"
       },
       "due_state": "due",
       "gate": {
@@ -27746,7 +27746,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -27765,7 +27765,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-design-publish.html",
-        "sha256": "c807015f262fc7ee4a8daf9cd07432056a5b38460e924cd98c307e1d2d990c14"
+        "sha256": "69fc09d8ee9bf1c8b33332abec0069feadaf5a09602b9f127bf4dffb542618ef"
       },
       "due_state": "due",
       "gate": {
@@ -27924,7 +27924,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -27944,7 +27944,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-gemba-walk.html",
-        "sha256": "4aefe3a1c66a6f7faad43265ea2c21fdd12e91d3212bb0f657729fe0243690e4"
+        "sha256": "b2e711cfcf2832166bffb41e12892f844d812c85b0a5f4e38dfc2cc6f7abe5e3"
       },
       "due_state": "due",
       "gate": {
@@ -28086,7 +28086,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -28105,7 +28105,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-p0.html",
-        "sha256": "406ebc9db701067b7a77e34e283b11919d48c9a0eb924dad27bd7fa19d95d29e"
+        "sha256": "a967af7ce1cdff8f55871c37ed4e8868b3082856e971dbb8d56fbfc1d725e47e"
       },
       "due_state": "due",
       "gate": {
@@ -28264,7 +28264,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -28283,7 +28283,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-platform.html",
-        "sha256": "ef7031200e3f17b01e85ac7bddacfe8a787b8012fa847e99fa38188d87310754"
+        "sha256": "8887c22a50d735320995bda058d99d7cc18b80b00104f4d906093f638532a4d8"
       },
       "due_state": "due",
       "gate": {
@@ -28442,7 +28442,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -28461,7 +28461,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s00.html",
-        "sha256": "20cfd87a8ac2182cea611c7637a1cd7d5bcbbe5914347d8a773588210d68feda"
+        "sha256": "e178af588572dade9393ea438b16be21416ced4079a5f7e8eb82535065133341"
       },
       "due_state": "due",
       "gate": {
@@ -28636,7 +28636,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -28655,7 +28655,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s01.html",
-        "sha256": "a0853adf3c970ac60456f30821d976f82d7a78a0d940e4073ec4084833806948"
+        "sha256": "da5f91b767ca1fac0c01aad60fbbe0be748435e6b8464213b0a49ce9520202c2"
       },
       "due_state": "due",
       "gate": {
@@ -28814,7 +28814,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -28833,7 +28833,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s02.html",
-        "sha256": "79b2965dbe600bc6e6396a89be1cebe3acb9dd41351a979c9674652eb1905204"
+        "sha256": "73397abe7fea58e71f4d42e496dec7b242957de9f89efa54128d06dc1f9adc8b"
       },
       "due_state": "due",
       "gate": {
@@ -28992,7 +28992,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -29011,7 +29011,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s03.html",
-        "sha256": "6d0aab8796574a1a5cbdd9b0b3c1625587f0b2a45d2afd2363318884b66ae97b"
+        "sha256": "81251d724daef3b488d28f46ded82945e218b6aa9269dbb9d20ac519975c4c5f"
       },
       "due_state": "due",
       "gate": {
@@ -29170,7 +29170,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -29190,7 +29190,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s04.html",
-        "sha256": "7411ced32901d6e7eeb988bdbf226dcf2f5948caa125badeb54eab58f6b04c9f"
+        "sha256": "8caacde4f5b563a04b88eaecc85ebbfe0eba02c415790651886624dab1b29073"
       },
       "due_state": "due",
       "gate": {
@@ -29344,7 +29344,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -29364,7 +29364,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s05.html",
-        "sha256": "815cc5d661901334bac481610c960dd3d3da47b2d80a6a62bdd9cb524dda3333"
+        "sha256": "01f6e03700dd98805f14418a2421896a8106e41c330b19ff94d9cff18139071f"
       },
       "due_state": "due",
       "gate": {
@@ -29518,7 +29518,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -29538,7 +29538,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06.html",
-        "sha256": "8b18d7d51d7681f50420ee88b6fd75c4169a8d370d9fa7de920ab1eb2a29c039"
+        "sha256": "748fb9300698cae06d57b0bdb6325b3b476175fa980a40adfc7fcb3e00ea80f9"
       },
       "due_state": "due",
       "gate": {
@@ -29680,7 +29680,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -29700,7 +29700,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06b.html",
-        "sha256": "71b8fda068ece3d0ef9fd9324d89354b84b8ce2ed93b63e7490ac392dd06fba4"
+        "sha256": "f289df8639819c7d9e19e032cc7fa9f6bc6efb95a913803de5f77aa383041e15"
       },
       "due_state": "due",
       "gate": {
@@ -29842,7 +29842,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -29862,7 +29862,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06c.html",
-        "sha256": "49572973b320f7b89e25f05ae0d7afa0180c673c7b5b6862b4596be3ad052d9b"
+        "sha256": "c9536bf2ccdd7f8b441d037d70617804153b68c46868083343fb34ad939585cf"
       },
       "due_state": "due",
       "gate": {
@@ -30004,7 +30004,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -30024,7 +30024,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s06d.html",
-        "sha256": "e01eadfe67721820174e09637ac6a0c3e3297fc3aba1fe1f58dd78495826effd"
+        "sha256": "e71cacda0308834dc835b09299aeef4ab95e6f2b7312303cb676a5cd5099b226"
       },
       "due_state": "due",
       "gate": {
@@ -30166,7 +30166,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -30186,7 +30186,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s07.html",
-        "sha256": "02ff57da19efa40bc08d62846ec43bbcb5204c72391a22433c5150f54c678ae6"
+        "sha256": "a8e51c2bf2c7c25b4cb062dce4fc7868ff792c9e9699e6f5f6556cc1f1827ed6"
       },
       "due_state": "due",
       "gate": {
@@ -30340,7 +30340,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -30360,7 +30360,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s08.html",
-        "sha256": "0bd2fa923e0593558f4e37bef871412b1365e27099621c2359ecf66bf61f19ab"
+        "sha256": "cd7733fcaee8337a712179ec7ae5f618b3724c0fdd2360172f0c7099e6bc58f3"
       },
       "due_state": "due",
       "gate": {
@@ -30502,7 +30502,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -30522,7 +30522,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s09.html",
-        "sha256": "fee6aac3bb64c978f1e7cd508e8cc6bd86080c7a27c57a766ee19684d9dfb888"
+        "sha256": "0ababff6ec0d9a0a81080d9151f9953e7cb09c5521dbaef06bf36dc3ebc0c32d"
       },
       "due_state": "due",
       "gate": {
@@ -30676,7 +30676,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -30696,7 +30696,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s10.html",
-        "sha256": "69dcfe59df0b43024a1c03efd067f637528ccfd537b90266dc299de3427814b5"
+        "sha256": "e5081a05b22266952dd798cdd94f363edc3679aafdf39c1cf12990ac48922d09"
       },
       "due_state": "due",
       "gate": {
@@ -30838,7 +30838,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -30858,7 +30858,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s11.html",
-        "sha256": "287de52485c7ce97737680f889e46a926a1d313df1999c1c1e0c9a7d99622dc8"
+        "sha256": "085d113e99bccb6a533924081ddb0203f4adf3ed52fb05382668d549ecc566d7"
       },
       "due_state": "due",
       "gate": {
@@ -31000,7 +31000,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31019,7 +31019,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s12.html",
-        "sha256": "757c4f614e597e4d618fd28f8f3266f7fbea50efa48e547906abdb4263aa8117"
+        "sha256": "50541140017a563b5f424521dc5f10c438ae34a8011253a20c5a7d3d4eae16e6"
       },
       "due_state": "scheduled",
       "gate": {
@@ -31161,7 +31161,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31181,7 +31181,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s13.html",
-        "sha256": "ef4a29612b62524de9816ad507c1939666636c27aab1a8522731225efced5542"
+        "sha256": "364d2b10fc233b73c30641031c62a4b5a5fea3395825ca82f983f2bc213e2313"
       },
       "due_state": "due",
       "gate": {
@@ -31323,7 +31323,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31342,7 +31342,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s14.html",
-        "sha256": "bac0428738e95f909f1c65c83fd2fd05e400c23d0058b2405bd8484adf295bb2"
+        "sha256": "eda169a74926d080f3680f4eac93b3ff89f30d1f08398a4794afae510aa89977"
       },
       "due_state": "scheduled",
       "gate": {
@@ -31484,7 +31484,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31504,7 +31504,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s15.html",
-        "sha256": "c99f881975d6e64e12de4b3b7cea9100d2d29de7fd6238883dc7c2158f20b400"
+        "sha256": "f3bae62fcc5dbc49a219b264d1c2bcedab9d929915ef55f5ff8a1633d1c13668"
       },
       "due_state": "due",
       "gate": {
@@ -31646,7 +31646,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31666,7 +31666,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s16.html",
-        "sha256": "9e3a8183e8a78ff3e977999f576f699dd47753b56478bd7d45ad49055329ed0e"
+        "sha256": "65d36b60467254e0004ad8fd953ade1b4ed153375ad7d16e211aba5619bceef6"
       },
       "due_state": "due",
       "gate": {
@@ -31808,7 +31808,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31828,7 +31828,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s17.html",
-        "sha256": "e324db09923791fc49a5e42f3e46e8f9e0c8a817d8c0a404deb3ef956a116358"
+        "sha256": "22762acd36624adde4df0f1f0c13d90305c4f3f9d15cac639451b155ac2714a8"
       },
       "due_state": "due",
       "gate": {
@@ -31970,7 +31970,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -31989,7 +31989,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s18.html",
-        "sha256": "012644250a1bf1cd91759541e1fc04b5ae634bc645f4dd0d5b6994353bbdde0b"
+        "sha256": "27b6348d656fddebdd2e9f2dfe72883432448ded1fd21bd6807fcd7efeac19e1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -32131,7 +32131,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -32151,7 +32151,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s19.html",
-        "sha256": "f841f06e7bd310caf0d615e1a00ec166714b1d92f2ed75c2cde67cf89fc29506"
+        "sha256": "dd4265206614694fc207c763b447caf9c83431168c63f304903b0ca1bbeef3a8"
       },
       "due_state": "due",
       "gate": {
@@ -32293,7 +32293,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -32312,7 +32312,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s20.html",
-        "sha256": "7ac6ddc080e1174e3162bb7c2ef8e258e770649223d67ece129aafe2e07ddc55"
+        "sha256": "d862d720df33c3a2a638fdf8c4094eade13692c0e813a765190eb03d21976ccb"
       },
       "due_state": "scheduled",
       "gate": {
@@ -32454,7 +32454,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -32473,7 +32473,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-s21.html",
-        "sha256": "1922137cdabd12ac88b371b6c2dcc42ebb783146dfca9538578f59c075cff488"
+        "sha256": "fb42fea985ac1b4afa4d5cda51450e17a07ca3d80ac22242473d2f68a18d6dcc"
       },
       "due_state": "scheduled",
       "gate": {
@@ -32615,7 +32615,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -32634,7 +32634,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-spec-v2.html",
-        "sha256": "7ce9bd92bf1b11a49034307c1f904c39d810ad6c125adc9b59757ea9aa6d3233"
+        "sha256": "19330687118cdfe865418a7f9fa138d4c727cf17ec7b8f3c37dc057c520070de"
       },
       "due_state": "due",
       "gate": {
@@ -32793,7 +32793,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -32812,7 +32812,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t0.html",
-        "sha256": "5622041267801e35b8bea047fd72afe5bb9db100167f8fe4d25cbf2db3881c8b"
+        "sha256": "c2a54674d0fa197775db73602d1c270706ab896f50b835bee931ed62f224eb54"
       },
       "due_state": "due",
       "gate": {
@@ -32971,7 +32971,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -32990,7 +32990,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t1.html",
-        "sha256": "c98d8e21bcd1a16f3711c46a051abe7ca6f4e3189880ca37f84717822b475962"
+        "sha256": "f41826a68bf6c7ac0ccf8f97c700e1872ff6c20bd59ef4e7ff72e1cc2a9d99b6"
       },
       "due_state": "due",
       "gate": {
@@ -33149,7 +33149,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -33169,7 +33169,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t10.html",
-        "sha256": "693dd7bcc5672fe1104b2e42821751e1527973724db19164d080712301bb7551"
+        "sha256": "3381167aca14c475847358ecaf537dc23ea2115e1f07f887ba965a85f3f2ef48"
       },
       "due_state": "due",
       "gate": {
@@ -33323,7 +33323,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -33342,7 +33342,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t11.html",
-        "sha256": "85cd9db7f1df594d6096372c3b344b241ea608a27862d343ca67c60129c6314c"
+        "sha256": "1af584fdc190292f1d91d9264de121aed1bd27152fda04994d08a8f50a653064"
       },
       "due_state": "due",
       "gate": {
@@ -33501,7 +33501,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -33520,7 +33520,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t12.html",
-        "sha256": "c1b6eaa6f7dbb18bc8798144cf5a26614c9d53fcf526a0eb373d1b9e02c58d23"
+        "sha256": "9ceb4a083b7c620f11cf4fa20e86bf2276d84f98dbd74b755638e8107243afbf"
       },
       "due_state": "scheduled",
       "gate": {
@@ -33662,7 +33662,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -33682,7 +33682,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t13.html",
-        "sha256": "eef4a73feb42100bce0760eefcde85fcd41c8e1ded5af08ddfa5176cfd06eab2"
+        "sha256": "18be3a2787461f9172ac5d5aa3ed425fcdda372f1bdca74de75d473e12ca9801"
       },
       "due_state": "due",
       "gate": {
@@ -33836,7 +33836,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -33856,7 +33856,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t14.html",
-        "sha256": "2a52f39a86cc7f8e26147871fb181d7b360b2460dd8753b34585b633e42c8ca8"
+        "sha256": "5fae64d5ec8db74e98343682d2f44d2bdb769f27dff27d4566bcb2b258cc7669"
       },
       "due_state": "due",
       "gate": {
@@ -34010,7 +34010,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -34029,7 +34029,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t15.html",
-        "sha256": "7bbeabee357ffb9f7167d9c0dd798128785b9669c48565a02e566d0f59ed55e7"
+        "sha256": "9218bbf9aef4b19321fd834506e0e16bbcd4a6de1331ee61d1a0ab30d599cf76"
       },
       "due_state": "scheduled",
       "gate": {
@@ -34171,7 +34171,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -34191,7 +34191,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t16.html",
-        "sha256": "5d4509269be4bb5b23183f0e9f102f4158dad56d34097a4faa094448d23136bb"
+        "sha256": "44a0236d92cc7b04a19bd78977c2a3ba577b94eaa1ff43c7bf66ff7fea3fa7a5"
       },
       "due_state": "due",
       "gate": {
@@ -34345,7 +34345,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -34365,7 +34365,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t17.html",
-        "sha256": "876fd9d2470ccad26d40a37bdd8737c979dea0e748e1553f04be64715a7cb910"
+        "sha256": "1471f56e16a9697f4e7a2d0aee67b43c1086c024d60ecbe68aaef3e6c5a82b43"
       },
       "due_state": "due",
       "gate": {
@@ -34507,7 +34507,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -34527,7 +34527,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t18.html",
-        "sha256": "4c3ecd55c83dde77af0273acb20f3d866f7d21b343a35bca0433c39c924ab866"
+        "sha256": "4a827c0dd4f23b40a8c58ee17384e456207ca127f467a504b4b216f45599140f"
       },
       "due_state": "due",
       "gate": {
@@ -34681,7 +34681,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -34701,7 +34701,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t19.html",
-        "sha256": "bc2f4b4ff482e93d77ad966b9b3c3899c10263bb781bbf50d8dd8b24da8b86fc"
+        "sha256": "b17b9f4ba369f8fe15e1971562083cfeb591b23460a074631e78960ff5e8f851"
       },
       "due_state": "due",
       "gate": {
@@ -34855,7 +34855,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -34875,7 +34875,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t19f.html",
-        "sha256": "6da730ed7a463fab9676cd194467e81d19525212a38ca3522bf8d99a71b1ce88"
+        "sha256": "0cba7900a329d1b8832d3e3715c1581534e8f85e293c198cdda90fb7d1273995"
       },
       "due_state": "due",
       "gate": {
@@ -35017,7 +35017,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -35036,7 +35036,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t2.html",
-        "sha256": "33c328eb1cbb8a362645537247e17890af03dfd717de223fb34c8c0bd9c1f91d"
+        "sha256": "06f2670cde1b49292b2c1426ca7945337f22c80edf0041149cf290522402c157"
       },
       "due_state": "due",
       "gate": {
@@ -35195,7 +35195,7 @@
           "status": "evidenced"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "evidenced",
       "subject": {
@@ -35215,7 +35215,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t3.html",
-        "sha256": "039ea933d7ebd548ab4fd69df57f009323d369e3bb6f5886c503e6a58ff627aa"
+        "sha256": "beb8f4da2b7194a1101673f7bd1446090ad9a4ca7ce826f15e54d296d8534123"
       },
       "due_state": "due",
       "gate": {
@@ -35369,7 +35369,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -35389,7 +35389,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t4.html",
-        "sha256": "6a683d004454526a23197e4baa556ad84043d581d9dd8e949a983818e965c255"
+        "sha256": "22a4a586041e570cfcbd554f4c205821dd3feaf0277cdf4ae4ae62d092ae586d"
       },
       "due_state": "due",
       "gate": {
@@ -35543,7 +35543,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -35562,7 +35562,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t5.html",
-        "sha256": "85500c422f2e4ba5edc19715b54aaa494007eaa0b385abdd9b77fcc33ba88b51"
+        "sha256": "18ddde62bb4361f6a91af72f8b790728bac3c32e9af66bd9d6a533b1109a35a1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -35704,7 +35704,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -35723,7 +35723,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t6.html",
-        "sha256": "8d5fbcc9c6fce50b32d8d141676cb3397a1ac5337f889db4a47d85c71ac9d4f8"
+        "sha256": "7715d398e4675419274a5e461d2b90ea30b3cf99742d26326d6bf504fe443723"
       },
       "due_state": "scheduled",
       "gate": {
@@ -35865,7 +35865,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -35885,7 +35885,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t7.html",
-        "sha256": "6728b5b9181507fce2cc34262678761fb8615bfc51eb88397f35f67d31801a31"
+        "sha256": "b9ff1df227ccd52996594718aeb2ffedf2cc5ace762da4c3f52b3cd3bef877c9"
       },
       "due_state": "due",
       "gate": {
@@ -36027,7 +36027,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -36046,7 +36046,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t8.html",
-        "sha256": "f1d04867f5c3d26214e16ea76345914753c987e72ed4dd8af304da522a1f639e"
+        "sha256": "571c414579cf2811461ce6841124a3d8347829ea6094c19ec73d9c269800c7c1"
       },
       "due_state": "scheduled",
       "gate": {
@@ -36188,7 +36188,7 @@
           "status": "absent"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "absent",
       "subject": {
@@ -36208,7 +36208,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-delivery-user-stories-t9.html",
-        "sha256": "112371497f703ca400bd94eec0ad1ffffb3d96c91c8593e12b9244c7de764e1c"
+        "sha256": "b9fa6aa228757ebb82a975f272af3479f9bda4f6a139a45107146ba728db742a"
       },
       "due_state": "due",
       "gate": {
@@ -36362,7 +36362,7 @@
           "status": "partial"
         }
       ],
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "status": "partial",
       "subject": {
@@ -243403,7 +243403,7 @@
   },
   "generated_at": "2026-11-29T13:30:03.061140+00:00",
   "git_sha": "288a596c544b5f7458a9cf403241768e5d6db67d",
-  "payload_sha256": "602244247e5f95cf903a89776e0a86967636c576aa4348c0882ad565ca2a31c3",
+  "payload_sha256": "82a9de0b596f0b27550b380f53bb55c485bca6be5f84bc821c4d070dbe517f99",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 398,

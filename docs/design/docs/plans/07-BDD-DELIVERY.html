@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="bdd-delivery-at-the-work-package--the-standard-the-app-the-public-record-and-the-skills">BDD delivery at the work package — the standard, the app, the public record and the skills</h1>
-<p><strong>Status:</strong> D0 of #933. This plan is the audit and the queue; D1–D4 are created by #933. <strong>Programme project:</strong> <code>SPEC-V2</code> (the V2 operating model). This is a cross-cutting plan, not a §12 slice.</p>
+<p><strong>Status:</strong> delivered. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are merged; this plan is the record of the audit and the queue it produced. <strong>Programme project:</strong> <code>SPEC-V2</code> (the V2 operating model). This is a cross-cutting plan, not a §12 slice.</p>
 <h2 id="why">Why</h2>
 <p>The owner directed on 2026-11-28 that BDD user stories, Gherkin acceptance criteria, an INVEST Definition of Ready and an acceptance-criteria-based Definition of Done are the standard at the work package and lower levels, in the conveyor's own development process, in the conveyor application, in the skills every Claude session loads, and on the public progress record.</p>
 <p>PR #923 (issue #920) and PR #929 (issue #928) delivered the first half: the v4 standards catalogue, the INVEST/DoD issue contract and the evidence ratchet. This plan covers what that lane did not do or did incorrectly. It does not redo the catalogue, the ratchet or the 222-document backfill.</p>
@@ -47,8 +47,8 @@
 <p><strong>F3 — the application does not use the standard.</strong> The four categories are project documents. A work-package card has no story, Gherkin scenarios, INVEST readiness or derived DoD; there is no <code>work_package_spec</code>, no <code>cards.spec_get|spec_put</code>, no DoR gate at run start, and <code>card_done</code> evidence is not matched to scenario keys.</p>
 <p><strong>F4 — the public progress record has no per-unit readiness.</strong> #929's scorecard is per project / standard category. The linked-issues view and <code>issues.json</code> carry no story/scenario/INVEST/DoD summary, so the owner's progress page cannot show whether a unit uses the standard.</p>
 <p><strong>F5 — the skills do not mention the standard.</strong> <code>issue-create/SKILL.md</code> still says only <code>Given/When/Then</code> + <code>Verify:</code>; no repo skill mentions INVEST, a user story or Gherkin; there is no global skill. A session can pass every current gate without using the standard by name.</p>
-<p><strong>F6 — the unit certificate is unchanged.</strong> <code>docs/spec/lean/DeliveryModel.lean</code> <code>UnitObs</code> carries only <code>verifyParts</code>. This is a follow-on, not a prerequisite.</p>
-<p><strong>F7 — the four templates cite §8.5.</strong> They should cite §5.8 once it exists. Correcting them edits <code>seed/output-standard.json</code> and regenerates <code>standards.*</code>, which the campaign lane (#930) is publishing. It is handed to that lane's next regeneration; this plan never writes the record.</p>
+<p><strong>F6 — the unit certificate is unchanged.</strong> <code>docs/spec/lean/DeliveryModel.lean</code> <code>UnitObs</code> carries only <code>verifyParts</code>. This is a follow-on, not a prerequisite. <strong>Delivered by #1047</strong>; its deployment-gated live certificate ran on the F6 model at #1064.</p>
+<p><strong>F7 — the four templates cite §8.5.</strong> They should cite §5.8 once it exists. Correcting them edits <code>seed/output-standard.json</code> and regenerates <code>standards.*</code>. <strong>Delivered by #1073</strong>: the four Delivery categories now cite §5.8 in the seed, the committed record and the 204 published pages; <code>templates/evidence</code> keeps §8.5 (it is a trace-chain document, not one of the four).</p>
 <h2 id="the-standard">The standard</h2>
 <p><code>docs/SPEC_V2.md</code> §5.8 (D69) is the normative text. In short:</p>
 <ol type="1">
@@ -87,8 +87,8 @@
 <ul>
 <li>The 222-document backfill (#930 and the campaign batches); no record writes here.</li>
 <li>The evidence ratchet and scorecard (#929); their U3 shares <code>docs/design/delivery.js</code> and <code>scripts/ci/board.py</code> and is not started. D1 must sequence behind their U3 if it lands first.</li>
-<li>The four templates' <code>spec: §8.5</code> → <code>§5.8</code> correction (F7): the campaign's next regeneration.</li>
-<li>The Lean certificate facts (F6): a follow-on; <code>UnitObs</code> gains <code>story</code> and <code>scenarios</code>, and <code>collect_units.py</code> uses the D1 parser.</li>
+<li><del>The four templates' <code>spec: §8.5</code> → <code>§5.8</code> correction (F7)</del> — delivered by #1073.</li>
+<li><del>The Lean certificate facts (F6)</del> — delivered by #1047; the live certificate on the deployed model is #1064.</li>
 </ul>
 <h2 id="verification">Verification</h2>
 <ul>
@@ -111,32 +111,50 @@
 <tr>
 <td>D0</td>
 <td>#933</td>
-<td><code>issue/933-bdd-delivery</code></td>
-<td>this unit</td>
+<td><code>issue/933-bdd-delivery</code> / #940</td>
+<td>merged</td>
 </tr>
 <tr>
 <td>D1</td>
 <td>#934</td>
-<td>—</td>
-<td>blocked-by #933</td>
+<td>#948</td>
+<td>merged</td>
 </tr>
 <tr>
 <td>D2</td>
 <td>#935</td>
-<td>—</td>
-<td>blocked-by #933</td>
+<td>#960</td>
+<td>merged (<code>5530c74d7</code>)</td>
 </tr>
 <tr>
 <td>D3</td>
 <td>#936</td>
-<td>—</td>
-<td>blocked-by #935</td>
+<td>#999</td>
+<td>merged (<code>69767e5a8</code>)</td>
 </tr>
 <tr>
 <td>D4</td>
 <td>#937</td>
-<td>—</td>
-<td>blocked-by #934</td>
+<td>#979</td>
+<td>merged (<code>9d2ce21fb</code>)</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>#1047</td>
+<td>#1054</td>
+<td>merged (<code>08d4ab18e</code>)</td>
+</tr>
+<tr>
+<td>F6 live</td>
+<td>#1064</td>
+<td>#1067</td>
+<td>merged (<code>8efc189ba</code>)</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>#1073</td>
+<td>this unit</td>
+<td>in flight</td>
 </tr>
 </tbody>
 </table>

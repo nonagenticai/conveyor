@@ -8,7 +8,7 @@
 # It answers one question: would the PR's shard go red for a reason this diff caused?
 #   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
 #      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
-#   2. a changed constant's OLD value, grepped across the tests that still expect it;
+#   2. the tests that name a changed constant AND still carry its old value (#1079);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
@@ -52,6 +52,22 @@ changed_consts() {
       if [ "${#n}" -ge 2 ]; then printf '%s %s\n' "$name" "$n"; fi
     done
   done
+}
+
+# Test files that name a changed constant AND still carry its old value. Selecting on the bare
+# value alone matched every file holding a common number: measured 2026-11-30 on #1056's diff,
+# `MAX_CALLS`'s old `12` selected ~100 unrelated tests, none of which reference the constant.
+select_const_tests() {
+  local name="$1" value="$2"
+  shift 2
+  grep -rlnw --include='*.rs' -- "$name" "$@" 2>/dev/null | while IFS= read -r f; do
+    case "$f" in
+      */tests/*|*/tests.rs) ;;
+      *) grep -q '#\[cfg(test)\]' "$f" || continue ;;
+    esac
+    grep -qw -- "$value" "$f" || continue
+    printf '%s\n' "$f"
+  done || true
 }
 
 # The version numbers present in BOTH newline-separated lists.
@@ -122,6 +138,18 @@ if [ "$MODE" = "self-test" ]; then
     '-const TINY: u8 = 3;' \
     '+pub const MIGRATION_LEDGER_VERSION: usize = 113;' | changed_consts)"
   check "const extractor" "$got" "$(printf 'MIGRATION_LEDGER_VERSION 112\nTICKET_CAP_SECONDS 300')"
+  # #1079: the old value alone is not evidence. A common number selects nothing unless the test
+  # also names the constant; a test naming it with the new value is not a stale expectation.
+  sel="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-consts.XXXXXX")"
+  mkdir -p "$sel/crates/x/tests" "$sel/crates/x/src"
+  printf 'pub fn f() { let n = 12; }\n' > "$sel/crates/x/tests/bare.rs"
+  printf 'assert_eq!(MAX_CALLS, 12);\n' > "$sel/crates/x/tests/named.rs"
+  printf 'assert_eq!(MAX_CALLS, 24);\n' > "$sel/crates/x/tests/new.rs"
+  printf 'const MAX_CALLS: usize = 12;\npub fn g() {}\n' > "$sel/crates/x/src/prod.rs"
+  printf '#[cfg(test)]\nmod t { const MAX_CALLS: usize = 12; }\n' > "$sel/crates/x/src/unit.rs"
+  sel_got="$(select_const_tests MAX_CALLS 12 "$sel" | sed "s#^$sel/##" | sort | tr '\n' ' ')"
+  check "constant selection names the constant, not the bare value" "$sel_got" "crates/x/src/unit.rs crates/x/tests/named.rs "
+  rm -rf "$sel"
   check "migration collision" "$(migration_collisions '0113' '0113')" "0113"
   check "migration no collision" "$(migration_collisions '0114' '0113')" ""
   check "stale parts" \
@@ -253,12 +281,7 @@ if [ -n "$CONSTS" ]; then
   MATCHES=""
   while read -r name value; do
     [ -n "${value:-}" ] || continue
-    files="$(grep -rlnw --include='*.rs' -- "$value" crates apps 2>/dev/null | while IFS= read -r f; do
-      case "$f" in
-        */tests/*|*/tests.rs) printf '%s\n' "$f" ;;
-        *) grep -q '#\[cfg(test)\]' "$f" && printf '%s\n' "$f" ;;
-      esac
-    done || true)"
+    files="$(select_const_tests "$name" "$value" crates apps)"
     [ -n "$files" ] && MATCHES="$MATCHES
 $files"
   done <<< "$CONSTS"
