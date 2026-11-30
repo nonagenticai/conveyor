@@ -1,0 +1,32 @@
+tranche-9 live integrity — per-table row counts, before vs after the run
+record: production, schema 116; 177 tables in both measurements; none created, none lost
+changed tables: 28
+
+action_invocation	58047	59079	+1032
+approval	737	767	+30
+approval_decision	635	659	+24
+architecture_artifact	597	618	+21
+architecture_artifact_entry	4430	4577	+147
+architecture_artifact_link	492	513	+21
+architecture_compliance_review	64	67	+3
+architecture_contract	100	106	+6
+audit_event	58047	59079	+1032
+comment	937	943	+6
+delivery	578	634	+56
+document	1580	1652	+72
+event	15189	15577	+388
+gate_refusal	235	237	+2
+governed_asset	90	94	+4
+idempotency_key	33	75	+42
+interaction_dispatch	291	319	+28
+job	256193	257057	+864
+lesson	28	29	+1
+message	578	634	+56
+programme_cadence	37	41	+4
+programme_demo_credit	205	208	+3
+project_baseline	111	120	+9
+project_register_item	562	615	+53
+proof	14	28	+14
+revision	1704	1791	+87
+trace_link	167	186	+19
+wbs_node	83	86	+3
