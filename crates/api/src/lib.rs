@@ -31,6 +31,7 @@ pub mod request_id;
 pub mod routes;
 pub mod services;
 pub mod state;
+pub mod unit_readiness;
 mod web;
 
 use axum::Router;

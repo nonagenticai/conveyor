@@ -413,7 +413,18 @@ async fn fetch_github(
             None => (false, Value::Null),
         };
         let prs = prs_by_issue.get(&number).cloned().unwrap_or_default();
-        rows.push(json!({
+        // SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts, derived from the body
+        // by the port of `scripts/ci/issue_contract.py::readiness_detail`. The body itself and its
+        // author never enter the row; every published string passes the title's redaction.
+        let is_unit = labels
+            .iter()
+            .any(|label| label["name"].as_str() == Some("unit"));
+        let readiness = is_unit.then(|| {
+            redact_detail(&crate::unit_readiness::detail(
+                issue["body"].as_str().unwrap_or(""),
+            ))
+        });
+        let mut row = json!({
             "number": number,
             "title": redact_title(issue["title"].as_str().unwrap_or("")),
             "state": issue["state"].clone(),
@@ -425,7 +436,11 @@ async fn fetch_github(
             "merged": is_merged,
             "mergedAt": merged_at,
             "prs": prs,
-        }));
+        });
+        if let Some(readiness) = readiness {
+            row["readiness"] = readiness;
+        }
+        rows.push(row);
     }
     rows.sort_by_key(|row| std::cmp::Reverse(row["number"].as_u64().unwrap_or(0)));
 
@@ -503,6 +518,20 @@ fn committed_path(state: &AppState) -> Option<std::path::PathBuf> {
         .or_else(crate::web::web_root)
         .map(|root| root.join("design/data/issues.json"))
         .filter(|path| path.is_file())
+}
+
+/// The same redaction the title carries, applied to every string of a published readiness detail.
+fn redact_detail(value: &Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(redact_title(text)),
+        Value::Array(items) => Value::Array(items.iter().map(redact_detail).collect()),
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(key, item)| (key.clone(), redact_detail(item)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
 }
 
 /// The title redaction: the shared pack redactor, then the IPv6 rule the shell's `clean()` adds.
