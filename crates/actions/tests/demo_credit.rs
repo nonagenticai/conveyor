@@ -205,6 +205,31 @@ async fn an_accepted_deliverable_must_carry_its_evidence() {
     refused(status, &body, "deliverable_id");
 }
 
+/// A deliverable accepted with one structured ref is credited: the action copies the object as
+/// the credit's one-element evidence array (#1127).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_structured_acceptance_is_credited() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Demo credit structure").await;
+    let cadence = create_cadence(&running, &programme, "demo").await;
+    let project = create_project(&running).await;
+    let (deliverable, version) = create_deliverable(&running, &project).await;
+    let review = json!({
+        "stage": "S4",
+        "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+        "coverage_record": "docs/evidence/walk-coverage.json",
+    });
+    accept(&running, &deliverable, version, review.clone()).await;
+
+    let (status, body) = credit(&running, &cadence, &deliverable).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(
+        output(&body)["evidence"],
+        json!([review]),
+        "the structured acceptance is copied as one typed ref"
+    );
+}
+
 /// A lesson needs a statement.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_lesson_needs_a_statement() {
