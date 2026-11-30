@@ -1,9 +1,11 @@
 //! v1-w2c-2 — a demo credit needs an accepted deliverable with typed evidence.
 //!
 //! The demo cadence is the exhibition record: a deliverable is credited only when it is
-//! `accepted` and its evidence array carries typed refs. The live rework refs are path strings;
-//! a blank string, null or an empty object is not something a demo can exhibit. An unaccepted
-//! deliverable, an empty array and an untyped ref are each a distinct typed refusal.
+//! `accepted` and its evidence carries typed refs. The live rework refs are path strings; a
+//! blank string, null or an empty object is not something a demo can exhibit. A single typed
+//! ref may be a list (`[...]`) or one structured value (`{...}` / `"path"`), which the credit
+//! stores as a one-element array (#1127). An unaccepted deliverable, an empty array and an
+//! untyped ref are each a distinct typed refusal.
 //!
 //! `cargo test -p conveyor-store --test demo_gate`.
 
@@ -149,5 +151,55 @@ async fn a_credit_needs_typed_evidence() {
     assert!(
         credit(&db, &object).await.is_ok(),
         "an object with a value credits"
+    );
+
+    // A deliverable accepted with one structured ref (the live stage-review shape) is credited
+    // too: the accept gate treats the object as one typed ref, and the credit stores it as the
+    // one-element array the table requires. Before #1127 this was refused `DemoEvidenceMissing`.
+    let structured = json!({
+        "stage": "S4",
+        "review_id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+        "coverage_record": "docs/evidence/walk-coverage.json",
+    });
+    let review = fixture(&db, "accepted", structured.clone()).await;
+    let id = credit(&db, &review)
+        .await
+        .expect("a structured acceptance credits");
+    let evidence: Value =
+        sqlx::query_scalar("SELECT evidence FROM programme_demo_credit WHERE id = $1")
+            .bind(id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the credit");
+    assert_eq!(evidence, json!([structured]));
+
+    // A single blank string is not a typed ref.
+    let blank = fixture(&db, "accepted", json!("   ")).await;
+    assert!(
+        matches!(
+            credit(&db, &blank).await,
+            Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped))
+        ),
+        "a single blank string is not evidence"
+    );
+
+    // An empty object carries no ref.
+    let empty_object = fixture(&db, "accepted", json!({})).await;
+    assert!(
+        matches!(
+            credit(&db, &empty_object).await,
+            Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped))
+        ),
+        "an empty object is not evidence"
+    );
+
+    // A JSON null is no evidence at all.
+    let null = fixture(&db, "accepted", json!(null)).await;
+    assert!(
+        matches!(
+            credit(&db, &null).await,
+            Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing))
+        ),
+        "a null evidence value is refused"
     );
 }
