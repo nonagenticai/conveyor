@@ -5517,7 +5517,7 @@
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "user-stories",
       "sources": {
         "Personas": [
@@ -5606,7 +5606,7 @@
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "acceptance-criteria",
       "sources": {
         "Scenarios": [
@@ -5705,7 +5705,7 @@
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "definition-of-ready",
       "sources": {
         "Independent": [
@@ -5815,7 +5815,7 @@
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "definition-of-done",
       "sources": {
         "Acceptance criteria": [
