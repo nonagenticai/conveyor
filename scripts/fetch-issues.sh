@@ -66,6 +66,17 @@ def clean(text):
     return redact(IPV6ish.sub("[redacted-ip]", text))
 
 
+def clean_detail(value):
+    """Every published string passes the same redaction as a title, at any depth."""
+    if isinstance(value, str):
+        return clean(value)
+    if isinstance(value, list):
+        return [clean_detail(item) for item in value]
+    if isinstance(value, dict):
+        return {key: clean_detail(item) for key, item in value.items()}
+    return value
+
+
 rows = []
 for issue in json.load(open(src, encoding="utf-8")):
     labels = [
@@ -80,10 +91,14 @@ for issue in json.load(open(src, encoding="utf-8")):
         "updatedAt": issue.get("updatedAt"),
         "labels": labels,
     }
-    # SPEC_V2 §5.8 (D69): a unit row publishes the fixed-vocabulary readiness summary. The body
-    # it is derived from stays in this process; `readiness_summary` returns counts only.
+    # SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts — the story, the Gherkin
+    # scenarios with @verify, the six INVEST rows and the DoD rows — derived by the one parser
+    # the live registry also ports. The raw body, its author and the identity-bearing fields never
+    # enter the row, and every published string passes the title's redaction.
     if any(label["name"] == "unit" for label in labels):
-        row["readiness"] = issue_contract.readiness_summary(issue.get("body") or "")
+        row["readiness"] = clean_detail(
+            issue_contract.readiness_detail(issue.get("body") or "")
+        )
     rows.append(row)
 
 registry = {

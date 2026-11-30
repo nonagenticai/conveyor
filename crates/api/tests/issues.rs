@@ -433,6 +433,108 @@ async fn redacts_titles_on_both_paths() {
     );
 }
 
+/// #1097 P2: a unit row carries the four typed artefacts on both doors; a non-unit row carries
+/// none; the raw body and its author never appear; every published string is redacted.
+#[tokio::test(flavor = "multi_thread")]
+async fn unit_rows_publish_the_readiness_detail_on_both_paths() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let body = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../scripts/ci/tests/fixtures/unit_readiness/01-full.md"
+    ))
+    .expect("the fixture body");
+    let private_body = "## User story\n\nAs /Users/georgedekker/x, I want a thing, so that the path is redacted.\n";
+    let row = |number: u64, labels: Value, body: &str| {
+        json!({
+            "number": number,
+            "title": "a registry row",
+            "state": "open",
+            "state_reason": Value::Null,
+            "html_url": format!("https://github.com/nonagenticai/conveyor/issues/{number}"),
+            "updated_at": "2026-11-29T00:00:00Z",
+            "created_at": "2026-11-01T00:00:00Z",
+            "labels": labels,
+            "body": body,
+        })
+    };
+    let issues = json!([
+        row(41, json!([{"name": "unit", "color": "1D76DB"}]), &body),
+        row(42, json!([{"name": "bug", "color": "D73A4A"}]), &body),
+        row(
+            43,
+            json!([{"name": "unit", "color": "1D76DB"}]),
+            private_body
+        ),
+    ]);
+    let base = start_stub(issues, json!([])).await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let signed_in: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let rows = signed_in["issues"].as_array().expect("rows");
+    let unit = rows
+        .iter()
+        .find(|row| row["number"] == 41)
+        .expect("the unit row");
+    let readiness = &unit["readiness"];
+    assert_eq!(readiness["schema"], "unit-readiness-detail/v1");
+    assert_eq!(
+        readiness["story"],
+        "As a fixture author, I want a synthetic unit body, so that the detail parser has a known answer."
+    );
+    assert_eq!(readiness["scenarios"].as_array().map(Vec::len), Some(3));
+    assert_eq!(readiness["scenarios"][0]["key"], "P1.1");
+    assert_eq!(readiness["scenarios"][0]["part"], "P1");
+    assert_eq!(readiness["scenarios"][0]["given"][0], "a synthetic body");
+    assert_eq!(readiness["invest"].as_array().map(Vec::len), Some(6));
+    assert_eq!(readiness["dod"].as_array().map(Vec::len), Some(3));
+    for forbidden in ["body", "author"] {
+        assert!(
+            unit.get(forbidden).is_none(),
+            "the unit row carries a {forbidden}"
+        );
+    }
+
+    let ordinary = rows
+        .iter()
+        .find(|row| row["number"] == 42)
+        .expect("the ordinary row");
+    assert!(
+        ordinary.get("readiness").is_none(),
+        "a non-unit row carries readiness"
+    );
+
+    let private = rows
+        .iter()
+        .find(|row| row["number"] == 43)
+        .expect("the private row");
+    let story = private["readiness"]["story"].as_str().expect("a story");
+    assert!(!story.contains("/Users/georgedekker"), "{story}");
+    assert!(story.contains("[redacted-path]"), "{story}");
+
+    let signed_out: Value = anonymous_get(&running, "/design/data/issues.json")
+        .await
+        .json()
+        .await
+        .expect("json");
+    let public_unit = signed_out["issues"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .find(|row| row["number"] == 41)
+        .expect("the unit row");
+    assert_eq!(
+        public_unit["readiness"], *readiness,
+        "both doors serve the same readiness from the same cache"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn signed_out_is_refused() {
     let pg = support::Pg::fresh().await;
