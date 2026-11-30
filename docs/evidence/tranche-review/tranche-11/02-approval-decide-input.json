@@ -1,0 +1,6 @@
+{
+ "approval_id": "01a22c66-7e93-70c2-9fb0-6e0857c1f5d9",
+ "decision": "approve",
+ "note": "continue: the tranche-11 factory exit is green and fresh at its post-write head 4115873f4 (S14 16, T6 16, T8 16) and its members carry zero open packages; authorise tranche 12",
+ "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+}
