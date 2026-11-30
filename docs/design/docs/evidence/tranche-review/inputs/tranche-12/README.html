@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-12 review inputs (#1046) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/tranche-12/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-12-review-inputs-1046">Tranche-12 review inputs (#1046)</h1>
+<p>The review that closes tranche 12 and authorises tranche 13. Its evidence must come from the <strong>same snapshot</strong> as the exit it consumes — never from memory, never hand-typed ids. This directory holds the one piece that can be built before the gate opens: <code>evidence.py</code>, the deriver adapted from <code>../tr5/evidence.py</code> (same validated classes and strictness; tranche and members are parameters).</p>
+<h2 id="fixed-values-from-1046-and-the-tranche-review-precedent">Fixed values (from #1046 and the tranche-review precedent)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche 12</td>
+<td><code>01a1e9e1-3c15-7bd6-9249-1327c195635d</code></td>
+</tr>
+<tr>
+<td>Tranche 13</td>
+<td>authorisation target; id read from the snapshot</td>
+</tr>
+<tr>
+<td>Member</td>
+<td><code>T15</code></td>
+</tr>
+<tr>
+<td>P0 project</td>
+<td><code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+</tr>
+<tr>
+<td>Delegation</td>
+<td><code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code></td>
+</tr>
+<tr>
+<td>Requester</td>
+<td><code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+</tr>
+<tr>
+<td>Approver (distinct)</td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-order">Run order</h2>
+<ol type="1">
+<li><strong>Snapshot</strong> at the deployed head (read-only): <code>SNAPSHOT_DATABASE_URL=… PROGRAMME_RECORD_BIN=&lt;lane conveyor&gt; scripts/snapshot-live.sh /tmp/tr12-review-snap</code></li>
+<li><strong>Exit</strong> at that snapshot: <code>python3 scripts/check-tranche-exit.py --tranche 12 --snapshot /tmp/tr12-review-snap/data --json-out /tmp/tr12-review-snap/exit.json</code> → exit 0.</li>
+<li><strong>Evidence</strong>: <code>python3 docs/evidence/tranche-review/inputs/tranche-12/evidence.py /tmp/tr12-review-snap/data --tranche 12 --members T15 --exit /tmp/tr12-review-snap/exit.json &gt; /tmp/tr12-review-snap/evidence.json</code>. It exits 2 if any validated class is empty; never patch around that.</li>
+<li><strong>Assemble the five action inputs</strong> under this directory, from <code>evidence.json</code>:
+<ul>
+<li><code>01-approval-request-input.json</code> — <code>{gate: "tranches.review", kind: "action", proposed_answer: "continue", action: "tranches.review", input: &lt;03&gt;}</code> with a description naming the T15 exit, the zero-open register and the tr13 authorisation.</li>
+<li><code>02-approval-decide-input.json</code> — <code>{approval_id: &lt;from 01&gt;, decision: "approve", delegation_ref, note}</code>.</li>
+<li><code>03-tranches-review-input.json</code> — <code>{id: &lt;tr12&gt;, decision: "continue", delegation_ref, evidence: &lt;evidence.json&gt;}</code>.</li>
+<li><code>06-documents-compose-input.json</code> — <code>{title, project_id: &lt;P0&gt;, category: "tranche-review", unit: "tranche-12", publishable: true, body}</code>; the body carries the four required headings (Evidence, Benefit status, Risk and issue register, Decision) and every id read live.</li>
+<li><code>07-documents-publish-input.json</code> — <code>{id: &lt;compose output&gt;, publish: true}</code>.</li>
+</ul></li>
+<li><strong>Live acts</strong> through the branch binary (all three <code>DATABASE_*</code> URLs literal; <code>PROGRAMME_RECORD_LOCAL_BIN</code>/<code>PROGRAMME_RECORD_BIN</code> on the same build): <code>approvals.request</code> → <code>approvals.decide</code> (approve as a rule under the delegation) → <code>tranches.review</code> → <code>documents.compose</code> → <code>documents.publish</code>.</li>
+<li><strong>Read-back</strong>: <code>tranches.list</code> must show tr12 <code>closed</code> and tr13 <code>authorised</code> with a non-null <code>authorisation_review_id</code>; <code>documents.get</code> must show <code>published_at</code> and the four headings. The review id comes from <code>tranches.list</code>, not the action output (the tr6/tr7 trap).</li>
+<li><strong>Receipt</strong>: <code>docs/evidence/tranche-review/tranche-12.md</code>, tr9's shape, every id resolving in the read-back. Commit, push, one PR <code>Closes #1046</code>.</li>
+</ol>
+<p><code>evidence.py</code> was proved on a synthetic fixture: the positive path emits the three classes and the detail, and an empty class exits 2. It derives nothing from a stale receipt.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/tranche-12/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

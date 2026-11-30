@@ -5654,6 +5654,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-user-stories.md"
     },
     {
+      "title": "Tranche-12 review inputs (#1046)",
+      "path": "docs/evidence/tranche-review/inputs/tranche-12/README.html",
+      "source": "docs/evidence/tranche-review/inputs/tranche-12/README.md",
+      "section": "Evidence",
+      "sha256": "5b9198b7c427d97f2f89678c121f11da44f8de9d6d8ec001ee0954d44f652298",
+      "bytes": 3424,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/tranche-12/README.md"
+    },
+    {
       "title": "Architecture analysis — S04 action registry (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/analysis-S04.html",
       "source": "docs/evidence/tranche-review/inputs/v4/analysis-S04.md",
