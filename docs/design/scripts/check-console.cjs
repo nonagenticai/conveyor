@@ -3564,6 +3564,15 @@ function readBody(req, done) {
         `the rail carries the record's standard version and scope; got: ${standardsSummary}`,
       );
       assert.match(standardsSummary, /tree 0{12}/i, "the rail names the generating tree");
+      // #1022 P3: the served record's age is on the rail; past the publication interval the
+      // stamp is red. The fixture's record predates the harness's clock by hours.
+      assert.match(
+        standardsSummary,
+        /age \d+ h/i,
+        `the rail names the record's age; got: ${standardsSummary}`,
+      );
+      const stampClass = await page.locator("#main .std-stamp").first().getAttribute("class");
+      assert.match(String(stampClass || ""), /\bstale\b/, "the age-red stamp carries the stale class");
       assert.match(
         standardsSummary,
         /· stale/i,
