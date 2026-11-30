@@ -6,8 +6,10 @@
 
 Cases: the positive path (three validated classes, zero-open member count, exit detail); a
 stale exit sha, a wrong tranche, a non-ready exit, an open member package, an empty class and a
-non-40-hex manifest sha each exit 2. The runner case proves `DRY=1` assembles the five payloads
-with the four headings and never invokes the record binary (BIN=/bin/false would fail loudly).
+non-40-hex manifest sha each exit 2. The DRY runner case proves `DRY=1` assembles the five
+payloads with the four headings and never invokes the record binary (BIN=/bin/false would fail
+loudly). The end-to-end case runs the runner's live path against a stub CLI with the tr8 response
+shapes, proving the pre-state, the five acts, every read-back and OUT without the live record.
 """
 import argparse
 import json
@@ -25,6 +27,56 @@ T15 = "00000000-0000-4000-8000-000000000002"
 T12 = "00000000-0000-4000-8000-000000000003"
 PROGRAMME = "00000000-0000-4000-8000-000000000001"
 APPROVED_BY = "00000000-0000-4000-8000-000000000099"
+
+# A stub record CLI with the tr8 response shapes. It answers by --name, counts tranches.list
+# calls (the runner calls it once before and once after the review), and echoes the composed
+# body back from documents.get so the read-back is real. __TR12__ is replaced with the fixed id.
+STUB = """#!/bin/bash
+set -euo pipefail
+STATE="$STUB_STATE"
+action=""
+args=("$@")
+for ((i=0; i<${#args[@]}; i++)); do
+  [ "${args[i]}" = "--name" ] && action="${args[i+1]}"
+done
+payload=$(cat)
+case "$action" in
+  tranches.list)
+    n=$(cat "$STATE/list-count" 2>/dev/null || echo 0)
+    if [ "$n" = "0" ]; then
+      echo 1 > "$STATE/list-count"
+      cat "$STATE/tranches-before.json"
+    else
+      cat "$STATE/tranches-after.json"
+    fi ;;
+  approvals.request)
+    printf '%s' "$payload" > "$STATE/request.json"
+    printf '{"id":"AP1","target":"tranche/__TR12__/review"}\\n' ;;
+  approvals.decide) printf '{"status":"approved"}\\n' ;;
+  tranches.review)
+    printf '{"id":"__TR12__","number":12,"state":"closed",'
+    printf '"review_at":"2026-11-30T10:00:00.000000Z"}\\n' ;;
+  tranches.review_list)
+    printf '{"items":[{"id":"RV1","tranche_id":"__TR12__","decision":"continue",'
+    printf '"reviewed_at":"2026-11-30T10:00:00.000000Z"}]}\\n' ;;
+  documents.compose)
+    printf '%s' "$payload" > "$STATE/compose-input.json"
+    printf '{"id":"DOC1","version":1,"status":"active",'
+    printf '"published_at":"2026-11-30T10:00:01.000000Z"}\\n' ;;
+  documents.list) printf '{"items":[{"id":"DOC1","version":1}]}\\n' ;;
+  documents.publish)
+    printf '{"id":"DOC1","version":1,"published_at":"2026-11-30T10:00:02.000000Z"}\\n' ;;
+  documents.get)
+    python3 - "$STATE/compose-input.json" <<'PY'
+import json, sys
+body = json.load(open(sys.argv[1]))["body"]
+print(json.dumps({"id": "DOC1", "version": 1,
+                  "published_at": "2026-11-30T10:00:02.000000Z", "body": body}))
+PY
+    ;;
+  *) printf 'stub: unknown action %s\\n' "$action" >&2; exit 2 ;;
+esac
+"""
 
 
 def write_fixture(root: Path) -> dict:
@@ -152,6 +204,52 @@ def runner_dry_case() -> bool:
     return ok
 
 
+def e2e_case() -> bool:
+    tr12 = "01a1e9e1-3c15-7bd6-9249-1327c195635d"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        fixture = write_fixture(root)
+        before = {"items": [
+            {"id": tr12, "number": 12, "state": "authorised", "review_at": None},
+            {"id": "TR13", "number": 13, "state": "planned",
+             "authorisation_review_id": None},
+        ]}
+        after = {"items": [
+            {"id": tr12, "number": 12, "state": "closed",
+             "review_at": "2026-11-30T10:00:00.000000Z"},
+            {"id": "TR13", "number": 13, "state": "authorised",
+             "authorisation_review_id": "RV1"},
+        ]}
+        (root / "tranches-before.json").write_text(json.dumps(before))
+        (root / "tranches-after.json").write_text(json.dumps(after))
+        stub = root / "stub-bin.sh"
+        stub.write_text(STUB.replace("__TR12__", tr12))
+        stub.chmod(0o755)
+        out = root / "out.json"
+        env = dict(os.environ)
+        env.update({"BIN": str(stub), "SNAP": str(fixture["data"]),
+                    "EXIT": str(fixture["exit"]), "AUDIT": str(fixture["audit"]),
+                    "OUT": str(out), "STUB_STATE": str(root), "DRY": "0"})
+        proc = subprocess.run(["bash", str(RUNNER)], capture_output=True, text=True,
+                              env=env, cwd=str(HERE))
+        # Read OUT inside the temporary directory: it is deleted when the block exits.
+        result = json.loads(out.read_text()) if out.exists() else None
+    ok = proc.returncode == 0 and result is not None
+    if ok:
+        ok = (result.get("review") == "RV1"
+              and result.get("tr13_authorisation_review_id") == "RV1"
+              and result.get("document") == "DOC1"
+              and result.get("published_at") == "2026-11-30T10:00:02.000000Z"
+              and result.get("approval") == "AP1"
+              and result.get("zero_open", {}).get("T15") == 0)
+    if not ok:
+        print("FAIL runner e2e (rc=%s)\n  stdout: %s\n  stderr: %s"
+              % (proc.returncode, proc.stdout[-1500:], proc.stderr[-1000:]))
+    else:
+        print("PASS runner e2e (stub CLI: pre-state, five acts, read-backs, OUT)")
+    return ok
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--emit", default=None,
@@ -184,6 +282,7 @@ def main() -> int:
              mutate=lambda f: edit_json(f["data"] / "manifest.json", git_sha="abc123"),
              expect_rc=2, expect_stderr="40-hex"),
         runner_dry_case(),
+        e2e_case(),
     ]
     print("%d/%d PASS" % (sum(results), len(results)))
     return 0 if all(results) else 1
