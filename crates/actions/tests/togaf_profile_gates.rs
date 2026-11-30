@@ -627,3 +627,34 @@ async fn the_prepared_profile_names_the_phase_c_set() {
         );
     }
 }
+
+/// #1103: the read surface returns the Phase B notation types with their ids at b/hld, and
+/// neither is mandatory, so no adopted profile's gate gains a requirement.
+#[tokio::test]
+async fn the_standard_carries_the_phase_b_notation_types() {
+    let f = arch::fixture().await;
+    // The fixture does not seed the standard; `tailor` does it on the profile path, and this
+    // test reads the standard directly.
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"]
+        .as_array()
+        .unwrap_or_else(|| panic!("profile_get returned no standard: {read}"));
+    for key in ["business_use_case", "process_flow"] {
+        let row = standard
+            .iter()
+            .find(|row| row["key"] == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}: {read}"));
+        assert_eq!(row["artifact_kind"], "diagram", "{key}: {row}");
+        assert_eq!(row["phase_code"], "b", "{key}: {row}");
+        assert_eq!(row["plateau"], "hld", "{key}: {row}");
+        assert_eq!(
+            row["mandatory"], false,
+            "{key} must stay non-mandatory: {row}"
+        );
+        assert!(
+            row["id"].as_str().is_some_and(|id| !id.is_empty()),
+            "{key} has no artifact_type_id: {row}"
+        );
+    }
+}
