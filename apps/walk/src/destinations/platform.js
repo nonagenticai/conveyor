@@ -86,7 +86,8 @@ function table(labels, bodyRows, testId) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("ops.flux_status")) {
+  const anyOps = ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods", "ops.host_status"];
+  if (!anyOps.some((name) => ctx.hasAction(name))) {
     return {
       element: el(
         "section",
