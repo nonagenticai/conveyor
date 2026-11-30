@@ -63,11 +63,8 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          json=$(git hash-object -w "$RUNNER_TEMP/record/standards.json")
-          js=$(git hash-object -w "$RUNNER_TEMP/record/standards.js")
-          tree=$(printf '100644 blob %s\tdocs/design/data/standards.json\n100644 blob %s\tdocs/design/data/standards.js\n' "$json" "$js" | git mktree)
           generated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["generated_at"])' "$RUNNER_TEMP/record/standards.json")
-          commit=$(git commit-tree "$tree" -m "record-live: from ${GITHUB_SHA} at ${generated}")
+          commit=$(bash scripts/build-record-ref.sh "$RUNNER_TEMP/record/standards.json" "$RUNNER_TEMP/record/standards.js" "record-live: from ${GITHUB_SHA} at ${generated}")
           # A force-update of this one ref is atomic: a reader sees the old record or the new one,
           # and a failed generation above never reaches this step, so the previous ref stands.
           git push --force \

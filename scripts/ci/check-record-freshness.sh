@@ -99,6 +99,32 @@ if [ "$self_test" = 1 ]; then
     echo "self-test: an unstamped record passed" >&2
     exit 1
   fi
+  # The ancestry rule is the one that catches a squash-orphaned stamp. Prove both directions:
+  # the checked-out commit passes, an unrelated commit fails and names the rule.
+  head="$(git rev-parse HEAD 2>/dev/null || true)"
+  if [ -n "$head" ]; then
+    empty_tree="$(printf '' | git mktree)"
+    orphan="$(
+      GIT_AUTHOR_NAME="freshness self-test" GIT_AUTHOR_EMAIL="freshness@example.invalid" \
+      GIT_COMMITTER_NAME="freshness self-test" GIT_COMMITTER_EMAIL="freshness@example.invalid" \
+      git commit-tree "$empty_tree" -m "freshness self-test orphan"
+    )"
+    printf '{"generated_at": "%s", "git_sha": "%s"}\n' "$now" "$head" > "$tmp/ancestor.json"
+    printf '{"generated_at": "%s", "git_sha": "%s"}\n' "$now" "$orphan" > "$tmp/orphan.json"
+    "$0" --file "$tmp/ancestor.json" --base "$head" > /dev/null || {
+      echo "self-test: the checked-out commit failed the ancestry rule" >&2
+      exit 1
+    }
+    if "$0" --file "$tmp/orphan.json" --base "$head" > /dev/null 2> "$tmp/orphan.log"; then
+      echo "self-test: an unrelated git_sha passed the ancestry rule" >&2
+      exit 1
+    fi
+    grep -q 'not an ancestor-or-self' "$tmp/orphan.log" || {
+      echo "self-test: the ancestry refusal did not name the rule" >&2
+      cat "$tmp/orphan.log" >&2
+      exit 1
+    }
+  fi
   echo "check-record-freshness: self-test ok"
   exit 0
 fi
