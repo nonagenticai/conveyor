@@ -1023,8 +1023,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/proof-of-delivery.html",
       "source": "docs/evidence/proof-of-delivery.md",
       "section": "Evidence",
-      "sha256": "079dd17ba1dc2b2bc483bf610c3818e1aec297d8e4053dd19ec2ba1bc8c54d47",
-      "bytes": 33424,
+      "sha256": "b9c3df1931775afa35e3ea0c5bf412254bea415c5bfa91cb9272422928b439df",
+      "bytes": 37844,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/proof-of-delivery.md"
     },
     {
@@ -5706,6 +5706,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "74e8e8329d73ded3aa4f40013865b32c988e905458f2296d648c9c92ebbb21c0",
       "bytes": 4677,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/units/2026-11-27/report.md"
+    },
+    {
+      "title": "report",
+      "path": "docs/evidence/units/2026-11-30-certified/report.html",
+      "source": "docs/evidence/units/2026-11-30-certified/report.md",
+      "section": "Evidence",
+      "sha256": "b15333b84f9f8e3f945abf0457e8160e864fb8b2f0907385929b2da910ceb53a",
+      "bytes": 6085,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/units/2026-11-30-certified/report.md"
     },
     {
       "title": "V1 → SPECV2 coverage",
