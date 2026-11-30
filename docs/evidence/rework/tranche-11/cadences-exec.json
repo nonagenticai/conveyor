@@ -1,0 +1,302 @@
+{
+  "tranche": 11,
+  "period": "tranche-11",
+  "inputs": "docs/evidence/record/inputs/tr11",
+  "tenant": "nonagentic",
+  "cadences": {
+    "pi": {
+      "id": "01a22b97-0a26-7761-a570-2ba9601f0f27",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+        "tranche_number": 11,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "pi_plan": {
+          "scope": [
+            "S14",
+            "T6",
+            "T8"
+          ],
+          "period": "tranche-11",
+          "capacity": {
+            "projects": [
+              "S14",
+              "T6",
+              "T8"
+            ],
+            "read_agents_max": 6,
+            "build_concurrency": 1,
+            "live_record_writer": 1
+          },
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+            "docs/evidence/rework/tranche-11/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          },
+          "objectives": [
+            {
+              "id": "O1",
+              "committed": true,
+              "business_value": 8,
+              "statement": "S14 is accepted on its surviving evidence and stays active because #29 remains open."
+            },
+            {
+              "id": "O2",
+              "committed": true,
+              "business_value": 9,
+              "statement": "T6 is re-closed through its closure gate with its authored set and a compliant Phase-G review."
+            },
+            {
+              "id": "O3",
+              "committed": true,
+              "business_value": 8,
+              "statement": "T8 is re-closed through its closure gate with its authored set and a compliant Phase-G review."
+            },
+            {
+              "id": "O4",
+              "committed": false,
+              "business_value": 7,
+              "statement": "The two tranche-11 SAFe gaps clear and the exit gate hands three fresh receipts to #755."
+            }
+          ],
+          "refinement": {
+            "cadence_id": "01a22b97-1085-7d19-9d49-fe3011a939e5"
+          },
+          "dependencies": [
+            {
+              "from": "S14",
+              "to": "S00",
+              "note": "S14 declares depends_on S00, delivered in tranche 0"
+            },
+            {
+              "from": "S14",
+              "to": "S06b",
+              "note": "S14 declares depends_on S06b, delivered in tranche 6"
+            },
+            {
+              "from": "S14",
+              "to": "S12",
+              "note": "S14 declares depends_on S12, delivered in tranche 10"
+            },
+            {
+              "from": "S14",
+              "to": "S13",
+              "note": "S14 declares depends_on S13, delivered in tranche 8 (#952)"
+            },
+            {
+              "from": "T6",
+              "to": "T5",
+              "note": "T6 declares depends_on T5, delivered in tranche 10"
+            },
+            {
+              "from": "T6",
+              "to": "T13",
+              "note": "T6 declares depends_on T13, delivered in tranche 3"
+            },
+            {
+              "from": "T6",
+              "to": "P0",
+              "note": "T6 declares depends_on the programme definition"
+            },
+            {
+              "from": "T8",
+              "to": "T5",
+              "note": "T8 declares depends_on T5, delivered in tranche 10"
+            },
+            {
+              "from": "T8",
+              "to": "P0",
+              "note": "T8 declares depends_on the programme definition"
+            }
+          ]
+        },
+        "documents": {
+          "pi-plan": "01a22b97-35b5-72ca-a835-6ebe09d00d8a",
+          "pi-objectives": "01a22b97-2855-7103-824f-692a0d82ff5c"
+        }
+      },
+      "state": "awaiting_approval"
+    },
+    "refinement": {
+      "id": "01a22b97-1085-7d19-9d49-fe3011a939e5",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+        "tranche_number": 11,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-11",
+          "reordered": [
+            {
+              "from": "the seed's membership order (S14, T6, T8)",
+              "item": "T8 first, then S14, then T6",
+              "to": "T8, S14, T6",
+              "why": "T8 is the smallest job (size 5) and its two-independent-refs rule is what the programme's later lessons run on; S14 carries the largest risk reduction because an unrehearsed rollback is the programme's largest single failure mode; T6 is the largest job and depends on T5 and T13, both already delivered."
+            }
+          ],
+          "reestimate": {
+            "S14": "0 open packages of its own at the 2026-11-28 snapshot; 16 of the 17 declared v4 categories missing (only evidence is published)",
+            "T6": "0 open packages of its own at the 2026-11-28 snapshot; 13 of the 17 declared v4 categories missing (project-brief, evidence, inception-analysis, architecture-design and closure-review are published)",
+            "T8": "0 open packages of its own at the 2026-11-28 snapshot; 15 of the 17 declared v4 categories missing (project-brief, evidence and closure-review are published)"
+          },
+          "wsjf_inputs": {
+            "S14": {
+              "business_value": 8,
+              "time_criticality": 7,
+              "risk_reduction": 9,
+              "job_size": 8
+            },
+            "T6": {
+              "business_value": 9,
+              "time_criticality": 6,
+              "risk_reduction": 8,
+              "job_size": 8
+            },
+            "T8": {
+              "business_value": 8,
+              "time_criticality": 5,
+              "risk_reduction": 7,
+              "job_size": 5
+            }
+          }
+        }
+      },
+      "state": "materialised"
+    },
+    "demo": {
+      "id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+        "tranche_number": 11
+      }
+    },
+    "retro": {
+      "id": "01a22b97-1d37-7d3f-ad6b-8b30cc99434a",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-33f4-70a7-8af4-658f1c583e99",
+        "tranche_number": 11
+      }
+    }
+  },
+  "documents": {
+    "pi-objectives": {
+      "id": "01a22b97-2855-7103-824f-692a0d82ff5c",
+      "title": "PI objectives — tranche 11 (retrospective, 2026-11-28)"
+    },
+    "pi-plan": {
+      "id": "01a22b97-35b5-72ca-a835-6ebe09d00d8a",
+      "title": "PI plan — tranche 11 (retrospective, 2026-11-28)"
+    }
+  },
+  "lessons": {
+    "k1": "01a22b97-74c7-797a-a6b9-3d3712a72f2f"
+  },
+  "actions": [
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-11_pi.json",
+      "id": "01a22b97-0a26-7761-a570-2ba9601f0f27"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-11_refinement.json",
+      "id": "01a22b97-1085-7d19-9d49-fe3011a939e5"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-11_demo.json",
+      "id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-11_retro.json",
+      "id": "01a22b97-1d37-7d3f-ad6b-8b30cc99434a"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-objectives_tranche-11.json",
+      "id": "01a22b97-2855-7103-824f-692a0d82ff5c"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-plan_tranche-11.json",
+      "id": "01a22b97-35b5-72ca-a835-6ebe09d00d8a"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-11_pi.json",
+      "id": "01a22b97-0a26-7761-a570-2ba9601f0f27"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-11_refinement.json",
+      "id": "01a22b97-1085-7d19-9d49-fe3011a939e5"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-11_demo.json",
+      "id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-11_retro.json",
+      "id": "01a22b97-1d37-7d3f-ad6b-8b30cc99434a"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-objectives_tranche-11.json",
+      "id": "01a22b97-2855-7103-824f-692a0d82ff5c"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-plan_tranche-11.json",
+      "id": "01a22b97-35b5-72ca-a835-6ebe09d00d8a"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-11_pi_meta.json",
+      "id": "01a22b97-0a26-7761-a570-2ba9601f0f27"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-11_refinement_meta.json",
+      "id": "01a22b97-1085-7d19-9d49-fe3011a939e5"
+    },
+    {
+      "action": "lessons.propose",
+      "input": "lesson_tranche-11_k1.json",
+      "id": "01a22b97-74c7-797a-a6b9-3d3712a72f2f"
+    }
+  ],
+  "readback": [
+    {
+      "id": "01a22b97-16da-7c3e-a1c5-a61f3d37996f",
+      "kind": "demo",
+      "state": "planned"
+    },
+    {
+      "id": "01a22b97-0a26-7761-a570-2ba9601f0f27",
+      "kind": "pi",
+      "state": "awaiting_approval"
+    },
+    {
+      "id": "01a22b97-1085-7d19-9d49-fe3011a939e5",
+      "kind": "refinement",
+      "state": "materialised"
+    },
+    {
+      "id": "01a22b97-1d37-7d3f-ad6b-8b30cc99434a",
+      "kind": "retro",
+      "state": "planned"
+    }
+  ]
+}

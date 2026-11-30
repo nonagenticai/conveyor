@@ -636,11 +636,21 @@ async fn request_gate(
     );
     meta.insert("target".to_owned(), Value::String(target));
     meta.insert("gate_set".to_owned(), project.gate_set.clone());
+    // The tenant's policy row governs the gate, its quorum included: `approval_policies.set`
+    // admits this gate and stores the count; absent means one decision. The opener supplies no
+    // count, so it cannot lower the tenant's policy (v1-u5-merge-gate-quorum).
+    let policy = store::approval_policy::get(&mut *tx, ctx.tenant, gate)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, gate, "read the gate's approval policy");
+            ActionError::internal()
+        })?;
+    let required_decisions = policy.map(|policy| policy.required_decisions).unwrap_or(1);
     let new = store::approval::NewApproval {
         project_id: Some(project.project_id),
         gate: gate.to_owned(),
         kind: GATE_KIND.to_owned(),
-        required_decisions: 1,
+        required_decisions,
         requested_by: Some(ctx.actor_id),
         meta: Value::Object(meta),
         ..store::approval::NewApproval::new(gate, GATE_KIND)
