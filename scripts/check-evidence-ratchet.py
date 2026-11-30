@@ -30,6 +30,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -138,6 +139,44 @@ def compare(base: dict[str, Any], head: dict[str, Any], report: bool = True) -> 
         )
         return 1
     return 0
+
+
+def gate(base: dict[str, Any], head: dict[str, Any], rebase_path: Path) -> int:
+    """The production decision, called by `main()` and by the self-test.
+
+    Neither tier may grow. A recorded re-baseline may accept **required** growth when it binds this
+    exact gap; it can never accept optional growth — the declared set only shrinks (#1010 P3).
+    `compare()` remains the reporter for the growth path.
+    """
+    before = counts(base)
+    after = counts(head)
+    required_grew = after["required_absent"] > before["required_absent"]
+    optional_grew = after["optional_absent"] > before["optional_absent"]
+    if not required_grew and not optional_grew:
+        print(
+            "check-evidence-ratchet: required_absent "
+            f"{before['required_absent']} -> {after['required_absent']}; "
+            f"optional_absent {before['optional_absent']} -> {after['optional_absent']}"
+        )
+        return 0
+    if required_grew and not optional_grew and rebase_path.exists():
+        try:
+            record = json.loads(rebase_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            print(f"check-evidence-ratchet: unreadable re-baseline: {error}", file=sys.stderr)
+            record = None
+        if record is not None:
+            problem = check_rebase(record, head, base)
+            if problem is None:
+                print(
+                    "check-evidence-ratchet: re-based to "
+                    f"{after['required_absent']} required-absent by {record['acceptance_ref']} "
+                    f"(base {before['required_absent']}); the recorded decision binds this exact "
+                    "record"
+                )
+                return 0
+            print(f"check-evidence-ratchet: {problem}", file=sys.stderr)
+    return compare(base, head)
 
 
 def grown_categories(base: dict[str, Any], head: dict[str, Any], required: bool) -> None:
@@ -315,6 +354,21 @@ def self_test() -> None:
     ), "a re-baseline naming a different base fails"
     assert gap_digest(equal) != gap_digest(growth), "a different gap has a different digest"
 
+    # The production path, not only `compare()`: every case below calls the function `main()` calls.
+    with tempfile.TemporaryDirectory() as tmp:
+        missing = Path(tmp) / "no-rebase.json"
+        decision = Path(tmp) / "rebase.json"
+        decision.write_text(json.dumps(record), encoding="utf-8")
+        assert gate(base, equal, missing) == 0, "a flat record passes the production gate"
+        assert gate(base, optional_growth, missing) == 1, (
+            "optional growth fails the production gate"
+        )
+        assert gate(base, growth, missing) == 1, "required growth fails without a decision"
+        assert gate(base, growth, decision) == 0, "a bound re-baseline accepts required growth"
+        assert gate(base, optional_growth, decision) == 1, (
+            "the same decision cannot accept optional growth"
+        )
+
     wrapped = 'window.CONVEYOR_STANDARDS = ' + json.dumps(base) + ";\n"
     assert load_text(wrapped) == base, "the wrapper round-trips"
     try:
@@ -353,34 +407,7 @@ def main() -> int:
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"check-evidence-ratchet: {error}", file=sys.stderr)
         return 2
-    before = counts(base)
-    after = counts(head)
-    if after["required_absent"] <= before["required_absent"]:
-        print(
-            "check-evidence-ratchet: required_absent "
-            f"{before['required_absent']} -> {after['required_absent']}; "
-            f"optional_absent {before['optional_absent']} -> {after['optional_absent']}"
-        )
-        return 0
-    # Growth: a recorded owner decision may re-baseline to this exact record, pinned by its hash.
-    if args.rebase.exists():
-        try:
-            record = json.loads(args.rebase.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
-            print(f"check-evidence-ratchet: unreadable re-baseline: {error}", file=sys.stderr)
-            record = None
-        if record is not None:
-            problem = check_rebase(record, head, base)
-            if problem is None:
-                print(
-                    "check-evidence-ratchet: re-based to "
-                    f"{after['required_absent']} required-absent by {record['acceptance_ref']} "
-                    f"(base {before['required_absent']}); the recorded decision binds this exact "
-                    "record"
-                )
-                return 0
-            print(f"check-evidence-ratchet: {problem}", file=sys.stderr)
-    return compare(base, head)
+    return gate(base, head, args.rebase)
 
 
 if __name__ == "__main__":
