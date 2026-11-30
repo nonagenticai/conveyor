@@ -291,6 +291,18 @@ git diff --check origin/main...HEAD                 -&gt; clean (a bare `git dif
 <li><strong>Production gap.</strong> Unchanged and by design: this slice never writes the live record. The live chain is tr8 <code>authorised</code> (tr7 <code>closed</code>) at dump time; step 0 remains the execution's first act.</li>
 <li><strong>Gates at the final head.</strong> Recorded in the handoff and in the PR/issue evidence: static gates (docs/data/record/ratchet/private-refs/whitespace) and the rework self-tests re-run after this section and <code>execution-rehearsal.md</code> were written.</li>
 </ul>
+<h2 id="final-re-qualification-after-maind23efc0e8-2026-11-30">Final re-qualification after main@d23efc0e8 (2026-11-30)</h2>
+<p>Supersedes the head and snapshot pin above.</p>
+<ul>
+<li><strong>Head.</strong> <code>d8c421125</code> — merge of <code>origin/main@d23efc0e8</code>, which carries the tranche-7 review (#1059) and the tranche-8 live factory/exit (#1060, Rust included). The journal is a union: main's ten tranche-8 acts first, then the lane's ten tranche-9 acts; <code>promote-record.py --check</code> reads 536 entries, well formed.</li>
+<li><strong>Copies.</strong> Fresh read-only production dump at 2026-11-30 (22.6 MB, schema <strong>116</strong>, the live tr8 execution included): <code>t9c-pg</code> (<code>127.0.0.1:59901</code>) and <code>t9c-pristine</code> (<code>127.0.0.1:59902</code>). Record before any act: tr0–7 <code>closed</code>, tr8 <code>authorised</code>, tr9–13 <code>planned</code>; <strong>0</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code>; S18 <code>active</code>, S20/S21 <code>closed</code>.</li>
+<li><strong>Binary.</strong> <code>/tmp/t9c-bin/conveyor</code> rebuilt at <code>d8c421125</code>, sha256 <code>1d27f4e4…</code>; embeds 0116 and the #1060 catalogue; <code>conveyor migrate</code> exit 0 and the copy stayed at 116.</li>
+<li><strong>Snapshot pin.</strong> <code>/tmp/t9c/snap-pre</code> — <code>git_sha</code> <code>d8c421125…</code>, <code>generated_at</code> <code>2026-11-29T21:45:45.496539Z</code>; <code>snap-fixture</code> and <code>snap-post</code> follow the fixture and step 0.</li>
+<li><strong>Step 0.</strong> exit 0; ten acts; four cadences adopted/created and read back; one plan approval row. The first invocation adopted a stale lesson id from the lane's previous <code>--out</code> file (a different record); the state file was cleared and step 0 re-run so the lesson is genuinely proposed (<code>01a22afd-5929…</code>). See <code>execution-rehearsal.md</code> § final re-qualification.</li>
+<li><strong>Rehearsal.</strong> planned refusal exit 1; gap proof exit 1; dry run exit 0 with three <code>DRY</code>; factory exit 0 with three <code>RECEIPT_GREEN</code> (S18 16 / S20 18 / S21 16); exit exit 0, every member green and fresh at <code>d8c421125…</code>; content checks exit 0 for all three at <code>snap-post</code>.</li>
+<li><strong>Production gap.</strong> Unchanged: the live record reads tr8 <code>authorised</code>; tranche 9 becomes <code>authorised</code> only through #755's tranche-8 review, and step 0 remains the execution's first act.</li>
+<li><strong>Gates at the final head.</strong> Recorded in the handoff.</li>
+</ul>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/rework/tranche-9/readiness-gate.md</code> at build time.</span>

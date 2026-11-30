@@ -311,3 +311,68 @@ It proves the mechanism end to end at the schema and factory code execution will
 **not** prove a live authorisation: the fixture is labelled and copy-only, the copy's record reads
 tr7 `closed` / tr8 `authorised` / tr9 `planned` at dump time, and the live exit remains the review
 chain's (#952 → #755). The real record was only read.
+
+## Final re-qualification after main@d23efc0e8 (2026-11-30)
+
+The 5183c30ed run above was superseded within the hour: main gained the tranche-7 review (#1059)
+and the tranche-8 live factory/exit (#1060), which changes Rust (`process_seed`, the S13 catalogue)
+and the record. The lane merged `origin/main@d23efc0e8` as `d8c421125` (the journal is a union —
+main's ten tranche-8 acts first, then the lane's ten tranche-9 acts; 536 entries, well formed), the
+binary was rebuilt, and the chain was re-run on fresh copies of a **new** production dump.
+
+### Setup
+
+- **Copy.** Read-only `pg_dump` of production at 2026-11-30 (22.6 MB, schema **116**, the live tr8
+  execution included), restored into `t9c-pg` (`127.0.0.1:59901`) and the identical dump into
+  `t9c-pristine` (`127.0.0.1:59902`). Record before any act: tr0–7 `closed`, tr8 `authorised`,
+  tr9–13 `planned`; **0** `programme_cadence` rows at `period='tranche-9'`; S18 `active`,
+  S20/S21 `closed`.
+- **Binary.** rebuilt at `d8c421125`, copied to `/tmp/t9c-bin/conveyor`
+  (sha256 `1d27f4e41d91838124697a6d9686ff1ca8bee69d3683e150d351a70967924f9b`); it embeds 0116 and
+  the #1060 catalogue workflow names; `conveyor migrate` exit 0 and the copy stayed at 116.
+- **Snapshots.** `/tmp/t9c/snap-pre` (`git_sha` `d8c421125…`, `generated_at`
+  `2026-11-29T21:45:45.496539Z`), `snap-gap`, `snap-fixture`, `snap-post`.
+- **Scratch worktree.** `/private/tmp/t9c-wt` at `d8c421125`; the factory ran from it.
+
+### Result
+
+| step | result |
+|---|---|
+| planned refusal | **exit 1**, exactly `tranche 9 is 'planned'; only authorised/closed/in_review may be reworked` |
+| gap proof (`snap-gap`, state flipped) | **exit 1**, exactly `neither the tranche 9 refinement nor the WBS has a WSJF for project S18` |
+| fixture (copy only, `evidence.fixture=true`) | tr9 `authorised`, review `01a22afc-a48f-71a3-99dd-45a9ca6a6086` |
+| step 0 | **exit 0**, ten acts; four cadences read back; **one** plan approval row |
+| dry run (`snap-post`) | **exit 0**, `S18 DRY` / `S20 DRY` / `S21 DRY`, `{"blocked":0,"green":0,"red":0}` |
+| factory `--publish` | **exit 0**, S18 16 / S20 18 / S21 16 checks, all `RECEIPT_GREEN`; the S20 two-pass close again logged the expected `closure_mandatory_artefacts_missing` refusal before `09 projects.close ok` |
+| exit | **exit 0**, `tranche 9 exit criteria hold: every member is green and fresh` at `d8c421125…` |
+| content checks | **exit 0** for S18, S20, S21 at `snap-post` |
+
+Step-0 ids: pi `01a22afc-bf68-7a74-8e6c-9a2cbd7e0d64` · refinement
+`01a22afc-bf8c-742b-a6e4-f4f435a73ada` · demo `01a22afc-bfa9-70a0-824e-f0916e883441` · retro
+`01a22afc-bfc5-78d3-905f-d1effa197ade` · PI plan `01a22afc-c047-774d-9437-f28e9d871326` · PI
+objectives `01a22afc-c003-71cf-8434-9be7a2ab77c2` · lesson `01a22afd-5929-7bd2-bf86-3419216045db`.
+
+### The one defect this run caught — and its fix
+
+The first step-0 invocation carried the lane's **previous** `cadences-exec.json` as its `--out`
+state file. The driver is resumable and adopts a lesson id recorded in that file without checking
+the record; on a *different* record it printed `lessons.propose k1: adopted (01a2294e-7047…)` for
+a row that does not exist there. The fix is procedural: the state file is valid only for the record
+that created it, so it was cleared and step 0 re-run — the four cadences and both documents were
+adopted from the record by their natural keys, and the lesson was genuinely proposed
+(`01a22afd-5929…`). The driver is vendored byte-identical from #963; changing its adoption contract
+is a programme decision, not a fork for this lane.
+
+### Integrity and closing state
+
+177 tables compared count-for-row between `t9c-pg` and `t9c-pristine`: **23 changed**, the same
+rework-domain set as the two earlier runs; **no table created or lost and no table lost a row**.
+The pristine copy still reads schema 116, tr9 `planned`. Record after the factory: S18 `active`,
+S20 `closed`, S21 `active`; tr9 `authorised` (fixture only). The per-table count is in
+`execution-rehearsal-integrity-2026-11-30.txt`; the exit record is
+`execution-rehearsal-exit-2026-11-30.json`.
+
+It proves the mechanism end to end at the schema and factory code execution will run. It does
+**not** prove a live authorisation: the fixture is labelled and copy-only, and the live chain is
+tr8 `authorised` (tr9 becomes `authorised` only through #755's tranche-8 review). The real record
+was only read.

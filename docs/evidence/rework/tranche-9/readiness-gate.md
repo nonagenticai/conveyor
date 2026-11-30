@@ -374,3 +374,30 @@ This section supersedes the head, the snapshot pin, the chain statement and the 
 - **Gates at the final head.** Recorded in the handoff and in the PR/issue evidence: static gates
   (docs/data/record/ratchet/private-refs/whitespace) and the rework self-tests re-run after this
   section and `execution-rehearsal.md` were written.
+
+## Final re-qualification after main@d23efc0e8 (2026-11-30)
+
+Supersedes the head and snapshot pin above.
+
+- **Head.** `d8c421125` — merge of `origin/main@d23efc0e8`, which carries the tranche-7 review
+  (#1059) and the tranche-8 live factory/exit (#1060, Rust included). The journal is a union:
+  main's ten tranche-8 acts first, then the lane's ten tranche-9 acts; `promote-record.py --check`
+  reads 536 entries, well formed.
+- **Copies.** Fresh read-only production dump at 2026-11-30 (22.6 MB, schema **116**, the live tr8
+  execution included): `t9c-pg` (`127.0.0.1:59901`) and `t9c-pristine` (`127.0.0.1:59902`). Record
+  before any act: tr0–7 `closed`, tr8 `authorised`, tr9–13 `planned`; **0** `programme_cadence`
+  rows at `period='tranche-9'`; S18 `active`, S20/S21 `closed`.
+- **Binary.** `/tmp/t9c-bin/conveyor` rebuilt at `d8c421125`, sha256 `1d27f4e4…`; embeds 0116 and
+  the #1060 catalogue; `conveyor migrate` exit 0 and the copy stayed at 116.
+- **Snapshot pin.** `/tmp/t9c/snap-pre` — `git_sha` `d8c421125…`, `generated_at`
+  `2026-11-29T21:45:45.496539Z`; `snap-fixture` and `snap-post` follow the fixture and step 0.
+- **Step 0.** exit 0; ten acts; four cadences adopted/created and read back; one plan approval row.
+  The first invocation adopted a stale lesson id from the lane's previous `--out` file (a different
+  record); the state file was cleared and step 0 re-run so the lesson is genuinely proposed
+  (`01a22afd-5929…`). See `execution-rehearsal.md` § final re-qualification.
+- **Rehearsal.** planned refusal exit 1; gap proof exit 1; dry run exit 0 with three `DRY`; factory
+  exit 0 with three `RECEIPT_GREEN` (S18 16 / S20 18 / S21 16); exit exit 0, every member green and
+  fresh at `d8c421125…`; content checks exit 0 for all three at `snap-post`.
+- **Production gap.** Unchanged: the live record reads tr8 `authorised`; tranche 9 becomes
+  `authorised` only through #755's tranche-8 review, and step 0 remains the execution's first act.
+- **Gates at the final head.** Recorded in the handoff.
