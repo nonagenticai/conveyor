@@ -19,7 +19,9 @@ AS $$ SELECT cardinality($1) = cardinality(ARRAY(SELECT DISTINCT unnest($1))) $$
 
 ALTER TABLE run
     ADD COLUMN scenario_keys text[] NOT NULL DEFAULT '{}',
-    ADD COLUMN work_package_spec_version int,
+    -- bigint, not int: `work_package_spec.version` is bigint, and a silently truncated pin
+    -- would name a version that never existed.
+    ADD COLUMN work_package_spec_version bigint,
     ADD CONSTRAINT run_scenario_keys_no_blank
         CHECK (array_position(scenario_keys, '') IS NULL),
     ADD CONSTRAINT run_scenario_keys_unique

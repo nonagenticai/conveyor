@@ -477,7 +477,7 @@ pub struct RunOut {
     pub scenario_keys: Vec<String>,
     /// The `work_package_spec.version` the plan was taken from.
     #[serde(default)]
-    pub work_package_spec_version: Option<i32>,
+    pub work_package_spec_version: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

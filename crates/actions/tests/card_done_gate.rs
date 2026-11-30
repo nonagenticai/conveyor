@@ -775,6 +775,50 @@ async fn retry_attempt_binds_the_step_row() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_attempt_is_not_evidence_for_the_retry() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    // The first attempt failed without verifying anything, and the retry carries the key. A
+    // citation of the failed attempt's row is not evidence for the scenario: the keys live on
+    // the row that actually verified it, never on the position.
+    let failed = record_run_step_at(&pg, &seeded, &run_id, 1, 1, &[]).await;
+    record_run_step_at(&pg, &seeded, &run_id, 1, 2, &["the-first-part"]).await;
+
+    approve_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": [
+            {"scenario": "the-first-part", "step_id": failed},
+            {"scenario": "the-second-part", "run_id": run_id},
+        ]}),
+    )
+    .await;
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let verified = dod_verified(&spec.body);
+    assert_eq!(verified.get("the-first-part"), Some(&false), "{spec:?}");
+    assert_eq!(verified.get("the-second-part"), Some(&true), "{spec:?}");
+
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("the failed attempt's row verifies nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scenario_evidenced_by_another_cards_run_reads_unverified_and_is_refused() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;

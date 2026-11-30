@@ -261,7 +261,12 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                 </span>
             </div>
             {if scenario_plan.is_empty() {
-                view! { <Empty message="This run records no scenario plan; it is not a work-package run.".to_owned()/> }.into_any()
+                let message = if spec_version.is_some() {
+                    "This work-package run records an explicit empty plan; it verifies no scenario."
+                } else {
+                    "This run records no scenario plan; it is not a work-package run."
+                };
+                view! { <Empty message=message.to_owned()/> }.into_any()
             } else {
                 view! {
                     <p class="muted">

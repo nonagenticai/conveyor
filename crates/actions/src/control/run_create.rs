@@ -284,7 +284,7 @@ async fn work_package_plan_tx(
     card_id: Uuid,
     explicit: Option<&[String]>,
     action: &str,
-) -> Result<(Vec<String>, Option<i32>), ActionError> {
+) -> Result<(Vec<String>, Option<i64>), ActionError> {
     let is_work_package =
         store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
             .await
@@ -306,15 +306,44 @@ async fn work_package_plan_tx(
     let known: Vec<String> = scenarios.into_iter().map(|scenario| scenario.key).collect();
     let plan = match explicit {
         Some(keys) => {
-            if let Some(key) = keys.iter().find(|key| !known.contains(key)) {
-                return Err(unknown_scenario(key));
+            // A plan names each scenario once: a repeated or blank key would make the count
+            // lie, and the database CHECK is only the second door.
+            let mut seen = std::collections::BTreeSet::new();
+            for key in keys {
+                if key.trim().is_empty() || !known.contains(key) {
+                    return Err(unknown_scenario(key));
+                }
+                if !seen.insert(key.as_str()) {
+                    return Err(ActionError::new(
+                        422,
+                        "work_package_scenario_unknown",
+                        format!(
+                            "scenario key {key:?} is named more than once; a scenario plan names \
+                             each scenario once"
+                        ),
+                    ));
+                }
             }
             keys.to_vec()
         }
         None => known,
     };
-    let version = i32::try_from(spec.version).ok();
-    Ok((plan, version))
+    Ok((plan, Some(spec.version)))
+}
+
+/// The plan every run on a card records, when the caller names none (conveyor#1099).
+///
+/// `process_runs.start` and `workflow_runs.start` take this after they insert a ROOT run on a
+/// work-package card, so every run path records the same plan and pins the same spec version; a
+/// child run inherits its parent's plan in `insert_child_run_tx`. A card that is not a work
+/// package records an empty plan and no version, which is the honest snapshot.
+pub(crate) async fn card_plan_tx(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(Vec<String>, Option<i64>), ActionError> {
+    work_package_plan_tx(conn, tenant, card_id, None, action).await
 }
 
 /// Parse a stored spec's scenarios; a spec that no longer validates is an internal error.

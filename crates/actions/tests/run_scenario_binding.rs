@@ -252,6 +252,28 @@ async fn unknown_key_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn duplicate_keys_are_refused() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let card = create_delivery_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card).await;
+
+    // A plan names each scenario once: a repeated key is the action's typed 422, never the
+    // database CHECK's 500.
+    let refused = create_run(
+        &pg,
+        &seeded,
+        &card,
+        json!(["the-first-part", "the-first-part"]),
+    )
+    .await
+    .expect_err("a repeated scenario key refuses the run");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_scenario_unknown");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn run_pins_the_spec_version() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;

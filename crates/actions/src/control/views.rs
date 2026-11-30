@@ -181,7 +181,7 @@ pub struct RunOut {
     pub scenario_keys: Vec<String>,
     /// The `work_package_spec.version` the plan was taken from; `None` for a non-work package.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub work_package_spec_version: Option<i32>,
+    pub work_package_spec_version: Option<i64>,
     /// The run's declared outputs, keyed by the process's `outputs` names (S18 P3b).
     ///
     /// `runs.get` composes it from the terminal step's stored output: each declared name resolves

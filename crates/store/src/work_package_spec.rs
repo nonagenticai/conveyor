@@ -162,15 +162,16 @@ pub async fn upsert_tx(
     WorkPackageSpecRecord::try_from(row)
 }
 
-/// Whether an evidence object's named run or step belongs to `card_id` in this tenant.
+/// Whether an evidence object's named run or step belongs to `card_id` **and carries the
+/// scenario key it is cited for**.
 ///
 /// This is the ownership half of the work-package Definition of Done: `domain::dod` only asks
 /// that an object *names* a scenario key and carries a `run_id`/`step_id`, so without this check
-/// a gate could cite another card's run and the scenario would read as verified. A `run_id`
-/// resolves against `run` itself; a `step_id` resolves against `run_step` joined to the run that
-/// owns it (the schema's step table, `run_step`, is what a run's trace writes). Either identity
-/// that resolves on this card makes the evidence the card's own; neither, or a missing pair,
-/// answers `false`.
+/// a gate could cite another card's run — or a step that never verified the scenario — and the
+/// scenario would read as verified. A cited `step_id` is authoritative: that step's own
+/// `scenario_keys` must contain the scenario, whether or not the object also names its run. A
+/// run-only citation resolves against the run's plan (`run.scenario_keys`). Neither pair, or a
+/// key the row does not carry, answers `false`.
 pub async fn evidence_on_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -179,38 +180,39 @@ pub async fn evidence_on_card_tx(
     run_id: Option<Uuid>,
     step_id: Option<Uuid>,
 ) -> Result<bool, sqlx::Error> {
-    if let Some(run_id) = run_id {
-        let run_owned: bool = sqlx::query_scalar(
+    // A cited STEP is authoritative: when the evidence names a step, that step's own keys must
+    // carry the scenario, even if the object also names the run. A step that verifies nothing is
+    // not evidence for the scenario it is cited for (SPEC_V2 §5.8). Only a run-only citation
+    // resolves against the run's plan.
+    if let Some(step_id) = step_id {
+        return sqlx::query_scalar(
             "SELECT EXISTS (
-                        SELECT 1 FROM run
-                         WHERE tenant_id = $1 AND id = $2 AND card_id = $3
-                           AND $4 = ANY(scenario_keys)
+                        SELECT 1
+                          FROM run_step s
+                          JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
+                         WHERE s.tenant_id = $1 AND s.id = $2 AND r.card_id = $3
+                           AND $4 = ANY(s.scenario_keys)
                     )",
         )
         .bind(tenant.as_uuid())
-        .bind(run_id)
+        .bind(step_id)
         .bind(card_id)
         .bind(scenario)
         .fetch_one(&mut *conn)
-        .await?;
-        if run_owned {
-            return Ok(true);
-        }
+        .await;
     }
-    let Some(step_id) = step_id else {
+    let Some(run_id) = run_id else {
         return Ok(false);
     };
     sqlx::query_scalar(
         "SELECT EXISTS (
-                    SELECT 1
-                      FROM run_step s
-                      JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
-                     WHERE s.tenant_id = $1 AND s.id = $2 AND r.card_id = $3
-                       AND $4 = ANY(s.scenario_keys)
+                    SELECT 1 FROM run
+                     WHERE tenant_id = $1 AND id = $2 AND card_id = $3
+                       AND $4 = ANY(scenario_keys)
                 )",
     )
     .bind(tenant.as_uuid())
-    .bind(step_id)
+    .bind(run_id)
     .bind(card_id)
     .bind(scenario)
     .fetch_one(&mut *conn)

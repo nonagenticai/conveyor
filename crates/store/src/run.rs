@@ -26,7 +26,7 @@ type ParentRow = (
     Option<String>,
     String,
     Vec<String>,
-    Option<i32>,
+    Option<i64>,
 );
 
 /// The sort of work a run executes.
@@ -391,7 +391,7 @@ pub struct RunRecord {
     /// The §5.8 scenario plan the run executes (conveyor#1099).
     pub scenario_keys: Vec<String>,
     /// The `work_package_spec.version` the plan was taken from; `None` for a non-work package.
-    pub work_package_spec_version: Option<i32>,
+    pub work_package_spec_version: Option<i64>,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -420,7 +420,7 @@ struct RunRecordRow {
     /// The run's §5.8 scenario plan (conveyor#1099).
     scenario_keys: Vec<String>,
     /// The spec version the plan was taken from.
-    work_package_spec_version: Option<i32>,
+    work_package_spec_version: Option<i64>,
 }
 
 impl TryFrom<RunRecordRow> for RunRecord {
@@ -556,7 +556,7 @@ pub async fn set_run_plan_tx(
     tenant: TenantId,
     run_id: Uuid,
     scenario_keys: &[String],
-    work_package_spec_version: Option<i32>,
+    work_package_spec_version: Option<i64>,
 ) -> Result<(), RunStoreError> {
     let updated: Option<Uuid> = sqlx::query_scalar(
         "UPDATE run
