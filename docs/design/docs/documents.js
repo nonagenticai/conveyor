@@ -3890,6 +3890,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/retro-cadence.md"
     },
     {
+      "title": "Tranche 10 — the live execution (#964)",
+      "path": "docs/evidence/rework/tranche-10/execution-live.html",
+      "source": "docs/evidence/rework/tranche-10/execution-live.md",
+      "section": "Evidence",
+      "sha256": "6afb05b2e7328bee40fc17202884f0bf9d34c5e5b1b2afeee2b40521b12acced",
+      "bytes": 4589,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/execution-live.md"
+    },
+    {
       "title": "Tranche-10 readiness gate — measured 2026-11-28 (second review round)",
       "path": "docs/evidence/rework/tranche-10/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-10/readiness-gate.md",
