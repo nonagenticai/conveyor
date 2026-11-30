@@ -134,7 +134,7 @@ export async function render(ctx) {
             if (ctx.hasAction("authoring.review") && asset.status === "draft") {
               cells.append(button("authoring.review", "Send for review", { asset_id: asset.id }));
             }
-            if (ctx.hasAction("authoring.publish") && asset.status === "approved") {
+            if (ctx.hasAction("authoring.publish") && asset.status === "reviewed") {
               cells.append(button("authoring.publish", "Publish", { asset_id: asset.id }));
             }
             return cells;

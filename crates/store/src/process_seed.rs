@@ -66,6 +66,8 @@ use crate::procedure::{self, NewSop, SopStoreError};
 use crate::process::{self, NewProcess, ProcessStoreError};
 use crate::process_map::{self, MapStoreError, NewMap};
 use crate::seed::{SeedError, catalogue_export};
+use crate::workflow::WorkflowStoreError;
+use crate::workflow::workflow::{self as workflow_store, NewWorkflow};
 
 /// `seed/processes/` itself — embedded at compile time (the loader is the only reader).
 static CATALOGUE_DIR: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../../seed/processes");
@@ -292,6 +294,31 @@ struct MapsDocument {
     maps: Vec<MapSpec>,
 }
 
+/// One parsed `workflows/*.yaml` entry: a reusable tool sequence published as a `workflow` row.
+///
+/// The graph is the workflow crate's document (`{schema, nodes, edges}`) held as JSON here: the
+/// store parses and stores the document, and the publish-time rules (a closed node vocabulary, an
+/// action that exists in the live registry, no cycle without a loop) run in the actions layer,
+/// where the registry facts are. [`parse_workflows_file`] still checks the document's own shape so
+/// a malformed catalogue file is refused by a test rather than discovered at run time.
+#[derive(Clone, Debug, Deserialize)]
+pub struct WorkflowSpec {
+    /// The tenant-unique `workflow` key a process `call` step names.
+    pub key: String,
+    /// What a person reads.
+    #[serde(default)]
+    pub title: String,
+    /// The `{schema, nodes, edges}` document.
+    pub definition: Value,
+}
+
+/// The raw `workflows/*.yaml` document.
+#[derive(Clone, Debug, Deserialize)]
+struct WorkflowsDocument {
+    version: u32,
+    workflows: Vec<WorkflowSpec>,
+}
+
 /// The whole embedded catalogue, parsed and validated.
 #[derive(Clone, Debug, Default)]
 pub struct ProcessCatalogue {
@@ -301,6 +328,8 @@ pub struct ProcessCatalogue {
     pub named: Option<NamedFile>,
     /// `maps.yaml`, when the directory carries one.
     pub maps: Vec<MapSpec>,
+    /// `workflows/*.yaml`, in path order — the reusable sequences a `call` step can resolve.
+    pub workflows: Vec<WorkflowSpec>,
 }
 
 // ── errors ────────────────────────────────────────────────────────────────────────────────────
@@ -350,6 +379,46 @@ pub enum ProcessSeedError {
         file: String,
         /// The declared version.
         version: u32,
+    },
+
+    /// A `workflows/*.yaml` file declares a schema version this loader does not implement.
+    #[error("seed file {file}: workflows version {version} is not supported (expected 1)")]
+    UnsupportedWorkflowsVersion {
+        /// The embedded path.
+        file: String,
+        /// The declared version.
+        version: u32,
+    },
+
+    /// A workflow's definition is not the `{schema, nodes, edges}` document the engine runs.
+    #[error("seed file {file}: workflow {key:?}: {detail}")]
+    BadWorkflowDefinition {
+        /// The embedded path.
+        file: String,
+        /// The workflow key.
+        key: String,
+        /// What the document must be and is not.
+        detail: String,
+    },
+
+    /// The workflow store refused a row the loader wrote.
+    #[error("seed file {file}: workflow {key:?}: {source}")]
+    Workflow {
+        /// The embedded path.
+        file: String,
+        /// The workflow key.
+        key: String,
+        /// The store's own error.
+        source: WorkflowStoreError,
+    },
+
+    /// Two `workflows/*.yaml` entries share a key — keys are tenant-unique.
+    #[error("seed file {file}: workflow key {key:?} is defined twice")]
+    DuplicateWorkflow {
+        /// The embedded path.
+        file: String,
+        /// The repeated key.
+        key: String,
     },
 
     /// A step's kind and its action/reference fields disagree — the shape only the executor
@@ -666,6 +735,8 @@ pub struct SeedCounts {
     pub processes: usize,
     /// `process_map` rows created and published.
     pub maps: usize,
+    /// `workflow` rows created and published from `workflows/*.yaml`.
+    pub workflows: usize,
 }
 
 // ── parsing and validation ───────────────────────────────────────────────────────────────────
@@ -1020,6 +1091,98 @@ pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSe
     Ok(document.maps)
 }
 
+/// Parse `workflows/<name>.yaml`: `version: 1`, tenant-unique keys and a well-formed graph document.
+///
+/// The document's own shape is checked here — `schema: 1`, at least one node, unique node ids and
+/// edges that name nodes that exist — so a malformed catalogue file is refused by the loader's
+/// tests rather than by a run. The publish-time rules (a closed node vocabulary, actions that exist
+/// in the live registry, no cycle without a loop) belong to the workflow crate, which the actions
+/// layer runs with the registry facts; the store never loosens them, it simply cannot see them.
+pub fn parse_workflows_file(file: &str, yaml: &str) -> Result<Vec<WorkflowSpec>, ProcessSeedError> {
+    let document: WorkflowsDocument =
+        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+            file: file.to_owned(),
+            source,
+        })?;
+    if document.version != 1 {
+        return Err(ProcessSeedError::UnsupportedWorkflowsVersion {
+            file: file.to_owned(),
+            version: document.version,
+        });
+    }
+    let mut keys = HashSet::new();
+    for workflow in &document.workflows {
+        if workflow.key.trim().is_empty() {
+            return Err(ProcessSeedError::BadWorkflowDefinition {
+                file: file.to_owned(),
+                key: workflow.key.clone(),
+                detail: "the key must not be empty".to_owned(),
+            });
+        }
+        if !keys.insert(workflow.key.as_str()) {
+            return Err(ProcessSeedError::DuplicateWorkflow {
+                file: file.to_owned(),
+                key: workflow.key.clone(),
+            });
+        }
+        check_workflow_definition(file, &workflow.key, &workflow.definition)?;
+    }
+    Ok(document.workflows)
+}
+
+/// The structural half of the publish rules, over the document alone.
+fn check_workflow_definition(
+    file: &str,
+    key: &str,
+    definition: &Value,
+) -> Result<(), ProcessSeedError> {
+    let bad = |detail: String| ProcessSeedError::BadWorkflowDefinition {
+        file: file.to_owned(),
+        key: key.to_owned(),
+        detail,
+    };
+    let Some(document) = definition.as_object() else {
+        return Err(bad(
+            "the definition must be a {schema, nodes, edges} object".to_owned(),
+        ));
+    };
+    if document.get("schema").and_then(Value::as_u64) != Some(1) {
+        return Err(bad("schema must be 1".to_owned()));
+    }
+    let nodes = document
+        .get("nodes")
+        .and_then(Value::as_array)
+        .ok_or_else(|| bad("nodes must be an array".to_owned()))?;
+    if nodes.is_empty() {
+        return Err(bad("a workflow needs at least one node".to_owned()));
+    }
+    let mut ids = HashSet::new();
+    for node in nodes {
+        let Some(id) = node.get("id").and_then(Value::as_str) else {
+            return Err(bad("every node needs a string id".to_owned()));
+        };
+        if !ids.insert(id) {
+            return Err(bad(format!("node id {id:?} is defined twice")));
+        }
+    }
+    let edges = document
+        .get("edges")
+        .and_then(Value::as_array)
+        .ok_or_else(|| bad("edges must be an array".to_owned()))?;
+    for edge in edges {
+        for end in ["from", "to"] {
+            // Edges are `{from, to, when?}`; a map document's `ref` is not a workflow edge.
+            let Some(name) = edge.get(end).and_then(Value::as_str) else {
+                return Err(bad(format!("every edge needs a string {end:?}")));
+            };
+            if !ids.contains(name) {
+                return Err(bad(format!("edge {end} {name:?} names no node")));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The embedded catalogue, parsed and validated. An empty catalogue is not an error — a tenant
 /// with no `seed/processes` content simply has nothing to apply.
 pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
@@ -1060,10 +1223,27 @@ pub fn catalogue() -> Result<ProcessCatalogue, ProcessSeedError> {
         None => Vec::new(),
     };
 
+    // One file per family is enough, but a directory lets a catalogue grow a family at a time
+    // without every addition rewriting one large file. Path order keeps the apply deterministic.
+    let mut workflow_files: Vec<_> = match CATALOGUE_DIR.get_dir("workflows") {
+        Some(directory) => directory.files().collect(),
+        None => Vec::new(),
+    };
+    workflow_files.sort_by(|left, right| left.path().cmp(right.path()));
+    let mut workflows = Vec::new();
+    for file in workflow_files {
+        let path = path_of(file.path());
+        let yaml = file
+            .contents_utf8()
+            .ok_or_else(|| ProcessSeedError::NotUtf8 { file: path.clone() })?;
+        workflows.extend(parse_workflows_file(&path, yaml)?);
+    }
+
     let catalogue = ProcessCatalogue {
         types: parsed,
         named,
         maps,
+        workflows,
     };
     check_catalogue_uniqueness(&catalogue)?;
     Ok(catalogue)
@@ -1085,6 +1265,17 @@ fn check_catalogue_uniqueness(catalogue: &ProcessCatalogue) -> Result<(), Proces
         record_sops(&named.file, &named.sops, &mut sops)?;
         record_agents(&named.file, &named.agents, &mut agents)?;
         record_processes(&named.file, &named.processes, &mut processes)?;
+    }
+    // A `call` step resolves process-first and workflow-second, so a workflow key that repeats a
+    // process key would be unreachable from every `call` step while reading as shipped. Refuse the
+    // collision rather than let it sit in the catalogue.
+    for workflow in &catalogue.workflows {
+        if processes.contains(workflow.key.as_str()) {
+            return Err(ProcessSeedError::DuplicateWorkflow {
+                file: "workflows/*.yaml".to_owned(),
+                key: workflow.key.clone(),
+            });
+        }
     }
     Ok(())
 }
@@ -1219,6 +1410,16 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
         counts: SeedCounts::default(),
     };
     let mut tx = begin_scoped(pool, tenant).await?;
+    // Workflows first: a `call` step resolves its target at apply time, so every catalogue
+    // workflow must be published before the first process that calls one is written.
+    apply_workflows(
+        &mut tx,
+        tenant,
+        "workflows/*.yaml",
+        &catalogue.workflows,
+        &mut state,
+    )
+    .await?;
     for file in &catalogue.types {
         apply_type_file(&mut tx, tenant, file, &mut state).await?;
     }
@@ -1653,6 +1854,55 @@ async fn apply_process(
             source,
         })?;
     state.counts.processes += 1;
+    Ok(())
+}
+
+/// Apply `workflows/*.yaml`: skip a key the tenant already published, then create and publish
+/// version 1 of each sequence.
+///
+/// The same contract the rest of the catalogue keeps: a published key is never overwritten, so a
+/// tenant's later edit through `workflows.*` survives a re-install, and a second run inserts
+/// nothing. Publishing here freezes the revision the run engine reads, which is what makes the
+/// sequence addressable by a `call` step.
+async fn apply_workflows(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    file: &str,
+    workflows: &[WorkflowSpec],
+    state: &mut State,
+) -> Result<(), ProcessSeedError> {
+    if workflows.is_empty() {
+        return Ok(());
+    }
+    let published = workflow_store::published_keys_tx(conn, tenant).await?;
+    for spec in workflows {
+        if published.contains(&spec.key) {
+            continue;
+        }
+        let draft = workflow_store::create_draft_tx(
+            conn,
+            tenant,
+            NewWorkflow {
+                key: spec.key.clone(),
+                title: spec.title.clone(),
+                definition: Some(spec.definition.clone()),
+            },
+        )
+        .await
+        .map_err(|source| ProcessSeedError::Workflow {
+            file: file.to_owned(),
+            key: spec.key.clone(),
+            source,
+        })?;
+        workflow_store::publish_tx(conn, tenant, draft.id, None, None)
+            .await
+            .map_err(|source| ProcessSeedError::Workflow {
+                file: file.to_owned(),
+                key: spec.key.clone(),
+                source,
+            })?;
+        state.counts.workflows += 1;
+    }
     Ok(())
 }
 

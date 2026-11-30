@@ -52,7 +52,26 @@ function valueLine(value) {
 /** A summary's breakdown rows, shown verbatim: a shape the summary carries is never dropped.
  * @param {any} summary @param {number} colspan @returns {Array<Array<Node|string>>} */
 function breakdown(summary, colspan) {
-  return rows(summary).map((item) => [
+  // #1051: a summary object is not a page; `rows(summary)` was always empty. Expand its rows or
+  // items, and otherwise show the summary's own entries as one row — never drop what it carries.
+  const items = Array.isArray(summary)
+    ? summary
+    : Array.isArray(summary?.rows)
+      ? summary.rows
+      : Array.isArray(summary?.items)
+        ? summary.items
+        : [];
+  if (items.length === 0) {
+    const entries = summary && typeof summary === "object" ? Object.entries(summary) : [];
+    if (entries.length === 0) return [];
+    return [[
+      el("td", {
+        colspan,
+        text: entries.map(([key, value]) => `${key}: ${valueLine(value)}`).join(" · "),
+      }),
+    ]];
+  }
+  return items.map((item) => [
     el("td", {
       colspan,
       text: Object.entries(item).map(([key, value]) => `${key}: ${valueLine(value)}`).join(" · "),
