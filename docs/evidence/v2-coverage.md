@@ -5,9 +5,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | the real route and its Playwright spec exist | 66 |
+| `exists` | the real route and its Playwright spec exist | 67 |
 | `extend` | a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 2 |
-| `new` | neither the route nor an ancestor exists | 8 |
+| `new` | neither the route nor an ancestor exists | 7 |
 
 ## Rows
 
@@ -57,7 +57,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:benefits` | §10.4 | actions | benefits | `exists` | actions: benefits.* found (benefits.create, benefits.delete, benefits.get…) |
 | `actions:architecture` | §10.4 | actions | architecture | `exists` | actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…) |
 | `actions:organisation` | §10.4 | actions | organisation | `exists` | actions: departments.* found (departments.create, departments.list)<br>actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.get, job_bindings.list…)<br>actions: job_releases.* found (job_releases.list, job_releases.publish, job_releases.retire)<br>actions: jobs.* found (jobs.list, jobs.retry) |
-| `actions:positions` | §10.4 | actions | positions | `new` | actions: positions.* absent |
+| `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.chart, positions.close, positions.create…) |
 | `actions:authority` | §10.4 | actions | authority | `new` | actions: authority.* absent |
 | `actions:raci` | §10.4 | actions | raci | `new` | actions: raci.* absent |
 | `actions:collaboration` | §10.4 | actions | collaboration | `new` | actions: collaboration.* absent |
