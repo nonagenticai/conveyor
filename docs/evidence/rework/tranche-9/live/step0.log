@@ -1,0 +1,19 @@
+cadences.create pi: 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0
+cadences.create refinement: 01a22b1d-a697-784b-b1c1-1db5ceb39c6c
+cadences.create demo: 01a22b1d-ae22-798d-902c-a3673fbe75a2
+cadences.create retro: 01a22b1d-b656-78fd-8571-49ce8c965ecc
+documents.compose pi-objectives: 01a22b1d-c587-73ec-908e-24ec18a78f09
+documents.compose pi-plan: 01a22b1d-d69d-70f2-abda-16a382f7ccfa
+cadences.update failed (1): error: cadences.update refused (412): the cadence row changed since it was read
+command terminated with exit code 1
+adopt cadence pi: 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 v2
+adopt cadence refinement: 01a22b1d-a697-784b-b1c1-1db5ceb39c6c v2
+adopt cadence demo: 01a22b1d-ae22-798d-902c-a3673fbe75a2 v1
+adopt cadence retro: 01a22b1d-b656-78fd-8571-49ce8c965ecc v1
+adopt document pi-objectives: 01a22b1d-c587-73ec-908e-24ec18a78f09
+adopt document pi-plan: 01a22b1d-d69d-70f2-abda-16a382f7ccfa
+cadences.update pi meta: 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 v3
+cadences.update refinement meta: 01a22b1d-a697-784b-b1c1-1db5ceb39c6c
+cadences.approve_plan: adopted (awaiting_approval)
+lessons.propose k1: 01a22b1e-1fef-7049-9eda-7b8561248e9d
+wrote /tmp/t9-live/cadences-exec.json: 4 cadence row(s) at tranche-9

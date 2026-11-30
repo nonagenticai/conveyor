@@ -1,0 +1,13 @@
+rework-content-check: S18 content is consistent with the facts
+rework-content-check: S20 content is consistent with the facts
+rework-content-check: S21 content is consistent with the facts
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/rework-project.py --project S18 --content docs/evidence/rework/tranche-9/rework-content-S18.json --tranche-label tranche 9 --demo-cadence 01a22b1d-ae22-798d-902c-a3673fbe75a2 --keep-active
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/verify-project.py --project S18 --snapshot /tmp/t9-live/snap-post/data --evidence-dir /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/docs/evidence/rework
+rework-batch: S18 DRY
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/rework-project.py --project S20 --content docs/evidence/rework/tranche-9/rework-content-S20.json --tranche-label tranche 9 --demo-cadence 01a22b1d-ae22-798d-902c-a3673fbe75a2
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/verify-project.py --project S20 --snapshot /tmp/t9-live/snap-post/data --evidence-dir /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/docs/evidence/rework
+rework-batch: S20 DRY
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/rework-project.py --project S21 --content docs/evidence/rework/tranche-9/rework-content-S21.json --tranche-label tranche 9 --demo-cadence 01a22b1d-ae22-798d-902c-a3673fbe75a2 --keep-active
+DRY-RUN /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/scripts/verify-project.py --project S21 --snapshot /tmp/t9-live/snap-post/data --evidence-dir /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-954/docs/evidence/rework
+rework-batch: S21 DRY
+{"blocked": 0, "green": 0, "red": 0}
