@@ -108,11 +108,15 @@ refused, not renamed into one of the five.
 
 ## Procedure
 
-1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row the adopted
-   `artifact_requirements` names for the project's phase and plateau, with
-   `artifact_kind="diagram"`. **The starter 18-row standard carries no UML-family diagram key**;
-   when the chosen key is absent or is not a software-structure subject, stop and hand the missing
-   type to `programme-architect`. Never invent `artifact_type_id` and never seed a type here.
+1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row for the
+   project's phase and plateau with `artifact_kind="diagram"` whose key names a software-structure
+   subject. The adopted `artifact_requirements` is the **mandatory** set, not the allowed set: a
+   non-mandatory row is usable, a row at another phase/plateau is not. With the Phase B and C
+   notation rows seeded (`business_use_case`, `application_use_case`, `conceptual_data`,
+   `logical_data`, `application_communication`, `software_distribution`), choose the family from
+   the subject. If no row at the project's phase/plateau names a UML subject, stop and hand the
+   missing type to `programme-architect`. Never invent `artifact_type_id` and never seed a type
+   here.
 2. **Choose the family.** From the artefact's subject: a goal and its actors → `use_case`; a
    type model → `class`; a namespace → `package`; a deployable contract → `component`; an ordered
    interaction → `sequence`. If the subject is enterprise context, hand to `archimate-modeller`.
@@ -174,8 +178,8 @@ interchange path back to a UML tool.
   fragments, multiplicity expressions and OCL are outside `conveyor-uml-2.5.1-v1`.**
 - **Refused: `include`/`extend` must connect `use_case` to `use_case`; `message` must connect
   `lifeline` to `lifeline`; `realization` must target `interface` or `component`.**
-- **Refused: the adopted standard has no UML diagram type; hand the type to
-  `programme-architect`, never invent one.**
+- **Refused: the standard has no UML diagram type at the project's phase/plateau, or the only
+  rows are at another phase; hand the type to `programme-architect`, never invent one.**
 - **Refused: entries are empty; a diagram whose row carries no elements is a skeleton.**
 - **Refused: the render `graph_hash` is not the published `content_hash`; re-publish first.**
 - **Refused: self-approval; the author prepares and the distinct approver signs.**

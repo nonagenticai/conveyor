@@ -113,10 +113,12 @@ only as a profile data change, never as a free text kind.
 
 ## Procedure
 
-1. **Resolve the demand.** `architecture.profile_get`; choose the `standard[]` row whose key the
-   adopted `artifact_requirements` names for the project's phase and plateau. Copy its
-   `artifact_type_id`, `phase_code`, `plateau` and `artifact_kind`. Refuse a key that is absent,
-   or a `catalog`/`matrix` kind: those belong to `standards-author`.
+1. **Resolve the demand.** `architecture.profile_get`; choose the `standard[]` row for the
+   project's phase and plateau whose key the diagram demand names. The adopted
+   `artifact_requirements` is the **mandatory** set, not the allowed set: a non-mandatory row is
+   still usable, and a row at another phase/plateau is not. Copy its `artifact_type_id`,
+   `phase_code`, `plateau` and `artifact_kind`. Refuse a key absent from the standard, a phase
+   mismatch, or a `catalog`/`matrix` kind: those belong to `standards-author`.
 2. **Reuse or create the model.** `models.list` for the project; reuse the ArchiMate model whose
    `meta.phase_code`/`meta.plateau` match. Otherwise `models.create` with `language="archimate"`,
    `language_version="3.2"`, `project_id` and `meta={artifact_type_key, phase_code, plateau}`. One
@@ -186,8 +188,8 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 - **Refused: entries are empty; a diagram whose row carries no elements is a skeleton.**
 - **Refused: the render `graph_hash` `<hash>` is not the published `content_hash` `<hash>`; the
   model changed after publish.**
-- **Refused: the artefact type is not in this tenant's `profile_get` standard; never invent
-  `artifact_type_id`.**
+- **Refused: the artefact type is not in this tenant's `profile_get` standard, or its
+  phase/plateau is not the project's; never invent `artifact_type_id`.**
 - **Refused: self-approval; the author prepares and the distinct approver signs.**
 - Never claim a live ArchiMate metamodel, full 3.2 conformance, or a renderer that derives a
   diagram from a model other than the published `ModelSnapshot`.

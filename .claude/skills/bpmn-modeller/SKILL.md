@@ -75,9 +75,12 @@ start event or no step is refused by the ingest, not repaired by you.
 
 ## Procedure
 
-1. **Resolve the artefact demand.** `architecture.profile_get`; look for a `standard[]` row with
-   `artifact_kind="diagram"` whose key names a process flow. The starter 18-row standard has
-   none. If the adopted standard has none, stop the artefact bridge and hand the missing type to
+1. **Resolve the artefact demand.** `architecture.profile_get`; look for a `standard[]` row for
+   the project's phase and plateau with `artifact_kind="diagram"` whose key names a process flow
+   (`process_flow` once the standard seeds the Phase B type). The profile's
+   `artifact_requirements` is the
+   **mandatory** set, not the allowed set: a non-mandatory row is still usable. If the standard
+   has none at this phase/plateau, stop the artefact bridge and hand the missing type to
    `programme-architect`; the procedure path below still runs. Never invent `artifact_type_id`.
 2. **Author the XML.** Write one `<definitions>` → `<process>` graph with a start event,
    activities, gateways and sequence flows. Use stable ids; name every activity and gateway with
@@ -135,8 +138,8 @@ start event or no step is refused by the ingest, not repaired by you.
 - **Refused: the source is still `draft`; the human `procedures.review_source` gate comes before
   any publication.**
 - **Refused: self-review; the author does not decide their own source.**
-- **Refused: the adopted standard has no process-flow diagram key; hand the type to
-  `programme-architect`, never invent `artifact_type_id`.**
+- **Refused: the standard has no process-flow diagram key at the project's phase/plateau; hand
+  the type to `programme-architect`, never invent `artifact_type_id`.**
 - **Refused: entries are empty; a process-flow row without steps is a skeleton.**
 - **Refused: self-approval; the author prepares and the distinct approver signs.**
 - Never call the models family for this notation, never claim executable BPMN semantics, and never
