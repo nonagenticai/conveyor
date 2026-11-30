@@ -363,12 +363,28 @@ window.installV2 = function (api, enterprise) {
     );
   }
 
-  // SPEC_V2 §5.8 (D69): the public-safe readiness summary a `unit` registry row carries —
-  // story flag, part/scenario counts, the six INVEST booleans and the DoD row/evidence counts.
-  // Values only, never body text; an issue the registry carries no summary for reads "—".
+  // SPEC_V2 §5.8 (D69): the public-safe readiness a `unit` registry row carries. The detail
+  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows
+  // and the DoD rows; an older row carries the summary counts and booleans. Values only, never
+  // the body; an issue the registry carries no readiness for reads "—".
+  const isReadinessDetail = (row) =>
+    !!row &&
+    typeof row === "object" &&
+    (row.schema === "unit-readiness-detail/v1" ||
+      (Array.isArray(row.scenarios) && Array.isArray(row.invest) && Array.isArray(row.dod)));
   function readinessText(issue) {
     const row = (issue || {}).readiness;
     if (!row || typeof row !== "object") return "—";
+    if (isReadinessDetail(row)) {
+      const scenarios = list(row.scenarios);
+      const invest = list(row.invest);
+      const dod = list(row.dod);
+      const met = invest.filter((item) => item && item.met === true).length;
+      const evidenced = dod.filter((item) => item && item.evidenced === true).length;
+      return `story · ${scenarios.length} scenario${
+        scenarios.length === 1 ? "" : "s"
+      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced`;
+    }
     const dor = row.dor || {};
     const dod = row.dod || {};
     const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -382,6 +398,15 @@ window.installV2 = function (api, enterprise) {
     } · ${scenarios} scenario${scenarios === 1 ? "" : "s"} (${count(
       row.verified,
     )} verified) · DoR ${met}/6 · DoD ${count(dod.evidenced)}/${count(dod.rows)} evidenced`;
+  }
+  // A linked-issues readiness cell opens the unit's own page; a row with no issue number stays
+  // plain text. Both the text and the number are escaped.
+  function readinessCell(issue) {
+    const number = issue && issue.number != null ? String(issue.number) : "";
+    const text = E(readinessText(issue));
+    return number
+      ? `<a class="unit-readiness-link" href="#delivery/${E(number)}">${text}</a>`
+      : text;
   }
 
   async function consoleIntake(projectId, issueNumber) {
@@ -748,21 +773,82 @@ window.installV2 = function (api, enterprise) {
     };
   }
 
-  // The unit detail's readiness line (SPEC_V2 §5.8, D69; #937): the route id is an issue number,
-  // joined to the registry this page already loads — the snapshot's programme registry, or the
-  // console's own read of data/issues.json. Values only, never the body; no row (or no summary
-  // on the row) reads "—".
+  // The unit detail's readiness panel (SPEC_V2 §5.8, D69; #937, #1097 P3): the route id is an
+  // issue number, joined to the registry this page already loads — the snapshot's programme
+  // registry, or the console's own read of data/issues.json. A detail row renders the story,
+  // each Gherkin scenario with its `@verify` key, the six INVEST rows and the DoD rows; an older
+  // summary row keeps its one line. Only the typed fields are published, never the body; every
+  // value is escaped, and no row (or no readiness on the row) reads "—".
   function unitReadinessPanel(data, issueNumber) {
+    const wanted = String(issueNumber);
     const registry = list((((data || {}).programme || {}).issue_registry || {}).issues);
-    const rows = registry.length ? registry : list(cs.issues);
-    const issue = rows.find((row) => String(row.number) === String(issueNumber));
+    // The live public registry this page reads is the newer source: prefer a row carrying the
+    // detail over the snapshot's older summary, so the deployed page shows the artefacts the
+    // served registry publishes, not the counts the last publish embedded.
+    const live = list(cs.issues).find((row) => String(row.number) === wanted);
+    const issue =
+      (live && isReadinessDetail((live || {}).readiness)
+        ? live
+        : registry.find((row) => String(row.number) === wanted)) || live;
+    const readiness = (issue || {}).readiness;
+    const unit = ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"];
+    if (!isReadinessDetail(readiness)) {
+      return panel(
+        "Readiness · SPEC_V2 §5.8",
+        `${kv([
+          unit,
+          ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
+        ])}${note(
+          `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
+        )}`,
+      );
+    }
+    const line = (label, values) => {
+      const items = list(values);
+      return `<p class="readiness-line"><span class="mono">${label}</span> ${E(
+        items.length ? items.join("; ") : "—",
+      )}</p>`;
+    };
+    const scenarios = list(readiness.scenarios)
+      .map(
+        (scenario) =>
+          `<div class="readiness-scenario"><p><strong>Scenario: ${E(
+            scenario.name,
+          )}</strong> <span class="mono muted">@verify=${E(
+            scenario.key,
+          )}</span></p>${line("Given", scenario.given)}${line(
+            "When",
+            scenario.when,
+          )}${line("Then", scenario.then)}</div>`,
+      )
+      .join("");
+    const invest = list(readiness.invest).map(
+      (row) =>
+        `<tr><td><strong>${E(row.criterion)}</strong></td><td><small>${E(
+          row.evidence,
+        )}</small></td><td>${B(
+          row.met === true ? "met" : "not met",
+          row.met === true ? "green" : "amber",
+        )}</td></tr>`,
+    );
+    const dod = list(readiness.dod).map(
+      (row) =>
+        `<tr><td class="mono">${E(row.scenario)}</td><td><small>${E(
+          row.evidence,
+        )}</small></td><td>${B(
+          row.evidenced === true ? "evidenced" : "not evidenced",
+          row.evidenced === true ? "green" : "amber",
+        )}</td></tr>`,
+    );
     return panel(
       "Readiness · SPEC_V2 §5.8",
-      `${kv([
-        ["Unit", issueNumber ? `<span class="mono">#${E(issueNumber)}</span>` : "—"],
-        ["Summary", `<span class="mono">${E(readinessText(issue))}</span>`],
-      ])}${note(
-        `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — story, part and scenario counts, the six INVEST tests and the DoD evidence rows. The body itself is never published.`,
+      `${kv([unit, ["Story", E(readiness.story)]])}${
+        scenarios ? `<h3>Scenarios</h3>${scenarios}` : ""
+      }${table(["INVEST", "Evidence", "Met"], invest)}${table(
+        ["DoD scenario", "Evidence", "Evidenced"],
+        dod,
+      )}${note(
+        `Derived from the issue body by <span class="mono">scripts/fetch-issues.sh</span> — the story, the Gherkin scenarios with their <span class="mono">@verify</span> keys, the six INVEST rows and the DoD evidence rows. The body itself is never published; only these typed fields are.`,
       )}`,
     );
   }
@@ -2883,7 +2969,7 @@ window.installV2 = function (api, enterprise) {
         `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
           unitState(issue),
           unitTone(issue),
-        )}</td><td><small class="mono">${E(readinessText(issue))}</small></td></tr>`,
+        )}</td><td><small class="mono">${readinessCell(issue)}</small></td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · Linked issues`,
@@ -3953,7 +4039,7 @@ window.installV2 = function (api, enterprise) {
       return `<tr><td><a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(
         unitState(issue),
         unitTone(issue),
-      )}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${
+      )}</td><td><small class="mono">${readinessCell(issue)}</small></td><td>${
         card ? `<strong>${E(card.name)}</strong><small class="mono">${E(lane ? lane.name : "")}</small>` : `<span class="muted">— not intaken</span>`
       }</td><td>${action}</td></tr>`;
     });
@@ -6749,7 +6835,7 @@ window.installV2 = function (api, enterprise) {
     };
     const issueRows = issues.map(
       (issue) =>
-        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${E(readinessText(issue))}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
+        `<tr><td><a class="e-project-link" href="${E(issue.url)}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> <strong>${E(issue.title)}</strong></td><td>${B(unitState(issue), unitTone(issue))}${statusOf(issue) ? ` <small class="mono">${E(statusOf(issue))}</small>` : ""}</td><td><small class="mono">${readinessCell(issue)}</small></td><td>${cardCell(issue)}</td><td>${laneCell(issue)}</td><td>${runCell(issue)}</td><td>${evidenceCell(issue)}</td></tr>`,
     );
     const issuePanel = panel(
       `${project.key} · GitHub issues`,
