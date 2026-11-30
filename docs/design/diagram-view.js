@@ -220,12 +220,22 @@ window.CONVEYOR_DIAGRAM = (function () {
   }
 
   // ---- the work package's type card --------------------------------------------------
-  // `key` is the package's `artefact`; a standard diagram row of that key names its type. A
-  // key that names another kind, or none, is said to be not a diagram — never drawn as one.
+  // `key` is the package's `artefact`. The rework register writes it as a display form —
+  // "benefits-diagram", "architecture_artifact", "user-stories" — so the match folds case and
+  // separators before comparing against the standard's canonical key or name. A key that names
+  // another kind, or none, is said to be not a diagram — never drawn as one.
+  const fold = (value) =>
+    String(value == null ? "" : value)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
   function packageCard(standard, key) {
     const name = String(key == null ? "" : key).trim();
     if (!name) return "";
-    const row = list(standard).find((item) => item && (item.key === name || item.name === name));
+    const target = fold(name);
+    const row = list(standard).find(
+      (item) => item && (fold(item.key) === target || fold(item.name) === target),
+    );
     if (row && row.artifact_kind === "diagram") {
       return (
         `<div class="diagram-package-card"><span class="rail-label">Diagram artefact</span>` +

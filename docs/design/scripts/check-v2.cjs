@@ -1349,6 +1349,18 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       (await page.locator("#main svg.diagram-view").count()) === 1,
       "the selected diagram is drawn as an inline SVG from its entries",
     );
+    const drawnSvg = await page.locator("#main svg.diagram-view").first();
+    const svgText = await drawnSvg.textContent();
+    check(
+      svgText.includes("Citizen") &&
+        svgText.includes("submits a claim") &&
+        svgText.includes("Assessor"),
+      "the SVG carries the entries' elements and descriptions, not just a frame",
+    );
+    check(
+      (await page.locator("#main svg.diagram-view .diagram-node").count()) >= 4,
+      "the SVG lays out a node per element and per entry",
+    );
     check(
       drawn.includes("Type Solution Concept Diagram") &&
         drawn.includes("phase A") &&

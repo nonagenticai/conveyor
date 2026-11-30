@@ -1830,7 +1830,9 @@ const SNAPSHOT = {
         title: "Publish the tranche-4 delivery contract",
         apply_to: "DLV",
         owner_project: "T9",
-        artefact: "benefits_diagram",
+        // The rework register's own display form (hyphenated), not the standard's canonical
+        // key: the page must resolve what the published register actually writes.
+        artefact: "benefits-diagram",
         scope: "tranche 4",
         depends_on: [],
         subjects: [
