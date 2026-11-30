@@ -290,7 +290,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 3,
+        "claimed": 1,
         "numbers": [
           792,
           806,
@@ -298,11 +298,9 @@
           814,
           815,
           816,
-          817,
-          912,
-          1015
+          817
         ],
-        "open": 3,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -395,7 +393,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           16,
           17,
@@ -425,7 +423,7 @@
           803,
           819
         ],
-        "open": 4,
+        "open": 3,
         "ready": 0,
         "unknown": 0
       }
@@ -727,13 +725,12 @@
       "tranche": 5,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           4,
-          604,
-          952
+          604
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1223,17 +1220,16 @@
       "tranche": 8,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           7,
           136,
           179,
           198,
           620,
-          626,
-          952
+          626
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1270,13 +1266,13 @@
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           8,
           29,
           963
         ],
-        "open": 2,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -1446,13 +1442,12 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           12,
-          30,
-          954
+          30
         ],
-        "open": 2,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -1489,13 +1484,12 @@
       "tranche": 8,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           13,
-          31,
-          952
+          31
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1533,12 +1527,11 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          14,
-          954
+          14
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1580,7 +1573,7 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           15,
           581,
@@ -1591,10 +1584,9 @@
           649,
           656,
           697,
-          734,
-          954
+          734
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2433,14 +2425,13 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           77,
           653,
-          964,
-          976
+          964
         ],
-        "open": 2,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -2896,8 +2887,8 @@
       },
       "total": 52,
       "uncovered": [],
-      "with_open_units": 15,
-      "without_open_units": 37
+      "with_open_units": 10,
+      "without_open_units": 42
     },
     "screens": {
       "actions_invoked": 40,
