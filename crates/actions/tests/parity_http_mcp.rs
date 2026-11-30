@@ -2332,6 +2332,12 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
 async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let entries = [store::architecture::NewEntry {
+            axis_a: "parity".to_owned(),
+            axis_b: "value".to_owned(),
+            value: json!("present"),
+            position: 0,
+        }];
         store::architecture::create_artifact_tx(
             conn,
             ctx.tenant,
@@ -2351,7 +2357,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
                 meta: None,
                 author_id: Some(ctx.alice_user),
             },
-            &[],
+            &entries,
         )
         .await
         .expect("seed an architecture artefact")
