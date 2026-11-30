@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T14:55:14.815978+00:00",
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
       "evidence": [
         "acceptance/programme/S15.toml",
         "docs/evidence/rework/S15.json",
         "docs/evidence/rework/S15/acts.md"
       ],
-      "id": "01a222a7-3b85-7af2-8355-67a55bb7825d",
+      "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
       "job_size": 13,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id",
-      "updated_at": "2026-11-28T14:55:27.107764+00:00",
+      "updated_at": "2026-11-29T20:50:51.336414+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T14:55:14.815978+00:00",
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
       "evidence": [
         "acceptance/programme/S15.toml",
         "docs/evidence/rework/S15.json",
         "docs/evidence/rework/S15/acts.md"
       ],
-      "id": "01a222a7-3b85-7af2-8355-67a55bb7825d",
+      "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
       "job_size": 13,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id",
-      "updated_at": "2026-11-28T14:55:27.107764+00:00",
+      "updated_at": "2026-11-29T20:50:51.336414+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 10,
       "card_id": null,
-      "created_at": "2026-11-28T14:55:14.815978+00:00",
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
       "evidence": [
         "acceptance/programme/S15.toml",
         "docs/evidence/rework/S15.json",
         "docs/evidence/rework/S15/acts.md"
       ],
-      "id": "01a222a7-3b85-7af2-8355-67a55bb7825d",
+      "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
       "job_size": 13,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 8,
       "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id",
-      "updated_at": "2026-11-28T14:55:27.107764+00:00",
+      "updated_at": "2026-11-29T20:50:51.336414+00:00",
       "version": 2
     }
   ],

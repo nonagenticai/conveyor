@@ -83,6 +83,11 @@ enum LivePath {
     ProgrammeCsv,
     /// `/design/data/issues.json` — the live issue registry (U1, #998), from the shared cache.
     Issues,
+    /// `/design/data/standards.json` — the live standards record (#1022), from the publisher's
+    /// rolling ref.
+    StandardsJson,
+    /// `/design/data/standards.js` — the same record as the page's `window.CONVEYOR_STANDARDS`.
+    StandardsJs,
     /// `/design/docs/outputs.js`
     Outputs,
     /// `/design/docs/output-<uuid>.html`
@@ -100,6 +105,8 @@ fn live_path(path: &str) -> Option<LivePath> {
         "/design/data/programme.json" => return Some(LivePath::Programme),
         "/design/data/programme.csv" => return Some(LivePath::ProgrammeCsv),
         "/design/data/issues.json" => return Some(LivePath::Issues),
+        "/design/data/standards.json" => return Some(LivePath::StandardsJson),
+        "/design/data/standards.js" => return Some(LivePath::StandardsJs),
         "/design/docs/outputs.js" => return Some(LivePath::Outputs),
         _ => {}
     }
@@ -160,6 +167,38 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         );
     }
 
+    // #1022: the standards record is the publisher's rolling ref behind the shared 30 s cache;
+    // the committed pack beside the image is its stale fallback. It needs neither the tenant
+    // lookup nor a database read.
+    if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
+        let js = matches!(live, LivePath::StandardsJs);
+        return match crate::record::record(state, js).await {
+            Some((body, stale, age)) => {
+                let etag = format!("\"{}\"", sha256_hex(body.as_bytes()));
+                if let Some(response) = not_modified(headers, &etag) {
+                    return response;
+                }
+                let content_type = if js {
+                    "application/javascript; charset=utf-8"
+                } else {
+                    "application/json; charset=utf-8"
+                };
+                let mut response = hit(body.as_bytes(), content_type, &etag, head, stale);
+                if let Ok(value) = HeaderValue::from_str(&age.to_string()) {
+                    response.headers_mut().insert(
+                        axum::http::HeaderName::from_static("x-record-age-seconds"),
+                        value,
+                    );
+                }
+                response
+            }
+            None => problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the standards record is unavailable",
+            ),
+        };
+    }
+
     let (view, stale) = match build_or_cached(state, slug).await {
         Ok(value) => value,
         Err(Reason::UnknownTenant) => {
@@ -193,6 +232,9 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         },
         LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
             unreachable!("attachment, malformed and issues paths answer before the build")
+        }
+        LivePath::StandardsJson | LivePath::StandardsJs => {
+            unreachable!("the standards record answers before the build")
         }
     };
 

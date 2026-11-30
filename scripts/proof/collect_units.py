@@ -41,7 +41,7 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_REPO = "nonagenticai/conveyor"
@@ -97,6 +97,11 @@ RULES = {
     # for a delivery that merged without one (#869).
     "closesKeyword": "pull.closing_reference/v1",
     "verifyParts": "issue.contract_verify/v2",
+    # The §5.8 story rule and the Gherkin scenario count, from the D1 parser
+    # (`scripts/ci/issue_contract.py`). The story fact encodes the forward-only exemption as
+    # `true`; the scenario count is a reported fact, never a rule.
+    "story": "issue.contract_story/v1",
+    "scenarios": "issue.contract_scenarios/v1",
     "unit": "issue.unit_label/v1",
 }
 
@@ -115,6 +120,19 @@ REDACTIONS = [
     (re.compile(r"\b" + "ts" + r"\." + "net" + r"\b"), "[tailnet]"),
     (re.compile("strato" + "-(?:server|vps)"), "[host]"),
     (re.compile("nonagenticai/" + "gitops-production"), "[private-repo]"),
+    # The estate's node names are the same private fact as a hostname and the public-tree gate
+    # bans them (`scripts/ci/no-private-refs.sh`); a snapshot quoting one must be scrubbed too
+    # (measured 2026-11-30, conveyor#1064). Lookarounds, not consuming delimiters, so two
+    # adjacent names are both replaced.
+    (
+        re.compile(
+            r"(?<![A-Za-z0-9_])(?:"
+            + "hp" + "1" + "|" + "hp" + "2" + "|" + "mf" + "1" + "|"
+            + "worker" + "3" + "|" + "mini" + "1" + "|" + "mini" + "2"
+            + r")(?![A-Za-z0-9_])"
+        ),
+        "[host]",
+    ),
 ]
 
 
@@ -459,6 +477,12 @@ def unit_facts(
         )
 
     verify_parts = contract_verify(issue.get("body") or "") if issue else None
+    if issue is not None:
+        story, scenarios = contract_story(
+            issue.get("body") or "", issue.get("created_at"), issue_number
+        )
+    else:
+        story, scenarios = None, None
 
     facts = {
         "issue": None
@@ -471,6 +495,8 @@ def unit_facts(
         "ciRuns": ci_runs,
         "closesKeyword": closes_keyword,
         "verifyParts": verify_parts,
+        "story": story,
+        "scenarios": scenarios,
         "unit": None if issue is None else "unit" in issue.get("labels", []),
     }
     artifact = sha256_text(
@@ -705,6 +731,26 @@ def board_verify(body: str) -> bool:
     return not any("Verify:" in gap for gap in gaps)
 
 
+def contract_story(
+    body: str, created_at: str | None, issue_number: int | None
+) -> tuple[bool | None, int]:
+    """The §5.8 story fact and the scenario count, derived by the D1 parser.
+
+    Forward-only: an issue created before `STORY_SINCE`, or named in `STORY_EXEMPT`, is
+    exempt, and the exemption is recorded as `true` because the model cannot see a date. An
+    unreadable issue (`created_at` or number absent) is `None` and fails closed in the model.
+    """
+    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+    import issue_contract  # noqa: PLC0415
+
+    scenarios = issue_contract.readiness_summary(body)["scenarios"]
+    if not created_at or issue_number is None:
+        return None, scenarios
+    created = date.fromisoformat(created_at[:10])
+    required = issue_contract.story_required(created, issue_number)
+    return (not required) or (not issue_contract.story_gaps(body)), scenarios
+
+
 def local_rules(facts: dict) -> dict[str, bool]:
     """The model's rules, mirrored for the report only. The kernel proves the truth."""
     issue = facts["issue"]
@@ -719,6 +765,7 @@ def local_rules(facts: dict) -> dict[str, bool]:
         "mergeComplete": merge_complete,
         "closesKeyword": facts["closesKeyword"] is True,
         "verifyParts": facts["verifyParts"] is True or facts.get("unit") is False,
+        "storyShape": facts["story"] is True or facts.get("unit") is False,
     }
 
 
@@ -910,6 +957,7 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
             "mergeComplete",
             "closesKeyword",
             "verifyParts",
+            "storyShape",
         )
     }
     issues = {issue["number"]: issue for issue in snapshot["issues"]}
@@ -1270,21 +1318,36 @@ def self_test() -> int:
                 "state": "closed",
                 "created_at": "2026-11-12T00:00:00Z",
                 "labels": ["unit"],
-                "body": "## Parts and acceptance criteria\n\n### P1\nVerify: `true`\n",
+                "body": (
+                    "## User story\n\n"
+                    "As a delivery lead, I want a unit, so that it lands.\n\n"
+                    "## Parts and acceptance criteria\n\n"
+                    "### P1\n\n"
+                    "@verify=P1.1\nScenario: one\n  Given a part\n  When it is built\n  Then it works\n\n"
+                    "@verify=P1.2\nScenario: two\n  Given a part\n  When it is checked\n  Then it passes\n\n"
+                    "Verify: `true`\n"
+                ),
                 "title": "unit one",
             },
             {
                 "number": 2,
                 "state": "open",
-                "created_at": "2026-11-13T00:00:00Z",
+                "created_at": "2026-11-29T00:00:00Z",
                 "labels": ["unit"],
-                "body": "## Parts and acceptance criteria\n\n### P1\nVerify: `true`\n",
+                "body": (
+                    "## User story\n\n"
+                    "As a delivery lead, I want a unit, so that it lands.\n\n"
+                    "## Parts and acceptance criteria\n\n"
+                    "### P1\n\n"
+                    "@verify=P1.1\nScenario: one\n  Given a part\n  When it is built\n  Then it works\n\n"
+                    "Verify: `true`\n"
+                ),
                 "title": "unit two",
             },
             {
                 "number": 3,
                 "state": "closed",
-                "created_at": "2026-11-14T00:00:00Z",
+                "created_at": "2026-11-29T00:00:00Z",
                 "labels": ["unit"],
                 "body": "## Parts and acceptance criteria\n\n### P1\nno acceptance\n",
                 "title": "unit three",
@@ -1448,14 +1511,21 @@ def self_test() -> int:
     assert one["ciRuns"] == 1, "only the pull_request run counts"
     assert one["closesKeyword"] is True and one["verifyParts"] is True
     assert one["unit"] is True, "the label is the unit fact"
+    assert one["story"] is True, "a pre-contract unit is exempt, never failed"
+    assert one["scenarios"] == 2, "the scenario count is observed for every unit"
 
     two = units["x/y#2"]["facts"]
     assert two["issue"] == "pending" and two["pull"] == "merged"
+    assert two["story"] is True, "a post-contract unit with the story passes"
 
     three = units["x/y#3"]["facts"]
     assert three["verifyParts"] is False, "the body carries no Verify line"
     assert three["unit"] is True
     assert three["ciRuns"] == 3
+    assert three["story"] is False, "a post-contract body without the story fails"
+
+    assert local_rules(one)["storyShape"] is True
+    assert local_rules(three)["storyShape"] is False
 
     five = units["x/y#5"]["facts"]
     assert five["unit"] is False, "a bug issue is not a unit"
@@ -1466,6 +1536,7 @@ def self_test() -> int:
     orphan = units["x/y#pr-12"]["facts"]
     assert orphan["issue"] is None and orphan["pull"] == "merged"
     assert orphan["closesKeyword"] is None and orphan["verifyParts"] is None
+    assert orphan["story"] is None and orphan["scenarios"] is None
     assert orphan["unit"] is None, "no issue is unknown, not non-unit"
     assert units["x/y#pr-12"]["pull_ref"] == "issue/9-x"
     assert units["x/y#pr-12"]["pull_number"] == 12
@@ -1595,6 +1666,11 @@ def self_test() -> int:
     finally:
         urllib.request.urlopen = original
     assert seen.get("user-agent") == "conveyor-collector/1.0", seen
+
+    # The public-repo rule bans the estate's node names; the redaction mirrors it so a snapshot
+    # that quotes one is scrubbed before it can be committed (measured 2026-11-30, conveyor#1064).
+    assert redact_text("node " + "hp" + "2" + " ran") == "node [host] ran"
+    assert redact_text("on " + "worker" + "3" + " and " + "mini" + "1") == "on [host] and [host]"
 
     print("self-test: ok")
     return 0

@@ -3813,7 +3813,12 @@
    ],
    "failure_scenario": "A tenant-authored process call names a workflow key; no catalogue row resolves, so the workflow-second limb is unusable outside tests.",
    "acceptance": "Ship the workflows catalogue, or declare the workflow limb out of scope and stop claiming it as built.",
-   "owner_project": "S13"
+   "owner_project": "S13",
+   "resolved_by": {
+    "commit": "4c74f39ee83c698d7fda1066e1bacd016e7cd4d8",
+    "test": "crates/store/tests/process_seed.rs::the_workflows_catalogue_loads, crates/actions/tests/call_step.rs::a_call_step_resolves_a_catalogue_workflow",
+    "evidence": "the store suite's the_workflows_catalogue_loads and the actions suite's a_call_step_resolves_a_catalogue_workflow both pass; seed/processes/workflows/catalogue.yaml publishes flow.card-brief, flow.card-note and flow.document-revise; docs/evidence/rework/tranche-8/p31-workflows-catalogue.md"
+   }
   },
   {
    "id": "v1-s14-1",

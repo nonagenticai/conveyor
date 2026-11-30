@@ -12,8 +12,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
-      "id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
+      "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
       "kind": "scope",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -22,7 +22,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -31,7 +31,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -40,7 +40,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -49,7 +49,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -58,7 +58,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -67,7 +67,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -76,7 +76,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -85,7 +85,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -94,7 +94,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -103,7 +103,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -112,7 +112,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -121,7 +121,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -130,7 +130,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -139,7 +139,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -148,7 +148,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -157,7 +157,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -166,7 +166,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -186,7 +186,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -198,9 +198,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:13.964101+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:25.312162+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -216,8 +216,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
-      "id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
+      "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
       "kind": "scope",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -226,7 +226,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -235,7 +235,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -244,7 +244,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -253,7 +253,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -262,7 +262,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -271,7 +271,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -280,7 +280,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -289,7 +289,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -298,7 +298,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -307,7 +307,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -316,7 +316,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -325,7 +325,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -334,7 +334,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -343,7 +343,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -352,7 +352,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -361,7 +361,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -370,7 +370,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -390,7 +390,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -402,16 +402,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:13.964101+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:25.312162+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
-      "id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
+      "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
       "kind": "schedule",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -420,7 +420,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -429,7 +429,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -438,7 +438,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -447,7 +447,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -456,7 +456,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -465,7 +465,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -474,7 +474,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -483,7 +483,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -492,7 +492,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -501,7 +501,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -510,7 +510,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -519,7 +519,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -528,7 +528,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -537,7 +537,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -546,7 +546,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -555,7 +555,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -564,7 +564,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -584,7 +584,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -596,16 +596,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.120514+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:27.284859+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
-      "id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
+      "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
       "kind": "cost",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -614,7 +614,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -623,7 +623,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -632,7 +632,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -641,7 +641,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -650,7 +650,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -659,7 +659,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -668,7 +668,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -677,7 +677,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -686,7 +686,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -695,7 +695,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -704,7 +704,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -713,7 +713,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -722,7 +722,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -731,7 +731,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -740,7 +740,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -749,7 +749,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -758,7 +758,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -778,7 +778,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -790,9 +790,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.420114+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:31.387863+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -812,8 +812,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
-      "id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
+      "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
       "kind": "schedule",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -822,7 +822,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -831,7 +831,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -840,7 +840,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -849,7 +849,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -858,7 +858,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -867,7 +867,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -876,7 +876,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -885,7 +885,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -894,7 +894,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -903,7 +903,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -912,7 +912,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -921,7 +921,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -930,7 +930,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -939,7 +939,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -948,7 +948,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -957,7 +957,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -966,7 +966,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -986,7 +986,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -998,9 +998,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.120514+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:27.284859+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -1016,8 +1016,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
-      "id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
+      "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
       "kind": "scope",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -1026,7 +1026,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1035,7 +1035,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1044,7 +1044,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1053,7 +1053,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1062,7 +1062,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1071,7 +1071,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1080,7 +1080,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1089,7 +1089,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1098,7 +1098,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1107,7 +1107,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1116,7 +1116,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1125,7 +1125,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1134,7 +1134,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1143,7 +1143,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -1152,7 +1152,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1161,7 +1161,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -1170,7 +1170,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1190,7 +1190,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -1202,16 +1202,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:13.964101+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:25.312162+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
-      "id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
+      "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
       "kind": "schedule",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -1220,7 +1220,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1229,7 +1229,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1238,7 +1238,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1247,7 +1247,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1256,7 +1256,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1265,7 +1265,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1274,7 +1274,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1283,7 +1283,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1292,7 +1292,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1301,7 +1301,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1310,7 +1310,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1319,7 +1319,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1328,7 +1328,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1337,7 +1337,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -1346,7 +1346,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1355,7 +1355,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -1364,7 +1364,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1384,7 +1384,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -1396,16 +1396,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.120514+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:27.284859+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
-      "id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
+      "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
       "kind": "cost",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -1414,7 +1414,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1423,7 +1423,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1432,7 +1432,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1441,7 +1441,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1450,7 +1450,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1459,7 +1459,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1468,7 +1468,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1477,7 +1477,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1486,7 +1486,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1495,7 +1495,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1504,7 +1504,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1513,7 +1513,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1522,7 +1522,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1531,7 +1531,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -1540,7 +1540,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1549,7 +1549,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -1558,7 +1558,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1578,7 +1578,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -1590,9 +1590,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.420114+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:31.387863+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -1612,8 +1612,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
-      "id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
+      "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
       "kind": "cost",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -1622,7 +1622,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1631,7 +1631,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1640,7 +1640,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1649,7 +1649,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1658,7 +1658,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1667,7 +1667,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1676,7 +1676,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1685,7 +1685,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1694,7 +1694,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1703,7 +1703,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1712,7 +1712,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1721,7 +1721,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1730,7 +1730,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1739,7 +1739,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -1748,7 +1748,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1757,7 +1757,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -1766,7 +1766,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1786,7 +1786,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -1798,9 +1798,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.420114+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:31.387863+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -1816,8 +1816,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
-      "id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
+      "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
       "kind": "scope",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -1826,7 +1826,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1835,7 +1835,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1844,7 +1844,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1853,7 +1853,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -1862,7 +1862,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1871,7 +1871,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1880,7 +1880,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -1889,7 +1889,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1898,7 +1898,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1907,7 +1907,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1916,7 +1916,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -1925,7 +1925,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1934,7 +1934,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -1943,7 +1943,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -1952,7 +1952,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1961,7 +1961,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -1970,7 +1970,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -1990,7 +1990,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -2002,16 +2002,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:13.964101+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:25.312162+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
-      "id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
+      "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
       "kind": "schedule",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -2020,7 +2020,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2029,7 +2029,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2038,7 +2038,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2047,7 +2047,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2056,7 +2056,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2065,7 +2065,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2074,7 +2074,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2083,7 +2083,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2092,7 +2092,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2101,7 +2101,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2110,7 +2110,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2119,7 +2119,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2128,7 +2128,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2137,7 +2137,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -2146,7 +2146,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2155,7 +2155,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -2164,7 +2164,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2184,7 +2184,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -2196,16 +2196,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.120514+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:27.284859+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
-      "id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
+      "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
       "kind": "cost",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -2214,7 +2214,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2223,7 +2223,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2232,7 +2232,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2241,7 +2241,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2250,7 +2250,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2259,7 +2259,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2268,7 +2268,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2277,7 +2277,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2286,7 +2286,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2295,7 +2295,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2304,7 +2304,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2313,7 +2313,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2322,7 +2322,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2331,7 +2331,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -2340,7 +2340,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2349,7 +2349,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -2358,7 +2358,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2378,7 +2378,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -2390,9 +2390,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.420114+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:31.387863+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],
@@ -2411,14 +2411,14 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "card_id": null,
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a222a6-4dd9-7f47-aad2-aff8f28dfb2e",
+      "id": "01a2290d-4592-7dc3-a4fa-b5bbe07f78a7",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+        "baseline_id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
         "description": "Approve the scope baseline",
         "gate_policy": {
           "floor": 1,
@@ -2426,23 +2426,23 @@ The record the section derives from, or an explicit absence.
         }
       },
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-28T14:54:26.796992+00:00",
+      "updated_at": "2026-11-29T20:45:28.923436+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a222a6-4e72-7803-b78d-2acd82e0389a",
+      "id": "01a2290d-4d39-7144-b381-0971cc3e4169",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+        "baseline_id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
         "description": "Approve the schedule baseline",
         "gate_policy": {
           "floor": 1,
@@ -2450,23 +2450,23 @@ The record the section derives from, or an explicit absence.
         }
       },
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-28T14:54:14.264756+00:00",
+      "updated_at": "2026-11-29T20:44:29.357522+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a222a6-4f9f-7296-80ca-58bfc1b02a62",
+      "id": "01a2290d-5d40-7b85-9321-c237f66f0aa3",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+        "baseline_id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
         "description": "Approve the cost baseline",
         "gate_policy": {
           "floor": 1,
@@ -2474,11 +2474,11 @@ The record the section derives from, or an explicit absence.
         }
       },
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-28T14:54:14.565949+00:00",
+      "updated_at": "2026-11-29T20:44:33.586339+00:00",
       "version": 2
     }
   ],
@@ -2494,8 +2494,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:13.964101+00:00",
-      "id": "01a222a6-4dd7-71e2-b652-66d5f1b7a071",
+      "created_at": "2026-11-29T20:44:25.312162+00:00",
+      "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
       "kind": "scope",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -2504,7 +2504,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2513,7 +2513,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2522,7 +2522,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2531,7 +2531,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2540,7 +2540,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2549,7 +2549,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2558,7 +2558,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2567,7 +2567,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2576,7 +2576,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2585,7 +2585,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2594,7 +2594,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2603,7 +2603,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2612,7 +2612,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2621,7 +2621,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -2630,7 +2630,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2639,7 +2639,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -2648,7 +2648,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2668,7 +2668,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -2680,16 +2680,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:13.964101+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:25.312162+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.120514+00:00",
-      "id": "01a222a6-4e70-7636-9768-16321e7e4dea",
+      "created_at": "2026-11-29T20:44:27.284859+00:00",
+      "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
       "kind": "schedule",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -2698,7 +2698,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2707,7 +2707,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2716,7 +2716,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2725,7 +2725,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2734,7 +2734,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2743,7 +2743,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2752,7 +2752,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2761,7 +2761,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2770,7 +2770,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2779,7 +2779,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2788,7 +2788,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2797,7 +2797,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2806,7 +2806,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -2815,7 +2815,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -2824,7 +2824,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2833,7 +2833,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -2842,7 +2842,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -2862,7 +2862,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -2874,16 +2874,16 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.120514+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:27.284859+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     },
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-28T14:54:14.420114+00:00",
-      "id": "01a222a6-4f9b-73e6-b70e-da35e203d286",
+      "created_at": "2026-11-29T20:44:31.387863+00:00",
+      "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
       "kind": "cost",
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "snapshot": {
@@ -2892,7 +2892,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S06c-B4",
-            "id": "01a222a6-4d31-72d7-b58e-aa2a86424c68",
+            "id": "01a2290d-3dde-784c-8f5d-8a1ce420e58f",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2901,7 +2901,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B3",
-            "id": "01a222a6-4ca2-7021-b6ae-76f82a1be795",
+            "id": "01a2290d-3690-7ca2-9eaf-ce18c4d260ec",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2910,7 +2910,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B2",
-            "id": "01a222a6-4c15-71e8-8025-de6e156a2276",
+            "id": "01a2290d-2ec5-7e77-b9a0-4d4b8636962d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2919,7 +2919,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-B1",
-            "id": "01a222a6-4b89-79d3-8a5e-27f3356984f7",
+            "id": "01a2290d-27ea-7425-8d45-7e69a93c7259",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -2928,7 +2928,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D3",
-            "id": "01a222a6-4af7-715d-8cb9-485c4962babf",
+            "id": "01a2290d-2013-7023-a9d0-39477561ed04",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2937,7 +2937,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D2",
-            "id": "01a222a6-4a61-710f-be32-91a0f176862a",
+            "id": "01a2290d-18c2-73a3-96d5-3aadc1450ecf",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2946,7 +2946,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-D1",
-            "id": "01a222a6-49cd-72c8-bae0-e16625b9f1ac",
+            "id": "01a2290d-118f-79db-945c-573839d4e52f",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -2955,7 +2955,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A4",
-            "id": "01a222a6-4940-7157-b0be-46c3bb6c14c8",
+            "id": "01a2290d-0949-79d0-88d3-57d990012adf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2964,7 +2964,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A3",
-            "id": "01a222a6-48b6-720b-9a6a-8d01448f2048",
+            "id": "01a2290d-0172-70c5-90c6-4223b88e871d",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2973,7 +2973,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A2",
-            "id": "01a222a6-4825-7ce9-8ff4-1d6c4e084e09",
+            "id": "01a2290c-f8fc-7592-b20c-a8d4e6efcdcf",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2982,7 +2982,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-A1",
-            "id": "01a222a6-479b-7003-be9f-b9c09a148caa",
+            "id": "01a2290c-f19d-7954-bd16-6d4576745494",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -2991,7 +2991,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I3",
-            "id": "01a222a6-470e-7d10-ad6c-f6062b3e728a",
+            "id": "01a2290c-eb1a-7b45-82e5-2448fff18f7b",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -3000,7 +3000,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I2",
-            "id": "01a222a6-4681-7353-9df6-3e5ee3f01bb8",
+            "id": "01a2290c-e37b-7bf2-a6e4-eec04facee35",
             "impact": null,
             "kind": "issue",
             "severity": "P2",
@@ -3009,7 +3009,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-I1",
-            "id": "01a222a6-45f2-7cf2-93de-3d0d10bce1fa",
+            "id": "01a2290c-dcba-7126-b861-9b485645ceb8",
             "impact": null,
             "kind": "issue",
             "severity": "P1",
@@ -3018,7 +3018,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R3",
-            "id": "01a222a6-4562-7421-8a21-73815103546c",
+            "id": "01a2290c-d4b8-728a-85b6-56989a2769e9",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -3027,7 +3027,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R2",
-            "id": "01a222a6-44d4-7638-85f5-f132b8e0bd72",
+            "id": "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
             "impact": 4,
             "kind": "risk",
             "severity": "medium",
@@ -3036,7 +3036,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S06c-R1",
-            "id": "01a222a6-4448-79f1-ac11-3a908678ecee",
+            "id": "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
             "impact": 3,
             "kind": "risk",
             "severity": "medium",
@@ -3056,7 +3056,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 8,
-            "id": "01a222a6-4dd2-7dd6-8ac3-1fcced4e47e9",
+            "id": "01a2290d-4578-7a89-8922-10c0a0cacdbd",
             "job_size": 8,
             "kind": "deliverable",
             "parent_id": null,
@@ -3068,9 +3068,9 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-28T14:54:14.420114+00:00",
-      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
-      "taken_by_name": "conveyor-e2e",
+      "taken_at": "2026-11-29T20:44:31.387863+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
       "version": 1
     }
   ],

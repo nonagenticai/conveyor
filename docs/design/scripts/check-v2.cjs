@@ -601,7 +601,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         },
       });
     });
-    await nav("portfolio");
+    await nav("contribute");
     const freshRibbon = await page.locator("#main").innerText();
     check(
       freshRibbon.includes("deployed build 2026-11-15T00:00:00Z") &&

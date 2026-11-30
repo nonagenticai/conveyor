@@ -1,4 +1,4 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-951/scripts/rework-project.py --project S15 --content docs/evidence/rework/tranche-7/rework-content-S15.json --tranche-label tranche 7 --demo-cadence 01a22294-e26f-77e6-9424-3ae8e8c5eaa0 --keep-active
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1020/scripts/rework-project.py --project S15 --content docs/evidence/rework/tranche-7/rework-content-S15.json --tranche-label tranche 7 --demo-cadence 01a22792-6752-7757-800e-3f4a35c95177 --keep-active
 
   reopen: not needed
   charter: already approved
@@ -60,10 +60,186 @@ S15: 8 acts recorded
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-951/scripts/publish-artefact-bodies.py --apply --project S15 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S15-snap-1dedzfdu/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S15-snap-1dedzfdu/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-951/docs/evidence/rework/batch/tranche-7/S15-bodies --local-bin /tmp/conv951-bin/conveyor
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1020/scripts/publish-artefact-bodies.py --apply --project S15 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S15-snap-2mjnlmsb/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S15-snap-2mjnlmsb/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-1020/docs/evidence/rework/batch/tranche-7/S15-bodies --local-bin /tmp/conv-deliver/conveyor
 
+{
+  "schema": "artefact-publication/v1",
+  "applied": [],
+  "skipped": [
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "change-control",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "compliance-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "delivery-contract",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "project-baseline",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "project-registers",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "project-wbs",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S15",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 5,
+    "present": 6,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 6
+  }
+}
 
-{"code": "TRANSPORT", "message": "documents.compose: error: documents.compose refused (413): the output body is 637461 bytes; the cap is 262144\nFAILED: documents.compose: transport exited 1"}
 
 [exit 1]
 
