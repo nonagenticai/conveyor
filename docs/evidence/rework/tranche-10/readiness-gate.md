@@ -86,11 +86,12 @@ publish and decide. The two record P1s (`closed_without_closure_review`,
 and clear at the factory. The preview's record checks therefore stay red at the pin; they are the
 factory's acts, not the pack's.
 
-## T5's manifest — two changes, both recorded
+## T5's manifest — three changes, all recorded
 
 T5 is a closing member of the tranche (S12 is too now, since #965 met its gate). Its manifest had
 one recorded change before the first round (the pin); the review adds the two closure checks a
-closing member must run.
+closing member must run, and the execution rewrites the gate statement to the accepted form the
+closed project requires.
 
 1. **The pin is aligned, not weakened.** `T5-project` expected `active` while the record row was
    `closed`; it now states `closed`, the record's measured status, and `rework-batch.py::closes_project`
@@ -101,6 +102,13 @@ closing member must run.
    other than the requester, targeting this project). The manifest now has 17 checks, all named in
    `gate_checks`. (`S20.toml` pins `active` and carries no closure checks, so the tranche-9 S20 is
    not an exemplar for these two.)
+3. **The gate statement is rewritten to the accepted form.** The manifest said "T5 is NOT built,
+   and its acceptance — `SPEC_V2` §12: … — is the condition on which it may be closed, not a claim
+   that it is met." With the project closing, that sentence would be false in the acceptance
+   record itself; it now reads "T5 is accepted when `SPEC_V2` §12's T5 acceptance is met: …",
+   mirroring `S12.toml`'s accepted form. This is prose only: `gate_checks` changes solely by the
+   two closure checks above, and no check is removed or downgraded. Evidence: `t5-pin.json`
+   (`gate_statement`).
 
 Readbacks:
 
@@ -121,9 +129,10 @@ approver before closing. `rework-project.py` refuses a close without `content.cl
 `content.closure_review`, which the pack carries.
 
 T5's three CODE packages (`v1-p119-1`, `v1-p93-1`, `v1-w1b-3`) are carried by #962, #975 and #976
-respectively (the owner's 2026-11-28 split); #962's `v1-p93-1` landed at `8588c1edf` (PR #978), so the
-receipt is green only when #975 and #976 land and the closure gate is decided, and the pack does not
-pretend to clear them.
+respectively (the owner's 2026-11-28 split); #962's `v1-p93-1` landed at `8588c1edf` (PR #978).
+Both #975 (PR #988) and #976 (PR #1001) landed on 2026-11-29; the execution records the three
+measured resolutions in `docs/evidence/v1-conformance-findings.json` (commit, executable test and
+PR check result — detail in `execution-live.md`).
 
 ## Record readiness (replay record, schema 110)
 

@@ -29,7 +29,7 @@
 <p>The tranche-9 review recorded <code>continue</code> at <code>2026-11-30T08:09:58.513344+01</code> (<code>07:09:58Z</code>), closing tranche 9 and authorising tranche 10 by review <code>01a22b4a-01d3-7976-b598-371487f880e3</code>. The live pre-state was: tr10 <code>planned</code>, <code>review_at</code> NULL, zero <code>tranche-10</code> cadence rows, zero <code>unit='tranche-10'</code> documents.</p>
 <h2 id="p1--the-readiness-promotion">P1 — the readiness promotion</h2>
 <p><code>python3 scripts/promote-record.py --apply --journal docs/evidence/record/journal.jsonl --local-bin /tmp/conv-deliver/conveyor --tenant nonagentic --programme-id 01a1d039-0d24-7d16-ae52-4841e96ccfac --output /tmp/tr10/promotion.json</code> → exit 0; all ten tranche-10 acts created. One historical act refused: <code>tranche-authorise:4</code> (409, "the next tranche cannot be authorised") — a non-replayable historical authorisation, recorded here, not hidden; it is not a tranche-10 act.</p>
-<p>The live rows read back on a fresh snapshot:</p>
+<p>The rows the promotion created, read back live — the cadences, PI documents and lesson on a fresh snapshot; the plan approval from the live <code>approval</code> row, which the snapshot does not export:</p>
 <table>
 <thead>
 <tr>
@@ -72,6 +72,7 @@
 </tr>
 </tbody>
 </table>
+<p>The plan approval is a live <code>approval</code> row — gate <code>cadences.approve_plan</code>, status <code>approved</code>, decision <code>approve</code> by <code>01a1cf1e</code> — and its creation is recorded in <code>/tmp/tr10/promotion.json</code>; the snapshot export does not carry approvals, so it is cited from the live row, not the snapshot.</p>
 <p>The PI cadence meta names the live document ids, and the refinement WSJF inputs are exact: S12 <code>{8,7,6,8}</code>, T5 <code>{9,6,9,13}</code>. The lesson is linked to the retro cadence.</p>
 <h2 id="p2--the-factory">P2 — the factory</h2>
 <p>Pre-write snapshot <code>3b18ffbd6</code> (the lane head); both content checks exit 0; the dry run exits 0 with <code>S12 DRY</code> / <code>T5 DRY</code>, blocked 0. The live factory then ran (<code>rework-batch.py --tranche 10 … --publish</code>, exit 0):</p>

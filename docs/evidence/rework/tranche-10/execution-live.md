@@ -20,7 +20,9 @@ tranche-10 acts created. One historical act refused: `tranche-authorise:4` (409,
 tranche cannot be authorised") — a non-replayable historical authorisation, recorded here,
 not hidden; it is not a tranche-10 act.
 
-The live rows read back on a fresh snapshot:
+The rows the promotion created, read back live — the cadences, PI documents and lesson on a
+fresh snapshot; the plan approval from the live `approval` row, which the snapshot does not
+export:
 
 | Row | Live id |
 |---|---|
@@ -32,6 +34,10 @@ The live rows read back on a fresh snapshot:
 | PI objectives (published, P0) | `01a22b54-f493-7705-ba0d-4af32879d46b` |
 | plan approval (approved) | `01a22b55-1dc9-7edd-9385-4aec24c714fa` |
 | retro lesson | `01a22b55-4114-7f05-992e-9863836b9232` |
+
+The plan approval is a live `approval` row — gate `cadences.approve_plan`, status `approved`,
+decision `approve` by `01a1cf1e` — and its creation is recorded in `/tmp/tr10/promotion.json`;
+the snapshot export does not carry approvals, so it is cited from the live row, not the snapshot.
 
 The PI cadence meta names the live document ids, and the refinement WSJF inputs are exact:
 S12 `{8,7,6,8}`, T5 `{9,6,9,13}`. The lesson is linked to the retro cadence.

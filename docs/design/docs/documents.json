@@ -3921,8 +3921,8 @@
       "path": "docs/evidence/rework/tranche-10/execution-live.html",
       "source": "docs/evidence/rework/tranche-10/execution-live.md",
       "section": "Evidence",
-      "sha256": "6afb05b2e7328bee40fc17202884f0bf9d34c5e5b1b2afeee2b40521b12acced",
-      "bytes": 4589,
+      "sha256": "f1ef803480043837c77261a9f3ba1697229aaa60bbaa9531f3ef590d70e767cb",
+      "bytes": 5030,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/execution-live.md"
     },
     {
@@ -3930,8 +3930,8 @@
       "path": "docs/evidence/rework/tranche-10/readiness-gate.html",
       "source": "docs/evidence/rework/tranche-10/readiness-gate.md",
       "section": "Evidence",
-      "sha256": "3cc31c3e63cdef66a009c32515c275c4e9e28112a6c83a39307b109e2688403a",
-      "bytes": 34557,
+      "sha256": "30e0b109ed1634b028da3e6c2fa010ed3e7a60f58b9d91f9b5b90dc4ab5319e7",
+      "bytes": 35372,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/readiness-gate.md"
     },
     {

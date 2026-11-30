@@ -32,6 +32,11 @@
     "gate_checks_total": 17,
     "mirrors": "S12-closure-outputs/S12-closure-gate and the tranche-9 S20 correction (D4)"
   },
+  "gate_statement": {
+    "change": "the gate text moved from \"T5 is NOT built, and its acceptance ... is the condition on which it may be closed, not a claim that it is met\" to the accepted form \"T5 is accepted when SPEC_V2 §12's T5 acceptance is met: ...\"",
+    "why": "the project closes in this unit; a closed project whose own manifest still says it is not built is false in the acceptance record itself; the accepted form mirrors S12.toml's gate",
+    "checks_unchanged": "prose only: gate_checks changes solely by the two closure checks recorded above; no check is removed or downgraded"
+  },
   "readbacks": {
     "manifest_status": "python3 -c 'import importlib.util; spec=importlib.util.spec_from_file_location(\"rb\",\"scripts/rework-batch.py\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); assert m.manifest_status(\"T5\")==\"closed\", m.manifest_status(\"T5\"); print(\"T5-project pin: closed\")' -> T5-project pin: closed",
     "closes_project": "python3 -c 'import importlib.util,json; spec=importlib.util.spec_from_file_location(\"rb\",\"scripts/rework-batch.py\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); c=json.load(open(\"docs/evidence/rework/tranche-10/rework-content-T5.json\")); print(m.closes_project({\"key\":\"T5\",\"meta\":{\"issues\":[77,653]}}, {77:\"CLOSED\",653:\"CLOSED\"}, c))' -> True",
