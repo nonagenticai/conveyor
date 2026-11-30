@@ -13,8 +13,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "The consolidation store prunes document versions, and a document ingested by two cards is one document by content. A prune driven by one card's source can therefore remove a version another card's run cited. The card-id header on ingested documents is the defence: it makes the ingest attributable, so the prune can be scoped to the sources this card actually introduced.",
       "code": "S15-R1",
-      "created_at": "2026-11-28T14:55:12.378914+00:00",
-      "id": "01a222a7-31fd-7e85-970e-59537fed5f01",
+      "created_at": "2026-11-29T20:49:26.547542+00:00",
+      "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
       "impact": 4,
       "kind": "risk",
       "links": {
@@ -36,15 +36,15 @@ The record the section derives from, or an explicit absence.
       "severity": "high",
       "status": "open",
       "title": "Cross-source dedupe on prune can delete a document two cards share",
-      "updated_at": "2026-11-28T14:55:12.378914+00:00",
+      "updated_at": "2026-11-29T20:49:26.547542+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The slice plan's build record closes steps 1\u20134 and leaves step 5's seven actions open. The model, the tables and the seed exist; the action surface that exposes them does not yet. A pack that claimed completion would be describing a product the tree does not hold, so the risk is recorded at the level the plan states.",
       "code": "S15-R2",
-      "created_at": "2026-11-28T14:55:12.526021+00:00",
-      "id": "01a222a7-3291-73f3-82f0-1684422ef2dd",
+      "created_at": "2026-11-29T20:49:28.15536+00:00",
+      "id": "01a22911-e465-7299-9f7b-eed7b8137261",
       "impact": 4,
       "kind": "risk",
       "links": {
@@ -66,15 +66,15 @@ The record the section derives from, or an explicit absence.
       "severity": "high",
       "status": "open",
       "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt",
-      "updated_at": "2026-11-28T14:55:12.526021+00:00",
+      "updated_at": "2026-11-29T20:49:28.15536+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "Two properties the gate depends on are not demonstrated: that a retrieval is bound to a pinned pack rather than to whatever the store currently holds, and that `memory.remember` joins the run's own transaction. Both are named as unproved in the build record, and an unproved property in a gate is a hypothesis.",
       "code": "S15-R3",
-      "created_at": "2026-11-28T14:55:12.668459+00:00",
-      "id": "01a222a7-331f-7c58-a06f-d242b168041f",
+      "created_at": "2026-11-29T20:49:29.933793+00:00",
+      "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
       "impact": 3,
       "kind": "risk",
       "links": {
@@ -96,7 +96,7 @@ The record the section derives from, or an explicit absence.
       "severity": "medium",
       "status": "open",
       "title": "Pack-bound retrieval and the run-transactional memory write are unproved",
-      "updated_at": "2026-11-28T14:55:12.668459+00:00",
+      "updated_at": "2026-11-29T20:49:29.933793+00:00",
       "version": 1
     }
   ],
@@ -117,8 +117,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "At the 2026-11-28 snapshot the project row is active and its model is in the tree, but the snapshot carries no charter asset, no approved baseline, no delivery contract, no Phase A\u2013D set and no compliance review. The gap is a record gap rather than a product gap; this pack supplies the set.",
       "code": "S15-I1",
-      "created_at": "2026-11-28T14:55:12.807263+00:00",
-      "id": "01a222a7-33aa-73b8-93b7-c4c9939b3ab8",
+      "created_at": "2026-11-29T20:49:31.742172+00:00",
+      "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -136,15 +136,15 @@ The record the section derives from, or an explicit absence.
       "severity": "P1",
       "status": "open",
       "title": "The record carried no charter, baseline, contract or Phase-G review",
-      "updated_at": "2026-11-28T14:55:12.807263+00:00",
+      "updated_at": "2026-11-29T20:49:31.742172+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The project declares outputs it had not published, which is why the audit reports an unpublished declared output against S15 and not against its two siblings. The pack authors and publishes the declared outputs; the finding clears on the receipt rather than on an allowlist edit.",
       "code": "S15-I2",
-      "created_at": "2026-11-28T14:55:12.949773+00:00",
-      "id": "01a222a7-3438-7c8e-98b9-31015859d742",
+      "created_at": "2026-11-29T20:49:33.683478+00:00",
+      "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -162,15 +162,15 @@ The record the section derives from, or an explicit absence.
       "severity": "P1",
       "status": "open",
       "title": "A declared output was unpublished, so the pack surface and the record disagreed",
-      "updated_at": "2026-11-28T14:55:12.949773+00:00",
+      "updated_at": "2026-11-29T20:49:33.683478+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "Step 4's check excluded `capability.rs` by name, which is the very file the step creates, so the exclusion removed the evidence rather than the noise. The build record names it; the corrected check is what the manifest runs.",
       "code": "S15-I3",
-      "created_at": "2026-11-28T14:55:13.093004+00:00",
-      "id": "01a222a7-34c8-71a3-9d16-8b80b59e8bc0",
+      "created_at": "2026-11-29T20:49:35.735361+00:00",
+      "id": "01a22912-01ff-7b5f-b318-145a8943da80",
       "impact": null,
       "kind": "issue",
       "links": {
@@ -188,7 +188,7 @@ The record the section derives from, or an explicit absence.
       "severity": "P2",
       "status": "open",
       "title": "The build record's grep exclusion was wrong and hid capability files",
-      "updated_at": "2026-11-28T14:55:13.093004+00:00",
+      "updated_at": "2026-11-29T20:49:35.735361+00:00",
       "version": 1
     }
   ],
@@ -209,8 +209,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "Every judgement in this pack is read from the pinned snapshot, and the content checker refuses any identifier that appears nowhere in it. A row that changes when the slice lane merges is out of scope until the pack is re-preflighted.",
       "code": "S15-A1",
-      "created_at": "2026-11-28T14:55:13.24653+00:00",
-      "id": "01a222a7-3561-7817-a37a-2029b644b9f7",
+      "created_at": "2026-11-29T20:49:37.718771+00:00",
+      "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -228,15 +228,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "The 2026-11-28 rework snapshot is the authoritative record for S15",
-      "updated_at": "2026-11-28T14:55:13.24653+00:00",
+      "updated_at": "2026-11-29T20:49:37.718771+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The model assumes one capability pack per tenant with immutable versions, so a run's binding names a version rather than a mutable row. The assumption is what makes the cited passage reproducible after the capability is edited.",
       "code": "S15-A2",
-      "created_at": "2026-11-28T14:55:13.390464+00:00",
-      "id": "01a222a7-35f1-7c07-a17d-b64461249755",
+      "created_at": "2026-11-29T20:49:39.440553+00:00",
+      "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -254,15 +254,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "A capability is tenant-scoped and versioned immutably",
-      "updated_at": "2026-11-28T14:55:13.390464+00:00",
+      "updated_at": "2026-11-29T20:49:39.440553+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The conveyor writes the binding and strata answers the query. If a second store ever appeared, the pinned-pack guarantee would be per-store and the requirement would need restating rather than extending.",
       "code": "S15-A3",
-      "created_at": "2026-11-28T14:55:13.533667+00:00",
-      "id": "01a222a7-3680-79a1-99d3-853bb224190d",
+      "created_at": "2026-11-29T20:49:41.390938+00:00",
+      "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -280,15 +280,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Strata is the only retrieval store and the conveyor owns only the binding",
-      "updated_at": "2026-11-28T14:55:13.533667+00:00",
+      "updated_at": "2026-11-29T20:49:41.390938+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "Consolidation derives digests from the hot rows, so a failed consolidation loses a digest rather than the memory itself. The assumption is that a rebuild is always possible, which is why the hot rows are never pruned by consolidation.",
       "code": "S15-A4",
-      "created_at": "2026-11-28T14:55:13.670209+00:00",
-      "id": "01a222a7-3709-74d5-b676-b1144b76b191",
+      "created_at": "2026-11-29T20:49:43.204906+00:00",
+      "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
       "impact": null,
       "kind": "assumption",
       "links": {
@@ -306,7 +306,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Hot rows are the record and the digests are derived",
-      "updated_at": "2026-11-28T14:55:13.670209+00:00",
+      "updated_at": "2026-11-29T20:49:43.204906+00:00",
       "version": 1
     }
   ],
@@ -327,8 +327,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "S13 supplies `agent.run`, which is the loop a capability merely configures; S10 the copilot surface that reads it; S09 the strata ingest and retrieval actions; and S11 the start seam whose `ensure_start_ready` is where readiness is decided.",
       "code": "S15-D1",
-      "created_at": "2026-11-28T14:55:13.809629+00:00",
-      "id": "01a222a7-3794-79d5-90be-5bf4ca73a4b6",
+      "created_at": "2026-11-29T20:49:45.123125+00:00",
+      "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -346,15 +346,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "S15 depends on S13, S10, S09 and S11",
-      "updated_at": "2026-11-28T14:55:13.809629+00:00",
+      "updated_at": "2026-11-29T20:49:45.123125+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "A capability's prompt reference is audited by S16's procedure, so the binding's provenance depends on the ledger and the audit existing. S16 is in this tranche, which is why the two packs are authored together rather than a tranche apart.",
       "code": "S15-D2",
-      "created_at": "2026-11-28T14:55:13.948298+00:00",
-      "id": "01a222a7-381f-731c-ae3c-8997724b9ac5",
+      "created_at": "2026-11-29T20:49:47.115832+00:00",
+      "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -372,15 +372,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "S16 supplies the prompt-audit provenance the binding cites",
-      "updated_at": "2026-11-28T14:55:13.948298+00:00",
+      "updated_at": "2026-11-29T20:49:47.115832+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The parity suite takes its lease from S19-B, and S20's reserved migration number moves to 0028 because this project's 0020 and 0027 land first. Both are ordering facts rather than build dependencies.",
       "code": "S15-D3",
-      "created_at": "2026-11-28T14:55:14.107817+00:00",
-      "id": "01a222a7-38be-7c2d-942f-ddc75a8e16b6",
+      "created_at": "2026-11-29T20:49:49.406681+00:00",
+      "id": "01a22912-3769-7915-90b8-109021ae3401",
       "impact": null,
       "kind": "dependency",
       "links": {
@@ -398,7 +398,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "S19-B's lease and S20's reserved migration number constrain the lane",
-      "updated_at": "2026-11-28T14:55:14.107817+00:00",
+      "updated_at": "2026-11-29T20:49:49.406681+00:00",
       "version": 1
     }
   ],
@@ -419,8 +419,8 @@ The record the section derives from, or an explicit absence.
       "baseline_ref": null,
       "body": "Before the aggregate, a capability was a vocabulary row that a run could name but not resolve. After it, the run reads an executor spec and a versioned binding, so what a run is about to do is a fact in the record rather than a convention in code.",
       "code": "S15-B1",
-      "created_at": "2026-11-28T14:55:14.247907+00:00",
-      "id": "01a222a7-394a-7a33-9988-39e5bd5aa09d",
+      "created_at": "2026-11-29T20:49:51.356922+00:00",
+      "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -440,15 +440,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "A capability is a record rather than a catalogue word",
-      "updated_at": "2026-11-28T14:55:14.247907+00:00",
+      "updated_at": "2026-11-29T20:49:51.356922+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "A pre-run readiness check turns a broken capability into a refusal the caller can act on, instead of a half-built run whose error names the wrong cause. The benefit is measured by the two distinct refusals the gate keeps apart.",
       "code": "S15-B2",
-      "created_at": "2026-11-28T14:55:14.389172+00:00",
-      "id": "01a222a7-39d7-7c55-bd26-018e9b8f317a",
+      "created_at": "2026-11-29T20:49:53.240104+00:00",
+      "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -468,15 +468,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Readiness fails before the run rather than during it",
-      "updated_at": "2026-11-28T14:55:14.389172+00:00",
+      "updated_at": "2026-11-29T20:49:53.240104+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "The binding names a pack version and documents are immutable, so the passage a run cited can be re-read after the pack is edited. The benefit is a provenance property, and it is the reason the pack-bound retrieval is recorded as unproved rather than assumed.",
       "code": "S15-B3",
-      "created_at": "2026-11-28T14:55:14.526717+00:00",
-      "id": "01a222a7-3a61-70ac-bbb7-cdb06629bd7f",
+      "created_at": "2026-11-29T20:49:55.212963+00:00",
+      "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -496,15 +496,15 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "A cited passage is reproducible from a pinned pack",
-      "updated_at": "2026-11-28T14:55:14.526717+00:00",
+      "updated_at": "2026-11-29T20:49:55.212963+00:00",
       "version": 1
     },
     {
       "baseline_ref": null,
       "body": "Hot rows hold the working memory and consolidation derives digests into the retrieval store, so a card's notes are recallable by `source_id` after the card is done. The benefit is what makes a later run on the same work cheaper.",
       "code": "S15-B4",
-      "created_at": "2026-11-28T14:55:14.664432+00:00",
-      "id": "01a222a7-3aeb-7f2e-845c-135e797b86e9",
+      "created_at": "2026-11-29T20:49:57.043596+00:00",
+      "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
       "impact": null,
       "kind": "benefit",
       "links": {
@@ -524,7 +524,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "open",
       "title": "Work-package memory outlives the card",
-      "updated_at": "2026-11-28T14:55:14.664432+00:00",
+      "updated_at": "2026-11-29T20:49:57.043596+00:00",
       "version": 1
     }
   ],
@@ -542,11 +542,11 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "baseline_ref": "01a222a7-3b8a-7019-b55c-353661b57c53",
+      "baseline_ref": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
       "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
-      "code": "CH-S15-799016",
-      "created_at": "2026-11-28T14:55:27.741056+00:00",
-      "id": "01a222a7-6e02-7840-b7bc-8f0716799016",
+      "code": "CH-S15-3e339f",
+      "created_at": "2026-11-29T20:51:00.801905+00:00",
+      "id": "01a22913-4e56-772a-8b18-cf89bf3e339f",
       "impact": null,
       "kind": "change",
       "links": {
@@ -569,7 +569,7 @@ The record the section derives from, or an explicit absence.
       "severity": null,
       "status": "approved",
       "title": "The retrospective rework of S15",
-      "updated_at": "2026-11-28T14:55:28.113735+00:00",
+      "updated_at": "2026-11-29T20:51:05.824493+00:00",
       "version": 2
     }
   ],

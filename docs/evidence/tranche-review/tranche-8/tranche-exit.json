@@ -1,0 +1,33 @@
+{
+ "schema": "tranche-exit/v1",
+ "tranche": 8,
+ "snapshot_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+ "members": [
+  {
+   "key": "S06d",
+   "status": "closed",
+   "receipt_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+   "verdict": "green",
+   "state": "green",
+   "reason": "18 checks"
+  },
+  {
+   "key": "S13",
+   "status": "closed",
+   "receipt_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+   "verdict": "green",
+   "state": "green",
+   "reason": "18 checks"
+  },
+  {
+   "key": "S19",
+   "status": "active",
+   "receipt_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
+   "verdict": "green",
+   "state": "green",
+   "reason": "16 checks"
+  }
+ ],
+ "ready": true,
+ "blocking": []
+}
