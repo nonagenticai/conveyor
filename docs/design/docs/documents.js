@@ -6203,6 +6203,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T9-user-stories.md"
     },
     {
+      "title": "Tranche-12 review inputs (#1046)",
+      "path": "docs/evidence/tranche-review/inputs/tranche-12/README.html",
+      "source": "docs/evidence/tranche-review/inputs/tranche-12/README.md",
+      "section": "Evidence",
+      "sha256": "d8287b068ecb87e4f2a6c1b33cd6ad8d71ac161e0e22ddf607cd4d3a0ee37537",
+      "bytes": 2886,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/tranche-12/README.md"
+    },
+    {
       "title": "Architecture analysis — S04 action registry (retrospective, 2026-11-28)",
       "path": "docs/evidence/tranche-review/inputs/v4/analysis-S04.html",
       "source": "docs/evidence/tranche-review/inputs/v4/analysis-S04.md",
@@ -6660,6 +6669,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "1d8309d065c838a831660b546f83e12d756d8af30d19d07362f5edc4414648cc",
       "bytes": 3274,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-11.md"
+    },
+    {
+      "title": "Tranche 12 — the exit and the review that authorises tranche 13 (#1046)",
+      "path": "docs/evidence/tranche-review/tranche-12.html",
+      "source": "docs/evidence/tranche-review/tranche-12.md",
+      "section": "Evidence",
+      "sha256": "5eb453cff712cf996143ddd44267ac88ba6c55779156a663375da75c8424f1a0",
+      "bytes": 2870,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-12.md"
     },
     {
       "title": "Tranche 3 review — receipt",
