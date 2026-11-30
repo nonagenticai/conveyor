@@ -423,3 +423,30 @@ receipt. Execution runs the factory from the deployed transport, exactly as #854
   #755 recording the tranche-10 review and authorising tranche 11 — no session may write that
   decision.
 - **The trigger is unchanged:** the paragraph above.
+
+## Execution — 2026-11-30 (tranche 11 authorised 09:10Z)
+
+- **Authorisation verified.** Live `programme_tranche` 11 `authorised` at 2026-11-30T09:10:51+01
+  by review `01a22b81-b988-7e56-9e59-663baf15b359`; tranche 10 `closed`, 12 `planned`.
+- **Readiness re-applied to the live record.** `scripts/rework-readiness.py --tranche 11` minted
+  four cadences (`01a22b97-0a26|1085|16da|1d37`), composed both PI documents
+  (`01a22b97-2855|35b5`), applied both `meta` updates and the lesson (`01a22b97-74c7`); the plan
+  approval row was adopted `awaiting_approval`. The id map is `cadences-exec.json`. The P1.1
+  assertion on the post-readiness snapshot `/tmp/963-snap-exec` prints **`tranche-11 readiness:
+  ok`**.
+- **Factory `--publish`.** Dry run: three `DRY`. Publish: S14 green; T6 and T8 **closed** with
+  every closure check green, receipts red on four P1 audit packages — `v1-p91-1`, `v1-p93-2`,
+  `v1-u5-merge-gate-quorum` (T6) and `v1-w3c-4` (T8).
+- **The four findings discharged.** `v1-u5-merge-gate-quorum` was real: `request_gate` now reads
+  the gate's `approval_policy` row for its quorum (commit `7bfe5b9e1`, test
+  `the_merge_gate_quorum_comes_from_the_tenant_policy_row`). The other three are stale against
+  code already on main: the development cycle is the `development_projects.*` family (#80,
+  `000941941`) with the two required refusals tested, and T8's memory gate is `lesson.rs` (#79,
+  `57d8ef8fe`) with its four acceptance tests. Measured binaries: `development_project` **18
+  passed**, `lessons` **12 passed**; receipts re-rendered green at a fresh post-factory record.
+- **Exit.** `check-tranche-exit.py --tranche 11 --snapshot /tmp/963-snap-exit/data --json-out
+  docs/evidence/rework/tranche-11/tranche-exit.json` → **exit 0, `ready: true`**; S14/T6/T8 each
+  16 checks green at the snapshot's `git_sha` `4115873f4`.
+- **The review is not this lane's act.** Tranche 11's review — continue/pause/stop and the
+  authorisation of tranche 12 — is the sponsoring group's decision, recorded on the live record;
+  this lane prepares the exit evidence and stops at it.

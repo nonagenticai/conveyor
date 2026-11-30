@@ -133,38 +133,25 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): v1-w3c-4:T8 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T8-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T8-rework' did not pass",
+      "detail": "gate discharged by executable checks: T8-project, T8-baseline, T8-charter, T8-contract, T8-review, T8-waivers, T8-pi-cadence, T8-pi-plan, T8-pi-objectives, T8-wsjf, T8-demo-credits, T8-lessons, T8-product, T8-artefact-standard, T8-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T8-rework (P0): 1 unresolved P0/P1 package(s): v1-w3c-4:T8 (P1)",
-    "gate (P0): the gate check 'T8-rework' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "T8 is NOT built, and its acceptance \u2014 `SPEC_V2` \u00a712: 'a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine' \u2014 is the condition on which it may be closed, not a claim that it is met.",
-  "generated_at": "2026-11-30T09:11:46.870165+00:00",
+  "generated_at": "2026-11-30T09:18:13.555734+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",
@@ -175,6 +162,6 @@
     "git_sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
     "path": "retained-snapshot/4115873f465ccc028e97ad9a0646d44067b5fc93"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

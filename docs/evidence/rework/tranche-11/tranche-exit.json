@@ -15,22 +15,19 @@
    "key": "T6",
    "status": "closed",
    "receipt_sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
-   "verdict": "red",
-   "state": "red",
-   "reason": "verdict 'red'"
+   "verdict": "green",
+   "state": "green",
+   "reason": "16 checks"
   },
   {
    "key": "T8",
    "status": "closed",
    "receipt_sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
-   "verdict": "red",
-   "state": "red",
-   "reason": "verdict 'red'"
+   "verdict": "green",
+   "state": "green",
+   "reason": "16 checks"
   }
  ],
- "ready": false,
- "blocking": [
-  "T6: red \u2014 verdict 'red'",
-  "T8: red \u2014 verdict 'red'"
- ]
+ "ready": true,
+ "blocking": []
 }
