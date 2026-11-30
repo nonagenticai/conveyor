@@ -33,12 +33,14 @@ struct Fixture {
 async fn fixture(slug: &str) -> Fixture {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, slug).await;
+    // A work-package wbs_node carries the card it is (wbs_node_work_package_card_required).
     let work_package: Uuid = sqlx::query_scalar(
-        "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
-         VALUES ($1, $2, 'work_package', 'Positions work package') RETURNING id",
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'Positions work package', $3) RETURNING id",
     )
     .bind(seeded.tenant)
     .bind(seeded.project)
+    .bind(seeded.card)
     .fetch_one(&db.super_pool)
     .await
     .expect("seed work package");
@@ -337,6 +339,18 @@ async fn the_three_tables_are_force_rls_and_read_only_their_tenant() {
     let b = support::seed_tenant(&db.super_pool, "pos-rls-b").await;
     let tenant_a = TenantId::from_uuid(a.tenant).expect("non-nil tenant");
     let tenant_b = TenantId::from_uuid(b.tenant).expect("non-nil tenant");
+    // A user holds a seat, an authority row or a delegation through a membership.
+    for (tenant_id, user_id) in [(a.tenant, a.user), (b.tenant, b.user)] {
+        sqlx::query(
+            "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')
+             ON CONFLICT (tenant_id, user_id) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .bind(user_id)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed membership");
+    }
 
     let forced: Vec<(String, bool)> = sqlx::query_as(
         "SELECT relname, relforcerowsecurity FROM pg_class

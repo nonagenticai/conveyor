@@ -49,12 +49,52 @@ async fn fixture() -> Fixture {
     .fetch_one(&pg.super_pool)
     .await
     .expect("seed project");
-    let work_package: Uuid = sqlx::query_scalar(
-        "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
-         VALUES ($1, $2, 'work_package', 'T20 work package') RETURNING id",
+    let board: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name, position)
+         VALUES ($1, $2, 'T20 board', 0) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed board");
+    let list: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 1024, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed list");
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed card type");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'T20 card', 1024, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed card");
+    // A work-package wbs_node carries the card it is (wbs_node_work_package_card_required).
+    let work_package: Uuid = sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'T20 work package', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(card)
     .fetch_one(&pg.super_pool)
     .await
     .expect("seed work package");
@@ -67,7 +107,8 @@ async fn fixture() -> Fixture {
     }
 }
 
-/// The real action surface, as an admin user (no run attribution).
+/// The real action surface, as an admin user (no run attribution). Returns the action output
+/// (`body.output`) and fails on any non-200.
 async fn call(
     fx: &Fixture,
     action: &str,
@@ -97,6 +138,10 @@ async fn call(
         },
     )
     .await
+    .map(|outcome| {
+        assert_eq!(outcome.status, 200, "{action}: {}", outcome.body);
+        outcome.body["output"].clone()
+    })
 }
 
 async fn create(fx: &Fixture, input: Value) -> Uuid {

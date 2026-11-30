@@ -439,6 +439,12 @@ pub async fn position_update_tx(
             return Err(PositionStoreError::Cycle);
         }
         let parent = position_get_tx(conn, tenant, parent_id).await?;
+        // The loop is the blocking defect: a descendant necessarily sits at the same or a
+        // narrower scope, so the breadth rule would refuse the same edge under a different
+        // code. Report the cycle the caller actually caused (issue #1130 P1.3).
+        if position_is_ancestor_tx(conn, tenant, parent_id, id).await? {
+            return Err(PositionStoreError::Cycle);
+        }
         ensure_parent_tx(
             conn,
             tenant,
@@ -448,9 +454,6 @@ pub async fn position_update_tx(
             current.department_id,
         )
         .await?;
-        if position_is_ancestor_tx(conn, tenant, parent_id, id).await? {
-            return Err(PositionStoreError::Cycle);
-        }
     }
     let sql = format!(
         "UPDATE position
