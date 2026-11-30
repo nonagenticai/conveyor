@@ -160,6 +160,9 @@ window.installV2 = function (api, enterprise) {
   // from `file://` there is no config, `consoleOn()` is false, and the snapshot path below is
   // exactly what it was. Nothing is simulated on this path: every control is an action.
   const C = window.ConveyorConsole || null;
+  // #1045: the pure delivery-tree, queue-action and unit-path logic; `check-portfolio.cjs`
+  // drives the same functions with fixtures.
+  const PORTFOLIO = window.CONVEYOR_PORTFOLIO || null;
   const consoleOn = () => !!(C && C.signedIn());
   const consoleAdmState = () => ({
     loaded: false,
@@ -180,6 +183,8 @@ window.installV2 = function (api, enterprise) {
     error: null,
     projects: [],
     issues: [],
+    issuesLoading: false,
+    issuesError: null,
     types: [],
     byProject: {},
     loadingProject: null,
@@ -276,13 +281,18 @@ window.installV2 = function (api, enterprise) {
     if (cs.loadingProject === projectId) return;
     cs.loadingProject = projectId;
     try {
-      const view = await C.get("/api/projects/" + encodeURIComponent(projectId));
+      // The work-package layer is the project's own WBS; it is loaded with the board (#1045).
+      const [view, wbsPage] = await Promise.all([
+        C.get("/api/projects/" + encodeURIComponent(projectId)),
+        C.action("wbs.list", { project_id: projectId }).catch(() => ({ items: [] })),
+      ]);
+      const wbs = list(wbsPage.items);
       const board = list(view.boards)[0];
       // A project without a board is a real state, not a read failure: its outputs and
       // checklist are documents, and the seed leaves archived rows board-less. Cache the
       // absence so the next render does not re-fetch it and never shows "loading" forever.
       if (!board) {
-        cs.byProject[projectId] = { board: null, lists: [], cards: [], stale: false };
+        cs.byProject[projectId] = { board: null, lists: [], cards: [], wbs, stale: false };
         return;
       }
       const [boardView, cardPage] = await Promise.all([
@@ -293,6 +303,7 @@ window.installV2 = function (api, enterprise) {
         board: boardView.board || board,
         lists: list(boardView.lists).map((row) => row.list || row),
         cards: list(cardPage.items),
+        wbs,
         stale: false,
       };
     } catch (error) {
@@ -941,6 +952,210 @@ window.installV2 = function (api, enterprise) {
             model.roots.length ? "green" : "",
           )
         : "",
+    );
+  }
+
+  /* ---------------------------------------------------- delivery tree (#1045) */
+  // The portfolio's state read from GitHub: programme → project → work package → issue → PR.
+  // The pure join, the five lifecycle words and the named gaps live in `portfolio.js`; this
+  // renders them, and the queue, and a unit's six-step path.
+  const ageText = (iso) => {
+    const then = Date.parse(iso || "");
+    if (!Number.isFinite(then)) return "—";
+    const minutes = Math.max(0, Math.round((Date.now() - then) / 60_000));
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return `${hours}h`;
+    return `${Math.round(hours / 24)}d`;
+  };
+  const registryProvenance = (registry) => {
+    if (!registry) return "the registry has not been read";
+    if (registry.source === "github") {
+      return `GitHub · read ${registry.age_seconds ?? 0}s ago${registry.stale ? " · STALE" : ""}`;
+    }
+    return `committed file · STALE · ${registry.age_seconds ?? 0}s old`;
+  };
+  // Signed out the public pack still reads the live public route (served from the server's
+  // cache), never `/api/`; the console's own load already fills `cs.issues`.
+  function ensureIssues() {
+    // A file:// page cannot fetch its sibling JSON — Chromium refuses the request, and the failed
+    // asset is what check-v2's "no failed assets" contract counts (measured: the delivery tree's
+    // `data/issues.json` fetch). The file:// pack is the committed static view; the live registry
+    // read belongs to the served page, which fetches over http(s). Skipping the request leaves
+    // `cs.issues` empty and the page says the registry is unavailable — no state is invented.
+    const staticPack = typeof location !== "undefined" && location.protocol === "file:";
+    if (staticPack || consoleOn() || !C || cs.issues.length || cs.issuesLoading || cs.issuesError)
+      return;
+    cs.issuesLoading = true;
+    C.issues()
+      .then((rows) => {
+        cs.issues = list(rows);
+      })
+      .catch((error) => {
+        cs.issuesError = error;
+      })
+      .finally(() => {
+        cs.issuesLoading = false;
+        render();
+      });
+  }
+  function portfolioTree(project) {
+    if (!PORTFOLIO) return "";
+    ensureIssues();
+    const signed = consoleOn();
+    if (signed && !cs.byProject[project.id]) {
+      return panel(`${E(project.key)} · Delivery tree`, note("Loading this project's WBS…"));
+    }
+    const wbs = signed
+      ? list((cs.byProject[project.id] || {}).wbs)
+      : list(mspSource().wbs).filter((node) => node && node.project_id === project.id);
+    const registry = C && C.registry ? C.registry() : null;
+    const model = PORTFOLIO.tree(
+      project,
+      list(cs.issues),
+      wbs,
+      signed ? consoleProjects() : snapshotProjects(),
+    );
+    const phaseBadge = (issue) =>
+      issue ? B(PORTFOLIO.phase(issue), PORTFOLIO.tone(PORTFOLIO.phase(issue))) : B("no issue", "amber");
+    const issueCell = (issue, unresolved) => {
+      if (issue) {
+        return `<a class="e-project-link" href="${E(issue.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a> ${E(issue.title || "")}`;
+      }
+      if (unresolved && unresolved.length) {
+        return `<span class="muted">#${E(unresolved.join(", #"))} not in the registry</span>`;
+      }
+      return `<span class="muted">no issue</span>`;
+    };
+    const prCell = (issue) => {
+      const prs = list(issue && issue.prs);
+      if (!prs.length) {
+        return `<span class="muted">${
+          registry && registry.source === "file" ? "PR linkage unavailable" : "no PR"
+        }</span>`;
+      }
+      return prs
+        .map(
+          (pr) =>
+            `<a class="e-project-link" href="${E(pr.url || consoleIssueUrl(issue.number))}" target="_blank" rel="noopener">#${E(pr.number)} ${pr.merged ? "merged" : E(String(pr.state || "").toLowerCase())} ↗</a>`,
+        )
+        .join(" · ");
+    };
+    const rows = model.rows.map(
+      (entry) =>
+        `<tr><td><strong>${E(entry.node.title)}</strong><small class="mono">${E(entry.kind)}</small></td><td>${B(entry.planStatus, entry.planStatus === "accepted" ? "" : "amber")}</td><td>${
+          entry.issues.length
+            ? entry.issues.map((issue) => issueCell(issue)).join("<br>")
+            : issueCell(null, entry.unresolved)
+        }</td><td>${
+          entry.issues.length
+            ? entry.issues.map((issue) => phaseBadge(issue)).join(" ")
+            : entry.gap
+              ? phaseBadge(null)
+              : `<span class="muted">—</span>`
+        }</td><td>${entry.issues.length ? entry.issues.map((issue) => prCell(issue)).join("<br>") : `<span class="muted">—</span>`}</td></tr>`,
+    );
+    const looseRows = model.projectLevel.map(
+      (issue) =>
+        `<tr><td><strong>Project-level</strong><small class="mono">no work package</small></td><td><span class="muted">—</span></td><td>${issueCell(issue)}</td><td>${phaseBadge(issue)}</td><td>${prCell(issue)}</td></tr>`,
+    );
+    const counts = kv([
+      ["Open", String(model.counts.Open)],
+      ["Claimed", String(model.counts.Claimed)],
+      ["In review", String(model.counts["In review"])],
+      ["Completed", String(model.counts.Completed)],
+      ["Not planned", String(model.counts["Not planned"])],
+    ]);
+    const gaps = `work packages with no issue: <strong>${model.gaps.workPackagesWithoutIssue}</strong> · project-level issues: <strong>${model.gaps.projectLevel}</strong> · programme-level issues: <strong>${model.gaps.programmeLevel}</strong>`;
+    const loading = !list(cs.issues).length
+      ? note(cs.issuesLoading ? "Reading the issue registry…" : "The issue registry is unavailable; no state is invented.")
+      : "";
+    return panel(
+      `${E(project.key)} · Delivery tree`,
+      `${counts}${loading}${table(
+        ["Work package", "Plan", "Issue", "GitHub", "PR"],
+        rows.concat(looseRows).length
+          ? rows.concat(looseRows)
+          : [`<tr><td colspan="5">No work package or linked issue.</td></tr>`],
+      )}${note(`${gaps}<br><span class="mono">${E(registryProvenance(registry))}</span>`)}`,
+      B(
+        `${model.rows.filter((entry) => entry.isWorkPackage).length} work packages · ${model.counts.Open + model.counts.Claimed + model.counts["In review"]} in flight`,
+        model.gaps.workPackagesWithoutIssue ? "amber" : "green",
+      ),
+    );
+  }
+  function queuePanel() {
+    if (!consoleOn() || !C || !C.queue) return "";
+    const queue = C.queue();
+    if (!queue) {
+      if (!cs.loaded && !cs.loading) consoleLoad();
+      return panel("Queue", note("Reading the open pull requests…"));
+    }
+    if (queue.error) {
+      return panel("Queue", note(`<strong>Queue unavailable</strong> · ${E(queue.error)}`, "bad"));
+    }
+    const pulls = list(queue.pulls);
+    const claims = list(queue.claims);
+    const rows = pulls.map((pull) => {
+      const issues = list(pull.issues)
+        .map((issue) => `#${E(issue.number)}`)
+        .join(", ");
+      return `<tr><td><a class="e-project-link" href="${E(pull.url)}" target="_blank" rel="noopener">#${E(pull.number)} ↗</a> ${E(pull.title)}</td><td>${issues || "—"}</td><td><span class="mono">${E(pull.head || "")}</span></td><td>${B(
+        String(pull.mergeStateStatus || "UNKNOWN"),
+        pull.mergeStateStatus === "CLEAN" ? "green" : "amber",
+      )}</td><td>${pull.armed ? "armed" : "not armed"}</td><td>${E(pull.checks || "—")}</td><td>${E(ageText(pull.createdAt))}</td><td><strong>${E(PORTFOLIO.queueAction(pull))}</strong></td></tr>`;
+    });
+    const claimRows = claims.map(
+      (claim) =>
+        `<tr><td><span class="mono">${E(claim.branch)}</span></td><td>${claim.issue ? `#${E(claim.issue)}` : "—"}</td><td>${E(ageText(claim.at))}</td><td><strong>claimed, no PR</strong></td></tr>`,
+    );
+    return panel(
+      "Queue · open PRs and claims",
+      `${table(
+        ["Pull request", "Issue", "Branch", "Merge state", "Auto-merge", "Checks", "Age", "Next action"],
+        rows.length
+          ? rows
+          : [`<tr><td colspan="8">No open pull request.</td></tr>`],
+      )}${
+        claimRows.length
+          ? `<h4>Claimed, no PR</h4>${table(["Branch", "Issue", "Last commit", "State"], claimRows)}`
+          : ""
+      }${note(`<span class="mono">GitHub · read ${E(String(queue.age_seconds ?? 0))}s ago${queue.stale ? " · STALE" : ""}</span>`)}`,
+      B(`${pulls.length} open · ${claims.length} claims`, pulls.length ? "green" : "amber"),
+    );
+  }
+  function unitPathPanel(number) {
+    if (!PORTFOLIO || !number) return "";
+    ensureIssues();
+    const issue = list(cs.issues).find((row) => String(row.number) === String(number));
+    if (!issue) {
+      return panel(
+        `#${E(number)} · live path`,
+        note(cs.issuesLoading ? "Reading the issue registry…" : `#${E(number)} is not in the live registry.`),
+      );
+    }
+    const registry = C && C.registry ? C.registry() : null;
+    const queue = C && C.queue ? C.queue() : null;
+    const queuePull = queue
+      ? list(queue.pulls).find((pull) =>
+          list(pull.issues).some((row) => String(row.number) === String(number)),
+        )
+      : null;
+    const steps = PORTFOLIO.unitPath(issue, queuePull);
+    const stateBadge = (step) =>
+      step.state === "done" ? B("done", "green") : step.state === "missing" ? B("missing", "amber") : B("not carried", "");
+    return panel(
+      `#${E(number)} · live path`,
+      `${table(
+        ["Step", "State", "When", "Source"],
+        steps.map(
+          (step) =>
+            `<tr><td><strong>${E(step.step)}</strong></td><td>${stateBadge(step)}</td><td class="mono">${E(step.at || "—")}</td><td><small>${E(step.source)}</small></td></tr>`,
+        ),
+      )}${note(
+        `Issue → Claimed → PR → Checks → Merged → Deployed/live. A step GitHub does not carry reads <strong>not carried</strong>, never a guessed date. <span class="mono">${E(registryProvenance(registry))}</span>`,
+      )}`,
+      B("six steps", "green"),
     );
   }
 
@@ -2373,7 +2588,7 @@ window.installV2 = function (api, enterprise) {
           }</td></tr>`,
       )
       .join("");
-    return `${deliveryBoard(current)}${publicExpectedOutputPanel(current)}${panel(
+    return `${deliveryBoard(current)}${portfolioTree(current)}${publicExpectedOutputPanel(current)}${panel(
       "All projects",
       `${table(["Project", "Status", "Track", "Plan"], [body])}${note(
         "This is the published snapshot, read-only. Sign in at the app origin to edit a project, compose outputs or publish.",
@@ -2721,7 +2936,7 @@ window.installV2 = function (api, enterprise) {
     const failure = cs.lastError
       ? note(`<strong>Last refusal</strong> · ${E(consoleError(cs.lastError))}`, "bad")
       : "";
-    return `${failure}${deliveryBoard(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
+    return `${failure}${deliveryBoard(project)}${portfolioTree(project)}${coveragePanel(project)}${board}${cardPanel}${issuePanel}${expectedOutputPanel(project)}${projectOutputs(project)}${projectFeedback(project)}`;
   }
 
   function projectOutputs(project) {
@@ -5193,7 +5408,7 @@ window.installV2 = function (api, enterprise) {
     )}${consoleRibbon(
       "Projects, units, boards and dependency edges read from the platform's own rows.",
       true,
-    )}${summary}${tabs(
+    )}${summary}${queuePanel()}${tabs(
       ["Timeline", "In flight", "Dependencies", "Programme", "Backlog"],
       tab,
       "portfolio",
@@ -7129,7 +7344,7 @@ window.installV2 = function (api, enterprise) {
               : p.procedures.length
                 ? table(["Key", "Title", "Status", "Version", "Source", "Knowledge pack"], [procProcedureRows(p)])
                 : note("No procedure has been created in this tenant.")
-          }${note("A converted SOP produces a draft judge (procedure) and a draft executable (process); nothing publishes itself.")}`,
+          }${note("Product procedures (T16) — capability → procedure → step. A converted SOP produces a draft judge (procedure) and a draft executable (process); nothing publishes itself.")}`,
           B(`${p.procedures.length} procedures`),
         )}</div><div>${panel(
           "Processes",
@@ -7334,7 +7549,7 @@ window.installV2 = function (api, enterprise) {
                   ),
                 )
               : note("No procedure row is in this snapshot.")
-          }`,
+          }${note("Product procedures (T16) — capability → procedure → step. A delivery unit's own path is the live six-step record on Delivery unit.")}`,
           B(`${procedures.length} procedures`),
         )}</div><div>${panel(
           "Processes",
@@ -8282,7 +8497,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         );
       }
       const wanted = routeSegments()[1] || "";
-      return `${D.unitDetail(data, wanted)}${unitReadinessPanel(data, wanted)}`;
+      return `${D.unitDetail(data, wanted)}${unitPathPanel(wanted)}${unitReadinessPanel(data, wanted)}`;
     },
     programme: programmeDefinitionPage,
     adm: architectureCapabilityPage,
