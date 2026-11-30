@@ -491,6 +491,10 @@ mod tests {
                 // non-mandatory until the profile v4 and its rework evidence exist
                 // (0117_phase_c_artifacts.sql).
                 (117, "phase c artifacts".to_owned()),
+                // #1130 (T20 U1, SPEC_V2 §4.7): the position graph — the seat rows, their
+                // authority and delegation rows, and the one `chain_of_command` ancestry view
+                // (0118_organisation_position.sql).
+                (118, "organisation position".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -4616,6 +4616,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.org_release_id}));
             sample
         },
+        // ── T20 U1 (#1130): the position graph ────────────────────────────────────────────
+        // The writes and the two reads that require an id are sampled at the validation
+        // boundary — the empty body is a 422 on both transports; `list` with no filters is the
+        // one read every tenant can make.
+        plain("positions.create", json!({}), None),
+        plain("positions.update", json!({}), None),
+        plain("positions.close", json!({}), None),
+        plain("positions.get", json!({}), None),
+        expecting(plain("positions.list", json!({}), None), 200),
+        plain("positions.chart", json!({}), None),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
