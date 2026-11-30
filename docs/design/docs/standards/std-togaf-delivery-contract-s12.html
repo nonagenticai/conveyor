@@ -37,19 +37,40 @@
         <div><dt>Standard</dt><dd>TOGAF</dd></div>
         <div><dt>Level</dt><dd>project</dd></div>
         <div><dt>Subject</dt><dd>Plan: docs/plans/slices/S12-ui-buildout.md</dd></div>
-        <div><dt>Status</dt><dd>absent</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
         <div><dt>SPEC</dt><dd>§8.1</dd></div>
-        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Gate</dt><dd>live</dd></div>
         <div><dt>Package</dt><dd><code>std-togaf-delivery-contract-s12:S12</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-29T13:30:03.061140+00:00 · 288a596c544b</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-30T16:06:23.579829+00:00 · 3a9472411135</dd></div>
       </dl>
       <h2>Commitments</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s commitment list: a commitments field on the delivery contract body (see <code>std-togaf-delivery-contract-s12:S12</code>).</p><h2>Compliance method</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>commitments: S12 delivers the web app for the 22 declared screen rows: routes with their screen modules, one action client over the served registry, SSE subscriptions for the aggregates that publish them, and a Playwright suite that runs the real binary against a seeded database. The app owns no table, action or event.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S12 UI Build-out (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul><h2>Compliance method</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s compliance method: a compliance field on the delivery contract body (see <code>std-togaf-delivery-contract-s12:S12</code>).</p><h2>Approval</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>compliance: Compliance is judged at the pinned 2026-11-28 snapshot against the record and against the S12 gate. The coverage half is met (the signed parity contract with its native map), and the state half is met at `9ef678e0f` by #965&#x27;s repair: every screen spec asserts its empty, error or refusal and happy states, and screen 16 has its dedicated spec. This pack therefore carries the closure and its review; the receipt&#x27;s closure packages clear at the factory&#x27;s steps 3, 8 and 11.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S12 UI Build-out (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul><h2>Approval</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Approval&#x27; (see <code>std-togaf-delivery-contract-s12:S12</code>).</p>
+<p class="std-source">Source: <code>contract_approval</code> — 1 row(s)</p>
+<ul>
+<li>approval 01a22b5a-9ef8-7a70-815a-388a87d82ced — approved <span class="std-state">approved</span></li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S12 UI Build-out (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul>
     </main>
   </body>
 </html>

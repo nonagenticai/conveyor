@@ -312,8 +312,8 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "ea6160e6dd9420c7055236e26a7e28bcc58cc33fcf010b68766406568eec6d02",
-      "bytes": 17446,
+      "sha256": "12e8a1cd64c3306bd40062789fb03b14b48ffdc907aa81fd0ad9b333e41b3c0f",
+      "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -708,8 +708,8 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "ea6160e6dd9420c7055236e26a7e28bcc58cc33fcf010b68766406568eec6d02",
-      "bytes": 17446,
+      "sha256": "12e8a1cd64c3306bd40062789fb03b14b48ffdc907aa81fd0ad9b333e41b3c0f",
+      "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -7161,8 +7161,8 @@
       "path": "docs/plans/07-BDD-DELIVERY.html",
       "source": "docs/plans/07-BDD-DELIVERY.md",
       "section": "Plans",
-      "sha256": "16218e15b664574bdd445b9bc4bddf680f7f7f42b17c52ccc74606b41bf5095f",
-      "bytes": 13930,
+      "sha256": "0f356cd319cbe561a4fab81b0f4b0c5dcf92c6cf32c5c20db4c1e7c2d267f3b2",
+      "bytes": 14993,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/07-BDD-DELIVERY.md"
     },
     {
