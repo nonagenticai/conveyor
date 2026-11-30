@@ -978,7 +978,14 @@ window.installV2 = function (api, enterprise) {
   // Signed out the public pack still reads the live public route (served from the server's
   // cache), never `/api/`; the console's own load already fills `cs.issues`.
   function ensureIssues() {
-    if (consoleOn() || !C || cs.issues.length || cs.issuesLoading || cs.issuesError) return;
+    // A file:// page cannot fetch its sibling JSON — Chromium refuses the request, and the failed
+    // asset is what check-v2's "no failed assets" contract counts (measured: the delivery tree's
+    // `data/issues.json` fetch). The file:// pack is the committed static view; the live registry
+    // read belongs to the served page, which fetches over http(s). Skipping the request leaves
+    // `cs.issues` empty and the page says the registry is unavailable — no state is invented.
+    const staticPack = typeof location !== "undefined" && location.protocol === "file:";
+    if (staticPack || consoleOn() || !C || cs.issues.length || cs.issuesLoading || cs.issuesError)
+      return;
     cs.issuesLoading = true;
     C.issues()
       .then((rows) => {
