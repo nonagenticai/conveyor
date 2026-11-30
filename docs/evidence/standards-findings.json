@@ -1,11 +1,11 @@
 {
   "audited_at": "2026-11-30",
-  "audited_sha": "3a94724111357f9bce54e8138a97c00d8fb0dc30",
+  "audited_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
   "findings": [
     {
       "acceptance": "std-msp-benefit-transition-b8: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "3a94724111357f9bce54e8138a97c00d8fb0dc30",
+      "audited_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -124,7 +124,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b8: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "3a94724111357f9bce54e8138a97c00d8fb0dc30",
+      "audited_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -179,7 +179,7 @@
     {
       "acceptance": "std-pmp-project-registers-gemba-walk: evidence the missing section(s) Benefits of Project Registers — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "3a94724111357f9bce54e8138a97c00d8fb0dc30",
+      "audited_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
       "category": "project-registers",
       "evidence": [
         {
@@ -221,7 +221,7 @@
     {
       "acceptance": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Waivers of Architecture Governance Log — Architecture capability — conveyor buildout from architecture.json#/waivers, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-governance-log",
-      "audited_sha": "3a94724111357f9bce54e8138a97c00d8fb0dc30",
+      "audited_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
       "category": "architecture-governance-log",
       "evidence": [
         {

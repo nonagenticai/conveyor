@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-11-30T20:10:25Z"
+    "generated_at": "2026-11-30T21:39:31Z"
   },
   "issues": [
     {
@@ -11,15 +11,15 @@
       "title": "organisation: the position graph, the chain-of-command read and its refusals (T20 U1)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1130",
-      "updatedAt": "2026-11-30T20:10:01Z",
+      "updatedAt": "2026-11-30T21:26:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -53,10 +53,10 @@
             "name": "a child seat cannot widen its parent's scope",
             "part": "P1",
             "given": [
-              "a work-package scope"
+              "a project-scoped seat and a work-package-scoped seat"
             ],
             "when": [
-              "a seat in that scope is parented to a project-scoped seat"
+              "the project-scoped seat is parented to the work-package-scoped seat"
             ],
             "then": [
               "the write is refused 422 position_scope_violation"
@@ -168,38 +168,38 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`a_seat_and_its_child_are_created_and_read_back` \u2014 4 passed / 0 failed (with P1.2/P1.3 and the RLS case)",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`a_child_cannot_widen_its_parents_scope` (store: `ScopeViolation`, with the allowed direction asserted) and `the_scope_and_cycle_refusals_reach_the_wire` (wire: `ActionError { 422, position_scope_violation }`)",
+            "evidenced": true
           },
           {
             "scenario": "P1.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`the_parentage_cannot_form_a_cycle` (store: `Cycle`; the loop is checked before the breadth rule) and `the_scope_and_cycle_refusals_reach_the_wire` (wire: `ActionError { 422, position_cycle }`)",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`the_chain_and_the_chart_read_the_same_graph` \u2014 8 passed / 0 failed (3 scenarios + 5 support)",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`a_lapsed_delegation_stops_resolving` \u2014 the lapsed row resolves `NoGrant`; the live row `Granted { via: \"delegation\" }`",
+            "evidenced": true
           },
           {
             "scenario": "P2.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`a_vacant_seat_cannot_decide` \u2014 the primitive refuses `Vacant` (Display carries `position_vacant`; the action layer maps it to `409 position_vacant`); the same authority grants once the seat is held. The `precheck` wiring is U2 by the plan 5.1",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`bash scripts/ci/gate-affected.sh` exit 0 (clippy on the affected crates, no migration collision, ledger 116, check-docs 12, the census self-test 646 = 618 attrs + 28 manual); `build-walk-coverage.py --check` exit 0 with the census re-frozen over the six actions (the CI P6 gate's `missing_actions` gap cleared); parity 9 passed; registry 18 passed (646 = 621 internal + 25 external); `--print-openapi --check-lock` exit 0",
+            "evidenced": true
           }
         ]
       }
@@ -503,9 +503,9 @@
     {
       "number": 1127,
       "title": "spine: a deliverable accepted with structured evidence can be demo-credited",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1127",
-      "updatedAt": "2026-11-30T20:02:06Z",
+      "updatedAt": "2026-11-30T20:51:00Z",
       "labels": [
         {
           "name": "unit",
@@ -1923,17 +1923,17 @@
     {
       "number": 1106,
       "title": "studio: the mock UI renders the architecture diagram types",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1106",
-      "updatedAt": "2026-11-30T18:08:39Z",
+      "updatedAt": "2026-11-30T21:38:18Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -2099,43 +2099,43 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-v2` PASS at `59fedf225`: the selected diagram renders one inline `svg.diagram-view`; its text carries the entries' elements/descriptions and one node per element and per entry; the caption reads `Type Solution Concept Diagram \u00b7 phase A \u00b7 plateau psa`; the entries table remains.",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-console` PASS at `59fedf225`: the published (`art-pub-3`) and live (`art-live-3`) inspectors each say `notation not recorded` and `no document linked` and draw one SVG; 412 and 401 paths, 0 unhandled page errors.",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-v2` PASS: the `solution_concept` type card carries `1 artefact`; the untyped card carries `1 artefact`; the real snapshot counts 30/27/0/0/3/3 typed + 43 untyped = 106 diagrams.",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-v2` PASS: the legend names ArchiMate 3.2, UML 2.5.1 and BPMN 2.0 with one authored example each.",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-console` PASS: the L4 rework page renders the Benefits Diagram type card from the register's own display form `benefits-diagram` (fold-case match to the standard's `benefits_diagram`), exactly one card.",
+            "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-console` PASS: `reworkPackagePanel` with `artefact: 'user-stories'` says it `produces no diagram artefact` and draws no type card.",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`sha256sum docs/SPEC_V2.md` = `ea85cd59d4cb5551d30fe6b6d192710d677dd7e6829b638a7d9a4da58c24718f` = `SPEC_V2_SHA256` (`crates/actions/src/proof/programme.rs:40`); \u00a710.5.9 carries `architecture artefacts`.",
+            "evidenced": true
           },
           {
             "scenario": "P4.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`bash scripts/ci/design-pack.sh --data` exit 0 (check-docs 896/0, check-data 49/0); both surfaces green: `check-v2` 387 checks / 0 errors, `check-console` exit 0 with 0 unhandled page errors.",
+            "evidenced": true
           }
         ]
       }
@@ -2143,9 +2143,9 @@
     {
       "number": 1103,
       "title": "architecture: seed the Phase B UML use-case and BPMN process-flow types",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1103",
-      "updatedAt": "2026-11-30T19:55:47Z",
+      "updatedAt": "2026-11-30T20:27:51Z",
       "labels": [
         {
           "name": "unit",
@@ -2556,15 +2556,15 @@
       "title": "app: runs and steps carry the scenario keys they execute and verify",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1099",
-      "updatedAt": "2026-11-30T12:56:33Z",
+      "updatedAt": "2026-11-30T21:24:20Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -2737,48 +2737,48 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`run_scenario_binding` 10 passed at `0ae76fb42` (5 unit + 5 shared support): `unknown_key_is_refused` (422, no run row) and `duplicate_keys_are_refused` (the action's typed 422, not the CHECK's 500)",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "same binary: `step_key_outside_the_plan_is_refused` \u2014 the typed store refusal, no step row; a key inside the plan is recorded",
+            "evidenced": true
           },
           {
             "scenario": "P1.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "same binary: `run_pins_the_spec_version` (plan = both keys, version 1, stored bigint) and `a_subset_plan_is_recorded`; `process_runs.start`/`workflow_runs.start` bind the plan on root work-package runs (their suites: 18 and 12 passed)",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`card_done_gate` 30 passed at `0ae76fb42` (25 unit + 5 support), incl. `step_scoped_evidence`; a cited step is authoritative even when the object also names its run",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "same binary: `retry_attempt_binds_the_step_row` (attempt 2 carries the key; the card enters done) and `a_failed_attempt_is_not_evidence_for_the_retry` (the failed attempt's row verifies nothing)",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the `run-scenario-plan` assertions added to `apps/web/e2e/delivery.spec.ts`, and the work-package DoD rows now link to the verifying run (`/runs/<id>`) or name the step; the wasm/browser suite runs in CI's `web-gate`",
+            "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`gate-affected` OK (134 s) at `0ae76fb42`: migration ledger 116 entries (0118 phase B, 0119 binding), `--check-lock` on the regenerated lock",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`snapshot_scope` 5 passed at `0ae76fb42`, including `the_work_section_carries_the_scenario_binding` (the run's plan + spec version, the step's keys)",
+            "evidenced": true
           },
           {
             "scenario": "P4.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the execution panel's plan/attempt cells and assertions added to `check-console.cjs`; the browser suite runs in CI's design-pack surfaces (local Playwright absent)",
+            "evidenced": true
           }
         ]
       }
@@ -2788,7 +2788,7 @@
       "title": "rework: every package carries the four delivery artefacts, and the package page shows them",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1098",
-      "updatedAt": "2026-11-30T19:30:28Z",
+      "updatedAt": "2026-11-30T20:45:02Z",
       "labels": [
         {
           "name": "unit",
@@ -2913,28 +2913,28 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the audit self-test OK at `23bf9ad65`; the projection derives the four artefacts for every package",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the published `rework.json`: 7 packages, 7 complete (story + \u22651 `@verify` scenario + six INVEST rows + DoD rows == scenarios)",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the live publish exit 0 with the strict audit OK; `design-pack.sh --data` OK; final snapshot manifest `6342f150\u2026`, 1,468 files",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check-delivery` OK; the package panel's four-artefact assertions ride `check-console` (CI's design-pack surfaces)",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the materialiser self-test OK; a package without artefacts writes no partial spec",
+            "evidenced": true
           }
         ]
       }

@@ -108396,6 +108396,26 @@
       "position": 7
     },
     {
+      "artifact_kind": "diagram",
+      "id": "01a22e43-1d9c-7050-a941-97ab76e82aca",
+      "key": "business_use_case",
+      "mandatory": false,
+      "name": "Business Use Case Diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "position": 34
+    },
+    {
+      "artifact_kind": "diagram",
+      "id": "01a22e43-1d9d-7108-97bc-0812b5c59ced",
+      "key": "process_flow",
+      "mandatory": false,
+      "name": "Process Flow Diagram",
+      "phase_code": "b",
+      "plateau": "hld",
+      "position": 35
+    },
+    {
       "artifact_kind": "catalog",
       "id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
       "key": "data_entity_catalog",
