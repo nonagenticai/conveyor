@@ -138,6 +138,13 @@ structure UnitObs where
   -- deliverables (03-DELIVERY § Issue content contract), so `verifyParts` is vacuous for a
   -- non-unit issue; an unreadable issue (`none`) still fails closed.
   unit : Option Bool
+  -- the issue body satisfies the §5.8 story rule, or the unit predates the forward-only
+  -- contract (`story_required`). The collector encodes the exemption as `some true`; an
+  -- unobserved or unreadable issue is `none` and fails closed.
+  story : Option Bool
+  -- the Gherkin scenario count across the body's parts, from the D1 parser
+  -- (`readiness_summary`). A reported fact, never a rule: a count has no fixed threshold.
+  scenarios : Option Nat
   deriving DecidableEq, BEq, Repr
 
 def oneBranch (o : UnitObs) : Bool :=
@@ -172,9 +179,15 @@ def closesStated (o : UnitObs) : Bool :=
 def partsVerified (o : UnitObs) : Bool :=
   o.unit == some false || o.verifyParts == some true
 
+/-- The §5.8 story rule, vacuously true for a non-unit issue (the same shape as
+`partsVerified`). A pre-contract unit is exempt at collection time, never here: the model
+cannot see a date, so the fact means "the rule holds or does not apply to this unit". -/
+def storyShape (o : UnitObs) : Bool :=
+  o.unit == some false || o.story == some true
+
 def checkObs (o : UnitObs) : Bool :=
   oneBranch o && onePull o && pullUsable o && ciBudget o && mergeComplete o &&
-    closesStated o && partsVerified o
+    closesStated o && partsVerified o && storyShape o
 
 /-- The per-unit rule under the name the delivery contract uses. -/
 def checkUnit (o : UnitObs) : Bool :=
@@ -192,13 +205,15 @@ def ruleResults (units : List UnitObs) : List (String × Bool) :=
    ("ciBudget", units.all ciBudget),
    ("mergeComplete", units.all mergeComplete),
    ("closesKeyword", units.all closesStated),
-   ("verifyParts", units.all partsVerified)]
+   ("verifyParts", units.all partsVerified),
+   ("storyShape", units.all storyShape)]
 
 theorem merge_complete_implies (o : UnitObs) (h : mergeComplete o = true)
     (hm : o.pull = some .merged) :
     o.issue = some .closed ∧ o.branchDeleted = some true := by
   cases o with
-  | mk issue branches branchDeleted pulls pull ciRuns closesKeyword verifyParts unit =>
+  | mk issue branches branchDeleted pulls pull ciRuns closesKeyword verifyParts unit
+      story scenarios =>
     cases hm
     cases issue with
     | none => simp [mergeComplete] at h

@@ -28,6 +28,18 @@ export async function render(ctx) {
 /** @param {any} ctx @param {string} id */
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
+
+  // #1049: the detail read is gated like its list.
+  if (!ctx.hasAction("programmes.get")) {
+    section.append(
+      el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
+      el("div", { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "programmes.get is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Programme" };
+  }
   section.append(
     el("p", { class: "eyebrow", text: "Portfolio" },
       el("a", { href: "/portfolio", text: "← All programmes" })),
