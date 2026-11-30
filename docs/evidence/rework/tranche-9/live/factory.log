@@ -1,0 +1,1234 @@
+rework: projects.close refused at act 114: error: projects.close refused (409): project S20 cannot close until its mandatory artefacts exist (missing: project-registers, project-wbs)
+command terminated with exit code 1
+FAILED: projects.close: transport exited 1
+rework-batch: record transport explicit
+rework-content-check: S18 content is consistent with the facts
+rework-content-check: S20 content is consistent with the facts
+rework-content-check: S21 content is consistent with the facts
+  reopen: not needed
+  01 projects.charter ok
+  02 approvals.decide ok
+  closure outputs: not applicable (the project stays active)
+  03 architecture.contracts_request ok
+  04 architecture.board_decide ok
+  05 architecture.contracts_approve ok
+  06 documents.compose ok
+  07 documents.publish ok
+  08 architecture.artifacts_create ok
+  09 architecture.artifacts_approve ok
+  10 documents.compose ok
+  11 documents.publish ok
+  12 architecture.artifacts_create ok
+  13 architecture.artifacts_approve ok
+  14 documents.compose ok
+  15 documents.publish ok
+  16 architecture.artifacts_create ok
+  17 architecture.artifacts_approve ok
+  18 documents.compose ok
+  19 documents.publish ok
+  20 architecture.artifacts_create ok
+  21 architecture.artifacts_approve ok
+  22 documents.compose ok
+  23 documents.publish ok
+  24 architecture.artifacts_create ok
+  25 architecture.artifacts_approve ok
+  26 documents.compose ok
+  27 documents.publish ok
+  28 architecture.artifacts_create ok
+  29 architecture.artifacts_approve ok
+  30 documents.compose ok
+  31 documents.publish ok
+  32 architecture.artifacts_create ok
+  33 architecture.artifacts_approve ok
+  34 architecture.artifacts_link ok
+  35 architecture.artifacts_link ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 documents.compose ok
+  42 documents.publish ok
+  document architecture-artifact: published
+  43 documents.compose ok
+  44 documents.publish ok
+  document inception-analysis: published
+  45 documents.compose ok
+  46 documents.publish ok
+  document architecture-analysis: published
+  47 documents.compose ok
+  48 documents.publish ok
+  document architecture-design: published
+  49 documents.compose ok
+  50 documents.publish ok
+  document statement-of-architecture-work: published
+  51 documents.compose ok
+  52 documents.publish ok
+  document user-stories: published
+  53 documents.compose ok
+  54 documents.publish ok
+  document acceptance-criteria: published
+  55 documents.compose ok
+  56 documents.publish ok
+  document definition-of-ready: published
+  57 documents.compose ok
+  58 documents.publish ok
+  document definition-of-done: published
+  59 architecture.contracts_request ok
+  60 architecture.board_decide ok
+  61 architecture.contracts_approve ok
+  62 registers.create ok
+  63 registers.create ok
+  64 registers.create ok
+  65 registers.create ok
+  66 registers.create ok
+  67 registers.create ok
+  68 registers.create ok
+  69 registers.create ok
+  70 registers.create ok
+  71 registers.create ok
+  72 registers.create ok
+  73 registers.create ok
+  74 registers.create ok
+  75 registers.create ok
+  76 registers.create ok
+  77 registers.create ok
+  78 registers.create ok
+  benefit transitions: none in the content
+  79 projects.baseline ok
+  80 projects.baseline ok
+  81 approvals.decide ok
+  82 projects.baseline ok
+  83 approvals.decide ok
+  closure-review output: not applicable (the project stays active)
+  84 documents.compose ok
+  85 documents.publish ok
+  86 documents.publish ok
+  87 documents.update ok
+  88 documents.publish ok
+  evidence output: body corrected and republished
+  89 architecture.reviews_record ok
+  90 wbs.update ok
+  91 cadences.credit_demo ok
+  92 approvals.decide ok
+  93 changes.request ok
+  94 registers.update ok
+  95 approvals.decide ok
+  record fixes: none in the content
+  96 approvals.request ok
+  97 approvals.decide ok
+  98 cards.comment ok
+  99 cards.move ok
+  100 cards.move ok
+  card cleared: closed_without_closure_review:S18
+  101 approvals.request ok
+  102 approvals.decide ok
+  103 cards.comment ok
+  104 cards.move ok
+  105 cards.move ok
+  card cleared: std-togaf-architecture-artifact-s18:S18
+  card discharge: 2 card(s) cleared of 76 open package(s)
+  closure: not applicable (the project stays active)
+S18: 105 acts recorded
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "change-control",
+      "document_id": "01a22b28-d304-7171-97fc-e5b27c40cf05",
+      "natural_key": "artefact:S18:change-control:7aba84dbde4b9984",
+      "body_sha256": "7aba84dbde4b99847755ce33538c8fb65237b2f4550a6618ac0e9cd378e3a9e3"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "compliance-review",
+      "document_id": "01a22b29-0501-7350-8e5f-d9211f2f6957",
+      "natural_key": "artefact:S18:compliance-review:8015c205fbc732cb",
+      "body_sha256": "8015c205fbc732cb5158f6af333579c5b3be88e2fc258d48084926d315ab0494"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "delivery-contract",
+      "document_id": "01a22b29-344e-7055-9f7f-60e2b9101417",
+      "natural_key": "artefact:S18:delivery-contract:0ec4e2198a8d64e2",
+      "body_sha256": "0ec4e2198a8d64e2f4578dac3fc2a57820a800b653bca5c57985beefec9af560"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "project-baseline",
+      "document_id": "01a22b29-6404-712b-b728-491c90750f33",
+      "natural_key": "artefact:S18:project-baseline:2fce521ecad71765",
+      "body_sha256": "2fce521ecad71765a7947af928b7e97da40ce6e3e147a5c4f190040ab50f5123"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "project-registers",
+      "document_id": "01a22b29-97bc-75e6-98f1-de3123eb7b0b",
+      "natural_key": "artefact:S18:project-registers:3f7030760369f724",
+      "body_sha256": "3f7030760369f7243ada997a6c57ca054713e4ad46115265492d2540401f2f90"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "project-wbs",
+      "document_id": "01a22b29-c8bc-724f-9d2a-12d48f45fe3f",
+      "natural_key": "artefact:S18:project-wbs:48851d4d84d21d3a",
+      "body_sha256": "48851d4d84d21d3a95ab5b699734af0e58a322911ed8562ae7e9fc4ad8cc0614"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S18",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 8,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 9
+  }
+}
+== S18 ==
+PASS  S18-project  project S18 is active
+PASS  S18-baseline  baseline 01a22b25-9deb-7769-9cb3-a544a1631b5e approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S18-charter  exit 0
+PASS  S18-contract  contract 01a22b24-5c2c-7948-bfe0-3e96c100f704 approved by board decision 01a22b24-6b5d-79c7-8bfb-a2eda205d3d1 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d
+PASS  S18-review  review 01a22b26-7378-7328-81cf-de2f8c8a629f (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14
+PASS  S18-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S18-pi-cadence  PI cadence 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 and refinement 01a22b1d-a697-784b-b1c1-1db5ceb39c6c for tranche-9
+PASS  S18-pi-plan  the tranche-9 PI plan is published
+PASS  S18-pi-objectives  the tranche-9 PI objectives are published
+PASS  S18-lessons  lesson 01a22b1e-1fef-7049-9eda-7b8561248e9d carries a statement and evidence from the tranche-9 retro
+PASS  S18-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S18-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S18-product  no open P0 package for this project
+PASS  S18-artefact-standard  no open standard artefact package for this project
+PASS  S18-rework  no unresolved P0/P1 package for this project
+S18: green — 16 checks, 0 failures, 0 warnings
+rework-batch: S18 RECEIPT_GREEN
+  01 projects.reopen ok
+  02 projects.charter ok
+  03 approvals.decide ok
+  04 projects.programme_meta ok
+  05 architecture.contracts_request ok
+  06 architecture.board_decide ok
+  07 architecture.contracts_approve ok
+  08 documents.compose ok
+  09 documents.publish ok
+  10 architecture.artifacts_create ok
+  11 architecture.artifacts_approve ok
+  12 documents.compose ok
+  13 documents.publish ok
+  14 architecture.artifacts_create ok
+  15 architecture.artifacts_approve ok
+  16 documents.compose ok
+  17 documents.publish ok
+  18 architecture.artifacts_create ok
+  19 architecture.artifacts_approve ok
+  20 documents.compose ok
+  21 documents.publish ok
+  22 architecture.artifacts_create ok
+  23 architecture.artifacts_approve ok
+  24 documents.compose ok
+  25 documents.publish ok
+  26 architecture.artifacts_create ok
+  27 architecture.artifacts_approve ok
+  28 documents.compose ok
+  29 documents.publish ok
+  30 architecture.artifacts_create ok
+  31 architecture.artifacts_approve ok
+  32 documents.compose ok
+  33 documents.publish ok
+  34 architecture.artifacts_create ok
+  35 architecture.artifacts_approve ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 architecture.artifacts_link ok
+  43 documents.compose ok
+  44 documents.publish ok
+  document architecture-artifact: published
+  45 documents.compose ok
+  46 documents.publish ok
+  document inception-analysis: published
+  47 documents.compose ok
+  48 documents.publish ok
+  document architecture-analysis: published
+  49 documents.compose ok
+  50 documents.publish ok
+  document architecture-design: published
+  51 documents.compose ok
+  52 documents.publish ok
+  document statement-of-architecture-work: published
+  53 documents.compose ok
+  54 documents.publish ok
+  document user-stories: published
+  55 documents.compose ok
+  56 documents.publish ok
+  document acceptance-criteria: published
+  57 documents.compose ok
+  58 documents.publish ok
+  document definition-of-ready: published
+  59 documents.compose ok
+  60 documents.publish ok
+  document definition-of-done: published
+  61 architecture.contracts_request ok
+  62 architecture.board_decide ok
+  63 architecture.contracts_approve ok
+  64 registers.create ok
+  65 registers.create ok
+  66 registers.create ok
+  67 registers.create ok
+  68 registers.create ok
+  69 registers.create ok
+  70 registers.create ok
+  71 registers.create ok
+  72 registers.create ok
+  73 registers.create ok
+  74 registers.create ok
+  75 registers.create ok
+  76 registers.create ok
+  77 registers.create ok
+  78 registers.create ok
+  79 registers.create ok
+  80 registers.create ok
+  benefit transitions: none in the content
+  81 projects.baseline ok
+  82 projects.baseline ok
+  83 approvals.decide ok
+  84 projects.baseline ok
+  85 approvals.decide ok
+  86 documents.compose ok
+  87 documents.publish ok
+  88 documents.compose ok
+  89 documents.publish ok
+  90 documents.publish ok
+  91 documents.update ok
+  92 documents.publish ok
+  evidence output: body corrected and republished
+  93 architecture.reviews_record ok
+  94 wbs.update ok
+  95 cadences.credit_demo ok
+  96 approvals.decide ok
+  97 changes.request ok
+  98 registers.update ok
+  99 approvals.decide ok
+  record fixes: none in the content
+  100 approvals.request ok
+  101 approvals.decide ok
+  102 cards.comment ok
+  103 cards.move ok
+  104 cards.move ok
+  card cleared: closed_without_closure_review:S20
+  105 approvals.request ok
+  106 approvals.decide ok
+  107 cards.comment ok
+  108 cards.move ok
+  109 cards.move ok
+  card cleared: std-togaf-architecture-artifact-s20:S20
+  card discharge: 2 card(s) cleared of 73 open package(s)
+  110 projects.close_request ok
+  111 approvals.decide ok
+  112 approvals.request ok
+  113 approvals.decide ok
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "change-control",
+      "document_id": "01a22b33-8235-74bf-9818-98e37e19c19f",
+      "natural_key": "artefact:S20:change-control:4cf3b8e594ef78bf",
+      "body_sha256": "4cf3b8e594ef78bfe7940ec055cfb832b37579dd241f2d550f365fb7795d89ee"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "compliance-review",
+      "document_id": "01a22b33-b113-72a1-8e34-39339e9c434b",
+      "natural_key": "artefact:S20:compliance-review:5c0640ed953aecf2",
+      "body_sha256": "5c0640ed953aecf2b87d14b4ad297b50d765ba22e2470ec615bfb3d1578a6240"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "delivery-contract",
+      "document_id": "01a22b33-e675-75cf-b673-267f586de6aa",
+      "natural_key": "artefact:S20:delivery-contract:adfebff7c4dd4555",
+      "body_sha256": "adfebff7c4dd45555c626c30e4a431a4eb489a126cdafc235f9fa6007d604c6f"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-baseline",
+      "document_id": "01a22b34-1948-762d-af8e-7c5b5f25384d",
+      "natural_key": "artefact:S20:project-baseline:1c7f971f573a77ff",
+      "body_sha256": "1c7f971f573a77ff6c14c15983f7197e02a673afbc3d4370bf483ed6c7919cff"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-registers",
+      "document_id": "01a22b34-4fed-7477-a388-868ac6072109",
+      "natural_key": "artefact:S20:project-registers:6798ccf9942619f0",
+      "body_sha256": "6798ccf9942619f018c9fe98f2f779d3ca3f869a538140b4e6655e116ce7d6a2"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-wbs",
+      "document_id": "01a22b34-8376-74c2-b537-b14d55effa68",
+      "natural_key": "artefact:S20:project-wbs:1ac13755aed5ed94",
+      "body_sha256": "1ac13755aed5ed945a9d80ffa6de7ca0e2b7a9f37bf0e7ab402bc393dc359494"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "closure-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 8,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
+  }
+}
+  reopen: not needed
+  charter: already approved
+  closure outputs: already ['closure-review']
+  SoAW: already live
+  artefact: Stakeholder Map — S20 Eval Hillclimb (Phase A) already present
+  artefact: Driver/Goal/Objective Catalog — S20 Eval Hillclimb (Phase A) already present
+  artefact: Requirements Catalog — S20 Eval Hillclimb (Phase A) already present
+  artefact: Solution Concept Diagram — S20 Eval Hillclimb (Phase A) already present
+  artefact: Business Capability Map — S20 Eval Hillclimb (Phase B) already present
+  artefact: Data Entity/Data Component Catalog — S20 Eval Hillclimb (Phase C) already present
+  artefact: Technology Standards Catalog — S20 Eval Hillclimb (Phase D) already present
+  01 architecture.artifacts_link ok
+  02 architecture.artifacts_link ok
+  03 architecture.artifacts_link ok
+  04 architecture.artifacts_link ok
+  05 architecture.artifacts_link ok
+  06 architecture.artifacts_link ok
+  07 architecture.artifacts_link ok
+  document architecture-artifact: already present and published
+  document inception-analysis: already present and published
+  document architecture-analysis: already present and published
+  document architecture-design: already present and published
+  document statement-of-architecture-work: already present and published
+  document user-stories: already present and published
+  document acceptance-criteria: already present and published
+  document definition-of-ready: already present and published
+  document definition-of-done: already present and published
+  delivery contract: already live
+  register risk: A split redrawn by score destroys the held-out signal already present
+  register risk: The analyzer reads test transcripts and the round overfits the number it reports already present
+  register risk: A change smaller than the noise floor makes keep or revert a coin flip already present
+  register risk: A maintained spend counter would drift from the rows it counts already present
+  register issue: The row is closed with no closure review and an empty closure-outputs declaration already present
+  register issue: The plan's §7 gate text still names rbuild --gate, retired by the owner on 2026-11-20 already present
+  register issue: The plan's §6 step 1 cites migration 0027 while its §5 records the build-time correction to 0029 already present
+  register assumption: The 2026-11-28 rework snapshot is the authoritative record for S20 already present
+  register assumption: The record's measured built is the build state the tree still carries already present
+  register assumption: The GitHub-hosted preflight, not a local command, is the compile and lint verdict already present
+  register dependency: S20 depends on S19's eval surface and its fixed split already present
+  register dependency: S20 calls S17's exact McNemar rather than porting it already present
+  register dependency: S12 consumes screen 21's declared read model; the UI is out of S20 already present
+  register benefit: A hillclimb ends on a held-out verdict, not on a claim already present
+  register benefit: Failures are classified by cause before more content is ground already present
+  register benefit: Cost search reuses the same rounds and comparison, with its gates registered first already present
+  register benefit: One McNemar implementation, so a published number cannot diverge already present
+  benefit transitions: none in the content
+  baseline: already taken
+  schedule baseline: already taken
+  cost baseline: already taken
+  closure-review output: already published
+  project-brief output: current
+  evidence output: current
+  Phase-G review: already recorded
+  08 cadences.credit_demo ok
+  baseline approval: none pending
+  change control: 1 change row(s) present
+  record fixes: none in the content
+  card discharge: no open rework card owned by the project
+  closure gate: already approved
+  destructive gate: already approved
+  09 projects.close ok
+  closed S20: 01a1d039-0d31-7d0f-ab1f-16240952e223
+S20: 9 acts recorded
+{
+  "schema": "artefact-publication/v1",
+  "applied": [],
+  "skipped": [
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "change-control",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "closure-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "compliance-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "delivery-contract",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-baseline",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-registers",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "project-wbs",
+      "mandatory": true,
+      "trigger": null,
+      "state": "present"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S20",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 2,
+    "present": 6,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
+  }
+}
+== S20 ==
+PASS  S20-project  project S20 is closed
+PASS  S20-baseline  baseline 01a22b2f-df80-715d-b913-f8736d10eec0 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S20-charter  exit 0
+PASS  S20-closure-outputs  1 closure outputs published
+PASS  S20-contract  contract 01a22b2e-a47f-71c3-b45b-f838dcd92240 approved by board decision 01a22b2e-b3d9-72aa-ba36-9b7ec03f26ca about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d
+PASS  S20-review  review 01a22b30-cf89-7a71-95c0-617d3cae2afe (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14
+PASS  S20-closure-gate  latest closure gate 01a22b33-11a2-76fe-9e54-f9bf69ecbf66 decided by a distinct approver
+PASS  S20-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S20-pi-cadence  PI cadence 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 and refinement 01a22b1d-a697-784b-b1c1-1db5ceb39c6c for tranche-9
+PASS  S20-pi-plan  the tranche-9 PI plan is published
+PASS  S20-pi-objectives  the tranche-9 PI objectives are published
+PASS  S20-lessons  lesson 01a22b1e-1fef-7049-9eda-7b8561248e9d carries a statement and evidence from the tranche-9 retro
+PASS  S20-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S20-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S20-product  no open P0 package for this project
+PASS  S20-artefact-standard  no open standard artefact package for this project
+PASS  S20-rework  no unresolved P0/P1 package for this project
+S20: green — 18 checks, 0 failures, 0 warnings
+rework-batch: S20 RECEIPT_GREEN
+  01 projects.reopen ok
+  02 projects.charter ok
+  03 approvals.decide ok
+  closure outputs: not applicable (the project stays active)
+  04 architecture.contracts_request ok
+  05 architecture.board_decide ok
+  06 architecture.contracts_approve ok
+  07 documents.compose ok
+  08 documents.publish ok
+  09 architecture.artifacts_create ok
+  10 architecture.artifacts_approve ok
+  11 documents.compose ok
+  12 documents.publish ok
+  13 architecture.artifacts_create ok
+  14 architecture.artifacts_approve ok
+  15 documents.compose ok
+  16 documents.publish ok
+  17 architecture.artifacts_create ok
+  18 architecture.artifacts_approve ok
+  19 documents.compose ok
+  20 documents.publish ok
+  21 architecture.artifacts_create ok
+  22 architecture.artifacts_approve ok
+  23 documents.compose ok
+  24 documents.publish ok
+  25 architecture.artifacts_create ok
+  26 architecture.artifacts_approve ok
+  27 documents.compose ok
+  28 documents.publish ok
+  29 architecture.artifacts_create ok
+  30 architecture.artifacts_approve ok
+  31 documents.compose ok
+  32 documents.publish ok
+  33 architecture.artifacts_create ok
+  34 architecture.artifacts_approve ok
+  35 architecture.artifacts_link ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 documents.compose ok
+  43 documents.publish ok
+  document architecture-artifact: published
+  44 documents.compose ok
+  45 documents.publish ok
+  document inception-analysis: published
+  46 documents.compose ok
+  47 documents.publish ok
+  document architecture-analysis: published
+  48 documents.compose ok
+  49 documents.publish ok
+  document architecture-design: published
+  50 documents.compose ok
+  51 documents.publish ok
+  document statement-of-architecture-work: published
+  52 documents.compose ok
+  53 documents.publish ok
+  document user-stories: published
+  54 documents.compose ok
+  55 documents.publish ok
+  document acceptance-criteria: published
+  56 documents.compose ok
+  57 documents.publish ok
+  document definition-of-ready: published
+  58 documents.compose ok
+  59 documents.publish ok
+  document definition-of-done: published
+  60 architecture.contracts_request ok
+  61 architecture.board_decide ok
+  62 architecture.contracts_approve ok
+  63 registers.create ok
+  64 registers.create ok
+  65 registers.create ok
+  66 registers.create ok
+  67 registers.create ok
+  68 registers.create ok
+  69 registers.create ok
+  70 registers.create ok
+  71 registers.create ok
+  72 registers.create ok
+  73 registers.create ok
+  74 registers.create ok
+  75 registers.create ok
+  76 registers.create ok
+  77 registers.create ok
+  78 registers.create ok
+  benefit transitions: none in the content
+  79 projects.baseline ok
+  80 projects.baseline ok
+  81 approvals.decide ok
+  82 projects.baseline ok
+  83 approvals.decide ok
+  closure-review output: not applicable (the project stays active)
+  84 documents.compose ok
+  85 documents.publish ok
+  86 documents.publish ok
+  87 documents.update ok
+  88 documents.publish ok
+  evidence output: body corrected and republished
+  89 architecture.reviews_record ok
+  90 wbs.update ok
+  91 cadences.credit_demo ok
+  92 approvals.decide ok
+  93 changes.request ok
+  94 registers.update ok
+  95 approvals.decide ok
+  record fixes: none in the content
+  96 approvals.request ok
+  97 approvals.decide ok
+  98 cards.comment ok
+  99 cards.move ok
+  100 cards.move ok
+  card cleared: closed_without_closure_review:S21
+  101 approvals.request ok
+  102 approvals.decide ok
+  103 cards.comment ok
+  104 cards.move ok
+  105 cards.move ok
+  card cleared: std-togaf-architecture-artifact-s21:S21
+  card discharge: 2 card(s) cleared of 68 open package(s)
+  closure: not applicable (the project stays active)
+S21: 105 acts recorded
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "change-control",
+      "document_id": "01a22b40-80b4-75e4-8eaf-c462873a1f5f",
+      "natural_key": "artefact:S21:change-control:20abf342f0f8c370",
+      "body_sha256": "20abf342f0f8c3705755ec83a420917258e95add35257508b80647160ceb9953"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "compliance-review",
+      "document_id": "01a22b40-b113-701b-bd55-e618346659d2",
+      "natural_key": "artefact:S21:compliance-review:c5e56d3b484ad9af",
+      "body_sha256": "c5e56d3b484ad9afd62ac45ab8a9b076810e4f4918189bc8f361323b59418730"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "delivery-contract",
+      "document_id": "01a22b40-e1fa-7484-af1f-2914a4e46466",
+      "natural_key": "artefact:S21:delivery-contract:dbafe2a31c5b1d58",
+      "body_sha256": "dbafe2a31c5b1d5882c71f4fffcea477333bbe27afe5b9508690ba8292a57394"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "project-baseline",
+      "document_id": "01a22b41-11a3-7057-a789-33ce3e464703",
+      "natural_key": "artefact:S21:project-baseline:f04bbd09534fee9b",
+      "body_sha256": "f04bbd09534fee9b4656d44a6d5b40d1c353dcc874de97490a0e7468abcfdb8a"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "project-registers",
+      "document_id": "01a22b41-44e4-72c5-b74e-911297ba36b5",
+      "natural_key": "artefact:S21:project-registers:2a6ec359544b2251",
+      "body_sha256": "2a6ec359544b2251b84e4c9a70090b677585fa1cdb03f68d71c728a6bbd4d758"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "project-wbs",
+      "document_id": "01a22b41-7751-70e6-b9bc-147c205a4cf8",
+      "natural_key": "artefact:S21:project-wbs:c6237513f2b5be34",
+      "body_sha256": "c6237513f2b5be3400c156812ede4e7ab279231981a56d0b8b504a5b9bb3f525"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S21",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 8,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 9
+  }
+}
+== S21 ==
+PASS  S21-project  project S21 is active
+PASS  S21-baseline  baseline 01a22b3c-fd7b-71ce-aa92-bacbb3b739ec approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S21-charter  exit 0
+PASS  S21-contract  contract 01a22b3b-ca3d-7d00-b894-d84a4c439d6a approved by board decision 01a22b3b-da00-7c0f-a643-772719008124 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d
+PASS  S21-review  review 01a22b3e-1d4a-76c7-82ad-50aa57b6d3d3 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14
+PASS  S21-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S21-pi-cadence  PI cadence 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 and refinement 01a22b1d-a697-784b-b1c1-1db5ceb39c6c for tranche-9
+PASS  S21-pi-plan  the tranche-9 PI plan is published
+PASS  S21-pi-objectives  the tranche-9 PI objectives are published
+PASS  S21-lessons  lesson 01a22b1e-1fef-7049-9eda-7b8561248e9d carries a statement and evidence from the tranche-9 retro
+PASS  S21-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S21-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S21-product  no open P0 package for this project
+PASS  S21-artefact-standard  no open standard artefact package for this project
+PASS  S21-rework  no unresolved P0/P1 package for this project
+S21: green — 16 checks, 0 failures, 0 warnings
+rework-batch: S21 RECEIPT_GREEN
+{"blocked": 0, "green": 3, "red": 0}
+FACTORY_EXIT=0

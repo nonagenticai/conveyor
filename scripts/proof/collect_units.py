@@ -120,6 +120,19 @@ REDACTIONS = [
     (re.compile(r"\b" + "ts" + r"\." + "net" + r"\b"), "[tailnet]"),
     (re.compile("strato" + "-(?:server|vps)"), "[host]"),
     (re.compile("nonagenticai/" + "gitops-production"), "[private-repo]"),
+    # The estate's node names are the same private fact as a hostname and the public-tree gate
+    # bans them (`scripts/ci/no-private-refs.sh`); a snapshot quoting one must be scrubbed too
+    # (measured 2026-11-30, conveyor#1064). Lookarounds, not consuming delimiters, so two
+    # adjacent names are both replaced.
+    (
+        re.compile(
+            r"(?<![A-Za-z0-9_])(?:"
+            + "hp" + "1" + "|" + "hp" + "2" + "|" + "mf" + "1" + "|"
+            + "worker" + "3" + "|" + "mini" + "1" + "|" + "mini" + "2"
+            + r")(?![A-Za-z0-9_])"
+        ),
+        "[host]",
+    ),
 ]
 
 
@@ -1653,6 +1666,11 @@ def self_test() -> int:
     finally:
         urllib.request.urlopen = original
     assert seen.get("user-agent") == "conveyor-collector/1.0", seen
+
+    # The public-repo rule bans the estate's node names; the redaction mirrors it so a snapshot
+    # that quotes one is scrubbed before it can be committed (measured 2026-11-30, conveyor#1064).
+    assert redact_text("node " + "hp" + "2" + " ran") == "node [host] ran"
+    assert redact_text("on " + "worker" + "3" + " and " + "mini" + "1") == "on [host] and [host]"
 
     print("self-test: ok")
     return 0

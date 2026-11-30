@@ -960,6 +960,90 @@ async fn auto_merge_defaults_off_and_reads_the_tenant_policy_row() {
     );
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_merge_gate_quorum_comes_from_the_tenant_policy_row() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    // The tenant's policy row for this gate: two decisions, human approvers.
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the policy write");
+    store::approval_policy::set(
+        &mut tx,
+        alice.tenant,
+        &store::approval_policy::ApprovalPolicy {
+            action: "development_projects.merge_gate".to_owned(),
+            approval: store::approval_policy::ApprovalRequirement::Required,
+            self_approval: store::approval_policy::SelfApproval::Forbidden,
+            approver_kind: ApproverKind::Human,
+            conditions: json!({}),
+            expires_at: None,
+            required_decisions: 2,
+        },
+        Some(alice.user_id),
+    )
+    .await
+    .expect("record the quorum");
+    tx.commit().await.expect("commit");
+
+    let project = charter(&pg, alice.tenant, alice.user_id, implementer, "p23q").await;
+    let dev = project["id"].as_str().expect("a project id").to_owned();
+    pipeline(&pg, alice.tenant, implementer, &dev, "p23q").await;
+    review_approved(&pg, alice.tenant, implementer, reviewer, &dev).await;
+
+    let opened = gate(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.merge_gate",
+        &dev,
+    )
+    .await;
+    assert_eq!(opened["required_decisions"], json!(2), "{opened}");
+    assert_eq!(opened["status"], json!("pending"), "{opened}");
+    let approval_id = opened["approval_id"].as_str().expect("an approval id");
+    let approval = Uuid::parse_str(approval_id).expect("a uuid");
+
+    // One decision is not the tenant's quorum: the gate stays pending with one recorded decision.
+    let first = decide(&pg, alice.tenant, reviewer, approval_id).await;
+    assert_eq!(first["status"], json!("pending"), "{first}");
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the gate read");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the decisions");
+    tx.commit().await.expect("commit");
+    assert_eq!(decisions, 1, "the first decision is recorded");
+
+    // A second, distinct decision meets it.
+    let second = decide(&pg, alice.tenant, alice.user_id, approval_id).await;
+    assert_eq!(second["status"], json!("approved"), "{second}");
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the gate read");
+    let status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the gate");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the decisions");
+    tx.commit().await.expect("commit");
+    assert_eq!(status, "approved");
+    assert_eq!(decisions, 2);
+}
+
 // ── P3.1 ─────────────────────────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

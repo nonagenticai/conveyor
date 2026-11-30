@@ -378,22 +378,22 @@
     },
     "user-stories": {
       "check": "generate-standards.py --check#user-stories",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery"
     },
     "acceptance-criteria": {
       "check": "generate-standards.py --check#acceptance-criteria",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery"
     },
     "definition-of-ready": {
       "check": "generate-standards.py --check#definition-of-ready",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery"
     },
     "definition-of-done": {
       "check": "generate-standards.py --check#definition-of-done",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery"
     }
   },

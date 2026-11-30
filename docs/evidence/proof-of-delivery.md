@@ -492,3 +492,64 @@ map digest in the unit's provenance. The merged PR bodies are not rewritten.
   at `docs/evidence/units/2026-11-27-adopted/`.
 - **Not claimed.** The render is offline and deterministic; #869's acceptance is the pairing, not
   a new model, and no kernel certificate is claimed here.
+
+### The F6 model live certification (2026-11-30, #1064)
+
+#1047 made the certificate carry the unit's story and scenario facts and re-pinned the model at
+`c142c4d3…`. Its live half waited for the merged image: the engine `include_str!`s the model, so an
+older image refuses a facts document naming that digest with `422 proof_model_mismatch`. The
+deployment gate is now measured open, and the live run below is the first certificate on the F6
+model.
+
+| Thing | Value |
+|---|---|
+| Deployed image | `ghcr.io/nonagenticai/conveyor@sha256:c0021ab3…` (tag `sha-d23efc0`), built 2026-11-30T00:17:31Z |
+| Built from | `d23efc0`, then `main`'s HEAD, descending from the F6 merge `08d4ab18e` |
+| Model | `docs/spec/lean/DeliveryModel.lean`, sha256 `c142c4d3…c451a44` |
+| Specification pin | `docs/plans/03-DELIVERY.md`, sha256 `2511c9da…55b1f5` |
+| Corpus | `e69dd2abc8c3296c…`, collected 2026-11-30T06:55:53Z at `0f7ed6fbd`; **418** completed units, 3 chunks |
+| Collector | `scripts/proof/collect_units.py`, sha256 `d23c0973…` (the node-name redaction below) |
+| Credential | a tenant licence bearer minted in the deployed pod (24 h expiry) and a `lean4.token` minted through the licences API immediately before the run (60 min) |
+
+The deployed engine recorded three chunk certificates and the programme bundle:
+
+| Certificate | Units | Verdict | `certificate_sha256` | `facts_sha256` | Kernel |
+|---|---|---|---|---|---|
+| `01a22b3d-591d-79eb-b325-289ee1df0421` | 200 | `unproven` | `3ac64cb0…` | `0369e15c…` | 3 233 ms, `valid: false` |
+| `01a22b3d-74d7-7cd0-a65e-0bf2d25513ba` | 200 | `unproven` | `6e247422…` | `d176997c…` | 3 294 ms, `valid: false` |
+| `01a22b3d-89e4-7dd4-b33d-053e1ebdfe20` | 18 | `unproven` | `52afb75b…` | `b82bb57f…` | 2 720 ms, `valid: false` |
+| `01a22b3d-9683-7380-8522-66f9222c6464` | bundle | `proven` | `19b743c7…` | — | `valid: true` |
+
+The chunks' `unproven` verdicts are the corpus's rule failures, and they are the record, not a
+run failure: `storyShape` **15** (the same units #1047 named — issues created on/after 2026-11-28
+whose body predates the story template), `verifyParts` **31**, `oneBranch` **6**, `onePull` **6**,
+`mergeComplete` **4**, `closesKeyword` **3**. The bundle is `proven` because `checkProgramme`
+certifies the bundle's structure — the expected leaf set and distinct digests — not its leaves'
+verdicts.
+
+The passing-subset control (`scripts/proof/control_units.py control`), corpus `e0882f462b091ad4…`,
+keeps the **369** units that pass every rule and certifies them on the same engine:
+
+| Certificate | Units | Verdict | `certificate_sha256` | `facts_sha256` | Kernel |
+|---|---|---|---|---|---|
+| `01a22b3d-b15e-7af5-bbc0-938c92dd5eb8` | 200 | `proven` | `d8cef315…` | `02a84b05…` | 3 373 ms, `valid: true` |
+| `01a22b3d-c960-77b9-b166-0a75dc6617ac` | 169 | `proven` | `2a7a26c3…` | `2eaf50cd…` | 3 139 ms, `valid: true` |
+| `01a22b3d-d959-70a0-b701-3ebb7aa73fa9` | bundle | `proven` | `c10627ff…` | — | `valid: true` |
+
+**The redaction this run forced.** The first fetch (06:42:43Z) quoted 81 estate node names in issue
+and PR bodies, which the public-tree gate bans (`scripts/ci/no-private-refs.sh`). The collector's
+`REDACTIONS` covered internal hostnames, tailnet addresses and the private repository path, but not
+the node names; the pattern is now mirrored in the collector (assembled from pieces, as the other
+rules are) and asserted by `collect_units.py --self-test`. The snapshot was re-fetched at
+06:55:53Z: zero hard-pattern hits, so the committed body quotes no estate identifier.
+
+**What this proves.** The deployed engine embeds the F6 model: every chunk's `model_sha256` is
+`c142c4d3…` — the engine's own render answer, not the collector's claim — and `proofs.render` /
+`proofs.record` accepted the facts with no `proof_model_mismatch`. The story and scenario facts are
+therefore checked by the live engine, not only by the collector. The render is deterministic from
+the committed snapshot (a second render is byte-identical), and the deployed digest measured before
+and after the run is the same.
+
+**What it does not prove.** The facts' provenance: the snapshot is the collector's observation of
+GitHub, and the refinement from the database to the facts remains the assumption named in
+§ What the certificate says, and what it does not. The run is `docs/evidence/units/2026-11-30-certified/`.

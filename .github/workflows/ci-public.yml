@@ -47,9 +47,9 @@ jobs:
   # missing and the PR unmergeable. An empty or unreadable diff is not a docs-only licence —
   # it runs the full suite.
   #
-  # `generated_only` is the automation fast path: a change whose every path is the generated set
-  # (`seed/programme.json`, `docs/design/data/**`, `docs/design/docs/**` — the `issue-registry.yml`
-  # dirty gate) skips the Rust suite and the image builds on a PR and on the queue. It NEVER skips
+  # `generated_only` is the generated-data fast path: a change whose every path is the generated
+  # set (`seed/programme.json`, `docs/design/data/**`, `docs/design/docs/**`) skips the Rust suite
+  # and the image builds on a PR and on the queue. It NEVER skips
   # on a push to main: the Dockerfile bakes `docs/design/**` into the server image and
   # `seed/programme.json` is compiled in (`crates/store/src/seed_programme.rs`), so main must build
   # and publish the image that carries them. The 8 service images carry neither, so

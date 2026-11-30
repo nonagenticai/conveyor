@@ -3,9 +3,157 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-11-30T07:54:35Z"
+    "generated_at": "2026-11-30T09:51:01Z"
   },
   "issues": [
+    {
+      "number": 1082,
+      "title": "ci: retire the issue-registry bot PR; the live route is the only issue source",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1082",
+      "updatedAt": "2026-11-30T09:50:39Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 2,
+        "scenarios": 5,
+        "verified": 5,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 5,
+          "evidenced": 5
+        }
+      }
+    },
+    {
+      "number": 1079,
+      "title": "ci: the gate selects by constant name and the checks suite runs three shards",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1079",
+      "updatedAt": "2026-11-30T09:44:59Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 2,
+        "scenarios": 7,
+        "verified": 7,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 7,
+          "evidenced": 7
+        }
+      }
+    },
+    {
+      "number": 1077,
+      "title": "standards: the evidence ratchet gates optional growth through the path CI runs",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1077",
+      "updatedAt": "2026-11-30T08:47:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 1,
+        "scenarios": 4,
+        "verified": 4,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 4,
+          "evidenced": 0
+        }
+      }
+    },
+    {
+      "number": 1073,
+      "title": "standards: the four Delivery project documents cite \u00a75.8 (F7)",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1073",
+      "updatedAt": "2026-11-30T09:43:48Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness/v1",
+        "story": true,
+        "parts": 3,
+        "scenarios": 7,
+        "verified": 7,
+        "dor": {
+          "independent": true,
+          "negotiable": true,
+          "valuable": true,
+          "estimable": true,
+          "small": true,
+          "testable": true
+        },
+        "dod": {
+          "rows": 7,
+          "evidenced": 7
+        }
+      }
+    },
     {
       "number": 1070,
       "title": "T20 org charts, chain of command and RACI: the spec section, the plan and the register row",
@@ -81,9 +229,9 @@
     {
       "number": 1064,
       "title": "proof: certify the live unit ledger on the F6 model",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1064",
-      "updatedAt": "2026-11-30T06:59:39Z",
+      "updatedAt": "2026-11-30T08:05:45Z",
       "labels": [
         {
           "name": "unit",
@@ -121,9 +269,9 @@
     {
       "number": 1062,
       "title": "walk: publish GEMBA-WALK's fourteen mandatory documents and clear the ten artefact-instance partials",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1062",
-      "updatedAt": "2026-11-30T07:38:13Z",
+      "updatedAt": "2026-11-30T09:44:07Z",
       "labels": [
         {
           "name": "unit",
@@ -359,11 +507,15 @@
       "title": "programme: the tranche-12 review \u2014 close tranche 12 and authorise tranche 13",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1046",
-      "updatedAt": "2026-11-29T21:16:16Z",
+      "updatedAt": "2026-11-30T09:47:41Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -431,11 +583,15 @@
       "title": "programme: the tranche-11 review \u2014 close tranche 11 and authorise tranche 12",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1044",
-      "updatedAt": "2026-11-29T21:16:14Z",
+      "updatedAt": "2026-11-30T09:28:05Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -465,13 +621,17 @@
     {
       "number": 1043,
       "title": "programme: the tranche-10 review \u2014 close tranche 10 and authorise tranche 11",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1043",
-      "updatedAt": "2026-11-29T21:16:12Z",
+      "updatedAt": "2026-11-30T09:07:46Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -494,16 +654,16 @@
         },
         "dod": {
           "rows": 3,
-          "evidenced": 0
+          "evidenced": 3
         }
       }
     },
     {
       "number": 1042,
       "title": "programme: the tranche-9 review \u2014 close tranche 9 and authorise tranche 10",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1042",
-      "updatedAt": "2026-11-30T07:13:36Z",
+      "updatedAt": "2026-11-30T09:07:44Z",
       "labels": [
         {
           "name": "unit",
@@ -790,7 +950,7 @@
       "title": "standards: the served record follows main \u2014 one publisher, no bot PR",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1022",
-      "updatedAt": "2026-11-30T07:27:46Z",
+      "updatedAt": "2026-11-30T08:45:00Z",
       "labels": [
         {
           "name": "unit",
@@ -1483,7 +1643,7 @@
       "title": "programme: tranche 13 \u2014 T12 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/968",
-      "updatedAt": "2026-11-29T21:27:05Z",
+      "updatedAt": "2026-11-30T08:52:05Z",
       "labels": [
         {
           "name": "unit",
@@ -1605,9 +1765,9 @@
     {
       "number": 964,
       "title": "programme: tranche 10 \u2014 S12 and T5 packs, readiness and both closure reviews",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/964",
-      "updatedAt": "2026-11-30T07:14:02Z",
+      "updatedAt": "2026-11-30T09:44:46Z",
       "labels": [
         {
           "name": "unit",
@@ -1655,7 +1815,7 @@
       "title": "programme: tranche 11 \u2014 S14, T6, T8 packs, readiness and the two closures",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/963",
-      "updatedAt": "2026-11-29T21:20:10Z",
+      "updatedAt": "2026-11-30T09:45:55Z",
       "labels": [
         {
           "name": "unit",
@@ -1747,7 +1907,7 @@
       "title": "programme: tranche 12 \u2014 T15 pack, readiness and its closure record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/961",
-      "updatedAt": "2026-11-29T21:19:13Z",
+      "updatedAt": "2026-11-30T09:47:11Z",
       "labels": [
         {
           "name": "unit",
@@ -1869,9 +2029,9 @@
     {
       "number": 954,
       "title": "programme: tranche 9 \u2014 S18, S20, S21 packs, readiness and S20's closure review",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/954",
-      "updatedAt": "2026-11-30T07:09:04Z",
+      "updatedAt": "2026-11-30T08:22:24Z",
       "labels": [
         {
           "name": "unit",

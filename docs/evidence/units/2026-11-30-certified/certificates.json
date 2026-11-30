@@ -1,0 +1,58 @@
+{
+  "chunks": [
+    {
+      "certificate_id": "01a22b3d-591d-79eb-b325-289ee1df0421",
+      "certificate_sha256": "3ac64cb0dd1d0749927198725da30b8535522c564b75a9e91f5e1ba0167de0ab",
+      "computation_time_ms": 3232.82,
+      "facts_sha256": "0369e15c916b55915b2df86ef0919924e88c1fe6982ec0c749c0a49d81b9708b",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-000",
+      "units": 200,
+      "valid": false,
+      "verdict": "unproven"
+    },
+    {
+      "certificate_id": "01a22b3d-74d7-7cd0-a65e-0bf2d25513ba",
+      "certificate_sha256": "6e2474220b266ee67d07309b0db126168d11b44d07f1686d3d49f5557238fa1d",
+      "computation_time_ms": 3293.71,
+      "facts_sha256": "d176997c84cddd3c1a2fc91ef7150a37d6a763f31bf6b6559480d990d62a383b",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-001",
+      "units": 200,
+      "valid": false,
+      "verdict": "unproven"
+    },
+    {
+      "certificate_id": "01a22b3d-89e4-7dd4-b33d-053e1ebdfe20",
+      "certificate_sha256": "52afb75b112e65f0ae2523e624144217faa90bf9afc0333968d6bfcb853dac82",
+      "computation_time_ms": 2720.25,
+      "facts_sha256": "b82bb57f40c0ffdbd1455614043469a0f0e38b4dcc85310836b11297eccc2548",
+      "model_sha256": "c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44",
+      "name": "chunk-002",
+      "units": 18,
+      "valid": false,
+      "verdict": "unproven"
+    }
+  ],
+  "corpus_sha256": "e69dd2abc8c3296c063c21b41f6cb8186cf05c8096488a6b81cc565ff2d55482",
+  "programme": {
+    "certificate_id": "01a22b3d-9683-7380-8522-66f9222c6464",
+    "certificate_sha256": "19b743c784413ebe2ab4d641c83cab607a9aaf8067d6c7bb089ad919d2599dba",
+    "leaves": [
+      [
+        "chunk-000",
+        "3ac64cb0dd1d0749927198725da30b8535522c564b75a9e91f5e1ba0167de0ab"
+      ],
+      [
+        "chunk-001",
+        "6e2474220b266ee67d07309b0db126168d11b44d07f1686d3d49f5557238fa1d"
+      ],
+      [
+        "chunk-002",
+        "52afb75b112e65f0ae2523e624144217faa90bf9afc0333968d6bfcb853dac82"
+      ]
+    ],
+    "valid": true,
+    "verdict": "proven"
+  }
+}
