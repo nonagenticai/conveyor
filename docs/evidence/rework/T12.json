@@ -151,7 +151,7 @@
   ],
   "failures": [],
   "gate": "T12 is built and measured built: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions. Its acceptance \u2014 `SPEC_V2` \u00a712: 'one tenant runs request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' \u2014 remains open on four recorded items: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side spend gate, and no live benefit delta is claimed. This text states the delivered capability and the open acceptance; it does not claim the acceptance met.",
-  "generated_at": "2026-11-30T16:10:05.004632+00:00",
+  "generated_at": "2026-11-30T16:13:18.508350+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T12.toml",
   "name": "One organisation loop",
