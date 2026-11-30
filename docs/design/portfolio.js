@@ -47,6 +47,95 @@ window.CONVEYOR_PORTFOLIO = (function () {
   const numbersOf = (value) =>
     value == null ? [] : (Array.isArray(value) ? value : [value]).map(String);
 
+  const WP_PREFIX = "wp:";
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /** The label an issue carries to name a work package: `wp:<node-uuid>`. */
+  const wpLabel = (nodeId) => `${WP_PREFIX}${nodeId}`;
+
+  /** The node ids an issue's `wp:` labels name (the suffix, empty ones included). */
+  const wpNodeIds = (issue) =>
+    labelsOf(issue)
+      .filter((label) => label.startsWith(WP_PREFIX))
+      .map((label) => label.slice(WP_PREFIX.length));
+
+  /** The project keys an issue carries as labels (never `unit`, `status:*` or other labels). */
+  function projectKeysOf(issue, allProjects) {
+    const keys = new Set(list(allProjects).map((project) => project && project.key).filter(Boolean));
+    return labelsOf(issue).filter((label) => keys.has(label));
+  }
+
+  /** Labels that name no open work package — reported, never attached. */
+  function wpLabelProblems(nodes, issues, projects) {
+    const problems = [];
+    const byId = new Map(list(nodes).map((node) => [String(node && node.id), node]));
+    const keys = list(projects).map((project) => project && project.key).filter(Boolean);
+    list(issues).forEach((issue) => {
+      wpNodeIds(issue).forEach((id) => {
+        const number = issue && issue.number;
+        if (!id) {
+          problems.push({ number, label: WP_PREFIX, reason: "empty label" });
+          return;
+        }
+        if (!UUID_RE.test(id)) {
+          problems.push({ number, label: wpLabel(id), reason: "not a node UUID" });
+          return;
+        }
+        const node = byId.get(id);
+        if (!node) {
+          problems.push({ number, label: wpLabel(id), reason: "unknown node" });
+          return;
+        }
+        if (wireState(issue) === "OPEN" && node.kind !== "work_package") {
+          problems.push({ number, label: wpLabel(id), reason: `open issue on a ${node.kind || "node"}` });
+        }
+        const project = list(projects).find((row) => row && String(row.id) === String(node.project_id));
+        const issueKeys = labelsOf(issue).filter((label) => keys.includes(label));
+        if (project && issueKeys.length && !issueKeys.includes(project.key)) {
+          problems.push({ number, label: wpLabel(id), reason: `belongs to ${project.key}` });
+        }
+      });
+    });
+    return problems;
+  }
+
+  const ACTIVE = new Set(["Open", "Claimed", "In review"]);
+
+  /** A project's delivery state from its work-package rows, never from a stored status. */
+  function deliveryState(rows) {
+    const work = list(rows).filter((row) => row && row.isWorkPackage);
+    if (!work.length) {
+      return {
+        state: "No work packages",
+        attached: 0,
+        total: 0,
+        inFlight: 0,
+        done: 0,
+        unattached: 0,
+        unresolved: 0,
+      };
+    }
+    let attached = 0;
+    let inFlight = 0;
+    let done = 0;
+    let unattached = 0;
+    let unresolved = 0;
+    work.forEach((row) => {
+      const rowsOf = list(row.issues);
+      if (rowsOf.length) attached += 1;
+      if (list(row.unresolved).length) unresolved += 1;
+      if (!rowsOf.length && !list(row.unresolved).length) unattached += 1;
+      rowsOf.forEach((issue) => {
+        if (ACTIVE.has(phase(issue))) inFlight += 1;
+        else done += 1;
+      });
+    });
+    let state = "Not started";
+    if (inFlight > 0) state = "In progress";
+    else if (attached > 0 && unattached === 0 && unresolved === 0) state = "Complete";
+    return { state, attached, total: work.length, inFlight, done, unattached, unresolved };
+  }
+
   /**
    * One project's tree.
    *
@@ -59,9 +148,20 @@ window.CONVEYOR_PORTFOLIO = (function () {
     const byNumber = new Map(list(issues).map((row) => [String(row.number), row]));
     const links = linksOf(project);
     const nodes = list(wbs).filter((node) => node && node.project_id === project.id);
+    const nodeIds = new Set(nodes.map((node) => String(node.id)));
+    const labelled = new Map();
+    list(issues).forEach((issue) => {
+      wpNodeIds(issue).forEach((id) => {
+        if (!nodeIds.has(id)) return;
+        if (!labelled.has(id)) labelled.set(id, []);
+        labelled.get(id).push(String(issue.number));
+      });
+    });
     const used = new Set();
     const rows = nodes.map((node) => {
-      const declared = numbersOf(links[node.id]);
+      const declared = Array.from(
+        new Set([...numbersOf(links[node.id]), ...(labelled.get(String(node.id)) || [])]),
+      );
       declared.forEach((number) => used.add(number));
       const linked = declared.map((number) => byNumber.get(number)).filter(Boolean);
       const unresolved = declared.filter((number) => !byNumber.has(number));
@@ -73,14 +173,22 @@ window.CONVEYOR_PORTFOLIO = (function () {
         planStatus: node.status || "open",
         issues: linked,
         unresolved,
+        declared,
         gap: declared.length === 0 && kind === "work_package" ? "no issue" : null,
       };
     });
-    const declaredAnywhere = new Set();
-    Object.values(links).forEach((value) => numbersOf(value).forEach((n) => declaredAnywhere.add(n)));
-    const projectLevel = list(((project || {}).meta || {}).issues)
+    const projectKey = (project || {}).key;
+    const projectLevel = [];
+    const seenProject = new Set();
+    list(((project || {}).meta || {}).issues)
       .map((number) => byNumber.get(String(number)))
-      .filter((row) => row && !declaredAnywhere.has(String(row.number)));
+      .concat(list(issues).filter((row) => projectKey && labelsOf(row).includes(projectKey)))
+      .forEach((row) => {
+        if (!row || used.has(String(row.number)) || seenProject.has(String(row.number))) return;
+        seenProject.add(String(row.number));
+        projectLevel.push(row);
+      });
+    const projectKeys = new Set(list(allProjects).map((row) => row && row.key).filter(Boolean));
     const known = new Set();
     list(allProjects).forEach((row) => {
       list(((row || {}).meta || {}).issues).forEach((n) => known.add(String(n)));
@@ -88,7 +196,18 @@ window.CONVEYOR_PORTFOLIO = (function () {
         numbersOf(value).forEach((n) => known.add(n)),
       );
     });
-    const programmeLevel = list(issues).filter((row) => !known.has(String(row.number)));
+    const programmeLevel = list(issues).filter((row) => {
+      if (wpNodeIds(row).length) return false;
+      if (labelsOf(row).some((label) => projectKeys.has(label))) return false;
+      return !known.has(String(row.number));
+    });
+    const knownNodeIds = new Set(list(wbs).map((node) => String(node && node.id)));
+    const orphanWpLabels = [];
+    list(issues).forEach((issue) => {
+      wpNodeIds(issue).forEach((id) => {
+        if (!knownNodeIds.has(id)) orphanWpLabels.push({ number: issue.number, label: wpLabel(id) });
+      });
+    });
     const counts = { Open: 0, Claimed: 0, "In review": 0, Completed: 0, "Not planned": 0 };
     [...rows.flatMap((row) => row.issues), ...projectLevel].forEach((row) => {
       const word = phase(row);
@@ -100,10 +219,13 @@ window.CONVEYOR_PORTFOLIO = (function () {
       projectLevel,
       programmeLevel,
       counts,
+      delivery: deliveryState(rows),
+      orphanWpLabels,
       gaps: {
         workPackagesWithoutIssue: workPackages.filter((row) => row.gap === "no issue").length,
         projectLevel: projectLevel.length,
         programmeLevel: programmeLevel.length,
+        orphanWpLabels: orphanWpLabels.length,
       },
     };
   }
@@ -139,36 +261,42 @@ window.CONVEYOR_PORTFOLIO = (function () {
     const steps = [
       {
         step: "Issue",
+        skill: "issue-create",
         state: issue ? "done" : "unknown",
         at: (issue && issue.createdAt) || null,
         source: issue ? `#${issue.number}` : "not in the registry",
       },
       {
         step: "Claimed",
+        skill: "issue-pickup",
         state: issue && (prs.length || hasLabel(issue, "status:claimed")) ? "done" : "unknown",
         at: null,
         source: "a pushed issue branch (the API carries the queue's claims, not a timestamp)",
       },
       {
         step: "PR",
+        skill: "issue-deliver",
         state: pull ? "done" : issue ? "missing" : "unknown",
         at: (pull && (pull.createdAt || pull.updatedAt)) || null,
         source: (pull && pull.url) || "no pull request names this issue",
       },
       {
         step: "Checks",
+        skill: "issue-deliver",
         state: checks ? (checks === "SUCCESS" ? "done" : "running") : "unknown",
         at: null,
         source: checks ? `check rollup: ${checks}` : "not carried for a closed pull",
       },
       {
         step: "Merged",
+        skill: "issue-deliver",
         state: mergedAt ? "done" : wireState(issue) === "OPEN" ? "missing" : "unknown",
         at: mergedAt,
         source: mergedAt ? "mergedAt" : "no merged pull names this issue",
       },
       {
         step: "Deployed / live",
+        skill: "release-manager",
         state: "unknown",
         at: null,
         source: "no receipt recorded (the release-manager's step)",
@@ -177,5 +305,17 @@ window.CONVEYOR_PORTFOLIO = (function () {
     return steps;
   }
 
-  return { phase, tone, tree, queueAction, unitPath, hasLabel };
+  return {
+    phase,
+    tone,
+    tree,
+    queueAction,
+    unitPath,
+    hasLabel,
+    wpLabel,
+    wpNodeIds,
+    projectKeysOf,
+    wpLabelProblems,
+    deliveryState,
+  };
 })();

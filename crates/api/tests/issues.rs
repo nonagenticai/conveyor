@@ -614,12 +614,24 @@ async fn truncated_refresh_serves_stale() {
     let _ = std::fs::remove_dir_all(&web_root);
 }
 
-/// P1.4: the signed-in body carries the open-PR queue; the public body does not.
+/// P1.4/P3.1: both routes carry the same open-PR queue, including a label-only claim.
 #[tokio::test(flavor = "multi_thread")]
 async fn open_pulls_carry_merge_state() {
     let pg = support::Pg::fresh().await;
     support::seed(&pg, "public", "alice", "Alice").await;
-    let issues = json!([issue(1045, "the delivery tree", "open")]);
+    let issues = json!([
+        issue(1045, "the delivery tree", "open"),
+        json!({
+            "number": 1048,
+            "title": "claimed, no branch",
+            "state": "open",
+            "state_reason": Value::Null,
+            "html_url": "https://github.com/nonagenticai/conveyor/issues/1048",
+            "updated_at": "2026-11-29T15:00:00Z",
+            "created_at": "2026-11-01T00:00:00Z",
+            "labels": [{"name": "status:claimed", "color": "FBCA04"}],
+        }),
+    ]);
     let queue = json!({"data": {"repository": {"pullRequests": {"nodes": [
         {
             "number": 1045,
@@ -679,19 +691,25 @@ async fn open_pulls_carry_merge_state() {
     assert_eq!(pulls[1]["isDraft"], true);
     assert!(pulls[1]["checks"].is_null());
     let claims = queue["claims"].as_array().expect("claims");
-    assert_eq!(claims.len(), 1, "the open PR's branch is not a claim");
+    assert_eq!(claims.len(), 2, "the branch claim and the label-only claim");
     assert_eq!(claims[0]["branch"], "issue/1047-claimed-no-pr");
     assert_eq!(claims[0]["issue"], 1047);
     assert_eq!(claims[0]["at"], "2026-11-29T16:00:00Z");
+    let label_only = claims
+        .iter()
+        .find(|claim| claim["issue"] == 1048)
+        .expect("the claimed issue with no branch");
+    assert!(label_only["branch"].is_null());
+    assert_eq!(label_only["state"], "claimed, no branch");
 
     let public: Value = anonymous_get(&running, "/design/data/issues.json")
         .await
         .json()
         .await
         .expect("json");
-    assert!(
-        public.get("queue").is_none(),
-        "the public pack never pays for the signed-in queue"
+    assert_eq!(
+        public["queue"], body["queue"],
+        "the public pack carries the same queue the signed-in route returns"
     );
     assert!(
         public["issues"][0].get("prs").is_some(),
