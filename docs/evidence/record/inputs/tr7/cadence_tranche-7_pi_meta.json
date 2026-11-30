@@ -1,0 +1,70 @@
+{
+ "id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+ "meta": {
+  "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+  "tranche_number": 7,
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "pi_plan": {
+   "scope": [
+    "S06c",
+    "S15",
+    "S16"
+   ],
+   "period": "tranche-7",
+   "capacity": {
+    "projects": [
+     "S06c",
+     "S15",
+     "S16"
+    ],
+    "read_agents_max": 6,
+    "build_concurrency": 1,
+    "live_record_writer": 1
+   },
+   "evidence": [
+    "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+    "01a1e9e1-0fab-7068-99f2-a233045b1276",
+    "docs/evidence/rework/tranche-7/refinement-wsjf.json",
+    "docs/evidence/rework-register.json"
+   ],
+   "wip_limit": {
+    "open_batches": 2,
+    "open_cards_per_writer": 1
+   },
+   "objectives": [
+    {
+     "id": "O1",
+     "committed": true,
+     "statement": "S16's inference ledger and prompt audit are accepted: every model call is a durable, tenant-scoped row carrying the prompt's identity, the token counts and both prompt-cache classes.",
+     "business_value": 9
+    },
+    {
+     "id": "O2",
+     "committed": true,
+     "statement": "S06c's MCP tasks surface is accepted: one task-capable action drives a project as a task and a client polls, answers and reads a terminal result with no Python service and no new table.",
+     "business_value": 8
+    },
+    {
+     "id": "O3",
+     "committed": true,
+     "statement": "S15's capability aggregate is accepted and the project stays active: a run resolves its capability and executor, readiness is reported before the run starts, a cited passage comes from a pinned strata pack, and memory is written, consolidated and recalled by source_id.",
+     "business_value": 10
+    },
+    {
+     "id": "O4",
+     "committed": false,
+     "statement": "The tranche-7 exit gate exits 0 on three fresh receipts and hands a green tranche to the review that #755 records.",
+     "business_value": 8
+    }
+   ],
+   "refinement": {
+    "cadence_id": "01a22792-643b-7937-b52c-a0b55bffbbc7"
+   },
+   "dependencies": []
+  },
+  "documents": {
+   "pi-plan": "01a22792-7bb2-7009-acc5-577220e62ea9",
+   "pi-objectives": "01a22792-7f4e-72b7-a2f7-508c2b766ad0"
+  }
+ }
+}

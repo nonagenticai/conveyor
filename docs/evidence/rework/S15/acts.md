@@ -8,3 +8,7 @@ S15: 99 acts in `transcript.jsonl`; the last run recorded 99.
 S15: 122 acts in `transcript.jsonl`; the last run recorded 16.
 
 S15: 130 acts in `transcript.jsonl`; the last run recorded 8.
+
+S15: 237 acts in `transcript.jsonl`; the last run recorded 107.
+
+S15: 245 acts in `transcript.jsonl`; the last run recorded 8.
