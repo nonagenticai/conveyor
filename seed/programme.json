@@ -2318,10 +2318,12 @@
           "T0",
           "T1",
           "T2",
+          "T9",
+          "T10",
           "T19",
           "P0"
         ],
-        "plan_status": "draft",
+        "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "tranche": 10,
         "expected_outputs": [

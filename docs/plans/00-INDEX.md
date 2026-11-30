@@ -87,7 +87,7 @@ v4 catalogue and the unit contract landed in #920/#923; #928/#929 added the evid
 app `work_package_spec`, the app screens, the public per-unit readiness). It is a cross-cutting
 plan under `SPEC-V2`, not a §12 `T##` slice.
 
-**T20 added 2026-11-30, proposed.** Org charts, the chain of command and RACI are their own slice
+**T20 added and approved 2026-11-30.** Org charts, the chain of command and RACI are their own slice
 (`docs/SPEC_V2.md` §12 T20; `docs/plans/T20-org-charts-and-chain-of-command.md`): one `position`
 graph in two chains (the permanent line, tenant → department → job, and the temporary change chain,
 portfolio → programme → project → work package), the four org charts as projections of that one
@@ -95,10 +95,10 @@ graph, a RACI assignment over capability/department/programme/project/work packa
 accountable seat, an authority resolver that lets a seat lower the meta-role default but never raise
 it, a time-boxed delegation, a computed escalation, and recorded collaboration whose notes never
 move a card. **#1070** carries the spec amendment (§4.7, §4.2, §6.6, §6.7, §10.3–10.5, §15.1
-D70–D76) and the plan; U1–U6 are created after it lands. D70–D76 are **proposed**: the owner's
-signature in §15.1 is what adopts them, and no session writes it. The project is `active` at
-tranche 10 by the coverage graph; `seed/programme.json` carries the row, so the spec and the
-programme record move together.
+D70–D76) and the plan; U1–U6 are created after it lands. D70–D76 are **approved (owner,
+2026-11-30)**, recorded from the owner's instruction delegating the approval of this lane to the
+session. The project is `active` at tranche 10 by the coverage graph; `seed/programme.json`
+carries the row, so the spec and the programme record move together.
 
 ## Programme `conveyor-buildout`
 
@@ -1110,11 +1110,13 @@ order, while an existing one records an early number later and fills the lower h
 list; a duplicate version makes sqlx refuse to start.
 A duplicate version makes sqlx refuse to start; this list is the adjudication and is checked by the validator.
 
-**T20 (#1070) reserves `0115`, `0116` and `0117` and creates none of them.** `0115` is the position
-tables and the `chain_of_command` view (`position`, `position_authority`, `position_delegation`);
-`0116` is `raci_assignment`; `0117` is the collaboration tables (`collaboration_request`,
-`message_thread`, `message`). The spec amendment ships no migration file — U1, U3 and U4 create
-their own at their start, re-checking `migrations/` as this section requires.
+**T20 (#1070) reserves `0117`, `0118` and `0119` and creates none of them.** `0115` and `0116` are
+already taken (`0115_document_body_size_1m.sql`, `0116_kata_contract_instrument.sql`). `0117` is
+the position tables and the `chain_of_command` view (`position`, `position_authority`,
+`position_delegation`); `0118` is `raci_assignment`; `0119` is the collaboration tables
+(`collaboration_request`, `message_thread`, `message`). The spec amendment ships no migration file
+— U1, U3 and U4 create their own at their start, re-checking `migrations/` as this section
+requires.
 
 ## Contract-delta register
 

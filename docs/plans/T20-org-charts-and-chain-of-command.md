@@ -1,11 +1,11 @@
 ---
 project: T20
 title: Org charts, the chain of command and RACI
-status: proposed
-depends_on: [T0, T1, T2, T9, T10, T19]
+status: active
+depends_on: [T0, T1, T2, T9, T10, T19, P0]
 spec_sections: ["§4.7", "§4.2", "§6.6", "§6.7", "§10.3", "§10.4", "§10.5", "§12 T20", "§15.1 D70–D76"]
-adds_tables: [position, position_authority, position_delegation, raci_assignment, collaboration_request, message_thread, message]
-adds_actions: [positions.*, authority.*, raci.*, collaboration.*, messages.*, queues.*]
+adds_tables: [position, position_authority, position_delegation, raci_assignment, collaboration_request, message_thread]
+adds_actions: [positions.create, positions.update, positions.close, positions.get, positions.list, positions.chart, positions.chain, positions.escalate_for, positions.delegate, positions.revoke_delegation, authority.grant, authority.revoke, authority.list, authority.resolve, raci.assign, raci.revoke, raci.list, raci.matrix, collaboration.request, collaboration.answer, collaboration.list, messages.open_thread, messages.post, messages.list, messages.resolve, queues.position, queues.working_set, queues.team]
 adds_events: []
 adds_modules: [positions, org-chart, raci]
 parity_ids: []
@@ -13,8 +13,10 @@ parity_ids: []
 
 # T20 — Org charts, the chain of command and RACI
 
-Owner direction: 2026-11-30 (issue #1070) · Spec: `docs/SPEC_V2.md` §4.7, amended at §4.2, §6.6, §6.7, §10.3–10.5,
-§12 and §15.1 · Migrations reserved: `0115` (positions), `0116` (RACI), `0117` (collaboration)
+Owner direction: 2026-11-30 (issue #1070) · Approved: 2026-11-30 (owner, recorded from the owner's
+instruction delegating the approval of this lane to the session) · Spec: `docs/SPEC_V2.md` §4.7, amended at
+§4.2, §6.6, §6.7, §10.3–10.5, §12 and §15.1 · Migrations reserved: `0117` (positions), `0118` (RACI),
+`0119` (collaboration)
 
 This plan is a SPEC_V2 §12 `T##` slice **and** a project in `seed/programme.json`; the two are registered in the same
 unit so the spec and the programme record cannot disagree. The seed is frozen (`crates/store/src/seed_programme.rs`:
@@ -65,12 +67,12 @@ Out of scope, deliberately:
 
 ## 4. Data model
 
-`0115_organisation_position.sql` — `position`, `position_authority`, `position_delegation`:
+`0117_organisation_position.sql` — `position`, `position_authority`, `position_delegation`:
 
 ```
 position(id, tenant_id, chain ∈ line|change, scope_kind ∈ tenant|department|programme|project|work_package|capability,
          scope_id, job_id?, parent_position_id?, holder_user_id?, binding_id?, title,
-         status ∈ open|active|vacant|closed, meta, version)
+         status ∈ open|active|closed, meta, version)
   CHECK  scope_kind <> 'tenant' OR scope_id IS NULL
   CHECK  parent_position_id IS DISTINCT FROM id
   FK     (scope_id) by kind — five nullable FKs, exactly one non-null (the organisation_layer pattern)
@@ -84,12 +86,13 @@ is non-null and matches `scope_kind`, so a work-package seat cannot silently nam
 `PK (position_id, action, decision_class)`. `position_delegation(id, position_id, from_user_id, to_user_id,
 authority_class, starts_at, ends_at, revoked_at)`.
 
-`0116_organisation_raci.sql` — `raci_assignment(id, tenant_id, subject_kind, subject_id, letter ∈ R|A|C|I, position_id,
+`0118_organisation_raci.sql` — `raci_assignment(id, tenant_id, subject_kind, subject_id, letter ∈ R|A|C|I, position_id,
 meta, version)` with the partial unique index `uq_raci_accountable ON (tenant_id, subject_kind, subject_id)
 WHERE letter = 'A'`. That index **is** D72's "exactly one A"; the `R ≠ A` rule is an action refusal because it is a
 join over rows, not a row-level constraint.
 
-`0117_organisation_collaboration.sql` — `collaboration_request`, `message_thread`, `message`.
+`0119_organisation_collaboration.sql` — `collaboration_request`, `message_thread`; `message` (S06) gains nullable
+`from_position_id` / `to_position_id` columns so a note can address a seat.
 
 Every table is `ENABLE`/`FORCE ROW LEVEL SECURITY` with `tenant_isolation` on `app_current_tenant()`, as `0074` is.
 
@@ -140,10 +143,10 @@ Each unit is one issue (`issue-create`) and one PR. U1–U4 may land in parallel
 
 | Unit | Content | Its own acceptance |
 |---|---|---|
-| **U1** | `0115`: `position`, `position_authority`, `position_delegation`; the two chains; `chain_of_command` | a project seat parented to a work-package seat is `422 position_scope_violation`; a loop is `422 position_cycle`; a vacant seat cannot decide (`409 position_vacant`) |
+| **U1** | `0117`: `position`, `position_authority`, `position_delegation`; the two chains; `chain_of_command` | a project seat parented to a work-package seat is `422 position_scope_violation`; a loop is `422 position_cycle`; a vacant seat cannot decide (`409 position_vacant`) |
 | **U2** | the resolver at `precheck`; `positions.escalate_for`; `implementer_id` reframed | a position grant withholds an action the meta-role allows; it cannot add one (`409 authority_escalation_denied`); escalation lands on the lowest holder or refuses |
-| **U3** | `0116`: `raci_assignment`, `raci.matrix` | the second `A` is `409 accountable_exists`; `R` alone is `422 responsible_required`; one holder as `R` and `A` is `422 dual_control_same_holder` |
-| **U4** | `0117`: `collaboration_request`, `message_thread`, `message`; the three queues | a note to a vacant seat is `409 position_vacant`; a thread resolves into a card or an approval and never a decision; a consultation writes a `C` row or is refused |
+| **U3** | `0118`: `raci_assignment`, `raci.matrix` | the second `A` is `409 accountable_exists`; `R` alone is `422 responsible_required`; one holder as `R` and `A` is `422 dual_control_same_holder` |
+| **U4** | `0119`: `collaboration_request`, `message_thread` and the `message` seat-addressing columns; the three queues | a note to a vacant seat is `409 position_vacant`; a thread resolves into a card or an approval and never a decision; a consultation writes a `C` row or is refused |
 | **U5** | the three `apps/web` destinations and the walk's Organisation routes | each spec asserts empty, error, happy and one refusal; the chart's node is a URL |
 | **U6** | registration and the acceptance | `seed/programme.json` is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit |
 

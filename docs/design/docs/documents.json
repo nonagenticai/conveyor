@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "ce88b69713ddd9b312f5c994f37b0d72416e457c67a8f9d952e80f196ce97f16",
-      "bytes": 224621,
+      "sha256": "a4689c4273cd7393be504628ece89043bfb5d9be0dff2ef69888dc5373526f19",
+      "bytes": 225066,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -276,8 +276,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "41b4ec37a8c188bb50f1fba54356f8e529254870099ac7e8fbbf89af1f3f5fbf",
-      "bytes": 32208,
+      "sha256": "24846749bbca1c6deb6b6c99b322ffa846af2ce27d8056a48d88173ef674000f",
+      "bytes": 32211,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -5757,8 +5757,8 @@
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "f14517d8684407efe589bae12a599a18b9a7d4d0b455ff91d31860ad7a50bcec",
-      "bytes": 15273,
+      "sha256": "bd8adf7244ef59247068a41bea1f73987aedb4d5619a6cc970156be3042424ff",
+      "bytes": 15834,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -5829,8 +5829,8 @@
       "path": "docs/plans/00-INDEX.html",
       "source": "docs/plans/00-INDEX.md",
       "section": "Plans",
-      "sha256": "53e8a9b53fefcccd33e6ae85ff893f08584dee6bbd2a9a0ab8a9420500778e1f",
-      "bytes": 265927,
+      "sha256": "96a4d5dad7c3cb8f5aff6b043365529caf6888ba4a8928e8fff0b941fed8188d",
+      "bytes": 266071,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/00-INDEX.md"
     },
     {
@@ -6207,8 +6207,8 @@
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "d7ab86233c1250c4ef5ba1b25ba6ff1b52fcf37446a1f4cb40d58d453cc2a9d2",
-      "bytes": 11716,
+      "sha256": "8f2a508bdd16aaafc75647fd9da194a57f2941ac7823b7c256509f96ecce3212",
+      "bytes": 12375,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
