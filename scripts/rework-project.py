@@ -17,6 +17,9 @@ Usage:
 Environment: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the deployed transport), PROGRAMME_RECORD_BIN and
 SNAPSHOT_DATABASE_URL (the branch binary and the read-only database for the review read-back),
 TENANT (default nonagentic), CONVEYOR_E2E and CONVEYOR_APPROVER (the two delegated identities).
+`PROGRAMME_RECORD_LOCAL_BIN` is bound to `PROGRAMME_RECORD_BIN` when unset: the harness's reads
+otherwise fall back to the deployed transport, which would read the live record while every act is
+written to the snapshot's record.
 """
 
 from __future__ import annotations
@@ -65,6 +68,13 @@ ARCHITECTURE_ARTEFACT_KEYS = [
     "architecture_requirement",
 ]
 BIN = os.environ.get("PROGRAMME_RECORD_BIN", "")
+# One factory run must read and write the same record. The harness (`programme-record.py`) takes
+# its transport from PROGRAMME_RECORD_LOCAL_BIN and falls back to the deployed SSH→kubectl path;
+# binding it to the binary keeps a replay run's reads off the live record. Measured on the
+# tranche-9 execution rehearsal, 2026-11-28: without it the first read went to the deployed
+# transport while every act was written to the copy.
+if BIN and not os.environ.get("PROGRAMME_RECORD_LOCAL_BIN"):
+    os.environ["PROGRAMME_RECORD_LOCAL_BIN"] = BIN
 E2E = os.environ.get("CONVEYOR_E2E", "01a1e607-17d9-77d3-98d3-a43a87c4633d")
 APPROVER = os.environ.get("CONVEYOR_APPROVER", "01a1e8a7-8b23-76a9-9114-aafb95f7a545")
 TENANT = os.environ.get("TENANT", "nonagentic")

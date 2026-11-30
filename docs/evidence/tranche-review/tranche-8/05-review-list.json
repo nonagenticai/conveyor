@@ -1,0 +1,1543 @@
+{
+  "items": [
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6",
+              "B7"
+            ],
+            "draft": [
+              "B3",
+              "B8"
+            ],
+            "measurements": 9,
+            "profiles": 8,
+            "realisation_rows": 8,
+            "references": [
+              "B1",
+              "B2",
+              "B3",
+              "B4",
+              "B5",
+              "B6",
+              "B7",
+              "B8"
+            ]
+          },
+          "cadences": [
+            {
+              "id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+              "kind": "demo",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a2239a-2408-7694-9918-32f04275fdc0",
+              "kind": "retro",
+              "state": "planned"
+            }
+          ],
+          "exit": {
+            "members": {
+              "S06d": {
+                "reason": "18 checks",
+                "state": "green"
+              },
+              "S13": {
+                "reason": "18 checks",
+                "state": "green"
+              },
+              "S19": {
+                "reason": "16 checks",
+                "state": "green"
+              }
+            },
+            "ready": true,
+            "snapshot_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df"
+          },
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S06d": [
+              {
+                "approved": true,
+                "id": "01a2292f-c023-7ff3-93b3-6a2e6b2d0f9d",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2292f-c821-7eba-a2ea-bc488c90df25",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2292f-d80c-72f9-892d-52a062a23d1f",
+                "kind": "cost"
+              }
+            ],
+            "S13": [
+              {
+                "approved": true,
+                "id": "01a22939-076b-7062-820c-eed3fd4e89dc",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22939-0f65-7159-ac94-9187d35bb231",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22939-1d8e-7ee1-af34-ffabd8f6eb31",
+                "kind": "cost"
+              }
+            ],
+            "S19": [
+              {
+                "approved": true,
+                "id": "01a22942-0306-7195-8b1b-7fdbcd405a1f",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22942-0914-7736-a36d-81b30e73e00c",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22942-16f7-7d46-82ae-5c25e0405224",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "member_risks": 10,
+            "open": 96,
+            "risks": 107,
+            "rows": 562
+          },
+          "tranche_8": {
+            "id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+            "number": 8,
+            "state": "authorised"
+          },
+          "tranche_9": {
+            "id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+            "number": 9,
+            "state": "planned"
+          },
+          "zero_open": {
+            "S06d": 0,
+            "S13": 0,
+            "S19": 0,
+            "measured_by": "audit-programme-conformance.py --snapshot <fresh> --report"
+          }
+        },
+        "risk_register": [
+          "01a2292f-553c-7fbc-a1fb-d907aa78c5b3",
+          "01a2292f-5ceb-7b03-9e9a-713f8df5ea93",
+          "01a2292f-64ec-75b0-93c2-5379d5e46701",
+          "01a22938-85a4-75c6-a431-0217c4a6a434",
+          "01a22938-8d03-72bf-8b6f-0ecce502751e",
+          "01a22938-9380-7a49-bf8a-e440175919ee",
+          "01a22941-1c45-7205-83e1-081fd4adc585",
+          "01a22941-2273-70d5-8c45-b362fd34f4f7",
+          "01a22941-35af-783d-97e9-4df72a1e0db0",
+          "01a22941-4f76-7349-b6bb-a77ae3060cec"
+        ],
+        "snapshot_manifest_sha256": "8e05e2730d65add8ba758eef24db4a00ce04e1fbe354f530a966d5834bc971a9",
+        "snapshot_migration": {
+          "description": "kata contract instrument",
+          "version": 116
+        },
+        "snapshot_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df"
+      },
+      "id": "01a22b15-203b-76d3-b396-cfbe9e57aca2",
+      "reviewed_at": "2026-11-30T06:12:12.932912Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6",
+              "B7"
+            ],
+            "draft": [
+              "B3",
+              "B8"
+            ],
+            "measurements": 0,
+            "profiles": 8,
+            "realisation_rows": 8
+          },
+          "cadences": [
+            {
+              "id": "01a22792-6752-7757-800e-3f4a35c95177",
+              "kind": "demo",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22792-575f-7704-b9c5-90fd14f935b3",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a22792-643b-7937-b52c-a0b55bffbbc7",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22792-6ae8-783c-9118-dfe31a5d21a6",
+              "kind": "retro",
+              "state": "planned"
+            }
+          ],
+          "members": [
+            "S06c",
+            "S15",
+            "S16"
+          ],
+          "next_tranche": {
+            "id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+            "number": 8,
+            "state": "planned"
+          },
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S06c": [
+              {
+                "approved": true,
+                "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2290d-4d30-76a8-ad4e-329ee389a31a",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2290d-5d38-7a2f-a47d-04b550e8cf5d",
+                "kind": "cost"
+              }
+            ],
+            "S15": [
+              {
+                "approved": true,
+                "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22912-655b-7a20-83db-cc08e4cf69d2",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22912-72b7-7b4e-b271-8f2d56fe08de",
+                "kind": "cost"
+              }
+            ],
+            "S16": [
+              {
+                "approved": true,
+                "id": "01a22919-688c-7e2d-a6b5-fc15e8078db3",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22919-701f-76f2-b4a7-999a91641f14",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22919-7f3f-73ef-80cf-11faf8abccd7",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "open": 312,
+            "risks": 111,
+            "rows": 508
+          },
+          "tranche": {
+            "id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+            "number": 7,
+            "state": "authorised"
+          }
+        },
+        "risk_register": [
+          "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
+          "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
+          "01a2290c-d4b8-728a-85b6-56989a2769e9",
+          "01a22911-de1c-7121-99c0-606e3b97dd5c",
+          "01a22911-e465-7299-9f7b-eed7b8137261",
+          "01a22911-eb58-7de3-9e93-6252ad391e21",
+          "01a22918-e230-7ca5-a325-53ed1604d3da",
+          "01a22918-e9bc-7ce1-ba59-11586f6b041a",
+          "01a22918-f211-78f6-b69d-01363f1339cd"
+        ],
+        "snapshot_manifest_sha256": "7b5bf8fd52e341143ebf3cd48a484eff0afaf6b9cd8487692966546b78cc3b8b",
+        "snapshot_migration": {
+          "description": "kata contract instrument",
+          "version": 116
+        },
+        "snapshot_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739"
+      },
+      "id": "01a22929-7e9d-79ec-b65f-dd69b6c681d5",
+      "reviewed_at": "2026-11-29T21:15:14.909798Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6",
+              "B7"
+            ],
+            "draft": [
+              "B3",
+              "B8"
+            ],
+            "measurements": 0,
+            "profiles": 8,
+            "realisation_rows": 8
+          },
+          "cadences": [
+            {
+              "id": "01a22860-62f6-7bae-b832-3e772f6e575b",
+              "kind": "demo",
+              "state": "planned"
+            },
+            {
+              "id": "01a22860-5b20-7a0a-803e-81e56eb7337d",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a22860-5f1d-78a1-b10d-98981dd1c03a",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22860-66a2-7774-aea3-5e1801db58c6",
+              "kind": "retro",
+              "state": "planned"
+            }
+          ],
+          "members": [
+            "S06a",
+            "S06b",
+            "S10",
+            "S11",
+            "T19F"
+          ],
+          "next_tranche": {
+            "id": "01a1e9e1-0fab-7068-99f2-a233045b1276",
+            "number": 7,
+            "state": "planned"
+          },
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S06a": [],
+            "S06b": [
+              {
+                "approved": true,
+                "id": "01a22864-4eb5-7056-99d1-7b7779278a87",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22864-550d-7d28-8e99-973813c8b112",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22864-631b-7678-a072-e7de0914bb60",
+                "kind": "cost"
+              }
+            ],
+            "S10": [
+              {
+                "approved": true,
+                "id": "01a22869-0a5a-7a99-aa3c-89073b59a960",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22869-118f-71b8-aec7-5156aeb62bf3",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22869-1eb5-7397-9776-be1804c40d3c",
+                "kind": "cost"
+              }
+            ],
+            "S11": [
+              {
+                "approved": true,
+                "id": "01a2286d-ec82-7b8b-b2ce-6598ae401c54",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2286d-f2c3-7a42-a404-a1b67dbda898",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2286d-ffee-71f6-88cb-cfbc3c3ee350",
+                "kind": "cost"
+              }
+            ],
+            "T19F": [
+              {
+                "approved": true,
+                "id": "01a22872-7915-7078-81c6-532c8b9bcf86",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22872-8145-7f25-80b2-0505ed64d41d",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22872-8fd7-77d9-93ca-b50edc7872ca",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "open": 261,
+            "risks": 102,
+            "rows": 454
+          },
+          "tranche": {
+            "id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+            "number": 6,
+            "state": "authorised"
+          }
+        },
+        "risk_register": [
+          "01a22863-f44b-700d-b994-15210acf3230",
+          "01a22863-fb1a-74b9-a138-2a08ba09e569",
+          "01a22868-71d5-7064-a730-566e901bd53e",
+          "01a22868-78bb-747d-bf81-b776b8031766",
+          "01a22868-80d1-7d0c-9392-9060ed10fdea",
+          "01a22868-8831-7566-90f9-f3d284c15904",
+          "01a2286d-7a39-7b7f-a6e7-39b22da02ff2",
+          "01a2286d-8199-710c-b3d6-f499f683c3a3",
+          "01a2286d-8827-7113-860a-115e7357b117",
+          "01a22872-28e6-7c75-9e52-eb6e92969297",
+          "01a22872-3031-7394-8e59-ecd04920293a"
+        ],
+        "snapshot_manifest_sha256": "df4bac96bb44d462348006ab1902cd39de79ff0eaa8643afb0994221a9096b78",
+        "snapshot_migration": {
+          "description": "document body size 1m",
+          "version": 115
+        },
+        "snapshot_sha": "1c3ac2cf1ad2b3027461c71cc8825b96254e2399"
+      },
+      "id": "01a2289f-1f61-7221-b9ab-b7d239ce3a39",
+      "reviewed_at": "2026-11-29T18:44:06.526209Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6",
+              "B7"
+            ],
+            "draft": [
+              "B3",
+              "B8"
+            ],
+            "measurements": 0,
+            "profiles": 8,
+            "realisation_rows": 8
+          },
+          "cadences": [
+            {
+              "id": "01a22213-f19a-784a-a2da-7aad4577ddda",
+              "kind": "demo",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22213-eb3e-7446-a435-853a6784c02b",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a22214-01a1-7e17-b901-c08d4b6964e4",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22213-f9c2-7a96-b12b-7abd4d4dc257",
+              "kind": "retro",
+              "state": "planned"
+            }
+          ],
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S06": [
+              {
+                "approved": true,
+                "id": "01a2282d-7925-7975-959d-de33a644da65",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2282d-8723-71d4-aa8e-18af45b648b7",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2282d-a494-7b8c-8c36-e8100d2138a7",
+                "kind": "cost"
+              }
+            ],
+            "S08": [
+              {
+                "approved": true,
+                "id": "01a22836-d36f-7194-a561-1cc7b0e74d21",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22836-e0d2-70eb-80f0-9fe07ad5e5ca",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22836-fed9-71c3-ba02-35549959c97e",
+                "kind": "cost"
+              }
+            ],
+            "S17": [
+              {
+                "approved": true,
+                "id": "01a22841-fc18-7876-b1bc-67b5de75c319",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22842-0a3d-784a-aeb2-4491dc683775",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22842-28db-7b54-8e7a-92af027d15c2",
+                "kind": "cost"
+              }
+            ],
+            "T17": [
+              {
+                "approved": true,
+                "id": "01a2284a-1761-72a8-b337-e2df06a3722f",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2284a-256f-76a8-9614-07f95ae6a720",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2284a-43b6-7b7c-805c-9eef6bbd6033",
+                "kind": "cost"
+              }
+            ],
+            "T7": [
+              {
+                "approved": true,
+                "id": "01a22214-579a-7bc6-b16c-fd8a9d92ec81",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22852-8e98-759a-902a-be4e894fe992",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22852-acd3-7ecc-a70b-ac30fc4d0483",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "member_register": {
+              "S06": {
+                "assumption": 3,
+                "benefit": 3,
+                "change": 1,
+                "dependency": 2,
+                "issue": 2,
+                "risk": 2
+              },
+              "S08": {
+                "assumption": 1,
+                "benefit": 1,
+                "change": 1,
+                "dependency": 1,
+                "issue": 2,
+                "risk": 2
+              },
+              "S17": {
+                "assumption": 1,
+                "benefit": 1,
+                "change": 1,
+                "dependency": 1,
+                "issue": 1,
+                "risk": 2
+              },
+              "T17": {
+                "assumption": 1,
+                "benefit": 1,
+                "change": 1,
+                "dependency": 1,
+                "issue": 1,
+                "risk": 2
+              },
+              "T7": {
+                "assumption": 1,
+                "benefit": 1,
+                "change": 1,
+                "dependency": 1,
+                "issue": 1,
+                "risk": 2
+              }
+            },
+            "open": 218,
+            "risks": 91,
+            "rows": 389
+          },
+          "tranche_5": {
+            "id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+            "number": 5,
+            "state": "authorised"
+          },
+          "tranche_6": {
+            "id": "01a1e9e1-07d3-75d3-8c99-4002d5bfe8f7",
+            "number": 6,
+            "state": "planned"
+          }
+        },
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+          "01a223e8-5e27-7d84-b26c-82615f7b9047",
+          "01a2282c-e601-75ec-acfd-4e7a8c180fef",
+          "01a2282c-f1e6-7caa-b0eb-734d5c7756e6",
+          "01a223ec-9369-7350-b644-5e766bb38ab3",
+          "01a223ec-9969-7b60-83b0-88592a3068e5",
+          "01a223ec-9ebd-7130-bbc2-8bc86c794fad",
+          "01a22836-8a11-7a6b-8f31-2df3f14f2ae2",
+          "01a22836-95e3-7849-8ae4-06c35dc1dd13",
+          "01a223f2-8a43-7b7f-8941-07170f6055d2",
+          "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+          "01a223f2-959b-7237-89a9-21acb7712e7f",
+          "01a22841-b298-7b0d-b751-68ea456b2d54",
+          "01a22841-be49-7a5a-87a2-b93c7a398797",
+          "01a2275f-15d2-768e-a64d-de1caaccc2e0",
+          "01a2275f-38c2-7890-9191-fedcbab384e9",
+          "01a2275f-76a1-7d76-918a-13e47b3eae8d",
+          "01a2221c-b67f-774e-a2fa-4809d6cc636f",
+          "01a2222c-b1d8-76cd-a28c-9856521b74d6",
+          "01a2222c-b941-7889-8a80-e6929fb45b82",
+          "01a2222c-c065-76a0-96d2-f166365da6f1",
+          "01a2222c-c74e-7e93-9ce7-9bd67ed9ce44",
+          "01a22410-0457-7b08-8d10-fbfbc1663393",
+          "01a22410-0a1a-7a68-8e2a-ac2c7d99de65",
+          "01a22852-4452-711d-9a53-9953a698ace3",
+          "01a22852-5050-7ca7-8a94-ac5f529f0651",
+          "01a22417-1010-7b1e-9a4a-4e3ea3224e16",
+          "01a22417-14f5-709e-b687-6ab2839067dd",
+          "01a223f8-3d15-71ed-a7c4-5d60995340cd",
+          "01a223f8-4331-742f-b991-91d7b51eecfa",
+          "01a2275f-5b29-7119-94f2-185abe0e4135",
+          "01a2221c-a0d3-787e-b484-8d0b8231b14f",
+          "01a2221c-a426-7138-9a9e-0aa9ccc65fc7",
+          "01a2221c-a800-7903-84ad-ba5e1ce3a037",
+          "01a22225-9650-73c7-882f-c35eeeb5c1c4",
+          "01a22225-9f0c-759b-9c62-28c5dd705b4b",
+          "01a22225-a740-7e3b-9797-4d99b5d504d3",
+          "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+          "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+          "01a22400-b7de-7046-bbca-b634544ecaee",
+          "01a22400-bd91-757b-bba6-b6d79600758a",
+          "01a22849-cca5-7e81-bfc5-9dc0f433f634",
+          "01a22849-d8e5-7b85-baa1-ef8fa5f1668e",
+          "01a2275e-45f5-7268-b55d-4656bde47b19",
+          "01a22792-5834-7772-b00b-8ff7e75f8530",
+          "01a22792-5f01-7b7a-bb7a-badb0b693078",
+          "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+          "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+          "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+          "01a22211-0256-7b7c-9720-542a4a196b94",
+          "01a22211-0a1c-76fe-a7c0-67f6cc9f4b6c",
+          "01a22211-1272-7232-b2d2-cd852d65c43b",
+          "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+          "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+          "01a2275e-f3dd-7acb-9a94-ae5cec0eff69",
+          "01a227a6-3773-7131-8bd7-a154d01db578",
+          "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+          "01a227a6-4488-7070-a42b-f8b73e509c7a",
+          "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+          "01a2275e-5f9c-7135-bffe-61825be10a1e",
+          "01a2279c-3ab3-7be0-b157-4457151f3127",
+          "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+          "01a22404-ea59-7191-b5dc-ef8b574593e5",
+          "01a22404-f043-7edc-8da2-cfbf76625489",
+          "01a22409-2795-74a9-803b-8f432d0a0b42",
+          "01a22409-2d90-7837-a72c-19ce7a88a95d",
+          "01a227cc-8857-70be-ba35-d1ec90ae7565",
+          "01a227cc-8e47-7145-93c2-3d8ec3b488d7"
+        ],
+        "snapshot_manifest_sha256": "38df2d9b31d2817a73bccfc2604b25df3feba3a12eb5073cb700a667799d1a1b",
+        "snapshot_migration": {
+          "description": "agent timeout bound",
+          "version": 114
+        },
+        "snapshot_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+      },
+      "id": "01a2285b-00fa-78f9-890a-168e7d74ff24",
+      "reviewed_at": "2026-11-29T17:29:37.771008Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6"
+            ],
+            "draft": [
+              "B3",
+              "B7",
+              "B8"
+            ],
+            "measurements": 0,
+            "profiles": 8,
+            "realisation_rows": 8
+          },
+          "cadences": [
+            {
+              "id": "01a202a1-f4ee-7acc-8e57-50ac6f0417fd",
+              "kind": "demo",
+              "state": "materialised"
+            },
+            {
+              "id": "01a202a1-dbb9-7e49-b64a-cf97c3fab095",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a202a2-2705-7392-a2d1-03ca2b3a174e",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a202a2-0e3f-75be-9f2b-c572ddcdfce9",
+              "kind": "retro",
+              "state": "planned"
+            }
+          ],
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S05": [
+              {
+                "approved": true,
+                "id": "01a223e8-99e6-7865-bb53-d76573b3dc95",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a223e8-a00f-71f5-8287-a18d40ee268c",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a223e8-ac21-798a-a421-725b8a4d236c",
+                "kind": "cost"
+              }
+            ],
+            "S07": [
+              {
+                "approved": true,
+                "id": "01a223ec-df3f-75b9-9e23-a1ce9c32f609",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a223ec-e545-7414-ab19-20ff4f1db7da",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a223ec-f303-7e8b-8d36-5c50e693c8df",
+                "kind": "cost"
+              }
+            ],
+            "S09": [
+              {
+                "approved": true,
+                "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
+                "kind": "cost"
+              }
+            ],
+            "T10": [
+              {
+                "approved": true,
+                "id": "01a20289-7be3-7e47-afe0-f6b1f82f1892",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a223f8-8586-7c35-8d98-4d13bdd61f99",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a223f8-921f-7221-8272-db978cbcf834",
+                "kind": "cost"
+              }
+            ],
+            "T14": [
+              {
+                "approved": true,
+                "id": "01a223a0-5853-792f-9e03-8f713960a806",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a223a0-6888-7c42-8f5e-8ccd2e1214c2",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a223a0-8cd6-7108-b049-668ff077798f",
+                "kind": "cost"
+              }
+            ],
+            "T16": [
+              {
+                "approved": true,
+                "id": "01a22212-4c27-7b38-bb6b-b49f6312ad9d",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22400-faf0-7968-8d57-be2c9620af99",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22401-0799-7fd9-ba81-d782ec1271fe",
+                "kind": "cost"
+              }
+            ],
+            "T18": [
+              {
+                "approved": true,
+                "id": "01a22405-2922-7b24-8caf-9a825acc6f07",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22405-2f37-7ded-a18d-06631580189c",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22405-3b80-7828-8ab7-d54f8f9ffcaa",
+                "kind": "cost"
+              }
+            ],
+            "T19": [
+              {
+                "approved": true,
+                "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22409-7e93-711f-8252-510376c51159",
+                "kind": "cost"
+              }
+            ],
+            "T4": [
+              {
+                "approved": true,
+                "id": "01a2028d-e17b-793d-9ea2-fe4f7f8e2b72",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22410-34e5-7114-a8fc-454c54c91e09",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22410-40a2-7952-af23-9293c83933f2",
+                "kind": "cost"
+              }
+            ],
+            "T9": [
+              {
+                "approved": true,
+                "id": "01a20280-71de-7b06-9086-ae0158bfd36f",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22417-5575-730e-92cb-57cac396fc0f",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22417-611b-7d9d-beb2-48d86d067ce7",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "open": 144,
+            "risks": 55,
+            "rows": 243
+          },
+          "tranche_4": {
+            "id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+            "number": 4,
+            "state": "authorised"
+          },
+          "tranche_5": {
+            "id": "01a1e9e0-fe45-77e0-993a-d571fecc5ec1",
+            "number": 5,
+            "state": "planned"
+          }
+        },
+        "risk_register": [
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+          "01a223e8-5e27-7d84-b26c-82615f7b9047",
+          "01a223ec-9369-7350-b644-5e766bb38ab3",
+          "01a223ec-9969-7b60-83b0-88592a3068e5",
+          "01a223ec-9ebd-7130-bbc2-8bc86c794fad",
+          "01a223f2-8a43-7b7f-8941-07170f6055d2",
+          "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+          "01a223f2-959b-7237-89a9-21acb7712e7f",
+          "01a22410-0457-7b08-8d10-fbfbc1663393",
+          "01a22410-0a1a-7a68-8e2a-ac2c7d99de65",
+          "01a22417-1010-7b1e-9a4a-4e3ea3224e16",
+          "01a22417-14f5-709e-b687-6ab2839067dd",
+          "01a223f8-3d15-71ed-a7c4-5d60995340cd",
+          "01a223f8-4331-742f-b991-91d7b51eecfa",
+          "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+          "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+          "01a22400-b7de-7046-bbca-b634544ecaee",
+          "01a22400-bd91-757b-bba6-b6d79600758a",
+          "01a22404-ea59-7191-b5dc-ef8b574593e5",
+          "01a22404-f043-7edc-8da2-cfbf76625489",
+          "01a22409-2795-74a9-803b-8f432d0a0b42",
+          "01a22409-2d90-7837-a72c-19ce7a88a95d"
+        ],
+        "snapshot_manifest_sha256": "f2aed9ea07e5ae8ec90bed0fabf369c425051cb91fd433ada5555daeff872d93",
+        "snapshot_migration": {
+          "description": "tool verify",
+          "version": 110
+        },
+        "snapshot_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
+      },
+      "id": "01a2241f-e3dd-7079-b4c6-40cbed252f8b",
+      "reviewed_at": "2026-11-28T21:46:39.416824Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "active": [
+              "B1",
+              "B2",
+              "B4",
+              "B5",
+              "B6"
+            ],
+            "draft": [
+              "B3",
+              "B7",
+              "B8"
+            ],
+            "measurements": 0,
+            "profiles": 8,
+            "realisation_rows": 8
+          },
+          "cadences": [
+            {
+              "id": "01a20280-ef3f-7aac-8fad-3840a7995847",
+              "kind": "demo",
+              "state": "materialised"
+            },
+            {
+              "id": "01a20280-a739-7bb9-823f-232f34b32aaa",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a20280-d52b-7791-a9b1-ebc2a10b5c3d",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a20281-09ba-709a-b61e-51a22f2ed172",
+              "kind": "retro",
+              "state": "closed"
+            }
+          ],
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "project_baselines": {
+            "S04": [
+              {
+                "approved": true,
+                "id": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a22220-a8c4-7708-95aa-4aebbde0fd53",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a22220-b874-7cd1-acd7-2c67ae7b0c97",
+                "kind": "cost"
+              }
+            ],
+            "T13": [
+              {
+                "approved": true,
+                "id": "01a20277-9131-7ee2-acad-7e40ffa8f947",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a20279-854d-79f6-a751-a34d51be7589",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2221c-7d0b-7bf2-8546-a4e768b13dac",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2221c-853d-7198-bbaa-24fbe0a1ed77",
+                "kind": "cost"
+              }
+            ],
+            "T3": [
+              {
+                "approved": true,
+                "id": "01a2220d-cf67-7aeb-ac42-16d238a32b24",
+                "kind": "scope"
+              },
+              {
+                "approved": true,
+                "id": "01a2221c-8cdc-7acd-926d-a98ed7c8d8a6",
+                "kind": "schedule"
+              },
+              {
+                "approved": true,
+                "id": "01a2221c-9555-7b2a-9fdf-61dbf4798087",
+                "kind": "cost"
+              }
+            ]
+          },
+          "risk": {
+            "open": 66,
+            "risks": 33,
+            "rows": 120
+          },
+          "tranche_3": {
+            "id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+            "number": 3,
+            "state": "authorised"
+          },
+          "tranche_4": {
+            "id": "01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce",
+            "number": 4,
+            "state": "planned"
+          }
+        },
+        "risk_register": [
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a2221c-b67f-774e-a2fa-4809d6cc636f",
+          "01a2222c-b1d8-76cd-a28c-9856521b74d6",
+          "01a2222c-b941-7889-8a80-e6929fb45b82",
+          "01a2222c-c065-76a0-96d2-f166365da6f1",
+          "01a2222c-c74e-7e93-9ce7-9bd67ed9ce44",
+          "01a2221c-a0d3-787e-b484-8d0b8231b14f",
+          "01a2221c-a426-7138-9a9e-0aa9ccc65fc7",
+          "01a2221c-a800-7903-84ad-ba5e1ce3a037",
+          "01a22225-9650-73c7-882f-c35eeeb5c1c4",
+          "01a22225-9f0c-759b-9c62-28c5dd705b4b",
+          "01a22225-a740-7e3b-9797-4d99b5d504d3"
+        ],
+        "snapshot_manifest_sha256": "10451107868c8e3dd2885f5c3ae3c37e578570300cffd7c0152bf55153e5efaa",
+        "snapshot_migration": {
+          "description": "tool verify",
+          "version": 110
+        },
+        "snapshot_sha": "e6c36e664ad071a144491b8537be162efd4cd8e0"
+      },
+      "id": "01a22231-474d-7ce9-bc57-8bb7c99c2dbb",
+      "reviewed_at": "2026-11-28T12:46:24.430740Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": {
+          "programme": [
+            {
+              "id": "01a1fba9-308c-7cde-9d00-edb7f483f3af",
+              "kind": "management"
+            },
+            {
+              "id": "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+              "kind": "governance"
+            },
+            {
+              "id": "01a1fba9-d095-757c-91ed-afd21ecfa960",
+              "kind": "boundary"
+            }
+          ],
+          "scope": {
+            "S03": "01a20063-7af8-727b-b092-24de3821d204",
+            "T2": "01a2005c-5a4f-7eb5-a004-ccb5545eb6fb"
+          }
+        },
+        "benefit_status": [
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+            "status": "draft",
+            "target": "every choice has a decision row"
+          },
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+            "status": "draft",
+            "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified"
+          },
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+            "status": "draft",
+            "target": "one self-development run reaches live verification on evidence; a second is repeatable"
+          },
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+            "status": "draft",
+            "target": "at least one outside contribution changes a published output; every output is reachable"
+          },
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+            "status": "draft",
+            "target": "the T0 gate exists and refuses a second store; the registry has one home"
+          },
+          {
+            "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+            "profile": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+            "status": "draft",
+            "target": "the seed, coverage and published checklist agree at every tranche review"
+          }
+        ],
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "risk_register": {
+          "notes": "no risk is waived except the owner-accepted S14 residual",
+          "open": [
+            "the four closure reviews for T14, T16, T3 and T7 are not yet published; they belong to their tranches",
+            "tranches 4, 5, 6, 7, 8 and 10 await authorisation in sequence after tranche 3",
+            "code P0 v1-s06-2 (S06) remains open; v1-s14-1 is owner-waived with its receipts NOT PROVEN",
+            "the TOGAF artefact record's Links/Document/Entries gaps are being repaired across the 80 approved artefacts",
+            "S06b's external agent app is absent; it remains an environment gap",
+            "the live pack lags the committed pack until the next publish"
+          ]
+        }
+      },
+      "id": "01a20227-ca12-708d-b844-8ad4c08076bb",
+      "reviewed_at": "2026-11-22T07:28:08.375579Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+      "version": 1
+    },
+    {
+      "decision": "pause",
+      "evidence": {
+        "authorised_by": "the programme owner's standing delegation 01a1ff1f (U5 extension)",
+        "baselines": {
+          "B0": "the accepted programme definition set",
+          "programme": "the three programme baselines recorded at tranche 0",
+          "scope": {
+            "S03": "scope baseline taken in this tranche",
+            "T2": "scope baseline taken in this tranche"
+          }
+        },
+        "benefit_status": {
+          "B1": "unmeasured",
+          "B2": "unmeasured",
+          "B3": "unmeasured",
+          "B4": "unmeasured",
+          "B5": "unmeasured",
+          "B6": "unmeasured"
+        },
+        "conditions": [
+          "both manifests green at the closing snapshot",
+          "both projects closed on a conformant review or a real waiver",
+          "one retro lesson per finding"
+        ],
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "document_id": "01a2006a-8db7-764e-9b21-fee33e71e815",
+        "document_url": "https://conveyor.nonagentic.ai/design/docs/output-01a2006a-8db7-764e-9b21-fee33e71e815.html",
+        "manifests": {
+          "S03": "red (5 checks)",
+          "T2": "red (4 checks)"
+        },
+        "reviewed_at": "2026-11-21",
+        "risk_register": {
+          "open": [
+            "no human accepting owner exists in the tenant for a non-conformant waiver",
+            "branch migrations 0062/0063 unapplied on the live primary",
+            "five open P0 code findings programme-wide",
+            "v1-t2-3, v1-t2-6, v1-t2-5, v1-s03-2 open and owned"
+          ]
+        },
+        "snapshot_sha": "7ff27efd65146630e62d9c235458be789fb68c14"
+      },
+      "id": "01a2006c-8f71-733d-a562-103c144882ce",
+      "reviewed_at": "2026-11-21T23:24:03.804007Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-e2ac-786b-ac48-3b8bcdf12188",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "baselines": [
+          {
+            "id": "01a1fba9-308c-7cde-9d00-edb7f483f3af",
+            "kind": "management"
+          },
+          {
+            "id": "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+            "kind": "governance"
+          },
+          {
+            "id": "01a1fba9-d095-757c-91ed-afd21ecfa960",
+            "kind": "boundary"
+          },
+          {
+            "id": "01a1ff85-faae-7c2e-b897-fe957985ca78",
+            "kind": "scope",
+            "project": "S02"
+          },
+          {
+            "id": "01a1ff8a-b4f0-7e6e-9cc7-4231076e1039",
+            "kind": "scope",
+            "project": "T1"
+          },
+          {
+            "id": "01a1ff8f-47cb-78cf-9db8-d98d863e7dd0",
+            "kind": "scope",
+            "project": "T11"
+          }
+        ],
+        "benefit_status": [
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+            "reference": "B1",
+            "status": "draft"
+          },
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+            "reference": "B2",
+            "status": "draft"
+          },
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+            "reference": "B3",
+            "status": "draft"
+          },
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+            "reference": "B4",
+            "status": "draft"
+          },
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+            "reference": "B5",
+            "status": "draft"
+          },
+          {
+            "baseline": "placeholder",
+            "profile": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+            "reference": "B6",
+            "status": "draft"
+          }
+        ],
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "project_acceptance": [
+          {
+            "manifest": "acceptance/programme/S02.toml",
+            "note": "P2 long-job proof landed; issue #2 closes with the lane PR",
+            "project": "S02",
+            "sha": "d367a4a992ca5338c82466e9d6ef308e62b01ba6",
+            "verdict": "green"
+          },
+          {
+            "manifest": "acceptance/programme/T1.toml",
+            "note": "no contemporaneous governance record; retrospective reconstruction",
+            "project": "T1",
+            "sha": "d367a4a992ca5338c82466e9d6ef308e62b01ba6",
+            "verdict": "green"
+          },
+          {
+            "manifest": "acceptance/programme/T11.toml",
+            "note": "mechanism and tests claimed; no calibrated C0-C5 threshold row",
+            "project": "T11",
+            "sha": "d367a4a992ca5338c82466e9d6ef308e62b01ba6",
+            "verdict": "green"
+          }
+        ],
+        "risk_register": [
+          "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+          "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+          "01a1ffa9-3907-7c8d-a6c0-819281d6c050"
+        ]
+      },
+      "id": "01a1ffa9-c06f-7921-9d6b-611d871ce6cc",
+      "reviewed_at": "2026-11-21T19:51:16.779077Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "tranche_id": "01a1e9e0-d787-7f5c-b5ed-15b05f3dc531",
+      "version": 1
+    },
+    {
+      "decision": "continue",
+      "evidence": {
+        "authorised_by": "the programme owner (2026-11-17)",
+        "baselines": {
+          "B0": "the accepted definition set (this review)",
+          "benefit_profiles": "six profiles, each 'not measured' with a method, owner and kata"
+        },
+        "benefit_status": {
+          "B1": "unmeasured",
+          "B2": "unmeasured",
+          "B3": "unmeasured",
+          "B4": "unmeasured",
+          "B5": "unmeasured",
+          "B6": "unmeasured"
+        },
+        "document_id": "01a1eb18-6752-72ff-9c28-cd4a94217de7",
+        "document_url": "https://conveyor.nonagentic.ai/design/docs/output-01a1eb18-6752-72ff-9c28-cd4a94217de7.html",
+        "risk_register": {
+          "open": [
+            "#97 the live engine proof",
+            "the 43 due-now outputs",
+            "the BCM is unstaffed"
+          ],
+          "programme_rows": 0
+        }
+      },
+      "id": "01a1ed84-e111-7082-9fa8-7fe77ccc9024",
+      "reviewed_at": "2026-11-18T07:17:50.738714Z",
+      "reviewed_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "tranche_id": "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+      "version": 1
+    }
+  ]
+}

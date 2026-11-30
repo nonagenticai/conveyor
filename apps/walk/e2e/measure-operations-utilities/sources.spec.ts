@@ -97,26 +97,28 @@ test("the capability read sends the flattened paging shape the action accepts", 
   expect(sent?.input?.page).toBeUndefined();
 });
 
-// #910. `knowledge.query` requires `capability_id`. With `capabilities.list` absent the client has
-// no id to send, so it refuses locally instead of submitting a request the server will 422.
-test("a query with no capability is refused locally, and nothing is sent", async ({ page }) => {
+// #1051. `knowledge.query` without `capabilities.list`: the filter is unavailable, so the query
+// runs without a capability instead of being refused.
+test("a query without capabilities.list sends no capability_id", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route: any) => {
     const response = await route.fetch();
     const body = await response.json();
     body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "capabilities.list");
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
-  let queried = false;
+  let sent: any;
   await page.route("**/api/actions/knowledge.query/invocations", (route: any) => {
-    queried = true;
+    sent = route.request().postDataJSON();
     return json(route, { items: [] });
   });
   await page.goto("/knowledge/sources");
   await page.getByLabel("Knowledge query").fill("requisition");
   await page.getByRole("button", { name: "Query" }).click();
-  await expect(page.getByText("Choose a capability; knowledge.query needs one.")).toBeVisible();
-  expect(queried).toBe(false);
+  await expect.poll(() => sent?.input?.query).toBe("requisition");
+  expect(sent?.input?.capability_id).toBeUndefined();
+  await expect(page.getByText(/the capability filter is unavailable/)).toBeVisible();
 });
+
 
 // #910. The sources screen's intake read takes the app's own shape — `{}`
 // (apps/web/src/screens/sources.rs:53) — and must never wrap it in a nested `page`:

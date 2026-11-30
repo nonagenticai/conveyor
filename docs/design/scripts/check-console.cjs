@@ -486,6 +486,37 @@ function freshState() {
         labels: [{ name: "feedback" }],
       },
     ],
+    // #1045: one open pull whose next action is "merge now", and one pushed branch with no PR.
+    queue: {
+      schema: "issue-queue/v1",
+      pulls: [
+        {
+          number: 1034,
+          title: "prove board SSE liveness",
+          url: "https://github.com/nonagenticai/conveyor/pull/1034",
+          state: "OPEN",
+          isDraft: false,
+          mergeStateStatus: "CLEAN",
+          mergeable: "MERGEABLE",
+          armed: false,
+          checks: "SUCCESS",
+          head: "issue/1008-flake-deadlines",
+          createdAt: "2026-11-29T15:00:00Z",
+          updatedAt: "2026-11-29T16:00:00Z",
+          issues: [{ number: 1008 }],
+        },
+      ],
+      claims: [
+        {
+          branch: "issue/1047-claimed-no-pr",
+          issue: 1047,
+          at: "2026-11-29T16:30:00Z",
+        },
+      ],
+      stale: false,
+      age_seconds: 1,
+      error: null,
+    },
     cards: [
       {
         id: "c-1",
@@ -1797,8 +1828,21 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       state.requests.push({ method: req.method, path: `${pathname}${url.search}`, headers: req.headers });
       if (pathname === "/api/issues" && req.method === "GET") {
         // U1 (#998): the signed-in console reads the live registry; the same rows the pack's
-        // signed-out path serves.
-        return json(res, 200, { issues: state.issues });
+        // signed-out path serves. #1045 adds the queue the same cache builds.
+        return json(res, 200, {
+          issues: state.issues,
+          source: "github",
+          stale: false,
+          age_seconds: 1,
+          queue: state.queue || {
+            schema: "issue-queue/v1",
+            pulls: [],
+            claims: [],
+            stale: false,
+            age_seconds: 1,
+            error: null,
+          },
+        });
       }
       if (pathname === "/api/me" && req.method === "GET") {
         return json(res, 200, {
@@ -2328,8 +2372,11 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       }
       if (pathname === "/api/actions/wbs.list/invocations") {
         return readBody(req, (body) => {
-          assert.equal(body.input.project_id, "p-s02", "wbs.list is project-scoped");
-          json(res, 200, { items: state.msp.wbs, next_cursor: null });
+          assert.ok(body.input.project_id, "wbs.list is project-scoped");
+          json(res, 200, {
+            items: body.input.project_id === "p-s02" ? state.msp.wbs : [],
+            next_cursor: null,
+          });
         });
       }
       if (pathname === "/api/actions/baselines.list/invocations") {
@@ -3564,6 +3611,15 @@ function readBody(req, done) {
         `the rail carries the record's standard version and scope; got: ${standardsSummary}`,
       );
       assert.match(standardsSummary, /tree 0{12}/i, "the rail names the generating tree");
+      // #1022 P3: the served record's age is on the rail; past the publication interval the
+      // stamp is red. The fixture's record predates the harness's clock by hours.
+      assert.match(
+        standardsSummary,
+        /age \d+ h/i,
+        `the rail names the record's age; got: ${standardsSummary}`,
+      );
+      const stampClass = await page.locator("#main .std-stamp").first().getAttribute("class");
+      assert.match(String(stampClass || ""), /\bstale\b/, "the age-red stamp carries the stale class");
       assert.match(
         standardsSummary,
         /· stale/i,
@@ -4302,6 +4358,24 @@ function readBody(req, done) {
         /draft_artifact_id/,
         "a card's expected outputs render from its type definition",
       );
+
+      // #1045: the delivery tree renders the project's WBS from the project's own rows, and a
+      // work package with no issue is named rather than hidden.
+      await page.waitForSelector("text=Delivery tree");
+      const treeText = await page.locator("#main").innerText();
+      assert.match(treeText, /Skeleton phase/, "the WBS node renders");
+      assert.match(treeText, /deliverable/, "a deliverable keeps its kind");
+      assert.match(treeText, /no issue/, "a node with no issue is named");
+      assert.match(treeText, /GitHub · read \d+s ago/, "the tree labels its provenance");
+
+      // #1045: the console's queue names every open PR's next action and every claim with no PR.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#portfolio`);
+      await page.waitForSelector("text=Queue · open PRs and claims");
+      const consoleQueueText = await page.locator("#main").innerText();
+      assert.match(consoleQueueText, /merge now/, "a mergeable, unarmed PR says merge now");
+      assert.match(consoleQueueText, /claimed, no PR/, "a pushed branch with no PR is visible");
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('[data-v2-input="project-page"]');
 
       await page.click('[data-v2="project-edit"][data-id="p-s02"]');
       await page.waitForSelector("#project-name");

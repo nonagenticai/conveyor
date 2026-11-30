@@ -24,6 +24,7 @@ on:
       - "Dockerfile"
       - "scripts/build-walk-coverage.py"
       - "scripts/ci/tests/walk_coverage.sh"
+      - "scripts/walk-local.sh"
       - "docs/evidence/walk-*"
       - ".github/workflows/walk.yml"
   push:
@@ -35,6 +36,7 @@ on:
       - "crates/actions/**"
       - "scripts/build-v2-coverage.py"
       - "docs/evidence/walk-census.json"
+      - "scripts/walk-local.sh"
       - ".github/workflows/walk.yml"
   workflow_dispatch:
 
@@ -55,6 +57,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: The local runner is checked in and parses
+        # The first execution of every spec must be local (issue #1015); a runner that loses its
+        # execute bit or stops parsing would silently return the suite to CI-only feedback.
+        run: |
+          set -euo pipefail
+          test -x scripts/walk-local.sh
+          bash -n scripts/walk-local.sh
       - name: The parity instrument and its failure modes
         run: |
           set -euo pipefail

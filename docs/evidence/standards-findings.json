@@ -2659,7 +2659,7 @@
       "problem": "The definition-of-done artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
@@ -2752,7 +2752,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S06-control-plane.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
@@ -2845,7 +2845,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
@@ -2938,7 +2938,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
@@ -3031,7 +3031,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S06d-connector-standard.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
@@ -3124,7 +3124,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S08-governance-modelling.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
@@ -3217,7 +3217,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
@@ -3310,7 +3310,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S11-procedures.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
@@ -3403,7 +3403,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S13-n8n-engine.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
@@ -3496,7 +3496,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
@@ -3589,7 +3589,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S16-inference-audit.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
@@ -3682,7 +3682,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
@@ -3775,7 +3775,7 @@
       "problem": "The definition-of-done artefact for Plan: docs/plans/slices/S19-eval-builder.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
@@ -3868,7 +3868,7 @@
       "problem": "The definition-of-done artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
@@ -3961,7 +3961,7 @@
       "problem": "The definition-of-done artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
@@ -4054,7 +4054,7 @@
       "problem": "The definition-of-done artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is absent; missing required sections: Acceptance criteria, Evidence at completion, Repo gate, Merge and closure.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
@@ -4186,7 +4186,7 @@
       "problem": "The definition-of-ready artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
@@ -4318,7 +4318,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S06-control-plane.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
@@ -4450,7 +4450,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
@@ -4582,7 +4582,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
@@ -4714,7 +4714,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S06d-connector-standard.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
@@ -4846,7 +4846,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S08-governance-modelling.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
@@ -4978,7 +4978,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
@@ -5110,7 +5110,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S11-procedures.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
@@ -5242,7 +5242,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S13-n8n-engine.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
@@ -5374,7 +5374,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
@@ -5506,7 +5506,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S16-inference-audit.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
@@ -5638,7 +5638,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
@@ -5770,7 +5770,7 @@
       "problem": "The definition-of-ready artefact for Plan: docs/plans/slices/S19-eval-builder.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
@@ -5902,7 +5902,7 @@
       "problem": "The definition-of-ready artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
@@ -6034,7 +6034,7 @@
       "problem": "The definition-of-ready artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
@@ -6166,7 +6166,7 @@
       "problem": "The definition-of-ready artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is absent; missing required sections: Independent, Negotiable, Valuable, Estimable, Small, Testable, Dependencies.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
@@ -6271,7 +6271,7 @@
       "problem": "The user-stories artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
@@ -6376,7 +6376,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S06-control-plane.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
@@ -6481,7 +6481,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
@@ -6586,7 +6586,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
@@ -6691,7 +6691,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S06d-connector-standard.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
@@ -6796,7 +6796,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S08-governance-modelling.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
@@ -6901,7 +6901,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
@@ -7006,7 +7006,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S11-procedures.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
@@ -7111,7 +7111,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S13-n8n-engine.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
@@ -7216,7 +7216,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
@@ -7321,7 +7321,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S16-inference-audit.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
@@ -7426,7 +7426,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
@@ -7531,7 +7531,7 @@
       "problem": "The user-stories artefact for Plan: docs/plans/slices/S19-eval-builder.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
@@ -7636,7 +7636,7 @@
       "problem": "The user-stories artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
@@ -7741,7 +7741,7 @@
       "problem": "The user-stories artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
@@ -7846,7 +7846,7 @@
       "problem": "The user-stories artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is absent; missing required sections: Personas, Stories, Scenarios, Verify.",
       "severity": "P1",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
@@ -12660,7 +12660,7 @@
       "problem": "The acceptance-criteria artefact for Programme-level unit (plan: docs/plans/GEMBA-WALK.md) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
@@ -12753,7 +12753,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06-control-plane.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
@@ -12846,7 +12846,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06b-agent-direct-interface.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
@@ -12939,7 +12939,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06c-mcp-tasks.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
@@ -13032,7 +13032,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S06d-connector-standard.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
@@ -13125,7 +13125,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S08-governance-modelling.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
@@ -13218,7 +13218,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S10-copilot-ag-ui.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
@@ -13311,7 +13311,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S11-procedures.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
@@ -13404,7 +13404,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S13-n8n-engine.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
@@ -13497,7 +13497,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S15-capability-knowledge-memory.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
@@ -13590,7 +13590,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S16-inference-audit.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
@@ -13683,7 +13683,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S17-benchmark-harness.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
@@ -13776,7 +13776,7 @@
       "problem": "The acceptance-criteria artefact for Plan: docs/plans/slices/S19-eval-builder.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
@@ -13869,7 +13869,7 @@
       "problem": "The acceptance-criteria artefact for SPEC_V2 slice T17 (docs/SPEC_V2.md §12) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
@@ -13962,7 +13962,7 @@
       "problem": "The acceptance-criteria artefact for Follow-on: docs/plans/T19F-meeting-bindings.md is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
@@ -14055,7 +14055,7 @@
       "problem": "The acceptance-criteria artefact for SPEC_V2 slice T7 (docs/SPEC_V2.md §12) is partial; missing required sections: Scenarios, Verify commands, Results, Status.",
       "severity": "P2",
       "source": "artefact",
-      "spec": "§8.5",
+      "spec": "§5.8",
       "standard": "Delivery",
       "subject": {
         "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",

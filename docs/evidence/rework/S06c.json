@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a222a6-4dd7-71e2-b652-66d5f1b7a071 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a2290d-458a-76bf-9838-2ff7af213a0f approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen",
       "id": "S06c-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a222a6-28cb-7ab4-b430-124b3ec82cb8 approved by board decision 01a222a6-2960-71b2-8edc-797253376758 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a2290c-a76d-75e9-9c66-058739285e47 approved by board decision 01a2290c-afba-7b69-8fae-b7c9420d19f4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "id": "S06c-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a222a6-69cb-7821-ae12-3bbdf32c5d31 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2290d-e824-78d5-852d-5a99e17bcaff (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S06c-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a222a6-ad7f-7df9-9e23-63293be54453 decided by a distinct approver",
+      "detail": "latest closure gate 01a2290f-8840-7084-af0d-d1333e239fbd decided by a distinct approver",
       "id": "S06c-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -79,7 +79,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a22294-e13c-7314-879f-3e0399182587 and refinement 01a22294-e1da-741b-8df3-afc340915630 for tranche-7",
+      "detail": "PI cadence 01a22792-575f-7704-b9c5-90fd14f935b3 and refinement 01a22792-643b-7937-b52c-a0b55bffbbc7 for tranche-7",
       "id": "S06c-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -124,7 +124,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a222a4-22a7-7610-93a8-0ea3ae426be6 carries a statement and evidence from the tranche-7 retro",
+      "detail": "lesson 01a22793-3b28-7286-99bf-69bcab1919f5 carries a statement and evidence from the tranche-7 retro",
       "id": "S06c-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-11-28T15:08:54.684497+00:00",
+  "generated_at": "2026-11-29T21:11:20.474896+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T15:08:32.550504+00:00",
-    "git_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
-    "path": "retained-snapshot/7e93a325fe0176ba6e98ce47cae7e1ea2115543f"
+    "generated_at": "2026-11-29T21:02:43.907696+00:00",
+    "git_sha": "a131ccc25f7b068d064a9eb39bdc2cd213a1e739",
+    "path": "retained-snapshot/a131ccc25f7b068d064a9eb39bdc2cd213a1e739"
   },
   "verdict": "green",
   "warnings": []

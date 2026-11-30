@@ -1764,7 +1764,12 @@
    ],
    "failure_scenario": "A systemic `conveyor_defect` opens a kata that is an ordinary document-composing agent run bound to the target project's card and tenant. It can compose and comment but cannot measure, cannot open its mandatory adoption approval, and any write it is later granted runs under the target tenant's autonomy. Every systemic signal yields a document, never a measured, adopted change.",
    "acceptance": "A systemic kata is created under tenant `kata` with the kata tenant's policy, and adoption requires a resolved human approval whose approver is not the kata's own actor; a test proves the kata row's tenant is `kata`, not the target tenant.",
-   "owner_project": "T5"
+   "owner_project": "T5",
+   "resolved_by": {
+        "commit": "6cd53edc7",
+        "test": "crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant + the_kata_pins_its_target_tenant_and_writes_no_target_row",
+        "evidence": "PR #988 merged 6cd53edc7 (2026-11-29T09:49:03Z) with 20 checks success / 2 skipped; the kata row opens under tenant kata and adoption requires the kata tenant's resolved human approval; the merge is an ancestor of 3b18ffbd6"
+    }
   },
   {
    "id": "v1-w1b-4",
@@ -2993,6 +2998,11 @@
    ],
    "failure_scenario": "A lesson with one evidence ref is accepted or promoted because no refusal path exists; a bad run can become doctrine. T5's kata work and T12's 'lesson' step then rest on a slice that is schema-only.",
    "acceptance": "T8 reopens until lesson/evidence actions exist and tests show: one-ref lesson refused; two independent refs + review promotes; a bad run stays out of doctrine. Evidence cites the action module and tests, not the cadence migration.",
+   "resolved_by": {
+    "commit": "57d8ef8fe",
+    "test": "crates/actions/tests/lessons.rs::two_independent_refs_and_a_human_review_promote_a_source_draft",
+    "evidence": "cargo nextest run -p conveyor-actions --test lessons: 12 passed, 0 failed, measured at 7bfe5b9e1. The action module is crates/actions/src/lesson.rs (`lessons.propose` plus the review/promotion path); the tests are one_evidence_ref_is_refused, two_refs_from_one_run_are_one_independent_ref, two_independent_refs_and_a_human_review_promote_a_source_draft, a_failed_run_records_a_lesson_that_is_not_doctrine and a_rejected_lesson_needs_new_independent_evidence. Not the cadence migration."
+   },
    "owner_project": "T8"
   },
   {
@@ -3813,7 +3823,12 @@
    ],
    "failure_scenario": "A tenant-authored process call names a workflow key; no catalogue row resolves, so the workflow-second limb is unusable outside tests.",
    "acceptance": "Ship the workflows catalogue, or declare the workflow limb out of scope and stop claiming it as built.",
-   "owner_project": "S13"
+   "owner_project": "S13",
+   "resolved_by": {
+    "commit": "4c74f39ee83c698d7fda1066e1bacd016e7cd4d8",
+    "test": "crates/store/tests/process_seed.rs::the_workflows_catalogue_loads, crates/actions/tests/call_step.rs::a_call_step_resolves_a_catalogue_workflow",
+    "evidence": "the store suite's the_workflows_catalogue_loads and the actions suite's a_call_step_resolves_a_catalogue_workflow both pass; seed/processes/workflows/catalogue.yaml publishes flow.card-brief, flow.card-note and flow.document-revise; docs/evidence/rework/tranche-8/p31-workflows-catalogue.md"
+   }
   },
   {
    "id": "v1-s14-1",
@@ -4850,6 +4865,11 @@
    ],
    "failure_scenario": "T6's lane, PR, CI, review, merge, deploy and live verify is attempted on conveyor itself; there is no action to open the lane, record verification, request the review or record the deploy, so the only record is prose and no gate can refuse a red merge.",
    "acceptance": "dev.open, dev.implement, dev.verify, dev.review, dev.merge, dev.release and dev.rollback are registered ActionSpecs, or a seeded process map bound to the development type, each writing its evidence row; a test refuses a merge with red verification and a release without a rollback plan.",
+   "resolved_by": {
+    "commit": "000941941",
+    "test": "crates/actions/tests/development_project.rs::a_red_ci_run_refuses_the_merge_gate",
+    "evidence": "The gated development cycle is the `development_projects.*` family delivered by T6 (#80, 000941941): charter, record_step (branch, pull_request, ci, merge, rollback_plan, deploy, live_verify), review_gate, merge_gate, deploy_gate, rollback, close — each writing its step evidence row. The two required refusals are asserted by a_red_ci_run_refuses_the_merge_gate and a_deploy_without_a_tested_rollback_is_refused. The finding's `dev.*` spelling is met by this family; the seeded-map route is not used. cargo nextest run -p conveyor-actions --test development_project: 18 passed, 0 failed, measured at 7bfe5b9e1."
+   },
    "owner_project": "T6"
   },
   {
@@ -4879,7 +4899,12 @@
    ],
    "failure_scenario": "A candidate is measured on version 3 and adopted; later eval_cases.update rewrites a case in version 3. Readiness voids the sign-offs, but the completed run and its report still point at version 3, so before and after scores are no longer reproducible or distinguishable.",
    "acceptance": "eval_run stores the instrument digest it measured, or edits mint a new version; a test edits a case cited by a completed run and asserts either that the edit is refused or that the run's digest still identifies the measured instrument.",
-   "owner_project": "T5"
+   "owner_project": "T5",
+   "resolved_by": {
+        "commit": "8588c1edf",
+        "test": "crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured",
+        "evidence": "PR #978 merged 8588c1edf (2026-11-28T20:58:28Z) with 19 checks success / 2 skipped; the unit's DoD records 6 passed / 0 failed at 28889b9ed; the test is present at the snapshot tree and the merge is an ancestor of 3b18ffbd6"
+    }
   },
   {
    "id": "v1-p93-2",
@@ -4908,6 +4933,11 @@
    ],
    "failure_scenario": "A change merges and a person deploys it by hand; no image digest, /health result or acceptance row is written, and a later ops.rollback only undoes a ReplicaSet revision citing no rollback plan. The rule that a deploy without a tested rollback is refused has no refusal point.",
    "acceptance": "A dev release action records the image digest, the /health result, the slice acceptance evidence and a rollback-plan reference, refusing a missing or failed rollback plan and a missing live check; tests assert each refusal and that release is a separate decision from merge.",
+   "resolved_by": {
+    "commit": "000941941",
+    "test": "crates/actions/tests/development_project.rs::a_deploy_without_a_tested_rollback_is_refused",
+    "evidence": "The release path is `development_projects.record_step`: the `deploy` step records {digest, migration_generation} and `live_verify` records {health_status, serving_digest, acceptance_command, acceptance_exit}; `deploy_gate` refuses a missing, untested or migration-uncovered rollback plan (a_deploy_without_a_tested_rollback_is_refused, an_application_rollback_across_a_non_additive_migration_is_refused), a live check before the deploy and a serving-digest mismatch are refused (development.rs:1049, :1059), and `close` refuses any missing step. `deploy_gate` is a separate decision from `merge_gate` (the `merged` then `deployed` helpers take distinct approvals). cargo nextest run -p conveyor-actions --test development_project: 18 passed, 0 failed, measured at 7bfe5b9e1."
+   },
    "owner_project": "T6"
   },
   {
@@ -5069,6 +5099,11 @@
    "failure_scenario": "A tool has had no call for a cycle; the report lists it as zero_use and nothing retires or unbinds it, so stale tools stay bound indefinitely. A backend changes under its contract; every call is ledgered check_failed and no kata is opened, so the drift is a silent per-call failure.",
    "acceptance": "Retirement: tools.retire unbinds and retires a zero-use tool with a published owner decision (implemented; tool_platform.rs test). Kata (T5): a contract-test instrument class exists and a schema-drift signature opens a kata with \"drift detected and refused with a typed error; contract test green\" as its threshold; a test drives a 422 drift to that kata row.",
    "owner_project": "T5",
+   "resolved_by": {
+        "commit": "85d66116c",
+        "test": "crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument + a_schema_drift_is_refused_with_a_typed_signature + a_contract_instrument_kata_records_its_threshold",
+        "evidence": "PR #1001 merged 85d66116c (2026-11-29T17:35:26Z) with 23 checks success / 3 skipped; the contract-test instrument class exists and a schema drift opens a kata with that instrument as its threshold; the merge is an ancestor of 3b18ffbd6"
+    },
    "disposition": "re-anchored to T5 by the programme approver (2026-11-22): the retirement half is implemented by tools.retire; the kata half needs a contract-test instrument class, which T5 must add before it can open a drift kata. No instrument is fabricated."
   },
   {
@@ -6310,6 +6345,11 @@
    ],
    "failure_scenario": "A tenant sets development_projects.merge_gate to 2/rule; the gate opens at 1 and one approval merges. The stored floor is unenforced.",
    "acceptance": "The merge gate's required_decisions comes from its approval_policy row (absent = 1) and the opener cannot lower it; a test sets 2, opens the gate, asserts the row is 2, and one decision leaves it pending.",
+   "resolved_by": {
+    "commit": "7bfe5b9e1",
+    "test": "crates/actions/tests/development_project.rs::the_merge_gate_quorum_comes_from_the_tenant_policy_row",
+    "evidence": "request_gate now reads store::approval_policy::get for the gate and records its required_decisions (absent = 1); the opener supplies no count. The test sets the policy to 2, opens the merge gate (required_decisions 2, pending), one decision leaves it pending with one approval_decision row, and a second distinct decision approves it. cargo nextest run -p conveyor-actions --test development_project: 18 passed, 0 failed at 7bfe5b9e1."
+   },
    "owner_project": "T6"
   },
   {

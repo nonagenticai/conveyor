@@ -519,6 +519,136 @@
 <li><strong>The fresh ledger.</strong> Snapshot <code>2026-11-27T22:25:45Z</code> from branch head <code>ef382c8df</code> off <code>main@10e653158</code>, baseline 2026-11-11, model <code>f6020fae…</code> unchanged: <strong>345</strong> completed, 17 open in flight, 32 closed without a keyword-linked PR, <strong>3 orphans</strong>, 130 automation excluded — <strong>38 findings</strong>. <code>orphan-pr</code> <strong>11 → 3</strong>: <code>no-issue</code> <strong>8 → 0</strong>, <code>unlinked-unit</code> 3 unchanged. <code>branch-live</code> <strong>1 → 0</strong> (#528's branch archived the same day). <code>non-unit-dor</code> 0, <code>unit-dor-verify</code> 28, <code>multi-lane</code> 5 and <code>closure-open</code> 2 keep their keys. Rule failures: <code>verifyParts</code> 31, <code>onePull</code> 5, <code>mergeComplete</code> 5, <code>oneBranch</code> 4, <code>closesKeyword</code> 3. The run is at <code>docs/evidence/units/2026-11-27-adopted/</code>.</li>
 <li><strong>Not claimed.</strong> The render is offline and deterministic; #869's acceptance is the pairing, not a new model, and no kernel certificate is claimed here.</li>
 </ul>
+<h3 id="the-f6-model-live-certification-2026-11-30-1064">The F6 model live certification (2026-11-30, #1064)</h3>
+<p>#1047 made the certificate carry the unit's story and scenario facts and re-pinned the model at <code>c142c4d3…</code>. Its live half waited for the merged image: the engine <code>include_str!</code>s the model, so an older image refuses a facts document naming that digest with <code>422 proof_model_mismatch</code>. The deployment gate is now measured open, and the live run below is the first certificate on the F6 model.</p>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployed image</td>
+<td><code>ghcr.io/nonagenticai/conveyor@sha256:c0021ab3…</code> (tag <code>sha-d23efc0</code>), built 2026-11-30T00:17:31Z</td>
+</tr>
+<tr>
+<td>Built from</td>
+<td><code>d23efc0</code>, then <code>main</code>'s HEAD, descending from the F6 merge <code>08d4ab18e</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>docs/spec/lean/DeliveryModel.lean</code>, sha256 <code>c142c4d3…c451a44</code></td>
+</tr>
+<tr>
+<td>Specification pin</td>
+<td><code>docs/plans/03-DELIVERY.md</code>, sha256 <code>2511c9da…55b1f5</code></td>
+</tr>
+<tr>
+<td>Corpus</td>
+<td><code>e69dd2abc8c3296c…</code>, collected 2026-11-30T06:55:53Z at <code>0f7ed6fbd</code>; <strong>418</strong> completed units, 3 chunks</td>
+</tr>
+<tr>
+<td>Collector</td>
+<td><code>scripts/proof/collect_units.py</code>, sha256 <code>d23c0973…</code> (the node-name redaction below)</td>
+</tr>
+<tr>
+<td>Credential</td>
+<td>a tenant licence bearer minted in the deployed pod (24 h expiry) and a <code>lean4.token</code> minted through the licences API immediately before the run (60 min)</td>
+</tr>
+</tbody>
+</table>
+<p>The deployed engine recorded three chunk certificates and the programme bundle:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th><code>facts_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a22b3d-591d-79eb-b325-289ee1df0421</code></td>
+<td>200</td>
+<td><code>unproven</code></td>
+<td><code>3ac64cb0…</code></td>
+<td><code>0369e15c…</code></td>
+<td>3 233 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-74d7-7cd0-a65e-0bf2d25513ba</code></td>
+<td>200</td>
+<td><code>unproven</code></td>
+<td><code>6e247422…</code></td>
+<td><code>d176997c…</code></td>
+<td>3 294 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-89e4-7dd4-b33d-053e1ebdfe20</code></td>
+<td>18</td>
+<td><code>unproven</code></td>
+<td><code>52afb75b…</code></td>
+<td><code>b82bb57f…</code></td>
+<td>2 720 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-9683-7380-8522-66f9222c6464</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>19b743c7…</code></td>
+<td>—</td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p>The chunks' <code>unproven</code> verdicts are the corpus's rule failures, and they are the record, not a run failure: <code>storyShape</code> <strong>15</strong> (the same units #1047 named — issues created on/after 2026-11-28 whose body predates the story template), <code>verifyParts</code> <strong>31</strong>, <code>oneBranch</code> <strong>6</strong>, <code>onePull</code> <strong>6</strong>, <code>mergeComplete</code> <strong>4</strong>, <code>closesKeyword</code> <strong>3</strong>. The bundle is <code>proven</code> because <code>checkProgramme</code> certifies the bundle's structure — the expected leaf set and distinct digests — not its leaves' verdicts.</p>
+<p>The passing-subset control (<code>scripts/proof/control_units.py control</code>), corpus <code>e0882f462b091ad4…</code>, keeps the <strong>369</strong> units that pass every rule and certifies them on the same engine:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th><code>facts_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a22b3d-b15e-7af5-bbc0-938c92dd5eb8</code></td>
+<td>200</td>
+<td><code>proven</code></td>
+<td><code>d8cef315…</code></td>
+<td><code>02a84b05…</code></td>
+<td>3 373 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-c960-77b9-b166-0a75dc6617ac</code></td>
+<td>169</td>
+<td><code>proven</code></td>
+<td><code>2a7a26c3…</code></td>
+<td><code>2eaf50cd…</code></td>
+<td>3 139 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-d959-70a0-b701-3ebb7aa73fa9</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>c10627ff…</code></td>
+<td>—</td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The redaction this run forced.</strong> The first fetch (06:42:43Z) quoted 81 estate node names in issue and PR bodies, which the public-tree gate bans (<code>scripts/ci/no-private-refs.sh</code>). The collector's <code>REDACTIONS</code> covered internal hostnames, tailnet addresses and the private repository path, but not the node names; the pattern is now mirrored in the collector (assembled from pieces, as the other rules are) and asserted by <code>collect_units.py --self-test</code>. The snapshot was re-fetched at 06:55:53Z: zero hard-pattern hits, so the committed body quotes no estate identifier.</p>
+<p><strong>What this proves.</strong> The deployed engine embeds the F6 model: every chunk's <code>model_sha256</code> is <code>c142c4d3…</code> — the engine's own render answer, not the collector's claim — and <code>proofs.render</code> / <code>proofs.record</code> accepted the facts with no <code>proof_model_mismatch</code>. The story and scenario facts are therefore checked by the live engine, not only by the collector. The render is deterministic from the committed snapshot (a second render is byte-identical), and the deployed digest measured before and after the run is the same.</p>
+<p><strong>What it does not prove.</strong> The facts' provenance: the snapshot is the collector's observation of GitHub, and the refinement from the database to the facts remains the assumption named in § What the certificate says, and what it does not. The run is <code>docs/evidence/units/2026-11-30-certified/</code>.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/proof-of-delivery.md</code> at build time.</span>

@@ -1892,9 +1892,11 @@ severity = "P0"
     hard_arch = {
         "contracts": [
             {"id": "ct-live", "project_id": "project-1", "status": "live",
+             "kind": "delivery_contract",
              "approval_id": "ap-contract", "requested_by": "u-requester",
              "approved_by": "u-approver"},
             {"id": "ct-old", "project_id": "project-1", "status": "superseded",
+             "kind": "delivery_contract",
              "approval_id": "ap-contract-old", "requested_by": "u-requester",
              "approved_by": "u-approver"},
         ],

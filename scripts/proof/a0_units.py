@@ -24,7 +24,7 @@ MODEL = ROOT / "docs/spec/lean/DeliveryModel.lean"
 
 @dataclass(frozen=True)
 class Unit:
-    """One observation, exactly the nine fields of `UnitObs`."""
+    """One observation, exactly the eleven fields of `UnitObs`."""
 
     issue: str | None = "closed"
     branches: int | None = 1
@@ -35,6 +35,8 @@ class Unit:
     closes: bool | None = True
     verify: bool | None = True
     unit: bool | None = True
+    story: bool | None = True
+    scenarios: int | None = 2
 
 
 def opt(value, render) -> str:
@@ -62,6 +64,10 @@ def lean_unit(unit: Unit) -> str:
         + opt(unit.verify, lambda v: "true" if v else "false")
         + ", unit := "
         + opt(unit.unit, lambda v: "true" if v else "false")
+        + ", story := "
+        + opt(unit.story, lambda v: "true" if v else "false")
+        + ", scenarios := "
+        + opt(unit.scenarios, str)
         + " }"
     )
 
@@ -96,6 +102,10 @@ def parts_verified(unit: Unit) -> bool:
     return unit.unit is False or unit.verify is True
 
 
+def story_shape(unit: Unit) -> bool:
+    return unit.unit is False or unit.story is True
+
+
 RULES = [
     ("oneBranch", one_branch),
     ("onePull", one_pull),
@@ -104,6 +114,7 @@ RULES = [
     ("mergeComplete", merge_complete),
     ("closesKeyword", closes_stated),
     ("verifyParts", parts_verified),
+    ("storyShape", story_shape),
 ]
 
 
@@ -139,7 +150,7 @@ def render(tail: str) -> str:
 
 
 def synthetic(count: int) -> list[Unit]:
-    """A deterministic, realistic mix; every unit satisfies the eight rules."""
+    """A deterministic, realistic mix; every unit satisfies the nine rules."""
     out = []
     for index in range(count):
         if index % 2 == 0:
@@ -159,6 +170,8 @@ NEGATIVES = {
     "negative_unknown_branches": {"branches": None},
     "negative_no_closes": {"closes": False},
     "negative_missing_verify": {"verify": False},
+    "negative_missing_story": {"story": False},
+    "negative_unknown_story": {"story": None},
     "negative_unknown_unit": {"unit": None, "verify": False},
 }
 

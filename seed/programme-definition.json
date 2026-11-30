@@ -492,6 +492,10 @@
       "plateau": "capability",
       "closure_deferred_to_tranche": 6
     },
+    "T20": {
+      "adm_phase": "G",
+      "plateau": "capability"
+    },
     "GEMBA-WALK": {
       "adm_phase": "Preliminary",
       "plateau": "definition"
