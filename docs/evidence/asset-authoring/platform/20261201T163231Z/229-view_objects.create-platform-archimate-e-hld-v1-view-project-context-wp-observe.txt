@@ -1,0 +1,3 @@
+# wp-observe on PLATFORM — Project context diagram
+
+Action `view_objects.create`.

@@ -1,0 +1,3 @@
+# View PLATFORM — Project context diagram
+
+Action `model_views.create` (archimate_view) in model 01a23278-3823-73fc-8a3e-0ec216c097ff. Source docs/architecture/platform/models/e_hld.archimate.json.

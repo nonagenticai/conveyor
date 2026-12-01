@@ -1,0 +1,3 @@
+# View PLATFORM — Solution concept
+
+Action `model_views.create` (archimate_view) in model 01a23273-6eef-7080-99c3-34a11ea7c1ec. Source docs/architecture/platform/models/a_psa.archimate.json.

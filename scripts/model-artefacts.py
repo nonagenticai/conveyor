@@ -656,8 +656,17 @@ def source_sha(model: dict, binding: dict) -> str:
 
 
 def find_artefact(rows: list, binding: dict):
-    return next((r for r in rows if (r.get("meta") or {}).get("authoring_key")
-                 == binding["authoring_key"]), None)
+    matches = [r for r in rows
+               if (r.get("meta") or {}).get("authoring_key") == binding["authoring_key"]]
+    if not matches:
+        return None
+    # A superseded row keeps its authoring_key, so the key alone no longer names one row. The
+    # live row is the head of the supersede chain: nothing supersedes it, and it carries the
+    # highest version. Reading a superseded row's links instead of the head's would skip the
+    # live artefact (measured 2026-12-01 on PLATFORM's repair supersede).
+    live = [row for row in matches if not row.get("superseded_by_id")]
+    pool = live or matches
+    return max(pool, key=lambda row: row.get("artifact_version") or 0)
 
 
 # ── apply: ArchiMate and UML ────────────────────────────────────────────────────────────
@@ -1078,8 +1087,11 @@ def ensure_document(live: Live, binding: dict, model: dict, rendered: dict, proj
 
 def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
-    ids = {binding["artifact_type_key"]: row["id"] for binding in project.bindings + project.processes
-           for row in rows if (row.get("meta") or {}).get("authoring_key") == binding["authoring_key"]}
+    ids = {}
+    for binding in project.bindings + project.processes:
+        row = find_artefact(rows, binding)
+        if row is not None:
+            ids[binding["artifact_type_key"]] = row["id"]
     for binding in project.bindings + project.processes:
         own = ids.get(binding["artifact_type_key"])
         if own is None:
@@ -1508,6 +1520,16 @@ def self_test() -> int:
             if not any(phrase in problem for problem in problems):
                 print(f"FAIL: the self-test did not refuse {phrase!r}: {problems}", file=sys.stderr)
                 return 1
+        # A superseded row keeps its authoring_key; the live row is the head of the chain.
+        # Order is deliberately adverse: the superseded row comes first.
+        superseded = {"id": "old", "artifact_version": 2, "status": "superseded",
+                      "superseded_by_id": "head", "meta": {"authoring_key": binding["authoring_key"]}}
+        head = {"id": "head", "artifact_version": 3, "status": "approved",
+                "superseded_by_id": None, "meta": {"authoring_key": binding["authoring_key"]}}
+        if (find_artefact([superseded, head], binding) or {}).get("id") != "head":
+            print("FAIL: find_artefact did not prefer the live head over a superseded row",
+                  file=sys.stderr)
+            return 1
     print("self-test: ok")
     return 0
 
