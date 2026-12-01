@@ -66,6 +66,17 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     const action = async (name, filter = "") =>
       page.locator(`[data-v2="${name}"]${filter}`).first().click();
     const content = async () => page.locator("#main").innerText();
+    // The L1 summary is rendered after the shell's h1; on a cold runner the read below can
+    // outrun it (measured: design-pack red on #1176 while 392/392 passed locally). Wait,
+    // bounded, for the expected text; a genuine failure still fails the check that follows.
+    const waitForText = async (text, timeout = 5000) =>
+      page
+        .waitForFunction(
+          (t) => (document.querySelector("#main")?.innerText || "").includes(t),
+          text,
+          { timeout },
+        )
+        .catch(() => {});
     const sidebar = async () => page.locator("#sidebar").innerText();
     const overflow = async () =>
       page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -1253,6 +1264,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     check(l1.includes("1 done_unproven"), "a programme row names its unproven work packages");
     await page.evaluate(() => sessionStorage.setItem("qa-progress", "mutated"));
     await nav("portfolio");
+    await waitForText("3/5 work packages");
     const l1Mutated = await content();
     check(
       l1Mutated.includes("3/5 work packages"),
@@ -1260,6 +1272,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     );
     await page.evaluate(() => sessionStorage.setItem("qa-progress", "empty"));
     await nav("portfolio");
+    await waitForText("no work packages");
     const l1Empty = await content();
     check(l1Empty.includes("no work packages"), "an empty portfolio is an explicit empty state");
     check(

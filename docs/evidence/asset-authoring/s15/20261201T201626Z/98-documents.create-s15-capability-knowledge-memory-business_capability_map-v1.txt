@@ -1,0 +1,3 @@
+# S15 — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 2466 bytes) of the published graph 6be3d5115b9a.

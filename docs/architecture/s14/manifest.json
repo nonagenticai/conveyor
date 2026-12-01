@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S14",
+  "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+  "order": 6,
+  "sources": [
+    "docs/plans/slices/S14-cutover.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 3 D1/D7/D8/D13/D16, § 4.5, § 8 S14"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}
