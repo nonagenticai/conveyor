@@ -429,8 +429,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/2026-11-28-p31-yield.html",
       "source": "docs/evidence/2026-11-28-p31-yield.md",
       "section": "Evidence",
-      "sha256": "ca739cc544033b6ab1a9136fca01904e8764e81fa5d17d59be40b1755746036a",
-      "bytes": 16641,
+      "sha256": "9157cd6c148858765a59a6cd1f58f35bdab9ec710c2069ebdc96930b2c5809d1",
+      "bytes": 16640,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-11-28-p31-yield.md"
     },
     {
