@@ -1,0 +1,139 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S14",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s14-independent-deployment-archimate-a-psa-v1",
+  "title": "S14 — Solution concept (A / PSA)",
+  "description": "The independent deployment at a glance: the two client principals, the one service, the database hop and the identity realm. Source: docs/plans/slices/S14-cutover.md § 1, § 3, § 5 and the record's solution concept entries. The old fr, requirements_management and Planka services are separate systems and are deliberately not drawn: coexistence is indefinite and nothing here waits on them.",
+  "elements": [
+    {
+      "key": "ba-browser-user",
+      "kind": "business_actor",
+      "name": "The browser user",
+      "documentation": "Signs in through Keycloak OIDC on the public conveyor-web PKCE client; dev-auth is refused in production."
+    },
+    {
+      "key": "ac-agent-platform",
+      "kind": "application_component",
+      "name": "The agent platform",
+      "documentation": "A separate agent connection to the service's own /mcp with a tenant licence bearer; resolves app_user(kind='agent') and records decided_by_kind=agent."
+    },
+    {
+      "key": "ac-service",
+      "kind": "application_component",
+      "name": "The conveyor service",
+      "documentation": "One Rust service on :8930 owning the action registry; /api, /mcp and the web, doing its own OIDC."
+    },
+    {
+      "key": "ts-pgbouncer",
+      "kind": "system_software",
+      "name": "PgBouncer",
+      "documentation": "Transaction pooling in front of the primary; DATABASE_URL targets it, DATABASE_MIGRATE_URL targets the primary."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The conveyor database on one primary; conveyor_migrate owns the schema and conveyor_runtime is NOSUPERUSER NOBYPASSRLS."
+    },
+    {
+      "key": "ts-keycloak",
+      "kind": "technology_service",
+      "name": "Keycloak",
+      "documentation": "Realm conveyor: the conveyor-web public PKCE client and the conveyor-backend confidential service account."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "t1",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ba-browser-user"
+    },
+    {
+      "key": "t2",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ac-agent-platform"
+    },
+    {
+      "key": "t3",
+      "kind": "serving",
+      "source": "ts-pgbouncer",
+      "target": "ac-service"
+    },
+    {
+      "key": "t4",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ts-pgbouncer"
+    },
+    {
+      "key": "t5",
+      "kind": "serving",
+      "source": "ts-keycloak",
+      "target": "ac-service"
+    },
+    {
+      "key": "t6",
+      "kind": "serving",
+      "source": "ts-keycloak",
+      "target": "ba-browser-user"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S14 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-browser-user",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ac-agent-platform",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ac-service",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "ts-pgbouncer",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ts-keycloak",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 5
+        }
+      ],
+      "connections": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S14",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s14-independent-deployment-archimate-b-hld-v1",
+  "title": "S14 — Business capability map (B / HLD)",
+  "description": "The independent deployment and its own rollback, composed under one capability. Source: docs/plans/slices/S14-cutover.md § 1, § 5 and § 6 step 10; the record's capability map entries. The plan is rewritten 2026-11-29: the old services keep running and are never re-pointed, so 'replacement' is deliberately not drawn.",
+  "elements": [
+    {
+      "key": "cap-independent-deployment",
+      "kind": "capability",
+      "name": "Independent deployment",
+      "documentation": "The new service deployed, seeded, accepted and coexisting on its own repository, namespace, database, secret, host and realm, with its own rollback."
+    },
+    {
+      "key": "cap-cutover",
+      "kind": "capability",
+      "name": "Cutover",
+      "documentation": "The new service goes live on its own additive host, namespace, database and realm; the old host keeps its own app and is never re-pointed, and coexistence is indefinite."
+    },
+    {
+      "key": "cap-rollback",
+      "kind": "capability",
+      "name": "Rollback",
+      "documentation": "A failed cutover returns to the previous image and configuration, with the conveyor database recovery point, in 15 minutes or less; the old services are not a rollback target."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "d-c1",
+      "kind": "composition",
+      "source": "cap-independent-deployment",
+      "target": "cap-cutover"
+    },
+    {
+      "key": "d-c2",
+      "kind": "composition",
+      "source": "cap-independent-deployment",
+      "target": "cap-rollback"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S14 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-independent-deployment",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-cutover",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-rollback",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        }
+      ],
+      "connections": [
+        "d-c1",
+        "d-c2"
+      ]
+    }
+  ]
+}
