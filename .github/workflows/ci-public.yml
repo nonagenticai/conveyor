@@ -471,7 +471,7 @@ jobs:
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
       # Public images, named once. A literal `name:tag` in a `docker` line trips the estate's
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -623,6 +623,14 @@ jobs:
           set -euo pipefail
           python3 scripts/check-data-architecture.py --self-test
           python3 scripts/check-data-architecture.py --check
+      # #1157: an open issue register row without an owner or a review date is a blocker the
+      # programme cannot chase. The scope is `--only issue`: the other three registers' findings
+      # are repaired separately, and the full check becomes the gate once they are at zero.
+      - name: the issue register is owned and dated
+        run: |
+          set -euo pipefail
+          python3 scripts/check-registers.py --self-test
+          python3 scripts/check-registers.py --check --only issue
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for the fast gate, every shard and the evidence ratchet, so the ruleset never has to

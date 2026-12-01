@@ -86,7 +86,7 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e

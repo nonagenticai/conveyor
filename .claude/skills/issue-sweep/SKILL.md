@@ -87,6 +87,11 @@ open unit issues: 17   ready: 12   claimed: 3   blocked: 2   in review: 0   need
 drift: 3 (claimed-without-branch 1, branch-without-issue 1, pr-without-closes 1)
 ```
 
+Then the **blocker register**, read-only: for every blocked, needs-human or drift row, print
+`register: <row id> owner <owner> review <review_at>` or `register: MISSING — enqueue for
+pmo-lead`, with the exact register payload the PMO would send. A blocked row with no
+owned, dated register row is a finding for its owning session; the sweep writes nothing.
+
 ## After the report
 
 - **Do not fix.** No `gh issue edit`, no branch deletion, no PR edit. The sweep's whole value is
