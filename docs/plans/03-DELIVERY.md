@@ -150,6 +150,11 @@ prose or a checklist is not a blocker line. The number is an issue, never a PR.
 Every deliverable also carries `unit` and its slice label (`S02` … `S21`; two labels when it
 spans plans).
 
+A unit that delivers a WBS work package also carries **`wp:<node-uuid>`** — the node id from
+`docs/design/data/msp.json`; the pack joins the work package to the issue by that label. An issue
+with only a project-key label is **Project-level**; an issue with neither is **Programme-level**.
+Never invent a node id — the pack's `wpLabelProblems` reports an unknown or malformed one.
+
 ⚠️ **Assignment is not available with this repo's GitHub App token** — `gh issue edit
 --add-assignee` fails with *"Assigning agents is not supported with GitHub App installation
 tokens"*. Do not depend on the assignee field. The claim is: `status:claimed` + the pushed
@@ -311,7 +316,11 @@ gate.
 
 - Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow
   triggers on `pull_request` and `push: main` only).
-- Run the repo's full local gate at the exact head before any PR:
+- Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
+  PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
+  only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
+  the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
+  preflight.
 
 | stack | gate |
 |---|---|
@@ -349,10 +358,13 @@ gh pr create --base main --head issue/N-<slug> \
 ```
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".
-- One CI run should follow. Red → fix locally and push the same branch (a second run is
-  legitimate). Red twice → `status:blocked` + handoff; stop pushing.
+- One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
+  the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked` +
+  handoff; stop pushing. preflight dispatches are the compile loop and are not counted.
+- Do not merge `origin/main` on every push. The queue tests the group against current main; merge
+  main only when the PR is conflicted or a required context reds because its base moved — then once.
 - Before blaming the PR, check `main`: if main is red on the same job, this issue is the
-  messenger, not the cause. Record it; do not "fix" someone else's red.
+  messenger, not the cause. Record it; do not "fix" someone else's red in this PR. If a required context blocks the merge, the fix is in scope and the issue says so.
 - **Definition-of-done gate before merge** (above): every scenario in the issue has an evidence row
   at the PR head, the gate passed at that exact sha, the named tests ran, and every CARRIED-BY-#9
   part was re-checked on merged main. A green check is not the DoD.
@@ -373,8 +385,9 @@ gh pr create --base main --head issue/N-<slug> \
 
 ## CI budget
 
-- **2 pipeline runs per issue**: the PR run and the merge run. Every run is a verdict, never a
-  probe.
+- **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
+  a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
+  never a probe.
 - **A docs-only PR skips the checks and the build.** When every changed path is documentation
   (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
   non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level

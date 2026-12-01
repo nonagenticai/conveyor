@@ -14,9 +14,9 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 65,
+    "exists": 67,
     "extend": 2,
-    "new": 3
+    "new": 7
   },
   "rows": [
     {
@@ -474,6 +474,66 @@
       ]
     },
     {
+      "id": "actions:positions",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "positions",
+      "verdict": "exists",
+      "evidence": [
+        "actions: positions.* found (positions.chart, positions.close, positions.create…)"
+      ]
+    },
+    {
+      "id": "actions:authority",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "authority",
+      "verdict": "new",
+      "evidence": [
+        "actions: authority.* absent"
+      ]
+    },
+    {
+      "id": "actions:raci",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "raci",
+      "verdict": "new",
+      "evidence": [
+        "actions: raci.* absent"
+      ]
+    },
+    {
+      "id": "actions:collaboration",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "collaboration",
+      "verdict": "new",
+      "evidence": [
+        "actions: collaboration.* absent"
+      ]
+    },
+    {
+      "id": "actions:messages",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "messages",
+      "verdict": "exists",
+      "evidence": [
+        "actions: messages.* found (messages.send)"
+      ]
+    },
+    {
+      "id": "actions:queues",
+      "spec_ref": "§10.4",
+      "kind": "actions",
+      "concept": "queues",
+      "verdict": "new",
+      "evidence": [
+        "actions: queues.* absent"
+      ]
+    },
+    {
       "id": "actions:procedures",
       "spec_ref": "§10.4",
       "kind": "actions",
@@ -481,7 +541,7 @@
       "verdict": "exists",
       "evidence": [
         "actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)",
-        "actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_batch…)"
+        "actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…)"
       ]
     },
     {
@@ -615,7 +675,7 @@
         "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)",
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)",
-        "actions: tools.* found (tools.get, tools.list, tools.probe…)"
+        "actions: tools.* found (tools.contract_check, tools.get, tools.list…)"
       ]
     },
     {

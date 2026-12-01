@@ -76,7 +76,11 @@ const ACTS = [
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("kata.open")) {
+  const canOpen = ctx.hasAction("kata.open");
+  const canGet = ctx.hasAction("kata.get");
+  const canPropose = ctx.hasAction("lessons.propose");
+  const hasActs = ACTS.some(([, name]) => ctx.hasAction(name));
+  if (!canOpen && !canGet && !canPropose && !hasActs) {
     return {
       element: el(
         "section",
@@ -166,6 +170,17 @@ export async function render(ctx) {
 
   async function load() {
     improvement = null;
+    if (!canGet) {
+      status.textContent = "";
+      clear(resultHost);
+      resultHost.append(
+        el("p", {
+          class: "field-hint",
+          text: "kata.get is not in this role's manifest; the lookup appears when the read is granted.",
+        }),
+      );
+      return;
+    }
     const id = idInput.value.trim();
     if (id === "") {
       status.textContent = "";
@@ -185,19 +200,37 @@ export async function render(ctx) {
     }
   }
 
-  actions.append(button("kata.open", "Open an improvement"));
-  if (ctx.hasAction("lessons.propose")) actions.append(button("lessons.propose", "Propose a lesson"));
+  if (canOpen) actions.append(button("kata.open", "Open an improvement"));
+  else {
+    actions.append(
+      el("p", {
+        class: "field-hint",
+        text: "kata.open is not in this role's manifest; the open sheet appears when the action is granted.",
+      }),
+    );
+  }
+  if (canPropose) actions.append(button("lessons.propose", "Propose a lesson"));
   for (const [label, name] of ACTS) {
     if (ctx.hasAction(name)) acts.append(act(name, label));
   }
 
-  const lookup = el(
-    "div",
-    { class: "field" },
+  const lookupChildren = [
     el("label", { class: "field-label", for: "improve-id", text: "Improvement id" }),
     idInput,
-    el("button", { class: "button", type: "button", text: "Look up", onClick: () => void load() }),
-  );
+  ];
+  if (canGet) {
+    lookupChildren.push(
+      el("button", { class: "button", type: "button", text: "Look up", onClick: () => void load() }),
+    );
+  } else {
+    lookupChildren.push(
+      el("p", {
+        class: "field-hint",
+        text: "kata.get is not in this role's manifest; name the id for the acts below.",
+      }),
+    );
+  }
+  const lookup = el("div", { class: "field" }, ...lookupChildren);
 
   const section = el(
     "section",

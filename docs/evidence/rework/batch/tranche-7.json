@@ -1,6 +1,6 @@
 {
   "blocked": 0,
-  "generated_at": "2026-11-28T15:10:19+00:00",
+  "generated_at": "2026-11-29T21:11:02+00:00",
   "green": 3,
   "members": [
     {
@@ -29,6 +29,6 @@
     }
   ],
   "red": 0,
-  "snapshot_sha": "7e93a325fe0176ba6e98ce47cae7e1ea2115543f",
+  "snapshot_sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
   "tranche": 7
 }

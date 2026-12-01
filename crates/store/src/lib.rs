@@ -85,6 +85,12 @@ pub mod governance;
 // SPEC_V2 §5.8 (D69, conveyor#935): the work-package spec — the card's story, Gherkin feature
 // and INVEST DoR, and the scope predicate that says which cards are work packages.
 pub mod work_package_spec;
+// conveyor#1112: the derived delivery progress (work.progress) — one read model from the card
+// to the portfolio, published in the snapshot for every client.
+pub mod progress;
+// T20 U1 (#1130, SPEC_V2 §4.7): the position graph, the chain-of-command ancestry and the
+// seat's authority and delegation rows.
+pub mod positions;
 // #450: the host registry read — the inventory of hosts the conveyor may reach (§10.4.1).
 pub mod host;
 pub mod idempotency;

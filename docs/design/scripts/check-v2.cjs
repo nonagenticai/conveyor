@@ -601,7 +601,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         },
       });
     });
-    await nav("portfolio");
+    await nav("contribute");
     const freshRibbon = await page.locator("#main").innerText();
     check(
       freshRibbon.includes("deployed build 2026-11-15T00:00:00Z") &&
@@ -630,7 +630,103 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     const CARD_LONE_DONE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2";
     const UNKNOWN = "99999999-9999-4999-8999-999999999999";
     const UNKNOWN_CARD = "99999999-9999-4999-8999-999999999998";
-    await page.addInitScript(() => {
+    // #1097 P3: one unit row carries the typed readiness detail (story, Gherkin scenarios with
+    // their @verify keys, six INVEST rows, DoD rows) and an older row carries the summary shape,
+    // so both renderings the registry can publish are asserted. The snapshot stub below serves
+    // the rows; the console's file:// page never fetches data/issues.json, so this is the same
+    // `programme.issue_registry` the published pack embeds.
+    const UNIT_DETAIL = 1097;
+    const UNIT_SUMMARY = 1098;
+    const DETAIL_READINESS = {
+      schema: "unit-readiness-detail/v1",
+      story:
+        "As a fixture owner, I want the unit page to carry the typed artefacts, so that the check can assert each one.",
+      scenarios: [
+        {
+          key: "P3.1",
+          name: "the story sentence is rendered",
+          part: "P3",
+          given: ["a unit row carrying the readiness detail"],
+          when: ["#delivery/<number> is rendered"],
+          then: ["the story sentence is shown"],
+        },
+        {
+          key: "P3.2",
+          name: "the scenario carries its verify key",
+          part: "P3",
+          given: ["a scenario with an @verify key"],
+          when: ["the unit page renders"],
+          then: ["the key is shown beside the scenario name"],
+        },
+      ],
+      invest: [
+        { criterion: "Independent", evidence: "fixture evidence · Independent", met: true },
+        { criterion: "Negotiable", evidence: "fixture evidence · Negotiable", met: true },
+        { criterion: "Valuable", evidence: "fixture evidence · Valuable", met: true },
+        { criterion: "Estimable", evidence: "fixture evidence · Estimable", met: false },
+        { criterion: "Small", evidence: "fixture evidence · Small", met: true },
+        { criterion: "Testable", evidence: "fixture evidence · Testable", met: true },
+      ],
+      dod: [
+        { scenario: "P3.1", evidence: "fixture DoD evidence · P3.1", evidenced: true },
+        { scenario: "P3.2", evidence: "fixture DoD evidence · P3.2", evidenced: false },
+      ],
+    };
+    const SUMMARY_READINESS = {
+      schema: "unit-readiness/v1",
+      story: true,
+      parts: 2,
+      scenarios: 3,
+      verified: 1,
+      dor: {
+        independent: true,
+        negotiable: true,
+        valuable: true,
+        estimable: true,
+        small: false,
+        testable: true,
+      },
+      dod: { rows: 3, evidenced: 1 },
+    };
+    const registryIssues = [
+      {
+        number: UNIT_DETAIL,
+        title: "Fixture detail unit",
+        state: "OPEN",
+        url: `https://github.com/nonagenticai/conveyor/issues/${UNIT_DETAIL}`,
+        labels: [],
+        readiness: DETAIL_READINESS,
+      },
+      {
+        number: UNIT_SUMMARY,
+        title: "Fixture summary unit",
+        state: "CLOSED",
+        url: `https://github.com/nonagenticai/conveyor/issues/${UNIT_SUMMARY}`,
+        labels: [],
+        readiness: SUMMARY_READINESS,
+      },
+    ];
+    const deliveryUnits = [
+      {
+        issue_ref: String(UNIT_DETAIL),
+        repo: "nonagenticai/conveyor",
+        lane: "issue/1097-fixture",
+        status: "active",
+        steps: [],
+        gates: [],
+        closure: null,
+      },
+      {
+        issue_ref: String(UNIT_SUMMARY),
+        repo: "nonagenticai/conveyor",
+        lane: "issue/1098-fixture",
+        status: "completed",
+        steps: [],
+        gates: [],
+        closure: null,
+      },
+    ];
+    await page.addInitScript((fixtures) => {
       window.CONVEYOR_QA_NO_SNAPSHOT = false;
       Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
         configurable: true,
@@ -648,7 +744,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                 { id: "22222222-2222-4222-8222-222222222222", name: "Closed programme", status: "closed" },
               ],
               projects: [
-                { id: "33333333-3333-4333-8333-333333333331", key: "T1", name: "Tranche one project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 1, issues: [], depends_on: [] } },
+                { id: "33333333-3333-4333-8333-333333333331", key: "T1", name: "Tranche one project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 1, issues: [fixtures.linked], depends_on: [] } },
                 { id: "33333333-3333-4333-8333-333333333332", key: "T2", name: "Tranche two project", programme_id: "11111111-1111-4111-8111-111111111111", status: "active", meta: { tranche: 2, issues: [], depends_on: [] } },
                 { id: "44444444-4444-4444-8444-444444444441", key: "DA", name: "Closed programme project A", programme_id: "22222222-2222-4222-8222-222222222222", status: "closed", meta: { tranche: 1, issues: [], depends_on: [] } },
                 { id: "44444444-4444-4444-8444-444444444442", key: "DB", name: "Closed programme project B", programme_id: "22222222-2222-4222-8222-222222222222", status: "closed", meta: { tranche: 2, issues: [], depends_on: [] } },
@@ -656,8 +752,169 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                 { id: "66666666-6666-4666-8666-666666666661", key: "DONE-LONE", name: "Standalone completed initiative", programme_id: null, status: "closed", meta: { issues: [], depends_on: [] } },
                 { id: "77777777-7777-4777-8777-777777777771", key: "QUIET-LONE", name: "Standalone quiet completed initiative", programme_id: null, status: "closed", meta: { issues: [], depends_on: [] } },
               ],
+              issue_registry: {
+                schema: "issue-registry/v1",
+                issues: fixtures.registryIssues,
+              },
             },
             work: {
+              // #1112: the app's derived read model. Portfolio = the counted programmes (live and
+              // closed) + the standalone projects; tranche by `meta.tranche`; a project counts its
+              // ROOT work packages only; a card entry is a work package, not a child card.
+              progress: {
+                portfolio: {
+                  done: 2,
+                  total: 4,
+                  state: "in_progress",
+                  execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 2, total: 3 },
+                  unproven: 1,
+                  inconsistent: 0,
+                },
+                programme: {
+                  "11111111-1111-4111-8111-111111111111": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "22222222-2222-4222-8222-222222222222": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                tranche: {
+                  "tr-1": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "tr-2": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                project: {
+                  "33333333-3333-4333-8333-333333333331": {
+                    done: 1,
+                    total: 2,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 2, total: 3 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "33333333-3333-4333-8333-333333333332": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "44444444-4444-4444-8444-444444444441": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "44444444-4444-4444-8444-444444444442": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "55555555-5555-4555-8555-555555555551": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "66666666-6666-4666-8666-666666666661": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 1, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "77777777-7777-4777-8777-777777777771": {
+                    done: 0,
+                    total: 0,
+                    state: "empty",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+                card: {
+                  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 1, total: 2 },
+                    unproven: 1,
+                    inconsistent: 0,
+                  },
+                  "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 1, total: 1 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1": {
+                    done: 0,
+                    total: 1,
+                    state: "in_progress",
+                    execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                  "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2": {
+                    done: 1,
+                    total: 1,
+                    state: "completed",
+                    execution: { queued: 0, running: 0, succeeded: 1, failed: 0, cancelled: 0 },
+                    scenarios: { evidenced: 0, total: 0 },
+                    unproven: 0,
+                    inconsistent: 0,
+                  },
+                },
+              },
               boards: [
                 { id: "board-t1", project_id: "33333333-3333-4333-8333-333333333331" },
                 { id: "board-lone", project_id: "55555555-5555-4555-8555-555555555551" },
@@ -694,6 +951,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
               run_steps: [],
               approvals: [],
             },
+            delivery: { units: fixtures.deliveryUnits },
             measure: {
               inference: {
                 by_project: [
@@ -727,10 +985,57 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
               register_items: [],
               project_baselines: [],
             },
+            // #1106: the standard's diagram types and two diagram artefacts — one typed with a
+            // recorded viewpoint and document, one untyped with neither notation nor document.
+            architecture: {
+              standard: [
+                { id: "at-1", key: "solution_concept", name: "Solution Concept Diagram", artifact_kind: "diagram", phase_code: "A", plateau: "psa", mandatory: true, position: 1 },
+                { id: "at-2", key: "benefits_diagram", name: "Benefits Diagram", artifact_kind: "diagram", phase_code: "E", plateau: "hld", mandatory: true, position: 2 },
+              ],
+              artifacts: [
+                {
+                  id: "art-1",
+                  artifact_type_id: "at-1",
+                  artifact_kind: "diagram",
+                  title: "Solution concept",
+                  status: "approved",
+                  artifact_version: 2,
+                  phase_code: "A",
+                  plateau: "psa",
+                  document_id: "doc-9",
+                  purpose: "the claimed solution",
+                  scope: "tenant",
+                  contract_id: null,
+                  meta: { viewpoint: "ArchiMate 3.2 / Motivation" },
+                  entries: [
+                    { axis_a: "Citizen", axis_b: "submits a claim", value: { note: "one record" }, position: 0 },
+                    { axis_a: "Assessor", axis_b: "decides the claim", value: {}, position: 1 },
+                  ],
+                },
+                {
+                  id: "art-2",
+                  artifact_type_id: null,
+                  artifact_kind: "diagram",
+                  title: "Unrecorded diagram",
+                  status: "draft",
+                  artifact_version: 1,
+                  phase_code: "B",
+                  plateau: "hld",
+                  document_id: null,
+                  purpose: "",
+                  scope: "",
+                  contract_id: null,
+                  meta: {},
+                  entries: [
+                    { axis_a: "Only element", axis_b: "", value: { note: "a single recorded entry" }, position: 0 },
+                  ],
+                },
+              ],
+            },
           };
         },
       });
-    });
+    }, { linked: UNIT_DETAIL, registryIssues, deliveryUnits });
 
     // 10a. L1: in-flight first, completed history below it, with the observed span and spend.
     await page.setViewportSize({ width: 1440, height: 1060 });
@@ -816,6 +1121,16 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       !l2Rows.includes("Standalone live initiative"),
       "L2's timeline lists only this programme's projects",
     );
+    // #1112 P1.2: the tranche group carries the snapshot's derived counts, and an empty level is
+    // an explicit zero, never a percentage.
+    check(
+      l2.includes("1 project · 0 completed · 1/2 work packages · 1 done_unproven"),
+      "a tranche group carries the derived work-package count and the unproven name",
+    );
+    check(
+      l2.includes("1 project · 0 completed · 0/0 work packages"),
+      "an empty tranche level is an explicit zero, not a percentage",
+    );
 
     // 10c. L3: the project kanban with a work package and a loose card.
     await nav(`projects/${P_T1}`);
@@ -836,6 +1151,33 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         .locator(`#main a.kanban-open[href="#projects/${P_T1}/wp/${CARD_WP}"]`)
         .count()) === 1,
       "the work-package card links to its L4 route",
+    );
+    // #1112 P1.1/P1.3: the project page renders its own Gantt over the ROOT work packages — the
+    // child cards are not drawn as separate units — and every count is the snapshot's derived
+    // `work.progress`, with the unproven card named rather than silently counted.
+    check(l3.includes("T1 · Work package Gantt"), "the project page renders its work-package Gantt");
+    check(
+      (await page
+        .locator(`#main a.gantt-name[href="#projects/${P_T1}/wp/${CARD_LOOSE}"]`)
+        .count()) === 1,
+      "a Gantt row opens its work package",
+    );
+    const projectGanttNames = await page.locator("#main .gantt-row .gantt-name").allInnerTexts();
+    check(
+      projectGanttNames.includes("Work package alpha") && !projectGanttNames.includes("Child one"),
+      "the project Gantt draws the root work packages, never their children",
+    );
+    check(
+      l3.includes("0/1 work packages") && l3.includes("1/1 work packages"),
+      "each work-package row carries the derived count",
+    );
+    check(
+      l3.includes("1 done_unproven"),
+      "a done lane without its evidence is named, never counted silently",
+    );
+    check(
+      (await page.locator('#main .gantt-row[data-state="completed"]').count()) === 1,
+      "the completed work package row states completed",
     );
 
     // 10d. L4: the work package's own board with its child cards.
@@ -872,8 +1214,15 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "an unknown project id falls back to a real project's named identity",
     );
     check(
-      !badProject.includes("· Work package"),
+      !badProject.includes("T1 · Work package</h2>"),
       "an unknown project id does not fabricate a work-package level",
+    );
+    // #1112 P1.3: a project with no work package says so; no bar is invented for it.
+    await nav(`projects/${P_T2}`);
+    const quietProject = await content();
+    check(
+      quietProject.includes("No work package is recorded for this project"),
+      "a project with no work package says so rather than inventing a bar",
     );
     await nav(`projects/${P_T1}/wp/${UNKNOWN_CARD}`);
     const badCard = await content();
@@ -886,6 +1235,152 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "the refused card renders no board columns",
     );
 
+    // 10f. #1097 P3: the unit page renders the registry's typed readiness — the story, the
+    // Gherkin scenarios with their @verify keys, the six INVEST rows and the DoD rows — and the
+    // linked-issues readiness cell opens that page. The older summary shape keeps its one line.
+    // The unit route carries no h1, so it waits for the readiness panel itself.
+    const unitNav = async (number) => {
+      await page.goto(`${base}#delivery/${number}`);
+      await page.reload();
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Readiness · SPEC_V2 §5.8"),
+      );
+    };
+    await unitNav(UNIT_DETAIL);
+    const detailPage = await content();
+    check(
+      detailPage.includes(DETAIL_READINESS.story),
+      "the unit page renders the readiness story sentence",
+    );
+    for (const scenario of DETAIL_READINESS.scenarios) {
+      check(
+        detailPage.includes(`Scenario: ${scenario.name}`),
+        `the unit page names the scenario: ${scenario.key}`,
+      );
+      check(
+        detailPage.includes(`@verify=${scenario.key}`),
+        `the unit page carries the scenario's @verify key: ${scenario.key}`,
+      );
+      for (const [label, values] of [
+        ["Given", scenario.given],
+        ["When", scenario.when],
+        ["Then", scenario.then],
+      ])
+        check(
+          detailPage.includes(`${label} ${values.join("; ")}`),
+          `the unit page carries the scenario's ${label} line: ${scenario.key}`,
+        );
+    }
+    for (const row of DETAIL_READINESS.invest)
+      check(
+        detailPage.includes(row.criterion) && detailPage.includes(row.evidence),
+        `the unit page carries the INVEST row: ${row.criterion}`,
+      );
+    check(detailPage.includes("not met"), "an unmet INVEST row carries its marker");
+    // The table headers render uppercase via CSS (innerText reflects it).
+    check(/DOD SCENARIO/i.test(detailPage), "the DoD rows are their own table");
+    for (const row of DETAIL_READINESS.dod)
+      check(
+        detailPage.includes(row.scenario) && detailPage.includes(row.evidence),
+        `the unit page carries the DoD row: ${row.scenario}`,
+      );
+    check(detailPage.includes("not evidenced"), "an unevidenced DoD row carries its marker");
+    check(
+      detailPage.includes("The body itself is never published; only these typed fields are."),
+      "the readiness panel states that only the typed fields are published",
+    );
+    await unitNav(UNIT_SUMMARY);
+    check(
+      (await content()).includes(
+        "story ✓ · 2 parts · 3 scenarios (1 verified) · DoR 5/6 · DoD 1/3 evidenced",
+      ),
+      "an older summary row keeps its one-line readiness summary",
+    );
+    // The Plan boards join T1's linked issue to the snapshot's registry; the readiness cell is
+    // the anchor to the unit page and carries the compact detail line.
+    await nav("plan");
+    const readinessLink = page.locator(
+      `#main a.unit-readiness-link[href="#delivery/${UNIT_DETAIL}"]`,
+    );
+    check(
+      (await readinessLink.count()) === 1,
+      "the linked-issues readiness cell is an anchor to the unit page",
+    );
+    const investMet = DETAIL_READINESS.invest.filter((row) => row.met === true).length;
+    const dodEvidenced = DETAIL_READINESS.dod.filter((row) => row.evidenced === true).length;
+    check(
+      (await readinessLink.first().textContent()) ===
+        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
+      "the linked-issues readiness cell carries the compact detail line",
+    );
+
+    // 10g. #1106: the Artefact repository draws a diagram from its own entries and names the
+    // standard's diagram types; an unrecorded notation and an unlinked document are said so.
+    await nav("adm");
+    await page.click('[data-v2="tab"][data-value="Artefact repository"]');
+    await page.waitForFunction(() =>
+      (document.querySelector("#main")?.innerText || "").includes("Diagram types and notations"),
+    );
+    const galleryText = await content();
+    check(
+      galleryText.includes("Diagram types and notations"),
+      "the standard's diagram types have a gallery",
+    );
+    const solutionCard = page.locator('.diagram-type-card[data-type="solution_concept"]');
+    check(
+      (await solutionCard.count()) === 1 &&
+        (await solutionCard.first().innerText()).includes("1 artefact"),
+      "a typed diagram artefact is counted on its type card",
+    );
+    const untypedCard = page.locator(".diagram-type-card.untyped");
+    check(
+      (await untypedCard.count()) === 1 &&
+        (await untypedCard.first().innerText()).includes("1 artefact"),
+      "a diagram with no standard type is counted separately",
+    );
+    check(
+      ["ArchiMate 3.2", "UML 2.5.1", "BPMN 2.0"].every((name) => galleryText.includes(name)),
+      "the notation legend names ArchiMate, UML and BPMN",
+    );
+    await page.click('[data-v2="adm-artifact"][data-id="art-1"]');
+    await page.waitForFunction(() => document.querySelector("#main svg.diagram-view") !== null);
+    const drawn = await content();
+    check(
+      (await page.locator("#main svg.diagram-view").count()) === 1,
+      "the selected diagram is drawn as an inline SVG from its entries",
+    );
+    const drawnSvg = await page.locator("#main svg.diagram-view").first();
+    const svgText = await drawnSvg.textContent();
+    check(
+      svgText.includes("Citizen") &&
+        svgText.includes("submits a claim") &&
+        svgText.includes("Assessor"),
+      "the SVG carries the entries' elements and descriptions, not just a frame",
+    );
+    check(
+      (await page.locator("#main svg.diagram-view .diagram-node").count()) >= 4,
+      "the SVG lays out a node per element and per entry",
+    );
+    check(
+      drawn.includes("Type Solution Concept Diagram") &&
+        drawn.includes("phase A") &&
+        drawn.includes("plateau psa"),
+      "the caption names the type through the standard, its phase and its plateau",
+    );
+    check(drawn.includes("notation ArchiMate 3.2"), "the caption names the recorded viewpoint's notation");
+    check(
+      drawn.includes("submits a claim") && /Axis A/i.test(drawn),
+      "the entries table remains beside the drawing",
+    );
+    await page.click('[data-v2="adm-artifact"][data-id="art-2"]');
+    await page.waitForFunction(() =>
+      (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+    );
+    const unrecorded = await content();
+    check(
+      unrecorded.includes("notation not recorded") && unrecorded.includes("no document linked"),
+      "an unrecorded notation and an unlinked document are said so, never guessed",
+    );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));

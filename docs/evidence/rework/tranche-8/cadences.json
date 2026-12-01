@@ -1,0 +1,27 @@
+{
+  "schema": "conveyor-tranche-cadences/v1",
+  "tranche": 8,
+  "tranche_id": "01a1e9e1-183f-7433-bdf8-e264ca2320d4",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "record": "live production (the staging copy this file first recorded was destroyed 2026-11-28T17:04:57Z; its ids 01a2229e-… are superseded)",
+  "cadences": {
+    "pi": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+    "refinement": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+    "demo": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+    "retro": "01a2239a-2408-7694-9918-32f04275fdc0"
+  },
+  "documents": {
+    "pi-plan": "01a2239a-31d1-762c-b3ff-fe637bc38544",
+    "pi-objectives": "01a2239a-419e-7261-9f63-5b3e70b1da40"
+  },
+  "plan_approval": {
+    "approval_id": "01a2239a-69e9-70b9-a00e-68712c047657",
+    "gate": "cadences.approve_plan",
+    "status": "approved",
+    "decided_by_kind": "rule",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+  },
+  "lesson": "01a2239a-8339-706f-a7a1-76d4f93fd956",
+  "verified": "cadences.list and the post-write snapshot /tmp/snap-8-live-post (manifest sha256 71d1a8386df0d247bcd1bb4e09330953c1ed293f4c06eec151032895c013ad83): all four rows at period tranche-8; the pi row carries meta.pi_plan and meta.documents resolving to the two published P0-scoped documents; the refinement row carries meta.refinement.wsjf_inputs; the plan gate is a rule approval under the delegation; the lesson carries two card anchors. Tranche 8 remains planned."
+}

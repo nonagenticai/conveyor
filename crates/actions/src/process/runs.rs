@@ -512,12 +512,25 @@ pub(crate) async fn process_runs_start(
         release_hash: input.release_hash.clone(),
     };
     let run = match input.parent_run_id {
-        Some(parent) => {
-            store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent, &new_run).await
+        Some(parent) => store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent, &new_run)
+            .await
+            .map_err(|error| crate::control::run_error(error, ACTION))?,
+        None => {
+            let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
+                .await
+                .map_err(|error| crate::control::run_error(error, ACTION))?;
+            // §5.8 (conveyor#1099): a ROOT run on a work-package card records the plan it
+            // executes and pins the spec version. A child inherits its parent's plan in the
+            // store. The plan is written in this transaction, before any step row exists.
+            let (plan, version) =
+                crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, card.id, ACTION)
+                    .await?;
+            store::run::set_run_plan_tx(&mut *tx, ctx.tenant, run.id, &plan, version)
+                .await
+                .map_err(|error| crate::control::run_error(error, ACTION))?;
+            run
         }
-        None => store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run).await,
-    }
-    .map_err(|error| crate::control::run_error(error, ACTION))?;
+    };
 
     // `run.created` carries the QUEUED representation, exactly as `runs.create` writes it — a
     // subscriber sees the same pair of events an ordinary run produces.

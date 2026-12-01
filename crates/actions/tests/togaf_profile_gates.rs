@@ -97,7 +97,7 @@ async fn approved(
         plateau,
         kind,
         key,
-        json!({ "project_id": project, "artifact_type_id": artifact_type_id }),
+        arch::artifact_extra(f, project, key, kind, artifact_type_id).await,
     )
     .await;
     arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
@@ -575,4 +575,86 @@ async fn the_standard_carries_the_architecture_tracks_e_to_h() {
             .contains("benefits_diagram"),
         "{refused}"
     );
+}
+
+/// #1090 P1.3: the prepared profile v4 names the Phase C data set and stays a draft until the
+/// Board adopts it.
+#[tokio::test]
+async fn the_prepared_profile_names_the_phase_c_set() {
+    let f = arch::fixture().await;
+    const PHASE_C: [&str; 17] = [
+        "data_entity_catalog",
+        "data_entity_business_function",
+        "application_data",
+        "conceptual_data",
+        "logical_data",
+        "data_dissemination",
+        "application_portfolio",
+        "interface_catalog",
+        "application_organization",
+        "role_application",
+        "application_function",
+        "application_interaction",
+        "application_communication",
+        "application_use_case",
+        "process_application_realization",
+        "application_migration",
+        "software_distribution",
+    ];
+    let draft = arch::ok(
+        &f.running,
+        "architecture.profile_tailor",
+        tailor_input(
+            "conveyor-software-delivery-v4",
+            json!(["c"]),
+            json!({ "c": { "hld": PHASE_C } }),
+            json!({}),
+        ),
+        None,
+    )
+    .await;
+    assert_eq!(
+        draft["status"], "draft",
+        "the prepared profile adopted itself: {draft}"
+    );
+    let keys = draft["artifact_requirements"]["c"]["hld"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the prepared profile has no Phase C HLD set: {draft}"));
+    for key in PHASE_C {
+        assert!(
+            keys.iter().any(|value| value.as_str() == Some(key)),
+            "the prepared profile is missing {key}: {draft}"
+        );
+    }
+}
+
+/// #1103: the read surface returns the Phase B notation types with their ids at b/hld, and
+/// neither is mandatory, so no adopted profile's gate gains a requirement.
+#[tokio::test]
+async fn the_standard_carries_the_phase_b_notation_types() {
+    let f = arch::fixture().await;
+    // The fixture does not seed the standard; `tailor` does it on the profile path, and this
+    // test reads the standard directly.
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"]
+        .as_array()
+        .unwrap_or_else(|| panic!("profile_get returned no standard: {read}"));
+    for key in ["business_use_case", "process_flow"] {
+        let row = standard
+            .iter()
+            .find(|row| row["key"] == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}: {read}"));
+        assert_eq!(row["artifact_kind"], "diagram", "{key}: {row}");
+        assert_eq!(row["phase_code"], "b", "{key}: {row}");
+        assert_eq!(row["plateau"], "hld", "{key}: {row}");
+        assert_eq!(
+            row["mandatory"], false,
+            "{key} must stay non-mandatory: {row}"
+        );
+        assert!(
+            row["id"].as_str().is_some_and(|id| !id.is_empty()),
+            "{key} has no artifact_type_id: {row}"
+        );
+    }
 }

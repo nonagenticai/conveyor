@@ -37,19 +37,40 @@
         <div><dt>Standard</dt><dd>TOGAF</dd></div>
         <div><dt>Level</dt><dd>project</dd></div>
         <div><dt>Subject</dt><dd>Plan: docs/plans/slices/S10-copilot-ag-ui.md</dd></div>
-        <div><dt>Status</dt><dd>absent</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
         <div><dt>SPEC</dt><dd>§8.1</dd></div>
-        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Gate</dt><dd>live</dd></div>
         <div><dt>Package</dt><dd><code>std-togaf-delivery-contract-s10:S10</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-28T17:09:25.880434+00:00 · 9485d08c3a4e</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-30T16:06:23.579829+00:00 · b84e4ea26f91</dd></div>
       </dl>
       <h2>Commitments</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s commitment list: a commitments field on the delivery contract body (see <code>std-togaf-delivery-contract-s10:S10</code>).</p><h2>Compliance method</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>commitments: S10 delivers the copilot&#x27;s one action surface: `/api/copilot/actions` and `/mcp` `tools/list` are projections of the same `ActionSpec` set; a must-decide tool call becomes one `approval(kind=&#x27;copilot.action&#x27;)` in the same transaction as the terminal turn; an approved proposal executes exactly once under a claim, a scope re-check and a proposal idempotency key; the conversation is two tables plus an outbox event with `Last-Event-ID` replay; `completions.create` fails closed; and `copilot.chat` is the only declared coverage exemption. The project also records what it does not deliver: the chat UI, a deployed copilot run and a production router proof stay S12 and S14 work.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S10 Copilot / AG-UI (retrospective, 2026-11-27) <span class="std-state">live</span></li>
+</ul><h2>Compliance method</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s compliance method: a compliance field on the delivery contract body (see <code>std-togaf-delivery-contract-s10:S10</code>).</p><h2>Approval</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>compliance: Compliance is evidenced by `crates/api/tests/copilot_*.rs` (fourteen suites), `crates/api/tests/agui_parity.rs`, `crates/actions/tests/copilot_coverage.rs`, `migrations/0018_copilot.sql` and the modules the artefact set names. The retrospective Phase-G review reads the same evidence and records the level compliant for the record set, while naming the pre-pack receipt `docs/evidence/rework/S10.json` as red on lifecycle checks. The pack is content-checked at the pinned snapshot; the repository&#x27;s preflight and CI are the compile-and-run gate, and this retrospective does not claim a fresh local run.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S10 Copilot / AG-UI (retrospective, 2026-11-27) <span class="std-state">live</span></li>
+</ul><h2>Approval</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Approval&#x27; (see <code>std-togaf-delivery-contract-s10:S10</code>).</p>
+<p class="std-source">Source: <code>contract_approval</code> — 1 row(s)</p>
+<ul>
+<li>approval 01a22868-5db0-7eb3-a48a-cc9e7c6cbdf3 — approved <span class="std-state">approved</span></li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — S10 Copilot / AG-UI (retrospective, 2026-11-27) <span class="std-state">live</span></li>
+</ul>
     </main>
   </body>
 </html>

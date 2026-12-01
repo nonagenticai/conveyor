@@ -1,0 +1,18 @@
+{
+  "blocked": 0,
+  "generated_at": "2026-11-30T12:40:23+00:00",
+  "green": 1,
+  "members": [
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T15",
+      "log": "docs/evidence/rework/batch/tranche-12/T15.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    }
+  ],
+  "red": 0,
+  "snapshot_sha": "7f0fed9447c2cdfd42604378c132ebd698ab3bbd",
+  "tranche": 12
+}

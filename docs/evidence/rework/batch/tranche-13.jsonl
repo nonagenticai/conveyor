@@ -1,0 +1,3 @@
+{"blocked": null, "content": "docs/evidence/rework/tranche-13/rework-content-T12.json", "key": "T12", "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7", "state": "PREFLIGHTED", "tranche": 13, "ts": "2026-11-30T15:50:17+00:00"}
+{"key": "T12", "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7", "state": "RUNNING", "tranche": 13, "ts": "2026-11-30T15:50:17+00:00"}
+{"factory_exit": 0, "gaps": [], "key": "T12", "log": "docs/evidence/rework/batch/tranche-13/T12.log", "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7", "state": "RECEIPT_GREEN", "tranche": 13, "ts": "2026-11-30T16:10:05+00:00"}

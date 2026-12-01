@@ -23,51 +23,20 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="547352fa0926cd8c98b084e84d26ca118aa15d6b1a4c755513a8720dcc7726f3" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>547352fa0926cd8c98b084e84d26ca118aa15d6b1a4c755513a8720dcc7726f3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><hr />
-<h2>document: T5/evidence
-version: 1
-status: published
-project: T5
-category: evidence
-owner: programme-manager
-reviewer: Architecture Board
-review_date: 2026-11-25
-artifact_kind: evidence
-phase: G
-plateau: capability</h2>
-<h1>T5 — Kata: evidence</h1>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="626347742eee4512f4ce244c1e1f1c83a27666b911d0f1ae4b1a19b54118b38e" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>626347742eee4512f4ce244c1e1f1c83a27666b911d0f1ae4b1a19b54118b38e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence</h1>
 <h2>Claim</h2>
-<p>T5 delivers the kata loop: a planned procedure change opens a kata whose prediction is recorded
-before its measurement, the measurement runs on a held-out split, a measured regression reverts the
-candidate, a flat or incomparable result adopts nothing, the kata cannot approve its own adoption,
-and the open/adopt gates refuse the documented cases.</p>
+<p>The kata capability delivers a measured, adopt-or-revert improvement loop with a human adoption gate and no second metric store.</p>
 <h2>Evidence</h2>
-<ul>
-<li><code>crates/actions/tests/kata_gets.rs::the_prediction_is_recorded_before_the_measurement</code></li>
-<li><code>crates/actions/tests/kata_measure.rs::a_procedure_change_is_measured_on_the_held_out_split</code></li>
-<li><code>crates/actions/tests/kata_revert.rs::a_measured_regression_reverts_the_candidate</code>,
-<code>::a_flat_or_incomparable_result_adopts_nothing</code></li>
-<li><code>crates/actions/tests/kata_adopt.rs::the_kata_cannot_approve_its_own_adoption</code></li>
-<li><code>crates/actions/tests/kata_open.rs::a_kata_without_an_instrument_is_not_opened</code>,
-<code>::a_second_kata_for_an_open_signature_is_refused</code></li>
-<li>Migrations <code>0066_kata.sql</code> and <code>0067_kata_gate.sql</code>; merges <code>7e617673</code> (PR #636) and
-<code>f8c82c68</code> (PR #654).</li>
-</ul>
+<p>The kata migrations 0066 and 0067, the <code>kata.*</code> action family and the integration suites kata_open, kata_measure, kata_revert, kata_adopt, kata_gets, kata_union and kata_benchmark; the merges 7e617673 (PR #636) and f8c82c68 (PR #654) recorded in the closure review.</p>
 <h2>Verification</h2>
-<p>Run the suite on a checked-out main: <code>cargo test -p conveyor-actions --test kata_adopt --test kata_gets --test kata_measure --test kata_open --test kata_revert</code>. The CI equivalent is the PR's
-<code>preflight</code> and <code>ci-public</code> at the merge commits above.</p>
+<p>Run the five gate suites with <code>cargo test -p conveyor-actions --test kata_gets --test kata_open --test kata_measure --test kata_revert --test kata_adopt</code> on a checked-out main; the compile verdict is the repository's preflight. The receipt reads the pinned snapshot, not a local run.</p>
 <h2>Links</h2>
-<ul>
-<li><code>docs/plans/inception/T5/00-project-brief.md</code>, <code>01-inception-analysis.md</code>,
-<code>02-architecture-design.md</code></li>
-<li>Issues #77 and #653; PRs #636 and #654.</li>
-</ul>
+<p><code>docs/plans/T5/closure-review.md</code>, <code>docs/plans/T5/evidence.md</code>, the inception set under <code>docs/plans/inception/T5/</code>, SPEC_V2 §12 and the project row's <code>meta.depends_on</code> edges.</p>
 <h2>Gap</h2>
-<p>The tranche-10 authorisation is not evidenced here and is not claimed — it is the #526 programme
-chain's act. No delivery gap is claimed by the issue record.</p>
+<p>Two P1 code findings are open: the kata tenant for a systemic kata and the contract-test instrument class for a schema drift. The instrument digest a completed run must pin landed at <code>8588c1edf</code> (#962, PR #978); the two are carried by #975 and #976 and the receipt is red until they land; no other gap is claimed by the issue record.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Kata · conveyor output · published 2026-11-29T09:37:40.302903+00:00 · FR Test</code> at publish time.</span>
+      <span>Rendered from <code>Kata · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · FR Test</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

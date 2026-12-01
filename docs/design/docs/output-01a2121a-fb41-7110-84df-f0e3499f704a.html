@@ -23,58 +23,20 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="76691699ac3f1cf66eb14252ef8b230de12f1826b7a7e948edb10210b7dd585b" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>76691699ac3f1cf66eb14252ef8b230de12f1826b7a7e948edb10210b7dd585b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><hr />
-<h2>document: T12/evidence
-version: 1
-status: published
-project: T12
-category: evidence
-owner: programme-manager
-reviewer: Architecture Board
-review_date: 2026-11-25
-artifact_kind: evidence
-phase: G
-plateau: capability</h2>
-<h1>T12 — One organisation loop: evidence</h1>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="00a082c78b1d545edc94660ea8791ee1897cfcb6743e8f775820673d95b2ad2c" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>00a082c78b1d545edc94660ea8791ee1897cfcb6743e8f775820673d95b2ad2c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T12 One organisation loop (retrospective projection, 2026-11-28)</h1>
 <h2>Claim</h2>
-<p>T12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach
-interruption → kata → development project → deploy/live verify → operations incident → lesson, with
-every transition audited and the loop within budget, and one benefit baselined before its
-transition and read by the acceptance harness. The project's <strong>acceptance is open</strong>: the live half
-of P7 was not exercised (owner ruling 2026-11-24).</p>
+<p>T12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach interruption → kata → development project → deploy/live verify → operations incident → lesson, with every transition audited and the loop within budget, and one benefit baselined and read by the acceptance harness. The project's acceptance is open: the live half of P7 was not exercised (owner ruling 2026-11-24).</p>
 <h2>Evidence</h2>
-<ul>
-<li><code>apps/server/tests/organisation_loop.rs</code> (12 scenarios), including <code>request_to_pm</code>,
-<code>development_project_deploy_and_live_verify</code>, <code>deploy_failure_to_incident</code>,
-<code>incident_to_promoted_lesson</code>, <code>every_loop_transition_audited</code>, <code>loop_within_budget</code> and
-<code>architecture_and_benefits_acceptance</code>.</li>
-<li>PR #670, merge <code>64f3d6ec370da089cefa46b4d8b6b80092ac98ad</code> (head <code>e65552f0</code>).</li>
-<li>The deployed P6 service answered <code>GET /health</code> 200 at digest <code>sha256:84c75723…</code>, tag
-<code>sha-64f3d6e</code>, 2026-11-24T21:00:07Z.</li>
-</ul>
+<p><code>apps/server/tests/organisation_loop.rs</code> (12 scenarios), including <code>request_to_pm</code>, <code>development_project_deploy_and_live_verify</code>, <code>deploy_failure_to_incident</code>, <code>incident_to_promoted_lesson</code>, <code>every_loop_transition_audited</code>, <code>loop_within_budget</code> and <code>architecture_and_benefits_acceptance</code>. PR #670, merge <code>64f3d6ec370da089cefa46b4d8b6b80092ac98ad</code> (head <code>e65552f0</code>). The deployed P6 service answered <code>GET /health</code> 200 at digest <code>sha256:84c75723…</code>, tag <code>sha-64f3d6e</code>, 2026-11-24T21:00:07Z.</p>
 <h2>Verification</h2>
-<p><code>cargo test -p conveyor-server --test organisation_loop</code> on a checked-out main; the deployment
-probe is <code>curl -fsS https://&lt;deployed-host&gt;/health</code> at the tag above (recorded in the unit's
-evidence, not repeated here).</p>
+<p><code>cargo test -p conveyor-server --test organisation_loop</code> on a checked-out main; the deployment probe is <code>curl -fsS https://&lt;deployed-host&gt;/health</code> at the tag above. The compile verdict is the repository's GitHub-hosted preflight; no retired <code>rbuild</code> command is claimed.</p>
 <h2>Links</h2>
-<ul>
-<li><code>docs/plans/inception/T12/00-project-brief.md</code>, <code>01-inception-analysis.md</code>,
-<code>02-architecture-design.md</code></li>
-<li>Issue #88 (open); PR #670; <code>docs/evidence/v2-coverage.md</code>.</li>
-</ul>
+<p><code>docs/plans/inception/T12/{00-project-brief,01-inception-analysis,02-architecture-design}.md</code>; <code>docs/plans/T12/evidence.md</code>; issue #88; PR #670; this pack's closure review and readiness gate.</p>
 <h2>Gap</h2>
-<p>The acceptance is open and this document does not claim it:</p>
-<ul>
-<li>P7's live half is <strong>not exercised</strong> (owner ruling 2026-11-24).</li>
-<li>The rollback exercise was not run.</li>
-<li>The budget binding is an open question (tenant, programme or job binding; default tenant with
-per-binding defaults); the observed refusal is the inference router's <code>429 budget_exceeded</code>, not
-a conveyor-side spend gate.</li>
-<li>No live benefit delta is claimed; <code>architecture_and_benefits_acceptance</code> is a harness test.</li>
-</ul>
+<p>The acceptance is open and this document does not claim it: P7's live half is not exercised (owner ruling 2026-11-24); the rollback exercise was not run; the budget binding is an open question and the observed refusal is the inference router's <code>429 budget_exceeded</code>, not a conveyor-side spend gate; and no live benefit delta is claimed. The record read <code>active</code> at the 17:03:33Z snapshot and <code>closed</code> at the later one because the record was replaced at 17:04:57.486Z by a copy of the promoted production state; the closed row's <code>updated_at</code> is 2026-11-27T03:02:59Z, predating today's record, and this copy's audit holds no close action for T12; the closure review this pack authors is its declared closure output, and the closure is taken with the four items carried.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-11-29T09:37:40.302903+00:00 · FR Test</code> at publish time.</span>
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · FR Test</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

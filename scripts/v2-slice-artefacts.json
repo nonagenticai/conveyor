@@ -477,6 +477,56 @@
         "docs/SPEC_V2.md"
       ],
       "gap": null
+    },
+    "T20": {
+      "tables": [
+        "position",
+        "position_authority",
+        "position_delegation",
+        "raci_assignment",
+        "collaboration_request",
+        "message_thread"
+      ],
+      "actions": [
+        "positions.create",
+        "positions.update",
+        "positions.close",
+        "positions.get",
+        "positions.list",
+        "positions.chart",
+        "positions.chain",
+        "positions.escalate_for",
+        "positions.delegate",
+        "positions.revoke_delegation",
+        "authority.grant",
+        "authority.revoke",
+        "authority.list",
+        "authority.resolve",
+        "raci.assign",
+        "raci.revoke",
+        "raci.list",
+        "raci.matrix",
+        "collaboration.request",
+        "collaboration.answer",
+        "collaboration.list",
+        "messages.open_thread",
+        "messages.post",
+        "messages.list",
+        "messages.resolve",
+        "queues.position",
+        "queues.working_set",
+        "queues.team"
+      ],
+      "modules": [
+        "positions",
+        "org-chart",
+        "raci"
+      ],
+      "evidence": [
+        "docs/plans/T20-org-charts-and-chain-of-command.md",
+        "docs/SPEC_V2.md"
+      ],
+      "gap": null
     }
   }
 }

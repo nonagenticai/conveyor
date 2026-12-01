@@ -31,9 +31,10 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
         .find(|(slug, _)| slug == "dev-a")
         .map(|(_, counts)| counts)
         .expect("dev-a was installed");
-    // 280 card-type processes + 55 named (T4, #75, adds `cap.kanban_coach.handle_error.v2`;
-    // S18 P3a, #12, adds `swebench-fix`), and the SOPs/agents/maps they need.
-    assert_eq!(dev_a.processes, 335, "{dev_a:?}");
+    // 280 card-type processes + 56 named (T4, #75, adds `cap.kanban_coach.handle_error.v2`;
+    // S18 P3a, #12, adds `swebench-fix`; #958 adds the computed-only `procedure.author`), and
+    // the SOPs/agents/maps they need.
+    assert_eq!(dev_a.processes, 336, "{dev_a:?}");
     assert_eq!(dev_a.maps, 3, "{dev_a:?}");
     // 70 type agents + 55 named ones (an agent is shared by every process of its card type),
     // and one SOP per process plus the mechanical `.system` SOP a gate or call step needs.

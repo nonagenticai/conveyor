@@ -27,7 +27,7 @@ const KATA_COLUMNS: &str = "id, tenant_id, job_binding_id, release_hash, signatu
                             threshold, baseline_version_id, created_by, version, created_at, \
                             updated_at, project_id, instrument_kind, instrument_id, \
                             instrument_version, split, split_sha256, prediction_payload, base_ref, \
-                            target_tenant_id";
+                            target_tenant_id, threshold_text";
 
 /// The statuses that still own a signature (the partial unique index's predicate).
 const LIVE_STATUSES: &str =
@@ -51,6 +51,8 @@ pub struct KataRow {
     /// The pre-registered prediction, set by the hypothesis Get.
     pub prediction: Option<String>,
     pub threshold: Option<f64>,
+    /// The textual success threshold; present exactly when `instrument_kind = contract` (0115).
+    pub threshold_text: Option<String>,
     /// The procedure version published when the kata opened — what P2's revert restores.
     pub baseline_version_id: Option<Uuid>,
     pub created_by: Option<Uuid>,
@@ -136,6 +138,8 @@ pub struct NewKata {
     pub target_surface: String,
     pub target_ref: String,
     pub threshold: Option<f64>,
+    /// The textual success threshold for a contract instrument (0115); `None` otherwise.
+    pub threshold_text: Option<String>,
     /// P4: the named instrument; every measurable kata opens with one.
     pub instrument_version_id: Option<Uuid>,
     /// P2: the procedure version that is live when the kata opens.
@@ -291,9 +295,9 @@ pub async fn open_tx(
              (tenant_id, job_binding_id, release_hash, signature, title, target_surface,
               target_ref, threshold, instrument_version_id, baseline_version_id, created_by,
               project_id, instrument_kind, instrument_id, instrument_version, split,
-              split_sha256, prediction_payload, base_ref, target_tenant_id)
+              split_sha256, prediction_payload, base_ref, target_tenant_id, threshold_text)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
-                 $17, $18, $19, $20)
+                 $17, $18, $19, $20, $21)
          RETURNING {KATA_COLUMNS}"
     );
     // The unique index is P4.2's guarantee. A failed INSERT aborts the caller's transaction,
@@ -324,6 +328,7 @@ pub async fn open_tx(
         .bind(&new.prediction_payload)
         .bind(&new.base_ref)
         .bind(new.target_tenant_id)
+        .bind(&new.threshold_text)
         .fetch_one(&mut *conn)
         .await;
     match result {
@@ -1336,6 +1341,7 @@ pub async fn open_retro_candidate_tx(
                     target_surface: surface,
                     target_ref: target,
                     threshold,
+                    threshold_text: None,
                     instrument_version_id: None,
                     baseline_version_id: None,
                     created_by: None,

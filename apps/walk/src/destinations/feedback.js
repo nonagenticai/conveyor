@@ -52,7 +52,9 @@ function table(title, labels, bodyRows, testId) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("feedback.list")) {
+  const canRead = ctx.hasAction("feedback.list");
+  const canWrite = ctx.hasAction("feedback.create");
+  if (!canRead && !canWrite) {
     return {
       element: el(
         "section",
@@ -85,7 +87,7 @@ export async function render(ctx) {
     body,
   );
 
-  if (ctx.hasAction("feedback.create")) {
+  if (canWrite) {
     actions.append(
       el("button", {
         class: "button primary",
@@ -104,6 +106,16 @@ export async function render(ctx) {
   async function load() {
     status.textContent = "Loading feedback…";
     clear(body);
+    if (!canRead) {
+      status.textContent = "";
+      body.append(
+        el("p", {
+          class: "field-hint",
+          text: "feedback.list is not in this role's manifest; the list appears when the read is granted.",
+        }),
+      );
+      return;
+    }
     try {
       const result = await ctx.api.invoke("feedback.list", { limit: 100 });
       const items = rows(result.output);

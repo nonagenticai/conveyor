@@ -143,3 +143,33 @@ test("a refused create is the server's own words", async ({ page }) => {
     "project_type_code must name a live type",
   );
 });
+
+// #1031: a failed cursor page keeps the rows and says so; it was an unhandled rejection.
+test("a failed Load more keeps the rows and says so", async ({ page }) => {
+  await page.route(/\/api\/projects\?limit=50&include=boards$/, (route: any) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [PROJECT], next_cursor: "abc" }),
+    }),
+  );
+  await page.route(/\/api\/projects\?limit=50&include=boards&cursor=abc$/, (route: any) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the next page failed",
+      }),
+    }),
+  );
+  await page.route("**/api/actions/catalogues.list/invocations", (route: any) =>
+    json(route, { items: TYPES }),
+  );
+  await page.goto("/boards");
+  await expect(page.getByText("S4 board project")).toBeVisible();
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByText(/The next page could not be read/)).toBeVisible();
+  await expect(page.getByText("S4 board project")).toBeVisible();
+});

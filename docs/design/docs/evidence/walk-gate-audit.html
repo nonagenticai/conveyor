@@ -243,6 +243,11 @@
 </tbody>
 </table>
 <p>F2 and F3 are follow-ons on the owning wings; S4 edits no sibling module. Both are linked above and carry their own Definition of Ready.</p>
+<h3 id="corrections-2026-11-29-1024">Corrections (2026-11-29, #1024)</h3>
+<ul>
+<li><strong>F3 is fixed.</strong> #910 (PR #943, merged) renders the source's real <code>key</code>, binds the query to a selected capability, and sends the flat <code>{limit:100}</code> the handler flattens; its spec asserts each. The row above is kept as the date it was measured.</li>
+<li><strong>F2 is implemented.</strong> #912 (PR #991) adds the seven verbs, with If-Match where the handler requires it and the approval gate for the destructive clear.</li>
+</ul>
 <h2 id="7-compliance-statement">7. Compliance statement</h2>
 <p>Every non-live state the walk renders is either (a) a runtime manifest check, which cannot drift from the app because both read the same manifest, or (b) one of the three conditions in §4, each compared with <code>apps/web</code> at the sha and either matching or recorded as a spec-sanctioned divergence. No slice gate is unowned, and no destination claims a surface the server does not have. The two S4 routes (<code>/boards</code>, <code>/card/:card_id</code>) have no non-live state; their writes are <code>hasAction</code>-gated.</p>
 <h2 id="8-re-running-the-audit">8. Re-running the audit</h2>

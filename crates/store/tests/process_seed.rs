@@ -522,6 +522,102 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     );
 }
 
+// ── the reusable workflows catalogue ─────────────────────────────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_workflows_catalogue_loads() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    assert!(
+        !catalogue.workflows.is_empty(),
+        "seed/processes/workflows/ ships at least one reusable sequence"
+    );
+    let keys: Vec<&str> = catalogue
+        .workflows
+        .iter()
+        .map(|workflow| workflow.key.as_str())
+        .collect();
+    for expected in ["flow.card-brief", "flow.card-note", "flow.document-revise"] {
+        assert!(
+            keys.contains(&expected),
+            "{expected} is in the catalogue: {keys:?}"
+        );
+    }
+
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "s13-workflows").await;
+    let tenant = tenant(&seed);
+    seed_capabilities(&db, &seed).await;
+    seed_project_types(&db, &seed).await;
+
+    let first = process_seed::apply_all(&db.runtime, tenant)
+        .await
+        .expect("the catalogue applies");
+    assert_eq!(
+        first.workflows,
+        catalogue.workflows.len(),
+        "every catalogue workflow is one published row: {first:?}"
+    );
+
+    // Each key is published with the document the file declares — a loader that inserted a draft
+    // and never published would leave a `call` step unable to resolve it.
+    for spec in &catalogue.workflows {
+        let (status, definition): (String, serde_json::Value) = sqlx::query_as(
+            "SELECT status, definition FROM workflow WHERE tenant_id = $1 AND key = $2",
+        )
+        .bind(seed.tenant)
+        .bind(&spec.key)
+        .fetch_one(&db.super_pool)
+        .await
+        .unwrap_or_else(|error| panic!("{} is a workflow row: {error}", spec.key));
+        assert_eq!(status, "published", "{} is published", spec.key);
+        assert_eq!(
+            definition, spec.definition,
+            "{} stores its own document",
+            spec.key
+        );
+    }
+
+    // The workflow limb a `call` step reads resolves against exactly these published keys.
+    let published: std::collections::BTreeSet<String> = sqlx::query_scalar(
+        "SELECT key FROM workflow WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(seed.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the published workflow keys")
+    .into_iter()
+    .collect();
+    for spec in &catalogue.workflows {
+        assert!(published.contains(&spec.key), "{} is published", spec.key);
+    }
+
+    let ids: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM workflow WHERE tenant_id = $1 ORDER BY id")
+            .bind(seed.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the workflow ids");
+
+    let second = process_seed::apply_all(&db.runtime, tenant)
+        .await
+        .expect("the second apply is a no-op");
+    assert_eq!(second.workflows, 0, "a second apply publishes no workflow");
+    let after: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM workflow WHERE tenant_id = $1 ORDER BY id")
+            .bind(seed.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("re-read the workflow ids");
+    assert_eq!(after, ids, "the second run changes no workflow id");
+    let versioned: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workflow WHERE tenant_id = $1 AND version > 1")
+            .bind(seed.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count version 2+ workflows");
+    assert_eq!(versioned, 0, "no workflow is re-published");
+}
+
 // ── the malformed-file refusal ───────────────────────────────────────────────────────────────
 
 fn process_yaml(key: &str, stage: &str, sop: &str) -> String {

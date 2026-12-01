@@ -56,6 +56,9 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ApprovedImmutable => {
                     ActionError::new(409, "architecture_approved_immutable", detail)
                 }
+                ArchitectureRule::ArtifactIncomplete { .. } => {
+                    ActionError::new(409, "architecture_artifact_incomplete", detail)
+                }
                 ArchitectureRule::MissingMandatory(_) => {
                     ActionError::new(409, "architecture_artifact_missing", detail)
                 }

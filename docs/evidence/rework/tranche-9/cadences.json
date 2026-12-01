@@ -1,0 +1,48 @@
+{
+  "schema": "conveyor-tranche-cadences/v1",
+  "tranche": 9,
+  "tranche_id": "01a1e9e1-20dd-7cda-bd8b-e4fabe1d5db9",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "cadences": {
+    "pi": "01a22396-79af-7b5c-b9a7-ecc0de937c88",
+    "refinement": "01a22396-8467-7b25-9958-1c7632c913f4",
+    "demo": "01a22396-84fe-7a01-aba8-f610889b37ec",
+    "retro": "01a22396-8596-7733-a3f3-2af7f9b0062b"
+  },
+  "documents": {
+    "pi-plan": "01a22396-a518-7613-b481-abdafa8dbf71",
+    "pi-objectives": "01a22396-a5cd-7419-b139-e399b60482bb"
+  },
+  "plan_approval": {
+    "approval_id": "01a22397-27d3-70d4-b29a-cc6835ddab66",
+    "gate": "cadences.approve_plan",
+    "status": "approved",
+    "decided_by_kind": "rule",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+  },
+  "verified": "cadences.list shows four rows at period tranche-9 (pi awaiting_approval with meta.pi_plan and meta.documents naming the two new ids; refinement at version 3 carrying wsjf_inputs S18 9/6/9/13, S20 7/5/6/5, S21 9/6/7/8); documents.get reads both PI outputs with project P0, unit tranche-9, the corrected bodies and published_at set; approval 01a22397-27d3-70d4-b29a-cc6835ddab66 is approved with a rule decision under delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; lesson 01a22397-8d3c-7b87-9f11-1243b87cee24 is proposed on the retro cadence with independent_count 2; the content checks exit 0 for the three packs at /tmp/snap-9c; the real dry-run refuses with exactly \"tranche 9 is 'planned'; only authorised/closed/in_review may be reworked\"; and the doctored-state rehearsal prints S18/S20/S21 DRY with {\"blocked\":0,\"green\":0,\"red\":0}",
+  "lesson": {
+    "id": "01a22397-8d3c-7b87-9f11-1243b87cee24",
+    "finding_key": "k1",
+    "state": "proposed",
+    "source": "retro",
+    "cadence_id": "01a22396-8596-7733-a3f3-2af7f9b0062b",
+    "independent_count": 2
+  },
+  "superseded_by_rebuild": {
+    "ids": {
+      "pi": "01a222b4-5097-7fee-94ac-e7adeb1bb79c",
+      "refinement": "01a222b4-513e-761c-af98-64ef0334e89b",
+      "demo": "01a222b4-51df-7576-997f-ad1f6fdc66f0",
+      "retro": "01a222b4-5278-757b-aa65-184fd4d5de28",
+      "documents": {
+        "pi-plan": "01a222b4-5dee-7060-a889-af69cf6d2ddf",
+        "pi-objectives": "01a222b4-5eb7-777f-b317-c0e445e762d7"
+      }
+    },
+    "plan_approval": "01a222b4-f15c-7c4e-ae37-153f5bfc3e80",
+    "lesson": "01a222b5-1061-79dc-be2f-b1bff735a0e0",
+    "note": "the replay record conveyor-restore was rebuilt from a fresh production dump on 2026-11-28; every row staged before the rebuild was absent afterwards (0 tranche-9 cadences, 0 tranche-9 documents at 19:1xZ)"
+  }
+}

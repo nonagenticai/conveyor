@@ -354,7 +354,14 @@ async fn seed_bindings(
         "Delivery engineer",
         json!({
             "charter": "Deliver the card and prove it.",
-            "limits": {"max_tokens": 100000, "budget_usd": 4.0}
+            "limits": {"max_tokens": 100000, "budget_usd": 4.0},
+            // T7 (#958): a delivery run that mitigates an incident reaches `ops.scale` through
+            // the broker, and the broker requires the run's release to grant the operation.
+            // This is the tenant's configuration, not a test shortcut: without the grant the
+            // call is refused `403 tool_grant_forbidden`.
+            "grants": [
+                {"op": "ops.scale", "max_side_effect": "destructive", "enabled": true}
+            ]
         }),
     )
     .await;
@@ -1834,7 +1841,49 @@ async fn open_delivery_card(h: &Harness, board_id: Uuid, lane_id: Uuid) -> Uuid 
     uuid_of(&card, "id")
 }
 
-async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> String {
+/// Publish the embedded toolkits, bind the `ops` toolkit to `run_id` in the one namespace the
+/// mitigation may touch, and make the gated dry run through the broker.
+///
+/// T7 (#958) closed the direct `ops.scale` door: the verb is a toolkit operation, and the
+/// namespace is the binding's, never the caller's. The operator path is therefore
+/// `tools.call` under the incident's run; the approval is still the verb's own §6.5 gate,
+/// forwarded by the broker to the destination.
+async fn broker_dry_run(h: &Harness, run_id: Uuid, gate: &str, dry: &Value) -> (u16, Value) {
+    let (status, body) = h
+        .running
+        .invoke("toolkits.publish", ALICE, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the embedded toolkits: {body}");
+    let (status, body) = h
+        .running
+        .invoke(
+            "tool_bindings.create",
+            ALICE,
+            json!({
+                "run_id": run_id,
+                "toolkit_key": "ops",
+                "effect_ceiling": "destructive",
+                "namespace": "conveyor",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bind the ops toolkit: {body}");
+    h.running
+        .invoke_approved_keyed(
+            "tools.call",
+            ALICE,
+            json!({"run_id": run_id, "tool": "ops.scale", "input": dry}),
+            &format!("dry-run:{run_id}"),
+            Uuid::parse_str(gate).expect("gate"),
+        )
+        .await
+}
+
+async fn mitigate(h: &Harness, incident: &Incident, patches: &AtomicUsize) -> String {
+    let incident_id = incident.card_id;
     let before = patches.load(Ordering::SeqCst);
     let runbook = publish_runbook(h, "ops.loop.crash_loop").await;
     let triaged = ok(
@@ -1852,7 +1901,8 @@ async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> Stri
     assert_eq!(triaged["state"], "triaged", "{triaged}");
 
     // Dry run first: the destructive gate applies to a dry run too, so it is approved on its
-    // own exact input, and the stub proves no patch was made.
+    // own exact input, and the stub proves no patch was made. The call goes through the broker
+    // under the incident's own run — the closed direct path is #958's subject.
     let dry = json!({
         "namespace": "conveyor",
         "deployment": "conveyor",
@@ -1860,16 +1910,7 @@ async fn mitigate(h: &Harness, incident_id: Uuid, patches: &AtomicUsize) -> Stri
         "dry_run": true,
     });
     let dry_gate = approved_gate(h, "ops.scale", &dry).await;
-    let (status, body) = h
-        .running
-        .invoke_approved(
-            "ops.scale",
-            ALICE,
-            dry,
-            None,
-            Uuid::parse_str(&dry_gate).expect("gate"),
-        )
-        .await;
+    let (status, body) = broker_dry_run(h, incident.first_run, &dry_gate, &dry).await;
     assert_eq!(status, 200, "the dry run: {body}");
     assert_eq!(
         patches.load(Ordering::SeqCst),
@@ -1917,7 +1958,7 @@ async fn deploy_failure_to_incident() {
     support::set_env("OPS_TOKEN", "loop-token");
 
     let incident = open_incident(&h, board_id, lane_id).await;
-    let gate = mitigate(&h, incident.card_id, &patches).await;
+    let gate = mitigate(&h, &incident, &patches).await;
 
     // A resolution cites its postmortem (§9.2); this one is a one-off, not systemic.
     ok(
@@ -2010,7 +2051,7 @@ async fn incident_to_promoted_lesson() {
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "loop-token");
     let incident = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, incident.card_id, &patches).await;
+    mitigate(&h, &incident, &patches).await;
     publish_kata_process(&h).await;
     let postmortem = systemic_postmortem(&h, incident.card_id).await;
     assert!(postmortem["kata_candidate_id"].is_string(), "{postmortem}");
@@ -2073,7 +2114,7 @@ async fn incident_to_promoted_lesson() {
     // A one-off stays a runbook change: its postmortem is not systemic, it starts no kata, and
     // the operations change is a new published procedure version — no lesson row appears.
     let one_off = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, one_off.card_id, &patches).await;
+    mitigate(&h, &one_off, &patches).await;
     let one_postmortem = ok(
         &h,
         ALICE,
@@ -2250,7 +2291,7 @@ async fn every_loop_transition_audited() {
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "loop-token");
     let incident = open_incident(&h, board_id, lane_id).await;
-    mitigate(&h, incident.card_id, &patches).await;
+    mitigate(&h, &incident, &patches).await;
     // A systemic postmortem opens a kata run, which needs the kata process published (§9.2).
     publish_kata_process(&h).await;
     systemic_postmortem(&h, incident.card_id).await;
@@ -2658,6 +2699,33 @@ async fn approved_artifact(
     kind: &str,
 ) -> Uuid {
     let artifact_type_id = standard_type(h, key).await;
+    // #1090: approval now requires a diagram's document and viewpoint, or a catalog/matrix's
+    // entries. This fixture approves every kind, so it supplies the content each kind requires.
+    let (entries, document_id, meta) = match kind {
+        "diagram" => {
+            let document: Uuid = sqlx::query_scalar(
+                "INSERT INTO document (tenant_id, project_id, title)
+                 VALUES ($1, $2, $3) RETURNING id",
+            )
+            .bind(h.anchor.seeded.tenant_id)
+            .bind(project_id)
+            .bind(format!("{key} diagram"))
+            .fetch_one(&h.pg.super_pool)
+            .await
+            .expect("insert the diagram document");
+            (
+                json!([]),
+                Some(document),
+                json!({ "viewpoint": "the architecture acceptance" }),
+            )
+        }
+        "catalog" | "principles_catalog" | "matrix" => (
+            json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]),
+            None,
+            json!({}),
+        ),
+        _ => (json!([]), None, json!({})),
+    };
     let artifact = created(
         h,
         ALICE,
@@ -2669,7 +2737,9 @@ async fn approved_artifact(
             "plateau": plateau,
             "artifact_kind": kind,
             "title": key,
-            "entries": [],
+            "entries": entries,
+            "document_id": document_id,
+            "meta": meta,
         }),
     )
     .await;

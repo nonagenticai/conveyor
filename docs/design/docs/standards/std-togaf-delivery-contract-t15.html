@@ -37,19 +37,40 @@
         <div><dt>Standard</dt><dd>TOGAF</dd></div>
         <div><dt>Level</dt><dd>project</dd></div>
         <div><dt>Subject</dt><dd>SPEC_V2 slice T15 (docs/SPEC_V2.md §12)</dd></div>
-        <div><dt>Status</dt><dd>absent</dd></div>
+        <div><dt>Status</dt><dd>evidenced</dd></div>
         <div><dt>SPEC</dt><dd>§8.1</dd></div>
-        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Gate</dt><dd>live</dd></div>
         <div><dt>Package</dt><dd><code>std-togaf-delivery-contract-t15:T15</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-28T17:09:25.880434+00:00 · 9485d08c3a4e</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-30T16:06:23.579829+00:00 · b84e4ea26f91</dd></div>
       </dl>
       <h2>Commitments</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s commitment list: a commitments field on the delivery contract body (see <code>std-togaf-delivery-contract-t15:T15</code>).</p><h2>Compliance method</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>commitments: T15 delivers the tool authoring front door: import an OpenAPI document or a service scaffold into a draft, bind a remote MCP subset, validate and replay, publish behind the human-default approval gate, bind a job or tenant with the lower ceiling, audit every call as one tool_call, and promote through a kata or development request. No tenant code executes and no caller-supplied URL is called.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — T15 Tool authoring and BYO (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul><h2>Compliance method</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — Explicit absence — the contract&#x27;s compliance method: a compliance field on the delivery contract body (see <code>std-togaf-delivery-contract-t15:T15</code>).</p><h2>Approval</h2>
+<p class="std-source">Source: <code>contract_field</code> — 1 row(s)</p>
+<ul>
+<li>compliance: Compliance is judged at the receipt&#x27;s snapshot — taken after the tranche is authorised — against the record, which marks the project closed and measured built, and against the gate&#x27;s four criteria, proved by the merged suites crates/actions/tests/tool_authoring.rs and byo_tools.rs at PR #666 (merge a2ef9194eb2c, whose checks all concluded SUCCESS). Of the design&#x27;s eight scenarios, seven are proved by named tests; the eighth (3.1 parse-or-refuse) is exercised by the 3.1 samples in tool_authoring.rs while its dedicated fixture was not created, and risk T15-R1 records that gap as open. The authored set was prepared against the 2026-11-28 readiness snapshot (git_sha 16c4c7cd3); the design&#x27;s original commands named rbuild, retired by the owner on 2026-11-20, so this contract claims no run of a retired command.</li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — T15 Tool authoring and BYO (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul><h2>Approval</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Approval&#x27; (see <code>std-togaf-delivery-contract-t15:T15</code>).</p>
+<p class="std-source">Source: <code>contract_approval</code> — 1 row(s)</p>
+<ul>
+<li>approval 01a22c6f-43c9-7ecd-9001-8e55af6f8ed7 — approved <span class="std-state">approved</span></li>
+</ul>
+<p class="std-source">Source: <code>architecture.json#/contracts</code> — 1 row(s)</p>
+<ul>
+<li>Delivery Contract — T15 Tool authoring and BYO (retrospective, 2026-11-28) <span class="std-state">live</span></li>
+</ul>
     </main>
   </body>
 </html>

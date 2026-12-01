@@ -870,15 +870,39 @@ window.CONVEYOR_DELIVERY = (function () {
       boardCount.set(projectId, (boardCount.get(projectId) || 0) + 1);
     });
     const lanes = new Map(list((work || {}).lists).map((row) => [row.id, row]));
-    const progress = new Map();
+    // #1112: the app's read model is the authority. The card-derived counts below are the
+    // child-aware fallback for a snapshot published before `work.progress` existed: a project
+    // counts its ROOT cards only, and a parent is done when all of its children are.
+    const appProgress = ((work || {}).progress || {}).project || {};
+    const projectCards = new Map();
     list((work || {}).cards).forEach((card) => {
       const projectId = boardProject.get(card.board_id);
       if (!projectId) return;
-      const entry = progress.get(projectId) || { done: 0, total: 0 };
-      entry.total += 1;
+      const rows = projectCards.get(projectId) || [];
+      rows.push(card);
+      projectCards.set(projectId, rows);
+    });
+    const doneMemo = new Map();
+    const cardDone = (card, cards) => {
+      if (doneMemo.has(card.id)) return doneMemo.get(card.id);
+      doneMemo.set(card.id, false);
+      const children = cards.filter((other) => other.parent_card_id === card.id);
       const kind = (lanes.get(card.list_id) || {}).kind;
-      if (card.archived_at || kind === "done" || kind === "archive") entry.done += 1;
-      progress.set(projectId, entry);
+      const laneDone = Boolean(card.archived_at) || kind === "done" || kind === "archive";
+      const result = children.length
+        ? children.every((child) => cardDone(child, cards))
+        : laneDone;
+      doneMemo.set(card.id, result);
+      return result;
+    };
+    const progress = new Map();
+    projectCards.forEach((cards, projectId) => {
+      const ids = new Set(cards.map((card) => card.id));
+      const roots = cards.filter((card) => !card.parent_card_id || !ids.has(card.parent_card_id));
+      progress.set(projectId, {
+        done: roots.filter((card) => cardDone(card, cards)).length,
+        total: roots.length,
+      });
     });
     const index = new Map();
     projects.forEach((project) => {
@@ -892,12 +916,21 @@ window.CONVEYOR_DELIVERY = (function () {
               derived: true,
             }
           : null);
-      const completed = project.status === "closed" || project.status === "archived";
+      const derivedProgress = appProgress[project.id] || null;
+      // The row's completed/active split is the project's own status OR the derived read model's
+      // `completed`. An empty derived level (no work package) does not demote a closed project,
+      // and a fully evidenced project completes the row even before its status catches up.
+      const completed =
+        project.status === "closed" ||
+        project.status === "archived" ||
+        (derivedProgress ? derivedProgress.state === "completed" : false);
       const start = window ? parse(window.started_at) : null;
       const observedEnd = window ? parse(window.last_activity_at) : null;
       const end = start == null ? null : completed ? observedEnd ?? start : now;
       const spend = usage.get(project.id) || null;
-      const counts = progress.get(project.id) || { done: 0, total: 0 };
+      const counts = derivedProgress
+        ? { done: Number(derivedProgress.done || 0), total: Number(derivedProgress.total || 0) }
+        : progress.get(project.id) || { done: 0, total: 0 };
       index.set(project.id, {
         id: project.id,
         key: project.key,
@@ -915,6 +948,7 @@ window.CONVEYOR_DELIVERY = (function () {
         planEnd: parse((project.meta || {}).plan_end),
         done: counts.done,
         total: counts.total,
+        progress: derivedProgress,
         hasBoard: (boardCount.get(project.id) || 0) > 0,
         tokens: spend ? Number(spend.total_tokens) : null,
         usd: spend ? spend.cost_usd : null,
@@ -1044,8 +1078,9 @@ window.CONVEYOR_DELIVERY = (function () {
   }
 
   // Insert a group row per tranche; the Gantt draws it as a full-width divider.
-  function trancheRows(projects, artefacts) {
+  function trancheRows(projects, artefacts, progress) {
     const a = artefacts || {};
+    const snapshotTranches = (progress || {}).tranche || {};
     const groups = new Map();
     list(projects).forEach((row) => {
       const key = row.tranche == null ? "—" : String(row.tranche);
@@ -1060,6 +1095,12 @@ window.CONVEYOR_DELIVERY = (function () {
       const rows = groups.get(key).sort(byKey);
       const tranche = key === "—" ? null : (a.stateByNumber || new Map()).get(Number(key));
       const done = rows.filter((row) => row.state === "completed").length;
+      const entry = tranche && tranche.id ? snapshotTranches[tranche.id] || null : null;
+      const integrity = entry
+        ? `${entry.unproven ? ` · ${entry.unproven} done_unproven` : ""}${
+            entry.inconsistent ? ` · ${entry.inconsistent} inconsistent` : ""
+          }`
+        : "";
       out.push({
         group: true,
         id: `tranche-${key}`,
@@ -1067,7 +1108,10 @@ window.CONVEYOR_DELIVERY = (function () {
           key === "—"
             ? "Tranche not recorded"
             : `Tranche ${key}${tranche ? ` · ${tranche.state || "planned"}` : ""}`,
-        sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed`,
+        sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed${
+          entry ? ` · ${entry.done}/${entry.total} work packages` : ""
+        }${integrity}`,
+        progress: entry,
       });
       out.push(...rows);
     });
@@ -1165,7 +1209,15 @@ window.CONVEYOR_DELIVERY = (function () {
       : `<span class="gantt-name">${esc(row.name)}</span>`;
     const progress =
       row.total > 0
-        ? `<span class="gantt-progress" title="${row.done} of ${row.total} cards done">${row.done}/${row.total} cards</span>`
+        ? `<span class="gantt-progress" title="${row.done} of ${row.total} work packages done">${row.done}/${row.total} work packages</span>`
+        : "";
+    const integrity =
+      row.progress && (row.progress.unproven || row.progress.inconsistent)
+        ? `<span class="gantt-integrity">${
+            row.progress.unproven ? `${row.progress.unproven} done_unproven` : ""
+          }${row.progress.unproven && row.progress.inconsistent ? " · " : ""}${
+            row.progress.inconsistent ? `${row.progress.inconsistent} inconsistent` : ""
+          }</span>`
         : "";
     // A completed row says so in words, not only in `data-state` and a hover title, and carries
     // its observed span as text: a phone has no title attribute. History rows always have a
@@ -1193,7 +1245,7 @@ window.CONVEYOR_DELIVERY = (function () {
         row.kind === "programme"
           ? ""
           : ` · ${esc(row.status)}${row.type ? ` · ${esc(row.type)}` : ""}`
-      }</small>${state}${progress}${artefacts}${costCell(row)}</div>
+      }</small>${state}${progress}${integrity}${artefacts}${costCell(row)}</div>
       <div class="gantt-track">${track}</div>
     </div>`;
   }
@@ -1268,6 +1320,70 @@ window.CONVEYOR_DELIVERY = (function () {
       )
       .join("");
     return `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Work</th><th>State</th><th>Start</th><th>End</th><th>Tokens</th><th>Cost</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  // The project's own Gantt rows: one per root work package (#1112). A work package is a card the
+  // app's read model published under `progress.card`; one whose parent is also a work package is
+  // not a root, so a parent and its children are never drawn as two separate units. A snapshot
+  // published before `work.progress` fell back to the project's root cards: the bar is still drawn
+  // from observed events, and no count is claimed for it.
+  function projectRows(work, project) {
+    const boards = new Set(
+      list((work || {}).boards)
+        .filter((board) => board.project_id === project.id)
+        .map((board) => board.id),
+    );
+    const cards = list((work || {}).cards).filter((card) => boards.has(card.board_id));
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    const cardProgress = ((work || {}).progress || {}).card || {};
+    const proven = new Set(Object.keys(cardProgress));
+    const roots = cards.filter((card) =>
+      proven.size
+        ? proven.has(card.id) && !(card.parent_card_id && proven.has(card.parent_card_id))
+        : !card.parent_card_id || !byId.has(card.parent_card_id),
+    );
+    const runsByCard = new Map();
+    list((work || {}).runs).forEach((run) => {
+      if (!run.card_id) return;
+      const rows = runsByCard.get(run.card_id) || [];
+      rows.push(run);
+      runsByCard.set(run.card_id, rows);
+    });
+    const now = Date.now();
+    return roots.map((card) => {
+      const entry = cardProgress[card.id] || null;
+      const times = [
+        card.created_at,
+        card.list_changed_at,
+        card.updated_at,
+        card.archived_at,
+        ...list(runsByCard.get(card.id)).flatMap((run) => [
+          run.created_at,
+          run.started_at,
+          run.finished_at,
+        ]),
+      ]
+        .map(parse)
+        .filter((value) => value != null);
+      const start = times.length ? Math.min(...times) : null;
+      // A completed row ends at its last observed event; a live row ends at the snapshot clock.
+      const end =
+        start == null ? null : entry && entry.state === "completed" ? Math.max(...times) : now;
+      return {
+        id: card.id,
+        name: card.name,
+        sub: card.unit_key || card.rework_key || "",
+        status: entry && entry.state === "completed" ? "closed" : "active",
+        kind: "card",
+        state: entry && entry.state === "completed" ? "completed" : "in_progress",
+        start,
+        end: end == null ? null : Math.max(end, start),
+        done: entry ? Number(entry.done || 0) : 0,
+        total: entry ? Number(entry.total || 0) : 0,
+        progress: entry,
+        href: entry ? `#projects/${project.id}/wp/${card.id}` : null,
+      };
+    });
   }
 
   /* ---------------------------------------------------------------- the kanban */
@@ -1549,9 +1665,23 @@ window.CONVEYOR_DELIVERY = (function () {
     const runIds = new Set(runs.map((run) => run.id));
     list((work || {}).run_steps).forEach((step) => {
       if (!runIds.has(step.run_id)) return;
-      steps.set(step.run_id, (steps.get(step.run_id) || 0) + 1);
+      const rows = steps.get(step.run_id) || [];
+      rows.push(step);
+      steps.set(step.run_id, rows);
     });
-    return runs.map((run) => ({ ...run, steps: steps.get(run.id) || 0 }));
+    return runs.map((run) => {
+      const rows = (steps.get(run.id) || []).sort(
+        (a, b) =>
+          Number(a.position || 0) - Number(b.position || 0) ||
+          Number(a.attempt || 0) - Number(b.attempt || 0),
+      );
+      return {
+        ...run,
+        steps: rows.length,
+        plan: list(run.scenario_keys),
+        stepRows: rows,
+      };
+    });
   }
 
   // L4's execution record: what actually ran, what the gate said, what "done" means.
@@ -1566,16 +1696,29 @@ window.CONVEYOR_DELIVERY = (function () {
     );
     const spend = cardSpend(model, card);
     const runTable = runs.length
-      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Started</th><th>Finished</th><th>Steps</th></tr></thead><tbody>${runs
+      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Scenario plan</th><th>Attempts (keys)</th><th>Started</th><th>Finished</th></tr></thead><tbody>${runs
           .slice(0, 8)
-          .map(
-            (run) =>
-              `<tr><td class="mono">${esc(String(run.id || "").slice(-8))}</td><td>${esc(
-                run.status || "—",
-              )}</td><td>${esc(shortDate(parse(run.started_at)))}</td><td>${esc(
-                shortDate(parse(run.finished_at)),
-              )}</td><td>${esc(run.steps)}</td></tr>`,
-          )
+          .map((run) => {
+            const plan = run.plan.length
+              ? run.plan.map((key) => `<code>${esc(key)}</code>`).join(" ")
+              : `<span class="muted">no plan</span>`;
+            const attempts = run.stepRows.length
+              ? run.stepRows
+                  .map((step) => {
+                    const keys = list(step.scenario_keys);
+                    const verified = keys.length
+                      ? keys.map((key) => `<code>${esc(key)}</code>`).join(" ")
+                      : `<span class="muted">verifies nothing</span>`;
+                    return `<span class="mono">a${esc(String(step.attempt ?? "?"))}</span> ${verified}`;
+                  })
+                  .join("<br>")
+              : `<span class="muted">no step</span>`;
+            return `<tr data-run="${esc(String(run.id || ""))}"><td class="mono">${esc(
+              String(run.id || "").slice(-8),
+            )}</td><td>${esc(run.status || "—")}</td><td>${plan}</td><td>${attempts}</td><td>${esc(
+              shortDate(parse(run.started_at)),
+            )}</td><td>${esc(shortDate(parse(run.finished_at)))}</td></tr>`;
+          })
           .join("")}</tbody></table></div>${
           runs.length > 8
             ? `<p class="muted">Showing the latest 8 of ${runs.length} runs.</p>`
@@ -1652,7 +1795,7 @@ window.CONVEYOR_DELIVERY = (function () {
     };
   }
 
-  function packageBoard(model, work) {
+  function packageBoard(model, work, architecture) {
     if (!model.parent) {
       return `<div class="kanban kanban-empty muted">This card is not on this project's boards in the published snapshot.</div>`;
     }
@@ -1663,7 +1806,7 @@ window.CONVEYOR_DELIVERY = (function () {
       model.children.length ? `${done}/${model.children.length} cards done` : "no child cards"
     }</span></div>`;
     // The register package is the reason the card exists; it is read before the execution record.
-    const rework = reworkPackagePanel(model.rework);
+    const rework = reworkPackagePanel(model.rework, list((architecture || {}).standard));
     const execution = executionPanel(model, work);
     const note = model.unattributed
       ? `<p class="muted kanban-note">${esc(
@@ -1728,7 +1871,7 @@ window.CONVEYOR_DELIVERY = (function () {
 
   // L4's register panel: why the card exists, what it must prove, and the exact acceptance command.
   // Evidence is the finding's own location (`path:line`); absence is named, never fabricated.
-  function reworkPackagePanel(pkg) {
+  function reworkPackagePanel(pkg, standard) {
     if (!pkg) return "";
     const dod = list(pkg.dod);
     const met = dod.filter((row) => row && row.met).length;
@@ -1773,18 +1916,80 @@ window.CONVEYOR_DELIVERY = (function () {
     ]
       .filter(Boolean)
       .join("");
+    // The package's artefact named by the standard (#1106): a diagram key draws its type card;
+    // any other key says honestly that it produces no diagram artefact.
+    const DG = window.CONVEYOR_DIAGRAM || null;
+    const diagramCard = DG ? DG.packageCard(standard, pkg.artefact) : "";
     const evidence = evidenceText(pkg.evidence);
     const baseline = pkg.baseline
       ? `<div class="exec-dod-wrap"><span class="rail-label">Baseline</span><code class="rework-evidence">${esc(
           evidenceText(pkg.baseline),
         )}</code></div>`
       : "";
+    // #1098: the package carries the four §5.8 delivery artefacts — the story, the Gherkin
+    // scenarios with their @verify keys, the six INVEST rows and one DoD row per scenario — the
+    // same contract a delivery card carries. A package published before the projection landed
+    // renders none of them and says nothing rather than inventing a row.
+    const story = pkg.story && (pkg.story.persona || pkg.story.action || pkg.story.benefit)
+      ? `<div class="exec-dod-wrap"><span class="rail-label">User story</span><p class="rework-story">As <strong>${esc(
+          pkg.story.persona || "—",
+        )}</strong>, I want ${esc(pkg.story.action || "—")}, so that ${esc(
+          pkg.story.benefit || "—",
+        )}.</p></div>`
+      : "";
+    const scenarioRows = list(pkg.scenarios);
+    const scenariosHtml = scenarioRows.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Acceptance scenarios · ${scenarioRows.length}</span><ul class="rework-scenarios">${scenarioRows
+          .map(
+            (scenario) =>
+              `<li><span class="mono">@verify=${esc(
+                scenario.key || "—",
+              )}</span> <strong>${esc(scenario.name || "—")}</strong>${[
+                "given",
+                "when",
+                "then",
+              ]
+                .map((type) => {
+                  const steps = list(scenario[type]);
+                  return steps.length
+                    ? `<div class="rework-step"><span class="rail-label">${type}</span>${steps
+                        .map((step) => esc(step))
+                        .join(" · ")}</div>`
+                    : "";
+                })
+                .join("")}</li>`,
+          )
+          .join("")}</ul></div>`
+      : "";
+    const readiness = list(pkg.definition_of_ready);
+    const readinessHtml = readiness.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Ready · INVEST</span><table class="matrix"><thead><tr><th>Criterion</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${readiness
+          .map(
+            (row) =>
+              `<tr><td>${esc(row.criterion || "—")}</td><td>${esc(
+                row.evidence || "—",
+              )}</td><td>${row.met ? "met" : "open"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
+    const contractDone = list(pkg.definition_of_done);
+    const contractDoneHtml = contractDone.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Done · per scenario</span><table class="matrix"><thead><tr><th>Scenario</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${contractDone
+          .map(
+            (row) =>
+              `<tr><td class="mono">${esc(row.scenario || "—")}</td><td>${esc(
+                row.evidence || "—",
+              )}</td><td>${row.met ? "met" : "open"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
     return `<div class="exec rework-package">
       <div class="exec-head"><span class="exec-title">Rework package</span><span class="muted">${esc(
         pkg.title || pkg.key || "",
       )} · ${met}/${dod.length} DoD met</span></div>
       <div class="delivery-rail"><span class="rail-label">Finding</span><div class="rail-chips">${facts}</div></div>
-      ${baseline}
+      ${diagramCard ? `<div class="exec-dod-wrap">${diagramCard}</div>` : ""}
+      ${baseline}${story}${scenariosHtml}${readinessHtml}${contractDoneHtml}
       <div class="exec-dod-wrap"><span class="rail-label">Subjects${
         list(pkg.subjects).length ? ` · ${list(pkg.subjects).length}` : ""
       }</span>${
@@ -1933,7 +2138,55 @@ window.CONVEYOR_DELIVERY = (function () {
         return `<span class="rail-chip std-chip"><b>${esc(standard)}</b> ${row.evidenced}/${row.total} required evidenced · ${row.partial} partial · ${row.absent} absent</span>`;
       })
       .join("");
-    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">index</a></span><div class="rail-chips">${lead}${optionalChip}${chips}</div></div>`;
+    // The record is a committed artefact served beside a live snapshot. Carrying its own
+    // standard version, scope and generation sha is what lets a reader tell a current record
+    // from a stale one; a record that predates the snapshot it is served in, or that was
+    // generated under another standard version, is red — never silently green (#997).
+    const summary = standards.summary || {};
+    const output = window.CONVEYOR_OUTPUT_STANDARD || {};
+    const snapshot = window.CONVEYOR_SNAPSHOT || {};
+    const recordVersion = summary.standard_version;
+    const versionMismatch =
+      recordVersion != null && output.version != null && String(recordVersion) !== String(output.version);
+    const recordAt = Date.parse(standards.generated_at || "");
+    const snapshotAt = Date.parse(snapshot.generated_at || "");
+    const stale = Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt;
+    // #1022 P3: the served record's age is on the rail. Past the publication interval it is red —
+    // a stale count is never passed off as current.
+    const RECORD_INTERVAL_MINUTES = 30;
+    const recordAgeMinutes = Number.isFinite(recordAt)
+      ? Math.max(0, Math.floor((Date.now() - recordAt) / 60000))
+      : null;
+    const ageStale = recordAgeMinutes != null && recordAgeMinutes > RECORD_INTERVAL_MINUTES;
+    const ageText =
+      recordAgeMinutes == null
+        ? ""
+        : recordAgeMinutes < 1
+          ? "under a minute"
+          : recordAgeMinutes < 60
+            ? `${recordAgeMinutes} min`
+            : `${Math.floor(recordAgeMinutes / 60)} h`;
+    const stampParts = [
+      recordVersion != null ? `v${recordVersion}` : "",
+      summary.scope_through_tranche != null ? `scope 0–${summary.scope_through_tranche}` : "",
+      Number.isFinite(recordAt) ? `record ${String(standards.generated_at).slice(0, 10)}` : "",
+      ageText ? `age ${ageText}` : "",
+      // The sha is the tree that generated the pack. A squash merge rewrites the commit, so
+      // calling it "main" would name a sha main never carried (#997 review).
+      standards.git_sha ? `tree ${String(standards.git_sha).slice(0, 12)}` : "",
+    ].filter(Boolean);
+    const stamp = stampParts.length
+      ? `<span class="std-stamp${versionMismatch || stale || ageStale ? " stale" : ""}" title="${
+          versionMismatch
+            ? `the record is v${recordVersion}, the code is v${output.version}`
+            : stale
+              ? "the record was generated before the snapshot it is served in"
+              : ageStale
+                ? `the record is ${ageText} old; the publication interval is ${RECORD_INTERVAL_MINUTES} minutes`
+                : "the record's standard version, scope and generation"
+        }">${esc(stampParts.join(" · "))}${versionMismatch || stale || ageStale ? " · stale" : ""}</span>`
+      : "";
+    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">index</a>${stamp}</span><div class="rail-chips">${lead}${optionalChip}${chips}</div></div>`;
   }
 
   function artefactRail(standards, options = {}) {
@@ -2096,6 +2349,7 @@ window.CONVEYOR_DELIVERY = (function () {
 
   return {
     activityIndex,
+    projectRows,
     portfolioRows,
     programmeRows,
     trancheRows,

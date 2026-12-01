@@ -7,7 +7,8 @@ description: Find truly unclaimed work, claim one GitHub issue, or resume a prev
 
 The authority is `docs/plans/03-DELIVERY.md`. The pushed branch is the lock; the label and
 comment are the readable signal. **This repo's GitHub App token cannot assign issues**, so never
-use `--add-assignee`.
+use `--add-assignee`. Load `bdd-delivery` before judging an issue ready: the story, Gherkin,
+INVEST DoR and per-scenario DoD it defines are the contract this pickup gate enforces.
 
 ## No argument — print the board
 
@@ -69,6 +70,8 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
   (every scenario carries `@verify`);
 - the DoD table has one row per scenario key (its `@verify` id); a per-part table or a prose
   checklist is not the DoD;
+- a `wp:<node-uuid>` label, if the issue delivers a work package, resolves to an open
+  `work_package` node in the issue's project (the pack's `wpLabelProblems`); report, never guess;
 - the gate is `--dor N`: it exits 1 for a `unit` issue created on/after 2026-11-18 whose
   `## Programme` section is missing or has an empty field, and for one created on/after 2026-11-28
   whose DoR omits an INVEST criterion or restates the template, whose `## User story` is missing

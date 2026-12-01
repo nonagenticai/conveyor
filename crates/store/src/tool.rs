@@ -82,6 +82,12 @@ pub struct ResolvedTool {
     /// The toolkit's auth adapter (`bearer | none | sealed-profile`). The broker refuses a
     /// binding with no `credential_alias` against a toolkit whose adapter is not `none`.
     pub auth_adapter: String,
+    /// The binding's own `meta.namespace`, when it declares one (T7, #958).
+    ///
+    /// A cluster-destination toolkit (`ops`) binds one namespace per grant; the broker takes the
+    /// namespace from here and overwrites the caller's copy after refusing a mismatch. Absent on
+    /// every other toolkit and on a grant that never declared one.
+    pub namespace: Option<String>,
 }
 
 /// Read the run a broker call is made for.
@@ -134,7 +140,8 @@ pub async fn step_belongs_to_run(
 const RESOLVED_COLUMNS: &str = "t.id AS tool_id, k.id AS toolkit_id, b.id AS binding_id, \
      k.key AS toolkit_key, k.toolkit_version, t.key AS tool_key, t.input_schema, t.effect, \
      t.idempotency, t.timeout_secs, t.redact, t.handler_action, t.verify, t.source_id, \
-     t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter";
+     t.destination, b.effect_ceiling, b.credential_alias, k.auth_adapter, \
+     b.meta->>'namespace' AS namespace";
 
 #[derive(sqlx::FromRow)]
 struct ResolvedRow {
@@ -156,6 +163,7 @@ struct ResolvedRow {
     effect_ceiling: String,
     credential_alias: Option<String>,
     auth_adapter: String,
+    namespace: Option<String>,
 }
 
 impl From<ResolvedRow> for ResolvedTool {
@@ -179,6 +187,7 @@ impl From<ResolvedRow> for ResolvedTool {
             effect_ceiling: row.effect_ceiling,
             credential_alias: row.credential_alias,
             auth_adapter: row.auth_adapter,
+            namespace: row.namespace,
         }
     }
 }
@@ -912,6 +921,9 @@ pub struct NewBinding<'a> {
     pub credential_alias: Option<&'a str>,
     /// The per-minute rate limit.
     pub rate_limit_per_min: Option<i32>,
+    /// The Kubernetes namespace this grant binds its cluster-destination tools to (T7, #958).
+    /// Stored as `meta.namespace`; the broker refuses a caller that names another one.
+    pub namespace: Option<&'a str>,
 }
 
 /// Insert one binding and return its row.
@@ -920,10 +932,16 @@ pub async fn insert_binding(
     tenant: TenantId,
     binding: &NewBinding<'_>,
 ) -> Result<BindingRow, ToolStoreError> {
+    // `meta` starts empty at create; a declared namespace is merged in as the one member, which
+    // is exactly `meta || {"namespace": …}` while no other meta exists (T7, #958).
+    let meta = match binding.namespace {
+        Some(namespace) => serde_json::json!({ "namespace": namespace }),
+        None => serde_json::json!({}),
+    };
     let (id,): (Uuid,) = sqlx::query_as(
         "INSERT INTO tool_binding (tenant_id, job_binding_id, run_id, toolkit_id, effect_ceiling,
-                                   credential_alias, rate_limit_per_min)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+                                   credential_alias, rate_limit_per_min, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -933,6 +951,7 @@ pub async fn insert_binding(
     .bind(binding.effect_ceiling)
     .bind(binding.credential_alias)
     .bind(binding.rate_limit_per_min)
+    .bind(&meta)
     .fetch_one(&mut *conn)
     .await?;
     binding_by_id(conn, tenant, id)
@@ -1250,4 +1269,68 @@ pub async fn calls_page(
     .fetch_all(conn)
     .await?;
     Ok(rows)
+}
+
+/// One published tool's recorded contract — what a contract instrument names (v1-p119-1, #976).
+///
+/// The contract is the destination action's declared output schema, copied onto the tool version
+/// at publish. It is read by `tools.contract_check` (by canonical name) and by `kata.open` (by
+/// id, the contract a kata opens against), never inferred from a call.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ContractTool {
+    /// The `tool` row's id — what a kata's `instrument_id` pins.
+    pub tool_id: Uuid,
+    /// The toolkit's key (`coding`).
+    pub toolkit_key: String,
+    /// The operation key inside the toolkit (`jobs.create`).
+    pub tool_key: String,
+    /// The recorded output contract; `None` on a tool published without one.
+    pub output_schema: Option<Value>,
+}
+
+/// One published tool's contract by row id.
+pub async fn contract_tool_by_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tool_id: Uuid,
+) -> Result<Option<ContractTool>, ToolStoreError> {
+    let row: Option<ContractTool> = sqlx::query_as(
+        "SELECT t.id AS tool_id, k.key AS toolkit_key, t.key AS tool_key, t.output_schema
+           FROM tool t
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE t.tenant_id = $1
+            AND t.id = $2
+            AND t.status = 'published'
+            AND k.status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tool_id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row)
+}
+
+/// One published tool's contract by canonical name (`<toolkit>.<operation>`).
+pub async fn contract_tool_by_name_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    toolkit_key: &str,
+    tool_key: &str,
+) -> Result<Option<ContractTool>, ToolStoreError> {
+    let row: Option<ContractTool> = sqlx::query_as(
+        "SELECT t.id AS tool_id, k.key AS toolkit_key, t.key AS tool_key, t.output_schema
+           FROM tool t
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE t.tenant_id = $1
+            AND k.key = $2
+            AND t.key = $3
+            AND t.status = 'published'
+            AND k.status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit_key)
+    .bind(tool_key)
+    .fetch_optional(conn)
+    .await?;
+    Ok(row)
 }

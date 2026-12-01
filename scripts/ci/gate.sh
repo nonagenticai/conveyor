@@ -41,6 +41,19 @@ if [ "${1:-}" = "--print-route" ]; then
   exit 0
 fi
 
+# The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
+# scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
+# "the same checks the repository's CI runs" was false for the thirty data checks.
+echo "==> design pack (data): the list ci-public runs"
+bash scripts/ci/design-pack.sh --data
+
+# The retry proof is sub-second and local (loopback only): a transient GitHub 618 must not
+# red a required check, and the flag set that prevents it is tested here, not in production.
+echo "==> release fetches retry (self-test + scan + 618 proof)"
+python3 scripts/ci/check-release-fetch.py --self-test
+python3 scripts/ci/check-release-fetch.py
+bash scripts/ci/tests/release_fetch_retry.sh
+
 need cargo "install Rust from https://rustup.rs"
 
 # Check the guard's floor before any service starts: this is the cheapest guarded command

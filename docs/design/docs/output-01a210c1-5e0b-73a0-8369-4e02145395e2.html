@@ -23,66 +23,26 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="2" data-provenance-hash="e91f7cb6e5958aa71e433fc329d446382cb2a6a93e21178ccfcf3b2e34537686" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>e91f7cb6e5958aa71e433fc329d446382cb2a6a93e21178ccfcf3b2e34537686</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T19F — Project brief</h1>
-<p>One page: what this project changes, what it reuses, and how it is accepted.</p>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="3" data-provenance-hash="d1cdfff32ff8c67c5711b04ee2ea573136187e02488325e4b9daf87efa4b190a" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>d1cdfff32ff8c67c5711b04ee2ea573136187e02488325e4b9daf87efa4b190a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Project Brief — T19F Decision-Forum Governance (retrospective, 2026-11-27)</h1>
 <h2>Outcome</h2>
-<p>After T19F, a forum policy changes only through the reviewed authoring route (publishing a new
-immutable <code>meeting_type</code> version while an in-flight meeting keeps its pinned version), a board
-subject decision is taken in a sitting whose per-seat decisions are recorded <code>via='meeting'</code>, and
-a cadence row materialises exactly one meeting — with T19's primitives and the direct board path
-unchanged.</p>
+<p>A forum policy changes by publishing a new immutable version while an in-flight meeting keeps its pinned one; a board subject decision is taken in a sitting whose approval carries one decision per qualifying seat with <code>via='meeting'</code>; a cadence row names its meeting type and materialises exactly one meeting. The live gate asserts all three on the record, and the project's closure is deferred to the tranche-6 review.</p>
 <h2>Boundary</h2>
-<p>In: the authoring publish hook and the two policy reads, the <code>governance_body</code> and
-<code>programme_cadence</code> bindings, the board-sitting actions, the cadence materialisation, the mock-UI
-and real-app panels, the programme record and the live proof.</p>
-<p>Out: a second decision store, a chat/AV/transcript system, a rebuild of T9/T10 or the approval
-primitive, a change to the direct <code>board_decide</code> path, the T18 shell/nav, the homepage mirror, the
-tranche 2→4 retrospective chain (#526), and programme-wide conformance debt.</p>
+<p>T19F owns the policy authoring route, the body and cadence bindings, the sitting actions and the materialisation. It does not own the meeting arithmetic (T19), the authoring route itself (T17), the direct board path, the approval primitive, the T18 shell, or any chat/AV/transcript store. The <code>fr</code>-era decision surfaces are not revived.</p>
 <h2>Reuse sources</h2>
-<ul>
-<li>T17's authoring route (<code>authoring.intake/draft/review/publish</code>) — the only policy writer.</li>
-<li>T19's meeting aggregate and <code>close_item_tx</code> — the only decision arithmetic.</li>
-<li>T9's <code>governance_body</code> — the sitting's convener and body.</li>
-<li>T10's <code>programme_cadence</code> — the materialised forum.</li>
-<li><code>docs/SPEC_V2.md</code> §6.8 and §12 T19F — the gate.</li>
-</ul>
+<p>T19's <code>close_item_tx</code> and the meeting outcome arithmetic; T17's <code>authoring.intake/draft/review/publish</code>; the existing approval and approval_decision rows; the existing <code>meeting</code>, <code>governance_body</code> and <code>programme_cadence</code> tables. The migration is additive and adds no table.</p>
 <h2>Inception units</h2>
-<ul>
-<li><code>docs/plans/T19F/inception-analysis.md</code> — stakeholders, risks and the R1–R8 requirements.</li>
-<li><code>docs/plans/T19/closure-review.md</code> — the two open items this project closes.</li>
-<li><code>docs/plans/T19F/architecture-design.md</code> — PSA + HLD.</li>
-</ul>
+<p>The plan's P1–P5 are the inception sequence: the policy authoring route and the type reads; the body-sitting binding; the cadence materialisation; the mock and real meetings surfaces; the programme record, the live chain and the live gate. Each has BDD scenarios with test targets in the plan.</p>
 <h2>Dependencies</h2>
-<ul>
-<li>blocked-by #683 — the implementation (merged in #700, <code>eb0deb61</code>).</li>
-<li>acceptance-blocked-by — the deployed image carrying migration 0073 (rolled out and verified).</li>
-<li>related #526 — tranche authorisation; T19F stays <code>active</code> until the tranche-6 review.</li>
-<li>related #655 — the authoring route's own unit.</li>
-<li>related #650 — the T19 close-out this project follows.</li>
-</ul>
+<p>T19 supplies the decision forum and the arithmetic; T17 supplies the authoring route. The plan records #606/#650 as provenance, #655 as adjacent and #565/#566 as the T18 screen. The tranche-5 review authorised tranche 6, which carries this project as its last delivery member.</p>
 <h2>Acceptance</h2>
-<ul>
-<li>Given a live meeting pinned to v1, when a reviewed policy asset publishes v2, then the meeting
-still resolves v1 and the type list carries both versions.</li>
-<li>Given a board subject and a bound forum type, when the sitting's chair records a position and
-the item is decided, then the approval carries one <code>via='meeting'</code> decision row per seat.</li>
-<li>Given a cadence row with a type, when materialise runs twice, then exactly one non-cancelled
-meeting exists with the bound type and the slot.</li>
-<li>Given T19F's record, when the governance chain checks, then seven artefacts, both contracts,
-both Phase-G reviews, B7 read-not-overwritten and the published architecture-artifact exist.</li>
-</ul>
+<p>The live gate is the acceptance: 13 checks over the policy v1/v2 pinning, the sitting's per-seat decision and the chair attribution, and the cadence materialisation, recorded in <code>docs/evidence/t19f/live-gate-check.txt</code>. The suites <code>meetings_authoring</code> and <code>meetings_binding</code> carry the construction proof, and the receipt is green on the sixteen manifest checks at the pinned snapshot.</p>
 <h2>Capabilities</h2>
-<ul>
-<li>B1 Governed tenant assets — T17's route extended with the policy payload.</li>
-<li>B2 Deliberated decisions — T19's meeting reused by the board sitting.</li>
-<li>B3 Cadence-driven forums — T10's cadence row bound to a meeting type.</li>
-</ul>
+<p>Versioned forum policy, bound board decisions, bound cadence slots and the preserved direct path. Each is delivered by a named action family and asserted by a suite or a live-gate check; the mechanisms are catalogued in the Phase C data view.</p>
 <h2>Plan</h2>
-<p><code>docs/plans/T19F-meeting-bindings.md</code>, delivered as #682 (plan and artefacts), #683
-(implementation, merged <code>eb0deb61</code>) and #684 (live proof and publication).</p>
+<p>The plan is <code>docs/plans/T19F-meeting-bindings.md</code>, delivered through #682 (plan), #683 (implementation) and #684 (live proof). The contemporaneous MSP, TOGAF and SAFe documents live under <code>docs/plans/T19F/</code>. This brief is the retrospective reading, and the tranche-6 review is the closure forum.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-11-29T09:37:40.302903+00:00 · FR Test</code> at publish time.</span>
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · FR Test</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

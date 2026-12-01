@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-11-29",
-    "git_sha": "00cc4a659cfefeb16db02696499591e28cd7366f",
+    "date": "2026-11-30",
+    "git_sha": "241b1e6768be6a75c34f0bfe6792ed85994565cc",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,19 +11,24 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 638,
-    "attrs": 610,
+    "actions": 646,
+    "attrs": 618,
     "manual": 28
+  },
+  "method": {
+    "routes": "per mapped spec file: any passing test in the file marks every route mapped to it verified; per-route navigation is the deployed full-matrix spec",
+    "actions": "source seam: manifest(, openAction( and renderSchemaForm( greps over the non-destination JS; behavioural proof is the suite plus the deployed matrix",
+    "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot"
   },
   "summary": {
     "routes_total": 56,
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 638,
+    "actions_total": 646,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 638
+    "actions_schema_rendered": 646
   },
   "routes": [
     {
@@ -6783,6 +6788,96 @@
       "status": "schema-rendered"
     },
     {
+      "name": "positions.chart",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.close",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "principles.create",
       "source": "attr",
       "kind": "internal",
@@ -6883,6 +6978,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "procedures.convert_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 300000,
+      "scopes": [
+        "processes:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -9349,6 +9459,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "tools.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tools:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "tools.dispatch",
       "source": "manual",
       "kind": "internal",
@@ -10184,8 +10309,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 638,
-    "census_actions": 638,
+    "live_actions": 646,
+    "census_actions": 646,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],

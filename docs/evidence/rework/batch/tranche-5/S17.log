@@ -1,0 +1,292 @@
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-958/scripts/rework-project.py --project S17 --content docs/evidence/rework/tranche-5/rework-content-S17.json --tranche-label tranche 5 --demo-cadence 01a22213-f19a-784a-a2da-7aad4577ddda --keep-active
+
+  01 projects.reopen ok
+  02 projects.charter ok
+  03 approvals.decide ok
+  closure outputs: not applicable (the project stays active)
+  04 architecture.contracts_request ok
+  05 architecture.board_decide ok
+  06 architecture.contracts_approve ok
+  07 documents.compose ok
+  08 documents.publish ok
+  09 architecture.artifacts_create ok
+  10 architecture.artifacts_approve ok
+  11 documents.compose ok
+  12 documents.publish ok
+  13 architecture.artifacts_create ok
+  14 architecture.artifacts_approve ok
+  15 documents.compose ok
+  16 documents.publish ok
+  17 architecture.artifacts_create ok
+  18 architecture.artifacts_approve ok
+  19 documents.compose ok
+  20 documents.publish ok
+  21 architecture.artifacts_create ok
+  22 architecture.artifacts_approve ok
+  23 documents.compose ok
+  24 documents.publish ok
+  25 architecture.artifacts_create ok
+  26 architecture.artifacts_approve ok
+  27 documents.compose ok
+  28 documents.publish ok
+  29 architecture.artifacts_create ok
+  30 architecture.artifacts_approve ok
+  31 documents.compose ok
+  32 documents.publish ok
+  33 architecture.artifacts_create ok
+  34 architecture.artifacts_approve ok
+  35 architecture.artifacts_link ok
+  36 architecture.artifacts_link ok
+  37 architecture.artifacts_link ok
+  38 architecture.artifacts_link ok
+  39 architecture.artifacts_link ok
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 documents.compose ok
+  43 documents.publish ok
+  document architecture-artifact: published
+  44 documents.compose ok
+  45 documents.publish ok
+  document user-stories: published
+  46 documents.compose ok
+  47 documents.publish ok
+  document acceptance-criteria: published
+  48 documents.compose ok
+  49 documents.publish ok
+  document definition-of-ready: published
+  50 documents.compose ok
+  51 documents.publish ok
+  document definition-of-done: published
+  52 architecture.contracts_request ok
+  53 architecture.board_decide ok
+  54 architecture.contracts_approve ok
+  55 registers.create ok
+  56 registers.create ok
+  57 registers.create ok
+  58 registers.create ok
+  59 registers.create ok
+  60 registers.create ok
+  benefit transitions: none in the content
+  61 projects.baseline ok
+  62 projects.baseline ok
+  63 approvals.decide ok
+  64 projects.baseline ok
+  65 approvals.decide ok
+  closure-review output: not applicable (the project stays active)
+  66 documents.compose ok
+  67 documents.publish ok
+  68 documents.publish ok
+  69 documents.update ok
+  70 documents.publish ok
+  evidence output: body corrected and republished
+  71 architecture.reviews_record ok
+  72 wbs.update ok
+  73 cadences.credit_demo ok
+  74 approvals.decide ok
+  75 changes.request ok
+  76 registers.update ok
+  77 approvals.decide ok
+  record fixes: none in the content
+  78 approvals.request ok
+  79 approvals.decide ok
+  80 cards.comment ok
+  81 cards.move ok
+  82 cards.move ok
+  card cleared: closed_without_closure_review:S17
+  83 approvals.request ok
+  84 approvals.decide ok
+  85 cards.comment ok
+  86 cards.move ok
+  87 cards.move ok
+  card cleared: std-togaf-architecture-artifact-s17:S17
+  card discharge: 2 card(s) cleared of 265 open package(s)
+  closure: not applicable (the project stays active)
+S17: 87 acts recorded
+
+
+[exit 0]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-958/scripts/publish-artefact-bodies.py --apply --project S17 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S17-snap-k5mfdm1h/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-S17-snap-k5mfdm1h/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-958/docs/evidence/rework/batch/tranche-5/S17-bodies --local-bin /Users/georgedekker/Movies/nonagenticai/conveyor/target/claude/debug/conveyor
+
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "change-control",
+      "document_id": "01a22845-087f-76d1-83cd-96388283157c",
+      "natural_key": "artefact:S17:change-control:2bdb3778990cf29b",
+      "body_sha256": "2bdb3778990cf29b80aadb5100782133d66325f6158d6c93740a919554ac23ff"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "compliance-review",
+      "document_id": "01a22845-2e4d-751c-a0d3-d650e5a95d4a",
+      "natural_key": "artefact:S17:compliance-review:e423d79a7e65dd70",
+      "body_sha256": "e423d79a7e65dd70bdcf0b76fe9692347d2c155340d3086d7ad82bfa0981141f"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "delivery-contract",
+      "document_id": "01a22845-54d0-776e-a88f-6cf0203bfe59",
+      "natural_key": "artefact:S17:delivery-contract:be7a5dde7b550a5a",
+      "body_sha256": "be7a5dde7b550a5a6d5d39ccb6e8e452aacb6671c6d7bb7763563552421de000"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "project-baseline",
+      "document_id": "01a22845-7b97-739a-9bd1-9a2e7bfa6452",
+      "natural_key": "artefact:S17:project-baseline:8ac3786984849173",
+      "body_sha256": "8ac3786984849173df20dc1045e079a3abe2ce2bc3bcc25df396931bdb3a6c3a"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "project-registers",
+      "document_id": "01a22845-a341-70fc-baad-5d2f8cf1929b",
+      "natural_key": "artefact:S17:project-registers:080b3d04ddd101e3",
+      "body_sha256": "080b3d04ddd101e3f8689dc133820d230591e0fbcf266482c2f3f5585deda474"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "project-wbs",
+      "document_id": "01a22845-ca09-7076-948a-d24e505141c7",
+      "natural_key": "artefact:S17:project-wbs:74e30de7da04c14e",
+      "body_sha256": "74e30de7da04c14e5328eff49489e33a13413685f2969a1e34dac80ab67e32b9"
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "statement-of-architecture-work",
+      "document_id": "01a22845-efd4-75be-94a8-5aa88f6657bb",
+      "natural_key": "artefact:S17:statement-of-architecture-work:76bd39d103bc9ab1",
+      "body_sha256": "76bd39d103bc9ab1eac48b480cabf67f51c714ff9708ca1a2d94f702c409ce29"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "S17",
+      "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 12,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 0,
+    "ambiguous": 0,
+    "authored": 6
+  }
+}
+
+
+[exit 1]
+

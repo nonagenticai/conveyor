@@ -15,6 +15,9 @@ Usage:
     python3 scripts/rework-content-check.py --project S02 \
         --content /tmp/rework-content-S02.json --snapshot /tmp/snap-baseline/data \
         --wsjf 8,8,8,13 --closes false
+    python3 scripts/rework-content-check.py --project GEMBA-WALK \
+        --content docs/evidence/rework/GEMBA-WALK/content.json \
+        --snapshot docs/design/data --documents-only
     python3 scripts/rework-content-check.py --self-test
 """
 
@@ -161,6 +164,46 @@ def all_ids(value: Any, found: set[str]) -> None:
             all_ids(item, found)
 
 
+def check_documents(content: dict, template_standard: dict,
+                    require_any: bool = False) -> list[str]:
+    """Validate a documents-only pack: known categories, no repeats, authored bodies.
+
+    The campaign's `rework-project.py --documents-only` route publishes only
+    `content["documents"]`; it has no charter, artefacts or WSJF to carry, so the full-pack
+    check above cannot run. This is the same category and heading rule the publisher's
+    `documents.compose` enforces, one step earlier and offline.
+    """
+    problems: list[str] = []
+    documents = content.get("documents") or []
+    if not isinstance(documents, list):
+        return ["documents must be a list"]
+    if require_any and not documents:
+        return ["documents must be a non-empty list for a documents-only pack"]
+    categories = template_standard.get("templates") or {}
+    declared = set(template_standard.get("categories") or [])
+    seen_categories: set[str] = set()
+    for document in documents:
+        if not isinstance(document, dict):
+            problems.append(f"document {document!r} is not an object")
+            continue
+        label = f"document {document.get('title')!r}"
+        category = str(document.get("category") or "")
+        if category not in categories or (declared and category not in declared):
+            problems.append(f"{label} names an unknown category {category!r}")
+        if category in seen_categories:
+            problems.append(f"{label} repeats the category {category!r}")
+        seen_categories.add(category)
+        body = document.get("body")
+        if not (isinstance(body, str) and body.strip()):
+            problems.append(f"{label} needs an authored body")
+            continue
+        if category in categories:
+            check_authored(
+                body, list((categories[category] or {}).get("required") or []), label, problems
+            )
+    return problems
+
+
 def check(content: dict, template_standard: dict, snapshot_ids: set[str],
           wsjf: tuple[int, int, int, int], closes: bool,
           architecture: bool = False, outputs: list[str] | None = None) -> list[str]:
@@ -240,23 +283,7 @@ def check(content: dict, template_standard: dict, snapshot_ids: set[str],
     # category, and four TOGAF categories resolve their template headings from a document of
     # their own category — nothing else in the record can satisfy them. `documents.compose`
     # refuses a body missing a required section, so the check is the same rule one step earlier.
-    documents = content.get("documents") or []
-    categories = template_standard.get("templates") or {}
-    declared = set(template_standard.get("categories") or [])
-    seen_categories: set[str] = set()
-    for document in documents:
-        label = f"document {document.get('title')!r}"
-        category = str(document.get("category") or "")
-        expect(category in categories and (not declared or category in declared),
-               f"{label} names an unknown category {category!r}")
-        expect(category not in seen_categories, f"{label} repeats the category {category!r}")
-        seen_categories.add(category)
-        body = document.get("body")
-        expect(isinstance(body, str) and bool(str(body).strip()), f"{label} needs an authored body")
-        if category in categories and isinstance(body, str) and body.strip():
-            check_authored(
-                body, list((categories[category] or {}).get("required") or []), label, problems
-            )
+    problems.extend(check_documents(content, template_standard))
 
     # Programme-level governed decision records the MSP sections source. The generic
     # `governed_assets.compose` family composes ADR-kind records without a new migration.
@@ -647,6 +674,28 @@ def self_test() -> None:
             raise SystemExit(
                 f"self-test: a closing content without {needle!r} did not refuse cleanly: {problems}"
             )
+
+    # Documents-only packs (the campaign route): the same category/heading rule, no lifecycle.
+    documents_only = {"documents": [
+        {"category": category, "title": category, "body": body_for(category)}
+        for category in ("project-brief", "gap-analysis")
+    ]}
+    problems = check_documents(documents_only, standard, require_any=True)
+    if problems:
+        raise SystemExit(f"self-test: a valid documents-only pack failed: {problems}")
+    broken_documents = {"documents": [{
+        "category": "project-brief", "title": "broken",
+        "body": "# project-brief\n\none line, no required sections",
+    }]}
+    if not check_documents(broken_documents, standard, require_any=True):
+        raise SystemExit("self-test: a documents-only pack missing its headings passed")
+    repeated = {"documents": [
+        {"category": "project-brief", "title": "a", "body": body_for("project-brief")},
+        {"category": "project-brief", "title": "b", "body": body_for("project-brief")},
+    ]}
+    if not any("repeats the category" in problem
+               for problem in check_documents(repeated, standard, require_any=True)):
+        raise SystemExit("self-test: a repeated documents-only category passed")
     print("rework-content-check: self-test ok")
 
 
@@ -657,10 +706,39 @@ def main() -> None:
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--wsjf", default="", help="BV,TC,RR,Size the PI plan records")
     parser.add_argument("--closes", choices=("true", "false"), default="true")
+    parser.add_argument(
+        "--documents-only",
+        action="store_true",
+        help="validate only the content file's documents array (the campaign route)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
+        return
+    if args.documents_only:
+        if not (args.project and args.content and args.snapshot):
+            parser.error(
+                "--project, --content and --snapshot are required with --documents-only"
+            )
+        standard = json.loads(
+            (ROOT / "seed" / "output-standard.json").read_text(encoding="utf-8")
+        )
+        content = json.loads(args.content.read_text(encoding="utf-8"))
+        problems = check_documents(content, standard, require_any=True)
+        ids: set[str] = set()
+        all_ids(content, ids)
+        fabricated = sorted(ids - load_snapshot_ids(args.snapshot) - {DELEGATION})
+        if fabricated:
+            problems.append(f"ids that appear nowhere in the snapshot: {', '.join(fabricated)}")
+        if problems:
+            for problem in problems:
+                print(f"FAIL {problem}", file=sys.stderr)
+            raise SystemExit(1)
+        print(
+            f"rework-content-check: {args.project} documents-only content is consistent "
+            f"({len(content.get('documents') or [])} documents)"
+        )
         return
     if not (args.project and args.content and args.snapshot and args.wsjf):
         parser.error("--project, --content, --snapshot and --wsjf are required")

@@ -1,0 +1,78 @@
+{
+  "blocked": 0,
+  "generated_at": "2026-11-30T09:11:46+00:00",
+  "green": 1,
+  "members": [
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S14",
+      "log": "docs/evidence/rework/batch/tranche-11/S14.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [
+        {
+          "detail": "3 unresolved P0/P1 package(s): v1-p91-1:T6 (P1), v1-p93-2:T6 (P1), v1-u5-merge-gate-quorum:T6 (P1)",
+          "gap": "record",
+          "id": "T6-rework",
+          "kind": "snapshot",
+          "severity": "P0"
+        },
+        {
+          "detail": "the gate check 'T6-rework' did not pass",
+          "gap": "code",
+          "id": "gate",
+          "kind": "manifest",
+          "severity": "P0"
+        },
+        {
+          "detail": "the project is closed while its manifest is red",
+          "gap": "record",
+          "id": "closed-on-red",
+          "kind": "snapshot",
+          "severity": "P0"
+        }
+      ],
+      "key": "T6",
+      "log": "docs/evidence/rework/batch/tranche-11/T6.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_RED"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [
+        {
+          "detail": "1 unresolved P0/P1 package(s): v1-w3c-4:T8 (P1)",
+          "gap": "record",
+          "id": "T8-rework",
+          "kind": "snapshot",
+          "severity": "P0"
+        },
+        {
+          "detail": "the gate check 'T8-rework' did not pass",
+          "gap": "code",
+          "id": "gate",
+          "kind": "manifest",
+          "severity": "P0"
+        },
+        {
+          "detail": "the project is closed while its manifest is red",
+          "gap": "record",
+          "id": "closed-on-red",
+          "kind": "snapshot",
+          "severity": "P0"
+        }
+      ],
+      "key": "T8",
+      "log": "docs/evidence/rework/batch/tranche-11/T8.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_RED"
+    }
+  ],
+  "red": 2,
+  "snapshot_sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
+  "tranche": 11
+}
