@@ -138,7 +138,8 @@ use serde_json::{Value, json};
 /// **#958 adds one internal**: `procedures.convert_source` — the SOP conversion's computed step,
 /// the published `procedure.author` process's only action. 638 → 639.
 /// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
-const EXPECTED: [&str; 640] = [
+/// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
+const EXPECTED: [&str; 646] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -549,6 +550,12 @@ const EXPECTED: [&str; 640] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "positions.chart",
+    "positions.close",
+    "positions.create",
+    "positions.get",
+    "positions.list",
+    "positions.update",
     "principles.create",
     "principles.dismiss_conflict",
     "principles.get",
@@ -882,9 +889,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #958 adds one internal action (`procedures.convert_source`): 613 -> 614; external stays 25.
     // #976 adds one internal action (`tools.contract_check`, the contract-test instrument):
     // 614 -> 615; external stays 25.
-    // Measured at the merged head: 640 actions, 615 internal + 25 external. The action dump
+    // T20 U1 (#1130) adds the six `positions.*` actions — create|update|close|get|list|chart,
+    // all internal: 615 -> 621; external stays 25.
+    // Measured at the merged head: 646 actions, 621 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (615, 25));
+    assert_eq!((internal, external), (621, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
