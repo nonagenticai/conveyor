@@ -321,7 +321,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45",
+      "sha256": "69ca1ca2ff2539215b3e9127cc320e4ff3032da09787b1055fb0650d4f95361d",
       "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
@@ -717,7 +717,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45",
+      "sha256": "69ca1ca2ff2539215b3e9127cc320e4ff3032da09787b1055fb0650d4f95361d",
       "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
@@ -1212,8 +1212,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/rework/S00/acts.html",
       "source": "docs/evidence/rework/S00/acts.md",
       "section": "Evidence",
-      "sha256": "167908da5a363f5e1ed9fefd99974f3cbc91ddc5cea25bbe2cc99238732aa604",
-      "bytes": 327,
+      "sha256": "057ba1a67dd3aa9dd2181d0d5cecd42f7ca54a49d920ecaaac2635c07fac9cf8",
+      "bytes": 391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S00/acts.md"
     },
     {
@@ -4329,6 +4329,24 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "bcdc051e358717417cba1b679a5eb133f512f75b0b1fe74920509611da0acc2e",
       "bytes": 2443,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/s04-phase-g.md"
+    },
+    {
+      "title": "The tranches 0–2 rework — P2 acts (2026-11-29)",
+      "path": "docs/evidence/rework/tr02/acts.html",
+      "source": "docs/evidence/rework/tr02/acts.md",
+      "section": "Evidence",
+      "sha256": "6d3a525c8119f6361d343591aa2ea5661c4c1713bd4c225e74a4a50c67bdc43e",
+      "bytes": 4030,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/acts.md"
+    },
+    {
+      "title": "P3 — the twelve member packs (in progress)",
+      "path": "docs/evidence/rework/tr02/p3-remaining.html",
+      "source": "docs/evidence/rework/tr02/p3-remaining.md",
+      "section": "Evidence",
+      "sha256": "bf90288d39785859a826a9b5ce7273fcfc1aaeb65d39bca4f676c1248678c769",
+      "bytes": 2405,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tr02/p3-remaining.md"
     },
     {
       "title": "Tranche-3 SAFe cadences — evidence",
@@ -8079,8 +8097,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/slices/S03-domain-schema.html",
       "source": "docs/plans/slices/S03-domain-schema.md",
       "section": "Plans",
-      "sha256": "9a2335a54bf8d155f6ccbda7db2471717b497e9f025bbab0b97c8302839d93c6",
-      "bytes": 16946,
+      "sha256": "f3125bdd43cbee34e3280149ebcdbe0bdc23ce1bb1b35d93506ab95b51cadb85",
+      "bytes": 17464,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/slices/S03-domain-schema.md"
     },
     {
