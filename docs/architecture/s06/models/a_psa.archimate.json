@@ -1,0 +1,465 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s06-control-plane-archimate-a-psa-v1",
+  "title": "S06 — Solution concept (A / PSA)",
+  "description": "The control plane at a glance: the actors, the 17 actions, the store, the job runner, the channel module and the API/worker, the rows they own and the database beneath. Source: docs/plans/slices/S06-control-plane.md § 1, § 3, § 5 and the record's solution concept entries.",
+  "elements": [
+    {
+      "key": "ba-approver",
+      "kind": "business_actor",
+      "name": "The human approver",
+      "documentation": "Decides approvals from the web or a Telegram reply; the decision persists decided_by_kind=human."
+    },
+    {
+      "key": "ba-agent",
+      "kind": "business_actor",
+      "name": "The agent",
+      "documentation": "Claims cards and decides through the MCP surface; decided_by_kind=agent (D19)."
+    },
+    {
+      "key": "ba-operator",
+      "kind": "business_actor",
+      "name": "The tenant operator",
+      "documentation": "Engages and releases the andon cord, binds channels and sets notification preferences."
+    },
+    {
+      "key": "bs-control-plane",
+      "kind": "business_service",
+      "name": "The control plane",
+      "documentation": "Claims, runs, approvals, andon, comms and notifications on one durable row set."
+    },
+    {
+      "key": "ac-actions",
+      "kind": "application_component",
+      "name": "The control-plane actions",
+      "documentation": "The 17 actions registered through the S04 ActionSpec derive; every control-plane write is an action."
+    },
+    {
+      "key": "ac-store",
+      "kind": "application_component",
+      "name": "The control-plane store",
+      "documentation": "The claim, run, approval, andon, channel and delivery modules; TenantId first, caller-owned transaction."
+    },
+    {
+      "key": "ac-jobs",
+      "kind": "application_component",
+      "name": "The job runner",
+      "documentation": "The runner and schedule materialiser: one advisory lock, idempotent on (kind, dedupe_key)."
+    },
+    {
+      "key": "ac-channel",
+      "kind": "application_component",
+      "name": "The channel module",
+      "documentation": "Telegram in and out, web delivery, and the reply path that calls the same actions the web does."
+    },
+    {
+      "key": "ac-api",
+      "kind": "application_component",
+      "name": "The API and worker",
+      "documentation": "The runs, approvals, events and telegram routes, the three SSE topics, and the worker that drains any kind."
+    },
+    {
+      "key": "do-card-claim",
+      "kind": "data_object",
+      "name": "Card (claim columns)",
+      "documentation": "The claim state: assignee, lease_expires_at, lease_token and the monotonic claim_fence."
+    },
+    {
+      "key": "do-run",
+      "kind": "data_object",
+      "name": "Run",
+      "documentation": "One durable run row per invocation, one live run, attempt, reap and retry."
+    },
+    {
+      "key": "do-approval",
+      "kind": "data_object",
+      "name": "Approval",
+      "documentation": "At most one pending per (run, gate); required_decisions and the gate state."
+    },
+    {
+      "key": "do-approval-decision",
+      "kind": "data_object",
+      "name": "Approval decision",
+      "documentation": "One row per approver: the decision, decided_by_kind (human or agent) and via."
+    },
+    {
+      "key": "do-andon",
+      "kind": "data_object",
+      "name": "Andon state",
+      "documentation": "The per-tenant singleton: engaged or released, with its reason and actor."
+    },
+    {
+      "key": "do-message",
+      "kind": "data_object",
+      "name": "Message",
+      "documentation": "One message row per send; the fan-out lives on delivery."
+    },
+    {
+      "key": "do-delivery",
+      "kind": "data_object",
+      "name": "Delivery",
+      "documentation": "One row per recipient: pending, sent, delivered, failed or expired, with bounded backoff."
+    },
+    {
+      "key": "do-channel-binding",
+      "kind": "data_object",
+      "name": "Channel binding",
+      "documentation": "One row per tenant channel route; a Telegram reply resolves through it to the sender."
+    },
+    {
+      "key": "do-channel-preference",
+      "kind": "data_object",
+      "name": "Channel preference",
+      "documentation": "The caller's own channel preference: enabled and quiet hours."
+    },
+    {
+      "key": "do-job",
+      "kind": "data_object",
+      "name": "Job and schedule",
+      "documentation": "The runner rows: kind, dedupe_key, lease and status; each period is a schedule row."
+    },
+    {
+      "key": "do-event",
+      "kind": "data_object",
+      "name": "Event",
+      "documentation": "Written in-transaction with its topic; drives the SSE replay and pg_notify."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The S03 and S06 schema under FORCE RLS; LISTEN/NOTIFY carries the control-plane topics."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-control-plane",
+      "target": "ba-approver"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-control-plane",
+      "target": "ba-agent"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-control-plane",
+      "target": "ba-operator"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "bs-control-plane"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-jobs",
+      "target": "bs-control-plane"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-channel",
+      "target": "bs-control-plane"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-api",
+      "target": "bs-control-plane"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-actions"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-jobs"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "ac-channel"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-store"
+    },
+    {
+      "key": "s12",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-card-claim"
+    },
+    {
+      "key": "s13",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-run"
+    },
+    {
+      "key": "s14",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-approval"
+    },
+    {
+      "key": "s15",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-approval-decision"
+    },
+    {
+      "key": "s16",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-andon"
+    },
+    {
+      "key": "s17",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-message"
+    },
+    {
+      "key": "s18",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-delivery"
+    },
+    {
+      "key": "s19",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-channel-binding"
+    },
+    {
+      "key": "s20",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-channel-preference"
+    },
+    {
+      "key": "s21",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-run"
+    },
+    {
+      "key": "s22",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-job"
+    },
+    {
+      "key": "s23",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-approval"
+    },
+    {
+      "key": "s24",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-delivery"
+    },
+    {
+      "key": "s25",
+      "kind": "access",
+      "source": "ac-channel",
+      "target": "do-channel-binding"
+    },
+    {
+      "key": "s26",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-event"
+    },
+    {
+      "key": "s27",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-event"
+    },
+    {
+      "key": "s28",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-run"
+    },
+    {
+      "key": "s29",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-approval"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S06 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-approver",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-agent",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-operator",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-control-plane",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-jobs",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-channel",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ac-api",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "do-card-claim",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "do-run",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "do-approval",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "do-approval-decision",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "do-andon",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "do-message",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 14
+        },
+        {
+          "element": "do-delivery",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 15
+        },
+        {
+          "element": "do-channel-binding",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 16
+        },
+        {
+          "element": "do-channel-preference",
+          "bounds": {"x": 560, "y": 460, "w": 220, "h": 80},
+          "position": 17
+        },
+        {
+          "element": "do-job",
+          "bounds": {"x": 820, "y": 460, "w": 220, "h": 80},
+          "position": 18
+        },
+        {
+          "element": "do-event",
+          "bounds": {"x": 1080, "y": 460, "w": 220, "h": 80},
+          "position": 19
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 600, "w": 220, "h": 80},
+          "position": 20
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s23",
+        "s24",
+        "s25",
+        "s26",
+        "s27",
+        "s28",
+        "s29"
+      ]
+    }
+  ]
+}

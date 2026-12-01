@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s06-control-plane-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S06 — Business capability map",
+  "purpose": "The nine capabilities the control-plane slice delivers, composed under the control plane itself.",
+  "scope": "S06 — Control plane (docs/plans/slices/S06-control-plane.md § 5.4–§ 5.6; the record's capability map row).",
+  "stakeholders": [
+    "SRO",
+    "the control plane's actors",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
