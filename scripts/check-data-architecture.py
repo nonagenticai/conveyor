@@ -151,8 +151,19 @@ def _strip_comments(text: str) -> str:
             index = len(text) if newline < 0 else newline
             continue
         if char == "/" and text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            index = len(text) if end < 0 else end + 2
+            # PostgreSQL block comments nest; a non-nesting scan would leave the tail of an
+            # inner comment to be parsed as SQL.
+            depth = 1
+            index += 2
+            while index < len(text) and depth:
+                if text.startswith("/*", index):
+                    depth += 1
+                    index += 2
+                elif text.startswith("*/", index):
+                    depth -= 1
+                    index += 2
+                else:
+                    index += 1
             continue
         out.append(char)
         index += 1
@@ -741,10 +752,13 @@ CREATE TABLE omega (id uuid PRIMARY KEY);
 CREATE TABLE keeper (id uuid PRIMARY KEY, gamma_id uuid REFERENCES gamma (id));
 /* a block comment before a statement must not hide it */
 ALTER TABLE keeper ADD COLUMN from_alpha uuid REFERENCES alpha (id);
--- a dollar-quoted body is one statement: the literal ALTER inside it is not an edge
+-- a dollar-quoted body is one statement: the literal ALTER inside it is not an edge.
+-- The line starts with ALTER deliberately: a scanner without dollar handling splits at
+-- PERFORM 1; and would mint the phantom edge keeper -> omega.
 DO $body$
 BEGIN
-    EXECUTE $sql$ALTER TABLE keeper ADD COLUMN ghost uuid REFERENCES omega (id)$sql$;
+    PERFORM 1;
+ALTER TABLE keeper ADD COLUMN ghost uuid REFERENCES omega (id);
 END
 $body$;
 """,
@@ -840,6 +854,22 @@ def run_self_test() -> int:
     expect(state["keeper"]["fks"] == ["alpha", "delta", "gamma"],
            "replay: block comments are stripped, a pre-rename edge follows the rename, a "
            "post-re-creation edge is the new table, and a dollar-quoted body adds no edge")
+    dollar_body = (
+        "DO $b$\nBEGIN\nPERFORM 1;\n"
+        "ALTER TABLE keeper ADD COLUMN ghost uuid REFERENCES omega (id);\nEND\n$b$;"
+    )
+    expect(len(_statements(dollar_body)) == 1,
+           "scanner: a dollar-quoted body is one statement, not a source of edges")
+    expect("-- kept" in _strip_comments("$b$\n-- kept\n$b$"),
+           "scanner: a dollar-quoted body is not comment-stripped")
+    nested = (
+        "/* outer /* inner */ ALTER TABLE ghost_table (id uuid) */ "
+        "ALTER TABLE keeper ADD COLUMN x uuid;"
+    )
+    expect("ghost_table" not in _strip_comments(nested),
+           "scanner: nested block comments are stripped")
+    expect("keeper" in _strip_comments(nested),
+           "scanner: text after a nested block comment survives")
     expect(state["alpha"]["rls"] == "force", "replay: FORCE RLS")
     expect("beta" not in state, "replay: a dropped table is gone")
     expect(state["omega"]["rls"] is None, "replay: no RLS statement is recorded as None")
