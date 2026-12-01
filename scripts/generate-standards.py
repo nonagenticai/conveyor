@@ -2250,6 +2250,20 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     by_standard: dict[str, list[dict[str, Any]]] = {}
     for artefact in instances:
         by_standard.setdefault(artefact["standard"], []).append(artefact)
+    # #1167: the index is a static snapshot, and the studio's #standards destination is the live
+    # record. State both its vintage and the live view, and carry the counts a reader needs to
+    # tell an evidenced record from a partial one. The data attributes are the check's contract.
+    due = [artefact for artefact in instances if (artefact.get("due_state") or "due") == "due"]
+    optional_due = [artefact for artefact in due if not artefact.get("mandatory", True)]
+    counts = {
+        "artefacts": len(instances),
+        "evidenced": sum(1 for a in instances if a["status"] == "evidenced"),
+        "partial": sum(1 for a in instances if a["status"] == "partial"),
+        "absent": sum(1 for a in instances if a["status"] == "absent"),
+        "scheduled": sum(1 for a in instances if a.get("due_state") == "scheduled"),
+        "optional_due": len(optional_due),
+        "optional_absent": sum(1 for a in optional_due if a["status"] == "absent"),
+    }
     blocks: list[str] = []
     for standard in sorted(by_standard):
         rows = [
@@ -2285,9 +2299,13 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     </header>
     <main class="doc-body">
       <h1>Standards artefact index</h1>
-      <p>Every MSP, TOGAF, SAFe and PMP artefact generated from the published record at
-      {escape(generated_at)} ({escape(git_sha[:12])}). A status of absent or partial names the package
-      that must close before the artefact is evidenced.</p>
+      <p class="std-summary" data-artefacts="{counts['artefacts']}" data-evidenced="{counts['evidenced']}" data-partial="{counts['partial']}" data-absent="{counts['absent']}" data-scheduled="{counts['scheduled']}" data-optional-due="{counts['optional_due']}" data-optional-absent="{counts['optional_absent']}">This is a static snapshot generated at
+      {escape(generated_at)} ({escape(git_sha[:12])}); the live record is
+      <a href="../../studio.html#standards">the Standards destination</a> in the studio. Of
+      {counts['artefacts']} artefacts, {counts['evidenced']} are evidenced, {counts['partial']} partial
+      and {counts['absent']} absent; {counts['scheduled']} are scheduled (not due) and
+      {counts['optional_due']} optional rows are due ({counts['optional_absent']} absent). A status of
+      absent or partial names the package that must close before the artefact is evidenced.</p>
       {''.join(blocks)}
     </main>
   </body>

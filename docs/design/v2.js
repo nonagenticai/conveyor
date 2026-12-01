@@ -5208,6 +5208,7 @@ window.installV2 = function (api, enterprise) {
     "documents",
     "contribute",
     "architecture",
+    "standards",
     "programme",
     "adm",
   ]);
@@ -5215,7 +5216,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -8677,6 +8678,206 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     )}</div>`;
   }
 
+  /* ------------------------------------------------------------------ standards
+     #1167: the standards record is the programme's largest body of published evidence — 1,752
+     artefacts at the 2026-12-01 baseline — but the pack only ever summarised it: the rail counts
+     the due rows, collapses the optional tier into one chip and drops the scheduled rows, and the
+     one complete enumeration was a generated static index. This destination lists every artefact,
+     filterable by standard, status, due state and required/optional, each row linking its page,
+     and states the record's provenance with the same stamp the rail uses. */
+  const STANDARDS_REFRESH_MS = 5 * 60 * 1000;
+  let standardsRefreshedAt = 0;
+
+  function standardsRecord() {
+    const record = window.CONVEYOR_STANDARDS;
+    return record && Array.isArray(record.artefacts) && record.artefacts.length ? record : null;
+  }
+
+  // `data/standards.js` is the build's static copy; `/design/data/standards.json` is the
+  // publisher's rolling record (`x-record-age-seconds`). Ask for the live one at most once per
+  // interval and re-render only when it names a newer record. A failed fetch — file://, offline,
+  // an unpublished pack — keeps the static global rather than blanking the page.
+  function refreshStandards() {
+    const now = Date.now();
+    if (now - standardsRefreshedAt < STANDARDS_REFRESH_MS) return;
+    standardsRefreshedAt = now;
+    if (typeof fetch !== "function") return;
+    fetch("data/standards.json", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((live) => {
+        if (!live || !Array.isArray(live.artefacts) || !live.artefacts.length) return;
+        const current = standardsRecord();
+        const before = Date.parse((current && current.generated_at) || "");
+        const after = Date.parse(live.generated_at || "");
+        if (Number.isFinite(before) && (!Number.isFinite(after) || after <= before)) return;
+        window.CONVEYOR_STANDARDS = live;
+        render();
+      })
+      .catch(() => {});
+  }
+
+  function standardsPage() {
+    const D = deliveryPack();
+    const record = standardsRecord();
+    if (!D || !record) {
+      return `<div class="page enterprise">${heading(
+        "Standards",
+        "The MSP, TOGAF, SAFe and PMP artefact record, generated from the programme's own rows.",
+        "",
+        "PORTFOLIO & PLAN",
+      )}<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts</span><div class="rail-chips"><span class="rail-chip">the standards record is not published</span></div></div></div>`;
+    }
+    refreshStandards();
+    const artefacts = list(record.artefacts);
+    const segments = routeSegments();
+    const pick = (index) =>
+      segments[index] && segments[index] !== "all" ? segments[index] : "";
+    const filters = {
+      standard: pick(1),
+      status: pick(2),
+      due: pick(3),
+      mandatory: pick(4),
+    };
+    // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
+    // `due_state` and every row is due; `mandatory` is the required/optional split.
+    const isDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
+    const isRequired = (artefact) => artefact.mandatory !== false;
+    const stat = (rows) => ({
+      total: rows.length,
+      evidenced: rows.filter((artefact) => artefact.status === "evidenced").length,
+      partial: rows.filter((artefact) => artefact.status === "partial").length,
+      absent: rows.filter((artefact) => artefact.status === "absent").length,
+    });
+    const all = stat(artefacts);
+    const due = artefacts.filter(isDue);
+    const required = stat(due.filter(isRequired));
+    const optional = stat(due.filter((artefact) => !isRequired(artefact)));
+    const scheduled = artefacts.filter((artefact) => artefact.due_state === "scheduled").length;
+    const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
+    const href = (overrides = {}) => {
+      const merged = { ...filters, ...overrides };
+      const parts = [merged.standard, merged.status, merged.due, merged.mandatory].map((part) =>
+        encodeURIComponent(part || "all"),
+      );
+      return `#standards/${parts.join("/")}`;
+    };
+    const chip = (label, overrides, active) =>
+      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}">${label}</a>`;
+    const rows = artefacts
+      .filter((artefact) => {
+        if (filters.standard && artefact.standard !== filters.standard) return false;
+        if (filters.status && artefact.status !== filters.status) return false;
+        if (filters.due && (artefact.due_state || "due") !== filters.due) return false;
+        if (filters.mandatory === "required" && !isRequired(artefact)) return false;
+        if (filters.mandatory === "optional" && isRequired(artefact)) return false;
+        return true;
+      })
+      .sort((left, right) => {
+        const rank = { absent: 0, partial: 1, evidenced: 2 };
+        return (
+          (rank[left.status] ?? 3) - (rank[right.status] ?? 3) ||
+          String(left.standard).localeCompare(String(right.standard)) ||
+          String(left.category).localeCompare(String(right.category)) ||
+          String((left.subject || {}).title || "").localeCompare(
+            String((right.subject || {}).title || ""),
+          )
+        );
+      });
+    const row = (artefact) => {
+      const subject = artefact.subject || {};
+      const missing = list(artefact.sections).filter(
+        (section) => section && section.status !== "evidenced",
+      ).length;
+      const tone =
+        artefact.status === "evidenced" ? "green" : artefact.status === "partial" ? "amber" : "";
+      return `<tr><td><a class="std-link ${E(artefact.status)}" href="docs/standards/${E(
+        artefact.id,
+      )}.html">${E(artefact.category)}</a> <small class="mono">${E(artefact.level)}</small></td><td>${E(
+        artefact.standard,
+      )}</td><td>${E(subject.title || subject.project_key || "—")}</td><td>${B(
+        artefact.status,
+        tone,
+      )}</td><td>${E(artefact.due_state || "due")}</td><td>${
+        isRequired(artefact) ? "required" : "optional"
+      }</td><td>${
+        artefact.status === "evidenced"
+          ? "—"
+          : `<code class="std-package">${E(artefact.package_key || "no package")}</code>${
+              missing ? `<small class="std-missing">missing ${missing}</small>` : ""
+            }`
+      }</td></tr>`;
+    };
+    const activeLabel =
+      [filters.standard, filters.status, filters.due, filters.mandatory]
+        .filter(Boolean)
+        .join(" · ") || "all";
+    const filterGroups = [
+      [
+        "Standard",
+        chip("All", { standard: "" }, !filters.standard),
+        ...standards.map((standard) => chip(E(standard), { standard }, filters.standard === standard)),
+      ],
+      [
+        "Status",
+        chip("All", { status: "" }, !filters.status),
+        ...["evidenced", "partial", "absent"].map((status) =>
+          chip(status, { status }, filters.status === status),
+        ),
+      ],
+      [
+        "Due",
+        chip("All", { due: "" }, !filters.due),
+        ...["due", "scheduled"].map((dueState) =>
+          chip(dueState, { due: dueState }, filters.due === dueState),
+        ),
+      ],
+      [
+        "Class",
+        chip("All", { mandatory: "" }, !filters.mandatory),
+        ...["required", "optional"].map((cls) =>
+          chip(cls, { mandatory: cls }, filters.mandatory === cls),
+        ),
+      ],
+    ]
+      .map(
+        ([label, ...chips]) =>
+          `<div class="rail-chips"><span class="rail-chip"><b>${label}</b></span>${chips.join("")}</div>`,
+      )
+      .join("");
+    return `<div class="page enterprise">${heading(
+      "Standards",
+      "Every artefact of the MSP, TOGAF, SAFe and PMP record — status, due state and required/optional class, with the record's own provenance.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="docs/standards/index.html">static index</a>${D.standardsStamp(
+      record,
+    )}</span><div class="rail-chips"><span class="rail-chip std-chip"><b>All</b> ${all.total} · ${
+      all.evidenced
+    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due</b> ${
+      required.evidenced
+    }/${required.total} evidenced · ${required.partial} partial · ${
+      required.absent
+    } absent</span><span class="rail-chip"><b>Optional · due</b> ${
+      optional.evidenced
+    }/${optional.total} evidenced · ${optional.absent} absent</span><span class="rail-chip"><b>Scheduled</b> ${scheduled} not due</span></div></div>
+      ${filterGroups}
+      <div class="rail-chips"><span class="rail-chip">Showing <b>${rows.length}</b> of ${
+      all.total
+    } artefacts${
+      filters.standard || filters.status || filters.due || filters.mandatory
+        ? ` · filter ${E(activeLabel)}`
+        : ""
+    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "" })}">clear</a></span></div>
+      ${
+        rows.length
+          ? table(
+              ["Artefact", "Standard", "Subject", "Status", "Due", "Class", "Record"],
+              rows.map(row),
+            )
+          : note(`No artefact matches <b>${E(activeLabel)}</b>.`, "bad")
+      }</div>`;
+  }
+
   const pages = {
     portfolio,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
@@ -8700,6 +8901,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: architectureCapabilityPage,
     plan,
     validation,
+    standards: standardsPage,
     projects: projectsPage,
     outputs: outputsPage,
     contribute: contributePage,
@@ -8755,6 +8957,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: "Architecture capability",
     plan: "Plan & WBS",
     validation: "Validation",
+    standards: "Standards",
     projects: "Projects",
     outputs: "Outputs",
     contribute: "Contribute",
