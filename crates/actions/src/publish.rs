@@ -117,7 +117,10 @@ async fn publish_start(
         &dedupe,
         payload,
         None,
-        1,
+        // #1158: a publish can meet a worker rollout (lease expiry) or a transient GitHub 5xx
+        // after 14 minutes of uploading. One attempt dead-lettered each such failure; three let
+        // the queue requeue it, and the worker adopts a pack PR an earlier attempt opened.
+        3,
     )
     .await
     .map_err(|error| {
