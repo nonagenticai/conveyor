@@ -1,0 +1,204 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S05",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s05-board-archimate-b-hld-v1",
+  "title": "S05 — Business capability map (B / HLD)",
+  "description": "The nine capabilities the board slice delivers, composed under the board itself. Source: docs/plans/slices/S05-board.md § 5 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-board",
+      "kind": "capability",
+      "name": "The board",
+      "documentation": "project → board → list → card plus the nine satellites, on one action registry, one comment store, one membership model and one outbox."
+    },
+    {
+      "key": "cap-delivery",
+      "kind": "capability",
+      "name": "Board delivery",
+      "documentation": "The project → board → list → card hierarchy with its satellites."
+    },
+    {
+      "key": "cap-comments",
+      "kind": "capability",
+      "name": "One comment store",
+      "documentation": "One thread table for card comments."
+    },
+    {
+      "key": "cap-membership",
+      "kind": "capability",
+      "name": "One membership model",
+      "documentation": "Board membership only, with one role enum."
+    },
+    {
+      "key": "cap-custom-fields",
+      "kind": "capability",
+      "name": "Custom fields as board data",
+      "documentation": "Grouped in two columns, five kinds, values upserted."
+    },
+    {
+      "key": "cap-webhooks",
+      "kind": "capability",
+      "name": "Webhook emitter from the outbox",
+      "documentation": "One deduped job per event and subscription."
+    },
+    {
+      "key": "cap-sse",
+      "kind": "capability",
+      "name": "SSE board and card topics",
+      "documentation": "board:{id} plus the aggregate_id-resolved card:{id}."
+    },
+    {
+      "key": "cap-moves",
+      "kind": "capability",
+      "name": "Matrix-governed moves",
+      "documentation": "may_move reads the project_type matrix and denies with 409."
+    },
+    {
+      "key": "cap-export",
+      "kind": "capability",
+      "name": "Board export and replay",
+      "documentation": "board-export/v1 with fixture, import, export and diff."
+    },
+    {
+      "key": "cap-projections",
+      "kind": "capability",
+      "name": "Cursor read projections",
+      "documentation": "boards, card pages, comments, webhooks and the 1k load bound."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-c1",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-delivery"
+    },
+    {
+      "key": "b-c2",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-comments"
+    },
+    {
+      "key": "b-c3",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-membership"
+    },
+    {
+      "key": "b-c4",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-custom-fields"
+    },
+    {
+      "key": "b-c5",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-webhooks"
+    },
+    {
+      "key": "b-c6",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-sse"
+    },
+    {
+      "key": "b-c7",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-moves"
+    },
+    {
+      "key": "b-c8",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-export"
+    },
+    {
+      "key": "b-c9",
+      "kind": "composition",
+      "source": "cap-board",
+      "target": "cap-projections"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S05 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-board",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-delivery",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-comments",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-membership",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-custom-fields",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-webhooks",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-sse",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "cap-moves",
+          "bounds": {"x": 1600, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "cap-export",
+          "bounds": {"x": 1860, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "cap-projections",
+          "bounds": {"x": 2120, "y": 180, "w": 220, "h": 80},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "b-c1",
+        "b-c2",
+        "b-c3",
+        "b-c4",
+        "b-c5",
+        "b-c6",
+        "b-c7",
+        "b-c8",
+        "b-c9"
+      ]
+    }
+  ]
+}
