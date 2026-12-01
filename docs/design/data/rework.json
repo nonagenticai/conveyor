@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
-  "git_sha": "9e505b06294c63f47a48f10d12a31da43cc87ae2",
+  "git_sha": "2c6e543d70d32f57c5aee1881e5a93150e432bd2",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-msp-benefit-transition-b8:PLATFORM",

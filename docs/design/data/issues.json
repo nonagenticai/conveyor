@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-01T17:44:29Z"
+    "generated_at": "2026-12-01T17:50:59Z"
   },
   "issues": [
     {
@@ -11,7 +11,7 @@
       "title": "walk: the truth sweep \u2014 the plan, the spec and the published record match the census and the live record",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1175",
-      "updatedAt": "2026-12-01T17:44:12Z",
+      "updatedAt": "2026-12-01T17:48:45Z",
       "labels": [
         {
           "name": "unit",
@@ -81,17 +81,18 @@
           },
           {
             "key": "P2.2",
-            "name": "a stale gate is fixed or filed",
+            "name": "every finding is owned by the fixing unit",
             "part": "P2",
             "given": [
-              "a marker whose capability the backend already grants"
+              "the inventory's rows"
             ],
             "when": [
-              "the destination is rendered"
+              "each row is read"
             ],
             "then": [
-              "it shows the live read or write",
-              "a marker whose capability is absent names the slice that will build it"
+              "every row names its owner",
+              "every single-read gate is assigned to H3's three-state rule",
+              "the stale-reason marker is fixed in this unit"
             ]
           },
           {
@@ -1362,9 +1363,9 @@
     {
       "number": 1165,
       "title": "architecture: author PLATFORM's model-backed ArchiMate diagrams",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1165",
-      "updatedAt": "2026-12-01T17:23:06Z",
+      "updatedAt": "2026-12-01T17:50:11Z",
       "labels": [
         {
           "name": "unit",
