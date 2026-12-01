@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "24fb670e1869827267812b35ed127bd9d6a1e44fe6569e2e30098280b172fc3c",
+    "GET /api/actions": "ce3fcddddb13f689bb7242a141071c48f95bbdc628f73ff4e58a9b206325dbbd",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -434,6 +434,12 @@
     "POST /api/actions/pm.route_gate/invocations": "a25c870141330f3506b6c79b6617c132998cd92d532ba515a90f9f3b23d9f1e9",
     "POST /api/actions/pm.status/invocations": "ef3afb094919b8ae5b34cbd5c9e7ea30740afb81c30f6af1b941896cb7c47551",
     "POST /api/actions/portfolio.in_flight/invocations": "e8cfca99f565e0e142f22b793716fd53d184a9443902915e95b7e0b0c79c00ec",
+    "POST /api/actions/positions.chart/invocations": "f0919a4dbc03ee3a711e40bd41d0795e0fc0ae5706fd4dfc4c2e2c70b6dcda1a",
+    "POST /api/actions/positions.close/invocations": "18881e639d268e5b4af38815a596370e8daa08ece12df6464dc866a264e2ccec",
+    "POST /api/actions/positions.create/invocations": "0b4ed31ce3236a0605cd05a21698c18645ca4264aa290375aee928cf80f68882",
+    "POST /api/actions/positions.get/invocations": "a32b3bf9659eede122735156638a43948749cbb7a785ab2f56c720697dee9583",
+    "POST /api/actions/positions.list/invocations": "c38b261a43d30932812fafe9383517f39cd267767183ae19c885e8746c0dd3d9",
+    "POST /api/actions/positions.update/invocations": "023472d8c5f3564aabf8342ebfe2e294e44ad94e7db20402bdbcb6f3e3628fcf",
     "POST /api/actions/principles.create/invocations": "272f9ce128ed44593b1b46f7bf8337d0fd4aaa76baf7f5d092edcbe14e30a314",
     "POST /api/actions/principles.dismiss_conflict/invocations": "94f556c2cdd408e2f70286fb1bffad1ce6212dc16dd31257a34920b4cc266244",
     "POST /api/actions/principles.get/invocations": "93432e0f17da27106255f46536a7e2771790e6cf73473fabb62f9b69f22c9982",

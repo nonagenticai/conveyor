@@ -494,6 +494,10 @@ mod tests {
                 // #1103: the Phase B Business Use Case and Process Flow diagram types
                 // (0118_phase_b_notation_artifacts.sql).
                 (118, "phase b notation artifacts".to_owned()),
+                // #1130 (T20 U1, SPEC_V2 §4.7): the position graph — the seat rows, their
+                // authority and delegation rows, and the one `chain_of_command` ancestry view
+                // (0119_organisation_position.sql, renumbered above #1103's 0118 at the merge).
+                (119, "organisation position".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
