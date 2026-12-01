@@ -389,7 +389,7 @@ jobs:
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.checks_skip != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
     # THE RUST SHARD RUNNER IS ROUTED, NOT FIXED (#1122). A trusted event — push,
     # workflow_dispatch, merge_group, or a pull_request whose head repo is this repository —
-    # runs on the estate's one-big-build pool (arc-rust-xl: hp1, 96Gi work volume, one job at a
+    # runs on the estate's one-big-build pool (arc-rust-xl: a 96Gi work volume, one job at a
     # time; runner group arc-trusted, the only group that allows public repositories). This
     # workspace's cold build exceeds 48Gi — arc-large evicted it at 20, 28 and 48Gi. A
     # pull_request from a FORK always runs on ubuntu-latest: fork code never executes on the
