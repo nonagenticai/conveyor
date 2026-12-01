@@ -68,6 +68,8 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
+      # #1201: the publish-service-images matrix for this push, one line of JSON.
+      service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -90,6 +92,9 @@ jobs:
             # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
             # whose paths touch nothing packaging-related may skip it on a pull request.
             echo "image_needed=true"
+            # Fail safe: every service image, until the changed-path list says otherwise. A
+            # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
+            echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
           } >> "$GITHUB_OUTPUT"
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
@@ -141,6 +146,12 @@ jobs:
             done <<< "$changed"
           fi
           echo "generated_only=$generated_only" >> "$GITHUB_OUTPUT"
+          # #1201: publish only the service images this push can change. A shared path selects
+          # every row, an app tree selects that app's rows, anything else selects none. The
+          # matrix is computed only for a push, the one event publish-service-images runs on.
+          if [ "$EVENT_NAME" = "push" ]; then
+            echo "service_matrix=$(printf '%s\n' "$changed" | python3 scripts/ci/service-images-affected.py)" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
             exit 0
           fi
@@ -646,7 +657,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      # The timing step reads this run's own created_at/run_started_at (#17 P4).
+      # The timing step reads this run's own created_at and its jobs' first start (#17 P4).
       actions: read
     steps:
       - name: the gates for this event passed
@@ -700,10 +711,12 @@ jobs:
           fi
           echo "every gate for ${EVENT_NAME} passed"
 
-      # #17 P4: the queue wait and the wall clock are READ from this run's own record and
-      # written to the job summary — never inferred from `gh run list`'s rounded fields. The
-      # step runs even when the shard failed (`always()`), so every completed run carries the
-      # measurement; an unreadable API answer is written as such, never as a number.
+      # #17 P4: the queue wait and the wall clock are READ from this run's own record — the
+      # created_at and the first job start, never `run_started_at`, which equals created_at on
+      # a run waiting for hosted slots — and written to the job summary, plus a greppable
+      # `queue_wait_s=` log line. The step runs even when the shard failed (`always()`), so
+      # every completed run carries the measurement; an unreadable API answer is written as
+      # such, never as a number.
       - name: record the run's time and queue wait
         if: ${{ always() }}
         env:
@@ -714,8 +727,17 @@ jobs:
         run: |
           set -euo pipefail
           created="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}" --jq .created_at || true)"
-          started="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}" --jq .run_started_at || true)"
+          # The real wait is run creation → the FIRST JOB START. `run_started_at` is stamped
+          # when the run is created, so it reports 0 s on a run whose jobs are waiting for
+          # hosted slots (measured on run 46732834106: 0 s reported, 19m23s actually waited).
+          first_started="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate 2>/dev/null | jq -s '[.[].jobs[].started_at] | map(select(. != null)) | min // empty' || true)"
           now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          wait_s=""
+          if [ -n "${created}" ] && [ -n "${first_started}" ] && [ "${first_started}" != "null" ]; then
+            wait_s=$(( $(date -d "${first_started}" +%s) - $(date -d "${created}" +%s) ))
+            # A plain log line, greppable from `gh run view --log`, alongside the summary row.
+            echo "queue_wait_s=${wait_s}"
+          fi
           {
             echo "### CI timing"
             echo ""
@@ -723,10 +745,10 @@ jobs:
             echo "|---|---|"
             echo "| event | ${EVENT_NAME} |"
             echo "| run | https://github.com/${REPO}/actions/runs/${RUN_ID} |"
-            if [ -n "${created}" ] && [ -n "${started}" ] && [ "${started}" != "null" ]; then
-              echo "| queue wait | $(( $(date -d "${started}" +%s) - $(date -d "${created}" +%s) )) s |"
+            if [ -n "${wait_s}" ]; then
+              echo "| queue wait (run created → first job start) | ${wait_s} s |"
             else
-              echo "| queue wait | unreadable (created_at=${created:-empty} run_started_at=${started:-empty}) |"
+              echo "| queue wait (run created → first job start) | unreadable (created_at=${created:-empty} first_started=${first_started:-empty}) |"
             fi
             if [ -n "${created}" ]; then
               echo "| wall time so far | $(( $(date -u +%s) - $(date -d "${created}" +%s) )) s (at ${now}) |"
@@ -885,6 +907,9 @@ jobs:
   # and throws the build away; this job is what a deployment pins a digest from. MAIN ONLY: a fork
   # PR can edit `runs-on`, and this job holds `packages: write`, so it must never run on a PR.
   #
+  # #1201: the row set and its constraints below now live in `scripts/ci/service-images-affected.py`
+  # (the single source); this job publishes the rows `classify` selected for the push.
+  #
   # The smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak to
   # serve, and `--check-lock` runs before configuration is read and fails on contract drift — so
   # an image that disagrees with the captured lock can never be published.
@@ -903,7 +928,7 @@ jobs:
     # The service images carry no generated file (they copy one binary), so a generated-only push
     # to main — an automation merge — publishes nothing. The server `image` job above still runs:
     # that is the image the Dockerfile bakes docs/design and the seed into.
-    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '[]' && needs.classify.outputs.service_matrix != '' }}
     runs-on: ubuntu-latest
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
@@ -912,44 +937,11 @@ jobs:
       packages: write
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - package: conveyor-inference-router
-            bin: conveyor-inference-router
-            image: conveyor-inference-router
-          - package: conveyor-licenses
-            bin: conveyor-licenses
-            image: conveyor-licenses
-          # The two research services (ADR 0007 §1): one package, two binaries. Both are services,
-          # not executors, so their smoke is the service shape — `--version` and `--check-lock`.
-          # `image:` names stay distinct because they are two Deployments with different lifetimes:
-          # the scraper is stateless, and the media half owns its own schema.
-          - package: conveyor-research
-            bin: conveyor-research
-            image: conveyor-research
-          - package: conveyor-research
-            bin: conveyor-research-media
-            image: conveyor-research-media
-          # #212: the absorbed scientific service. The image name must NOT be the legacy
-          # `scientific-processor`: that package is Flux-tracked, so publishing into it would
-          # auto-deploy an untested image to the Deployment with no flag, window or rollback.
-          - package: conveyor-scientific
-            bin: conveyor-scientific
-            image: conveyor-scientific
-          # The two media executor images (ADR 0007 §1–3): one package, two binaries, one image
-          # each. `tools` installs what the binary shells out to — measured on the push run of
-          # 2026-11-16, a generic runtime built fine and then failed `--version`: an executor has
-          # no version flag, and without `tools` it has no Chromium and no ffmpeg either.
-          - package: conveyor-media
-            bin: conveyor-media-browser
-            image: conveyor-media-browser
-            tools: chromium
-            smoke: --list
-          - package: conveyor-media
-            bin: conveyor-media-ffmpeg
-            image: conveyor-media-ffmpeg
-            tools: ffmpeg
-            smoke: --list
+      # #1201: one row per affected service image, chosen by `classify`. The row set and its
+      # constraints live in `scripts/ci/service-images-affected.py` (the single source; the
+      # workflow carries no second copy). An empty include cannot expand a matrix, so the
+      # job-level `if` above skips the job when no row applies — skipped, never red.
+      matrix: ${{ fromJSON(needs.classify.outputs.service_matrix) }}
     env:
       IMG: conveyor-service:ci
       GH_ACTOR: ${{ github.actor }}
