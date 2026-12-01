@@ -387,10 +387,23 @@ jobs:
     # The suite skips on a generated-only PR or queue entry; it still runs on a push to main,
     # because the Dockerfile bakes the design data and the seed into the image that is built there.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.checks_skip != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
-    runs-on: ubuntu-latest
+    # THE ESTATE POOL AUGMENTS THE FREE GITHUB-HOSTED RUNNERS; IT NEVER REPLACES THEM
+    # (#1122, corrected 2026-12-01). Shard 1 stays on ubuntu-latest and shard 2 runs on the
+    # estate's one-big-build pool (arc-rust-xl: a 96Gi work volume, one job at a time; runner
+    # group arc-trusted, the only group that allows public repositories). Both shards then run
+    # in PARALLEL across the two pools, so each trusted run spends ONE of the org's 20
+    # concurrent GitHub-hosted jobs instead of two. Measured 2026-11-30: a GitHub-hosted shard is
+    # ~19 min with rust-cache; the estate shard is ~23 min warm and ~64 min cold (this
+    # workspace's cold build exceeds 48Gi — arc-large evicted it at 20, 28 and 48Gi). Routing
+    # BOTH shards to arc-rust-xl made a run ~6x slower (two jobs serialized on maxRunners 1).
+    # A pull_request from a FORK keeps BOTH shards on ubuntu-latest: fork code never executes on
+    # the self-hosted pool.
+    runs-on: >-
+      ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-rust-xl' || 'ubuntu-latest' }}
     timeout-minutes: 120
-    # TWO SHARDS, because the suite was 729 s of a 917 s job and a public repo's GitHub-hosted
-    # runner is free: splitting the tests shortens the WALL CLOCK, which caching alone does not.
+    # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
+    # WALL CLOCK, which caching alone does not. Each shard is one job; shard 2 is the one the
+    # estate pool carries (see runs-on above), so a trusted run uses one runner per pool.
     # fmt, clippy, doctests, the audit and the contract fixtures stay on shard 1 — `nextest`
     # cannot partition doctests, and running them on both would run them twice.
     strategy:
@@ -399,6 +412,13 @@ jobs:
         shard: [1, 2]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # Sized to the runner that carries the shard. The estate runner's container is capped at
+      # 16Gi, and four concurrent rustc processes on this workspace OOM-killed a shard's runner
+      # on the first routed run (2026-11-30), so the estate shard gets two jobs; nextest gets the
+      # same cap because four suites each holding a Postgres is a second memory peak. A
+      # GitHub-hosted shard has no such cap and keeps the default (4, matching its 4 CPUs).
+      CARGO_BUILD_JOBS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
+      NEXTEST_TEST_THREADS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one,
@@ -416,6 +436,15 @@ jobs:
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
+          # GitHub-hosted images ship rustup; the estate's ARC runner image does not (#1122).
+          # Bootstrap only when missing, and export the cargo bin dir so every later step sees the
+          # toolchain. `rustup show` then installs the channel rust-toolchain.toml pins.
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --default-toolchain none --profile minimal --no-modify-path
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
           rustup show
           rustc --version
           want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
