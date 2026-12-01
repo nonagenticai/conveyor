@@ -239,10 +239,9 @@ pub async fn raci_assign_tx(
         let accountable_seat = position_get_tx(conn, tenant, accountable.position_id).await?;
         if let (Some(holder), Some(accountable_holder)) =
             (position.holder_user_id, accountable_seat.holder_user_id)
+            && holder == accountable_holder
         {
-            if holder == accountable_holder {
-                return Err(RaciStoreError::DualControl);
-            }
+            return Err(RaciStoreError::DualControl);
         }
     }
 
@@ -399,7 +398,7 @@ pub async fn raci_matrix_tx(
     }
 
     let mut matrix_rows = Vec::new();
-    for (subject, _) in &subjects {
+    for subject in subjects.keys() {
         let (kind, id) = subject;
         let cells: Vec<MatrixCell> = rows
             .iter()
