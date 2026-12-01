@@ -73,7 +73,7 @@
       "key": "ts-registry",
       "kind": "technology_service",
       "name": "The registry service",
-      "documentation": "registry.internal:5000 on the state node."
+      "documentation": "The image registry on the state node, beside the PVs."
     },
     {
       "key": "ts-ci",

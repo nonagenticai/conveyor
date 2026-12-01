@@ -37,7 +37,7 @@
       "key": "cap-publish",
       "kind": "capability",
       "name": "Publish images",
-      "documentation": "Build and push the service images to registry.internal:5000."
+      "documentation": "Build and push the service images to the one registry."
     },
     {
       "key": "cap-deploy",
