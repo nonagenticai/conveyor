@@ -44,6 +44,12 @@ OTHER_ROLE_ACTS: dict[str, set[str]] = {
     "solution-architect": {"architecture.contracts_approve"},
     # The kata skill states it plainly: adoption is a person's decision, not the role's.
     "kata": {"kata.adopt"},
+    # The three modeller skills state both rules plainly: the document is published by an
+    # admin ("you never call `documents.publish`") and the artefact is approved by a distinct
+    # approver ("never yours"). Naming the act is the refusal, not a grant.
+    "archimate-modeller": {"architecture.artifacts_approve", "documents.publish"},
+    "bpmn-modeller": {"architecture.artifacts_approve", "documents.publish"},
+    "uml-modeller": {"architecture.artifacts_approve", "documents.publish"},
 }
 
 # Actions named as somebody else's act in every skill's verify note, or as a runner rather than

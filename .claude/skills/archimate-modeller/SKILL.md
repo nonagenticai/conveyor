@@ -12,6 +12,7 @@ allowed-actions:
   - models.render
   - models.compare
   - models.import_xmi
+  - models.export_xmi
   - model_elements.create
   - model_elements.update
   - model_relationships.create
