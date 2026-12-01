@@ -1533,8 +1533,10 @@ pub async fn append_attempt_tx(
     previous_step_id: Uuid,
 ) -> Result<RunStepRecord, ProcessStoreError> {
     let sql = format!(
-        "INSERT INTO run_step (tenant_id, run_id, process_step_id, position, attempt, action, status)
-         SELECT $1, run_id, process_step_id, position, attempt + 1, action, 'queued'
+        "INSERT INTO run_step (tenant_id, run_id, process_step_id, position, attempt, action,
+                               status, scenario_keys)
+         SELECT $1, run_id, process_step_id, position, attempt + 1, action, 'queued',
+                scenario_keys
            FROM run_step
           WHERE tenant_id = $1 AND id = $2
          RETURNING {RUN_STEP_COLUMNS}"
@@ -1596,6 +1598,8 @@ pub struct RunStepDetail {
     pub started_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When the step finished.
     pub finished_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The §5.8 scenario keys this attempt verifies (conveyor#1099).
+    pub scenario_keys: Vec<String>,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -1612,6 +1616,7 @@ struct RunStepDetailRow {
     judge: Option<Value>,
     started_at: Option<chrono::DateTime<chrono::Utc>>,
     finished_at: Option<chrono::DateTime<chrono::Utc>>,
+    scenario_keys: Vec<String>,
 }
 
 /// One run's trace with timings, ordered by position then attempt.
@@ -1622,7 +1627,7 @@ pub async fn list_run_steps_detail_tx(
 ) -> Result<Vec<RunStepDetail>, ProcessStoreError> {
     let rows: Vec<RunStepDetailRow> = sqlx::query_as(
         "SELECT id, process_step_id, position, attempt, action, status, input, output, error,
-                judge, started_at, finished_at
+                judge, started_at, finished_at, scenario_keys
            FROM run_step
           WHERE tenant_id = $1 AND run_id = $2
           ORDER BY position, attempt",
@@ -1646,6 +1651,7 @@ pub async fn list_run_steps_detail_tx(
             judge: row.judge,
             started_at: row.started_at,
             finished_at: row.finished_at,
+            scenario_keys: row.scenario_keys,
         })
         .collect())
 }

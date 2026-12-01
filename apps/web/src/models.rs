@@ -472,6 +472,12 @@ pub struct RunOut {
     pub release_hash: Option<String>,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
+    /// The §5.8 scenario plan the run executes (conveyor#1099).
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
+    /// The `work_package_spec.version` the plan was taken from.
+    #[serde(default)]
+    pub work_package_spec_version: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1141,6 +1147,9 @@ pub struct RunStep {
     pub started_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub finished_at: Option<DateTime<Utc>>,
+    /// The §5.8 scenario keys this attempt verifies (conveyor#1099); empty verifies nothing.
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
 }
 
 /// The process a run executes.
