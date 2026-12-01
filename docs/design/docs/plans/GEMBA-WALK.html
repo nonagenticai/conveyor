@@ -41,12 +41,12 @@
 <tbody>
 <tr>
 <td>Operator UI</td>
-<td>Leptos CSR/WASM; <strong>52</strong> route patterns, <strong>43</strong> screen modules, <strong>46</strong> Playwright specs at this plan's baseline (2026-11-26); the current frozen census is 56 routes / 640 actions (§6)</td>
+<td>Leptos CSR/WASM; <strong>52</strong> route patterns, <strong>43</strong> screen modules, <strong>46</strong> Playwright specs at this plan's baseline (2026-11-26); the current frozen census is 56 routes / 658 actions (§6)</td>
 <td><code>apps/web/src/app.rs</code>, <code>apps/web/src/screens/</code>, <code>apps/web/e2e/</code></td>
 </tr>
 <tr>
 <td>Backend contract</td>
-<td><strong>640</strong> registered actions (612 attributes + 28 manual registrations); manifest, <code>actions.describe</code> (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, <code>next_cursor</code>, SSE</td>
+<td><strong>658</strong> registered actions (630 attributes + 28 manual registrations); manifest, <code>actions.describe</code> (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, <code>next_cursor</code>, SSE</td>
 <td><code>docs/design/data/actions.json</code>, <code>apps/web/src/api.rs</code>, <code>crates/actions/src/views.rs</code></td>
 </tr>
 <tr>
@@ -123,12 +123,12 @@
   &quot;actions&quot;: [{&quot;name&quot;: &quot;cards.move&quot;, &quot;kind&quot;: &quot;internal&quot;, &quot;scopes&quot;: [&quot;cards:write&quot;],
                &quot;effect&quot;: &quot;write&quot;, &quot;confirm&quot;: &quot;none&quot;, &quot;tenancy&quot;: &quot;tenant&quot;,
                &quot;idempotent&quot;: true}],
-  &quot;counts&quot;: {&quot;routes&quot;: 56, &quot;actions&quot;: 640}
+  &quot;counts&quot;: {&quot;routes&quot;: 56, &quot;actions&quot;: 658}
 }</code></pre>
 <p>The census is built from:</p>
 <ul>
 <li>route patterns and views — <code>scripts/build-v2-coverage.py:app_routes()</code> and <code>app_route_views()</code> (its <code>ROUTE</code> regex, line 42), the same parser the V2 record uses;</li>
-<li>action names, scopes, kind, effect, confirm, tenancy and idempotence — parsed from the <code>#[action(...)]</code> attributes under <code>crates/actions/src/**/*.rs</code>; the parsed names are cross-checked against the 640 names in <code>docs/design/data/actions.json</code>, so a parse miss fails the build instead of shrinking the census;</li>
+<li>action names, scopes, kind, effect, confirm, tenancy and idempotence — parsed from the <code>#[action(...)]</code> attributes under <code>crates/actions/src/**/*.rs</code>; the parsed names are cross-checked against the 658 names in <code>docs/design/data/actions.json</code>, so a parse miss fails the build instead of shrinking the census;</li>
 <li><code>apps/walk/src/router/routes/{core,portfolio-organisation,procedures-governance,measure-operations-utilities,v1}.js</code> — one row per surface (walk path, app path, room, spec file), composed by <code>apps/walk/src/router/registry.js</code>. One route file per delivery sibling; a sibling never edits another's file;</li>
 <li><code>apps/walk/e2e/&lt;wing&gt;/*.spec.ts</code>.</li>
 </ul>
@@ -224,7 +224,7 @@
 <p><strong>Rust builds.</strong> No local cargo: the wasm compile, lint and tests run on GitHub-hosted preflight/CI, and the issue records the run id; the PR opens only after that verdict, per the repository's <code>CLAUDE.md</code>. The spike's throwaway workflow is deleted with the spike.</p>
 <h2 id="8-delivery-model-and-the-issue-split">8. Delivery model and the issue split</h2>
 <p><strong>The repository rule.</strong> <code>docs/plans/03-DELIVERY.md</code> is the authority: one plan = one issue = one branch = exactly one PR by default; a plan may be split into at most <strong>five</strong> file-disjoint siblings only with the written exception, and <code>lane/</code> branches are retired. The exception below is approved.</p>
-<p><strong>Approved exception (2026-11-26) — one parent + four siblings (5 total).</strong> Approved as the written exception by the build's rule approver under the published delegation; the inception unit (#792) is the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (56 routes, 640 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint destination wings:</p>
+<p><strong>Approved exception (2026-11-26) — one parent + four siblings (5 total).</strong> Approved as the written exception by the build's rule approver under the published delegation; the inception unit (#792) is the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (56 routes, 658 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint destination wings:</p>
 <table>
 <thead>
 <tr>
@@ -283,7 +283,7 @@
 </ul></li>
 <li><strong>Publish the inception set</strong> on the project (<code>documents.compose</code> → <code>documents.publish</code>), verify the bodies hash-equal to <code>docs/plans/inception/GEMBA-WALK/</code>, create the 10 typed artefact rows, and record the Phase-A SoAW through the Board with a distinct approver. Publish the benefit profile with the baseline <code>unmeasured</code>. This is the gate before step 4.</li>
 <li><strong>Create G0 and S1–S4 after publication.</strong> Create them from <code>.github/ISSUE_TEMPLATE/unit.md</code> with the <code>GEMBA-WALK</code> label; do not create them before the project's seed row is on <code>main</code>, and add their numbers to that row's <code>meta.issues</code> in a follow-up data PR (the frozen seed does not follow labels). G0's Programme fields: Tranche 0 (cross-cutting); Brief = the published <code>project-brief</code> + ADR 0021 + this plan; ADM <code>Preliminary</code>/<code>definition</code>; Benefits B-WALK-1 (enabling). Parts W0/W1/W2, each with a BDD <code>Verify:</code>; dependencies as in §8; the game client and host as owned delivery work (CR-WALK-001).</li>
-<li><strong>G0's W0 freezes the census and builds the instrument</strong> exactly as §6. Commit <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code> and <code>scripts/build-walk-coverage.py</code>. Acceptance: the script reproduces 56 routes and 640 actions; <code>--check</code> returns non-zero for a missing registry row, an unreachable action, a missing spec and an expired exemption; it runs with no server or database.</li>
+<li><strong>G0's W0 freezes the census and builds the instrument</strong> exactly as §6. Commit <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code> and <code>scripts/build-walk-coverage.py</code>. Acceptance: the script reproduces 56 routes and 658 actions; <code>--check</code> returns non-zero for a missing registry row, an unreachable action, a missing spec and an expired exemption; it runs with no server or database.</li>
 <li><strong>Record the spike and the engine ADR</strong> (§7 P0 / §8 W1), then the foundation (§7 P1 / §8 W2).</li>
 </ol>
 <h2 id="9-parity-matrix-initial-state-at-the-baseline">9. Parity matrix (initial state at the baseline)</h2>
@@ -406,7 +406,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census is re-frozen to 56 routes / 640 actions; <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
+<p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census was re-frozen to 56 routes / 640 actions on that date; it now stands at 56 routes / 658 actions (U2, 2026-12-01), and <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
 <p><strong>Building matrix (2026-12-01).</strong> The nine-floor map in SPEC §4.1 gives every census route a home room. These surfaces exist only as rooms and render the honest gate until their backend lands:</p>
 <table>
 <thead>
@@ -459,7 +459,7 @@
 </thead>
 <tbody>
 <tr>
-<td>640 actions and 56 routes is a multi-tranche build</td>
+<td>658 actions and 56 routes is a multi-tranche build</td>
 <td>schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible</td>
 </tr>
 <tr>

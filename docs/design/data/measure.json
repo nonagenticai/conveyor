@@ -4,8 +4,8 @@
     "by_caller": [
       {
         "caller_kind": "agent_run",
-        "calls": 745,
-        "total_tokens": 10950273
+        "calls": 752,
+        "total_tokens": 11043307
       },
       {
         "caller_kind": "other",
@@ -92,11 +92,11 @@
       },
       {
         "cache_hits": 0,
-        "calls": 671,
-        "completion_tokens": 496789,
+        "calls": 678,
+        "completion_tokens": 527275,
         "model": "local-llm",
-        "prompt_tokens": 9485223,
-        "total_tokens": 9982012
+        "prompt_tokens": 9547771,
+        "total_tokens": 10075046
       },
       {
         "cache_hits": 0,
@@ -147,15 +147,15 @@
     ],
     "totals": {
       "cache_hit_calls": 0,
-      "cache_miss_calls": 751,
+      "cache_miss_calls": 758,
       "cache_write_calls": 0,
-      "calls": 764,
-      "completion_tokens": 506382,
-      "cost_usd": 1.667837,
+      "calls": 771,
+      "completion_tokens": 536868,
+      "cost_usd": 1.68513,
       "non_ok_calls": 0,
-      "prompt_tokens": 10446609,
+      "prompt_tokens": 10509157,
       "tool_cost_usd": 0.00036,
-      "total_tokens": 10952991,
+      "total_tokens": 11046025,
       "unknown_cache_calls": 13,
       "unpriced_calls": 84
     }

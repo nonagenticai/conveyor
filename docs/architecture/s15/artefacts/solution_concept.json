@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S15",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s15-capability-knowledge-memory-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S15 — Solution concept",
+  "purpose": "The capability aggregate at a glance: the actors, the ten actions, the store, the knowledge client and the consolidation job, the five rows they own and the database beneath.",
+  "scope": "S15 — Capability, knowledge and memory (docs/plans/slices/S15-capability-knowledge-memory.md § 1, § 5, § 6; the record's solution concept row).",
+  "stakeholders": [
+    "SRO",
+    "the delivery agent",
+    "the tenant operator",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}

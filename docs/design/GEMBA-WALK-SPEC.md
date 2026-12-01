@@ -18,8 +18,9 @@ by a route, a spec and the parity instrument.
   game UI. They serve different audiences with the same core feature set, the same server contract
   and the same read models (ADR 0025, owner direction 2026-12-01). There is no primacy decision and
   no retirement: neither client replaces the other.
-- The walk is a **separate client** served at its host from the same image and origin. It adds no
-  port, no table, no action and no event.
+- The walk is a **separate client** served at `https://game.nonagentic.ai/`, at the root, from the
+  same image and service (ADR 0024). `/walk/` survives only as the no-host development/CI shape. It
+  adds no port, no table, no action and no event.
 - A V2 destination is measured, for D65, from `apps/web`'s route table and its Playwright spec; the
   walk is measured by its own instrument (§11). The completeness gate (§13) proves the walk reaches
   every destination and action — it does not make the walk primary.
@@ -43,9 +44,10 @@ rendered inside the canvas or a game engine.
   application, cluster and hardware intelligence. Every level below the top is split into an
   **Operations side** and a **Change Management side**; the Kata tower runs from the Tactical 2 Kata
   Office down to the basements, where Kata projects act.
-- **Entrance** — `/` is the arrival surface and the lobby on Operations 1: the floor directory, the
-  assumed role, the queues that need a decision, and a fast path to every floor. It is usable with
-  no pointer and no walk.
+- **Entrance** — `/` on the game host is the arrival surface and the lobby on Operations 1: the
+  floor directory, the assumed role, the queues that need a decision, and a fast path to every
+  floor. It is usable with no pointer and no walk. (The no-host development shape serves the same
+  tree at `/walk/`.)
 - **Wings become floors and rooms.** The seven navigation groups of SPEC_V2 §10.5.1 keep their
   routes; each destination has one home room on a floor (§4.1). A room is a destination; a desk
   inside a room is a tab or a sub-screen; a sheet is a record or a task. The nine-floor mock at

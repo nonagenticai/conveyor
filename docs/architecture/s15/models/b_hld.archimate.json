@@ -1,0 +1,96 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S15",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s15-capability-knowledge-memory-archimate-b-hld-v1",
+  "title": "S15 — Business capability map (B / HLD)",
+  "description": "The three capabilities the capability, knowledge and memory slice delivers, composed under one root. Source: docs/plans/slices/S15-capability-knowledge-memory.md § 1 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-capability-knowledge-memory",
+      "kind": "capability",
+      "name": "Capability, knowledge and memory",
+      "documentation": "A capability becomes an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories."
+    },
+    {
+      "key": "cap-resolution",
+      "kind": "capability",
+      "name": "Capability resolution",
+      "documentation": "A run becomes a resolved executor and binding: readiness before the first step, the resolved ids recorded at start."
+    },
+    {
+      "key": "cap-retrieval",
+      "kind": "capability",
+      "name": "Grounded retrieval",
+      "documentation": "A question becomes a cited passage from the pinned strata pack."
+    },
+    {
+      "key": "cap-memory",
+      "kind": "capability",
+      "name": "Memory",
+      "documentation": "A run becomes a record that outlives it: the hot write, the cold consolidation and recall."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "m-c1",
+      "kind": "composition",
+      "source": "cap-capability-knowledge-memory",
+      "target": "cap-resolution"
+    },
+    {
+      "key": "m-c2",
+      "kind": "composition",
+      "source": "cap-capability-knowledge-memory",
+      "target": "cap-retrieval"
+    },
+    {
+      "key": "m-c3",
+      "kind": "composition",
+      "source": "cap-capability-knowledge-memory",
+      "target": "cap-memory"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S15 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-capability-knowledge-memory",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-resolution",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-retrieval",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-memory",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        }
+      ],
+      "connections": [
+        "m-c1",
+        "m-c2",
+        "m-c3"
+      ]
+    }
+  ]
+}

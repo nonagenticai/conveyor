@@ -1,0 +1,3 @@
+# Publish S14 — Solution concept (A / PSA)
+
+Action `models.publish` for model 01a23304-4af1-7210-9b62-c21da613d9a4 at If-Match 1 after validation 6cfee0cf4d63.

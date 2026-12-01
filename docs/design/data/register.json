@@ -1634,20 +1634,7 @@
       ]
     }
   ],
-  "gaps": {
-    "by_rule": [
-      {
-        "count": 1,
-        "rule": "dependency_untyped",
-        "severity": "P2"
-      }
-    ],
-    "counts": {
-      "P2": 1
-    },
-    "source": "docs/evidence/conformance-gap-register.json",
-    "total": 1
-  },
+  "gaps": null,
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "projects": [
     {

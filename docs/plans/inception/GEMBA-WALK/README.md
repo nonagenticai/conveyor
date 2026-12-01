@@ -64,6 +64,7 @@ completion.
   under the published delegation, with a distinct approver identity.
 - The mock is the committed design-pack page `docs/design/game.html` (the nine-floor page, replaced
   2026-12-01); it is a design reference, never the client and never a source of programme state.
+  The spec and ADRs are normative.
 
 ## Links
 
