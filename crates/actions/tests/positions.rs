@@ -1177,6 +1177,44 @@ async fn a_withhold_beats_a_delegation_at_escalation() {
     assert_eq!(refused.code, "no_authority_in_chain");
 }
 
+/// A live delegation is how an escalation lands when the ancestor holds no authority row.
+#[tokio::test]
+async fn a_live_delegation_resolves_the_escalation() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+    let to_user = support::reviewer_id(&fx.pg).await;
+    let now = chrono::Utc::now();
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the delegation fixture");
+    position_delegation_create_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewDelegation {
+            position_id: root,
+            from_user_id: fx.seeded.user_id,
+            to_user_id: to_user,
+            authority_class: "approve".to_owned(),
+            starts_at: now - chrono::Duration::minutes(1),
+            ends_at: now + chrono::Duration::hours(1),
+        },
+    )
+    .await
+    .expect("the live delegation");
+    tx.commit().await.expect("commit");
+
+    let resolved = call(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": leaf, "decision_class": "approve"}),
+    )
+    .await
+    .expect("a live delegation holds the class");
+    assert_eq!(uuid_of(&resolved["ancestor_id"]), root);
+    assert_eq!(resolved["depth"], 1);
+}
+
 /// A delegation is the holder's act: another principal cannot mint or revoke one.
 #[tokio::test]
 async fn a_delegation_is_only_the_holders_act() {
