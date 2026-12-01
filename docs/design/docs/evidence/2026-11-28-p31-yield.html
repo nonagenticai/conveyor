@@ -341,6 +341,161 @@
 <p>Every <code>no_attempt</code> in this arm is <code>attempts = 1</code> and <code>agent.timeout: the agent ran 300000 ms; its cap is 300000 ms</code> — the agent budget, not transport. With 6 concurrent calls the gpu-1 engine queues them and the large prompts exceed the 300 s cap; the earlier Cloudflare path had cut those calls earlier at 100 s, which is why that arm's ratio was similar for a different reason.</p>
 <p><strong>State after the change:</strong> the transport cap is gone; the binding constraint on the largest prompts is the <strong>300 s agent budget (CONTRACT §17)</strong> — the agent loop refuses any <code>timeout_ms</code> above the anatomy bound, so raising it is a bound decision, and shrinking the #938 excerpt is the alternative. A single-case arm of <code>13158</code> also showed the 300 s call outliving the produce job's attempt window and colliding with its own in-flight claim (<code>idempotency-conflict</code> on the retry), which is the #900 class reachable only once calls can exceed ~100 s. #12's decisive verdict waits on that decision, not on the instrument.</p>
 <p><strong>Concurrency is not the lever.</strong> The same 12-case arm at <code>concurrency=2</code> (<code>01a223d6-25f8-745e-ac8c-5759b64d31f9</code>, internal endpoint, 20:35–21:00Z) gives the same shape: 5 <code>ok</code>, 7 <code>no_attempt</code>, the same cases (<code>13112</code>, <code>13158</code>, <code>13401</code>, <code>13512</code>, <code>11490</code>, <code>14500</code>) at <code>agent.timeout</code> on the first attempt. Those calls individually exceed 300 s at the engine's current throughput; nothing in the instrument's configuration moves them under it.</p>
+<h2 id="p31-after-1017--the-former-refusals-at-the-deployed-streaming-fix">P3.1 after #1017 — the former refusals at the deployed streaming fix</h2>
+<p>Run <code>01a228e8-522c-7e61-994c-b1ef945b7497</code> on deployed <code>d5a1101ec</code> (12 cases, concurrency 6, 20:04–20:45Z, label <code>baseline-oracle-files+failing-test-1017</code>).</p>
+<table>
+<thead>
+<tr>
+<th>former refusal (zero tokens, ~1,100 s each)</th>
+<th>after #1017</th>
+<th>attempts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>13512</code>, <code>13401</code>, <code>13112</code></td>
+<td><code>ok</code> — a patch was produced (apply_failed: #908's diff-shape class)</td>
+<td>1–2</td>
+</tr>
+<tr>
+<td><code>14500</code>, <code>13158</code></td>
+<td><code>no_attempt</code>, detail <code>{}</code> — retried to the attempt cap, never "produced no patch"</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Whole run: 7 <code>apply_failed</code>, 1 <code>resolved</code> (<code>10880</code>), 1 <code>unresolved</code> (<code>11848</code>), 3 <code>no_attempt</code> (<code>11490</code> among them at one attempt). <code>inference_call</code> in the run window: 10 calls, <strong>0 zero-token</strong>, all <code>ok</code>, latency 7.2 s–737 s.</p>
+<p>The engine now retries a served-nothing stream (retryable 502 through the existing <code>action-upstream-failed</code> mapping) instead of recording a terminal no-patch. The remaining paired-denominator cap is #908's malformed-diff shape (7 <code>apply_failed</code>), not the transport.</p>
+<h2 id="p31-at-the-2026-12-01-deployment--the-direct-arm-grades-4-of-12-below-the-gate">P3.1 at the 2026-12-01 deployment — the direct arm grades 4 of 12, below the gate</h2>
+<p>Run to test the post-#908 yield before a pair. <strong>The gate is not met:</strong> the direct arm graded 4 cases, and the issue's rule requires at least six before a candidate starts, so no candidate was started and no verdict exists.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> at start</td>
+<td><code>b6e4865ca</code> on both <code>deploy/conveyor</code> and <code>deploy/conveyor-worker</code> (2 commits behind main at 07:32Z)</td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code> at end</td>
+<td><code>13b81ce8f</code> on both — the pods rolled at 07:47:30–07:48:00Z, <strong>inside the window</strong></td>
+</tr>
+<tr>
+<td>image</td>
+<td><code>sha256:5b209310…</code> at start; <code>sha256:89977fb5…</code> after the roll</td>
+</tr>
+<tr>
+<td>suite</td>
+<td><code>verified50-v1</code> · <code>01a1d039-0d04-7568-98ab-457e1d84fab0</code></td>
+</tr>
+<tr>
+<td>subset</td>
+<td>the same 12 django instances, <code>concurrency=6</code>, <code>with_failing_test=true</code></td>
+</tr>
+<tr>
+<td>model</td>
+<td><code>local-llm</code></td>
+</tr>
+<tr>
+<td>run</td>
+<td><code>01a23087-d805-70af-8d1a-5587c4aa9afc</code> · arm <code>baseline</code> · label <code>baseline-oracle-files-908+failing-test</code> · 07:35:45–07:59:31Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-endpoint-had-drifted-before-the-run">The endpoint had drifted before the run</h3>
+<p><code>inference_endpoint.get</code> returned <code>https://api.nonagentic.ai/inference-router</code> (the public Cloudflare path) before the run. It was set back to <code>http://inference-router.inference-router.svc.cluster.local:8150</code> — credential retained — and re-read before the start. A run on the public path would have recorded 524s again.</p>
+<h3 id="result">Result</h3>
+<table>
+<thead>
+<tr>
+<th>resolved</th>
+<th>unresolved</th>
+<th>apply_failed</th>
+<th>no_attempt (verdict pending)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p><code>n_graded = 4</code> (<code>resolved + unresolved</code>); the gate needs 6. The 2 <code>apply_failed</code> are <code>11451</code> (malformed hunk: <code>@@ -39,5 +39,7 @@</code> declares -5 +7) and <code>11149</code> (<code>no apply command succeeded</code>) — #908's shape is reduced (7 at <code>d5a1101ec</code>) but not gone. The 6 <code>no_attempt</code> are <code>14500</code>, <code>13512</code>, <code>13401</code>, <code>13158</code>, <code>13112</code>, <code>11490</code>: each <code>attempts = 3</code>, <code>detail {}</code> and no verdict. The same six cases timed out at the 300 s agent budget in the 2026-11-28 measurements; this run does not re-prove the cause because the #1017 retry path still loses the terminal detail (the 2026-11-29 run recorded the same empty <code>{}</code> for its terminal no-attempts).</p>
+<p>The six inference calls this arm did make lasted 61.9–186.0 s, all under the 300 s bound.</p>
+<h3 id="per-case-2">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>direct arm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-discarded-preflight-run">A discarded preflight run</h3>
+<p>The first attempt (<code>01a23085…</code>, label <code>baseline-oracle-files+failing-test-908</code>) was cancelled at 07:35Z before it could be used: the arm is derived from the label's <strong>suffix</strong>, and <code>…-908</code> derives <code>files</code>, not <code>files+test</code> (<code>crates/domain/src/benchmark/arm.rs</code>), which would have made the pair incomparable. No result from it is used.</p>
+<h3 id="conclusion-1">Conclusion</h3>
+<ul>
+<li><strong>The direct-arm gate is not met (4 &lt; 6).</strong> No candidate was started; there is no pair and no verdict.</li>
+<li>The remaining production refusals are the six large-prompt cases plus two malformed or non-applying patches. #908 moved the <code>apply_failed</code> count from 7 to 2; the 300 s CONTRACT §17 budget remains the named cap for the six, but this run's empty <code>detail</code> means the cause is inferred from the same six cases, not re-proved by this run.</li>
+<li>The next step is an owner decision — raise the 300 s bound, shrink the #938 source excerpt, or park the lane — and the empty no-attempt detail is itself a defect to fix before a third run can ground the decision. This lane does not manufacture a pass by changing the subset.</li>
+</ul>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/2026-11-28-p31-yield.md</code> at build time.</span>
