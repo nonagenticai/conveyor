@@ -4626,6 +4626,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("positions.get", json!({}), None),
         expecting(plain("positions.list", json!({}), None), 200),
         plain("positions.chart", json!({}), None),
+        // ── T20 U3 (#1141): the RACI assignment surface ──────────────────────────────────
+        // The two writes are sampled at the validation boundary — the empty body is a 422 on
+        // both transports; the two reads take no filter and list the tenant's rows.
+        plain("raci.assign", json!({}), None),
+        plain("raci.revoke", json!({}), None),
+        expecting(plain("raci.list", json!({}), None), 200),
+        expecting(plain("raci.matrix", json!({}), None), 200),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
