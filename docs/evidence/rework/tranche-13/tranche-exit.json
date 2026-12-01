@@ -1,0 +1,17 @@
+{
+ "schema": "tranche-exit/v1",
+ "tranche": 13,
+ "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7",
+ "members": [
+  {
+   "key": "T12",
+   "status": "closed",
+   "receipt_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7",
+   "verdict": "green",
+   "state": "green",
+   "reason": "16 checks"
+  }
+ ],
+ "ready": true,
+ "blocking": []
+}

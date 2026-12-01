@@ -149,6 +149,32 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo install cargo-leptos --version 0.3.11 --locked
 
+      - name: install the pinned wasm tools (no build-time download)
+        run: |
+          set -euo pipefail
+          # cargo-leptos 0.3.11 uses a tool found on PATH before it downloads one (its
+          # Executable::get checks `which` first). Preinstalling removes the build-time fetch
+          # of wasm-bindgen and binaryen that a transient GitHub 618 could fail. The versions
+          # must match Cargo.lock (wasm-bindgen) and cargo-leptos's own default (binaryen
+          # version_123); scripts/ci/check-release-fetch.py refuses a drift.
+          tools="$RUNNER_TEMP/leptos-tools/bin"
+          mkdir -p "$tools"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/binaryen.tgz" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz"
+          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
+          echo "$tools" >> "$GITHUB_PATH"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-opt" --version
+
       - name: build the server binary
         run: cargo build --locked -p conveyor-server
 
@@ -159,6 +185,14 @@ jobs:
           # target/site, then the source index.html and stylesheet beside it. No config.json:
           # the server generates it from the live configuration.
           cargo leptos build --release --frontend-only --cargo-locked
+          # The pinned tools installed above are on PATH; cargo-leptos creates this directory
+          # only when it downloads one. A non-empty directory is a silent regression to the
+          # build-time fetch (cargo-leptos 0.3.11, Executable::get).
+          if [ -d "$HOME/.cache/cargo-leptos" ] && [ -n "$(ls -A "$HOME/.cache/cargo-leptos")" ]; then
+            echo "::error::cargo-leptos downloaded a tool instead of using the preinstalled one"
+            ls -la "$HOME/.cache/cargo-leptos"
+            exit 1
+          fi
           SITE="$RUNNER_TEMP/site"
           mkdir -p "$SITE"
           cp -a target/site/. "$SITE/"

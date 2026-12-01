@@ -262,11 +262,28 @@ pub async fn start_published_tx(
     };
     let run = match parent {
         Some((parent_run_id, _)) => {
-            store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent_run_id, &new_run).await
+            store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent_run_id, &new_run)
+                .await
+                .map_err(|error| crate::control::run_error(error, action))?
         }
-        None => store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run).await,
-    }
-    .map_err(|error| crate::control::run_error(error, action))?;
+        None => {
+            let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
+                .await
+                .map_err(|error| crate::control::run_error(error, action))?;
+            // §5.8 (conveyor#1099): a ROOT run on a work-package card records the plan it
+            // executes and pins the spec version. A child inherits its parent's plan in the
+            // store; a project-scoped run has no card and records no plan.
+            if let Some(card_id) = card_id {
+                let (plan, version) =
+                    crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, card_id, action)
+                        .await?;
+                store::run::set_run_plan_tx(&mut *tx, ctx.tenant, run.id, &plan, version)
+                    .await
+                    .map_err(|error| crate::control::run_error(error, action))?;
+            }
+            run
+        }
+    };
     set_workflow_id_tx(&mut *tx, ctx.tenant, run.id, workflow.id)
         .await
         .map_err(|error| crate::control::store_error(error, action))?;

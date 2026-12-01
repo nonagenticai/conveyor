@@ -107,6 +107,8 @@ pub(crate) struct BoundRun {
     pub release_hash: Option<String>,
     /// The run's own inputs; `limits.cost_budget_usd` is the spend ceiling (D45).
     pub inputs: serde_json::Value,
+    /// The §5.8 scenario plan the caller named; `None` takes every scenario of the card's spec.
+    pub scenario_keys: Option<Vec<String>>,
 }
 
 pub(crate) async fn create_bound_run_tx(
@@ -126,7 +128,18 @@ pub(crate) async fn create_bound_run_tx(
         correlation_id,
         release_hash,
         inputs,
+        scenario_keys,
     } = run;
+    // §5.8: the run records the scenario plan it executes and pins the spec version it started
+    // from. The refusal runs here, ahead of every write below, so an unknown key adds no run.
+    let (scenario_plan, work_package_spec_version) = work_package_plan_tx(
+        &mut *tx,
+        ctx.tenant,
+        card.id,
+        scenario_keys.as_deref(),
+        action,
+    )
+    .await?;
     // An absent `inputs` is an empty object, never a SQL NULL: the column is jsonb and the
     // budget guard reads `inputs.limits`.
     let inputs = if inputs.is_null() {
@@ -225,6 +238,18 @@ pub(crate) async fn create_bound_run_tx(
     .await
     .map_err(|error| run_error(error, action))?;
 
+    // The plan is written in the same transaction as the row: a run never exists without the
+    // snapshot its steps are checked against.
+    store::run::set_run_plan_tx(
+        &mut *tx,
+        ctx.tenant,
+        run.id,
+        &scenario_plan,
+        work_package_spec_version,
+    )
+    .await
+    .map_err(|error| run_error(error, action))?;
+
     store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
         .await
         .map_err(|error| store_error(error, action))?;
@@ -246,6 +271,109 @@ pub(crate) async fn create_bound_run_tx(
     .await?;
 
     Ok((record, out))
+}
+
+/// The §5.8 plan a run records: the parsed spec's scenario keys and the version they came from.
+///
+/// `explicit` is what the caller named; `None` means every scenario of the card's spec. A named
+/// key that resolves to no scenario is `422 work_package_scenario_unknown`, and a card that is
+/// not a work package — which has no scenarios — refuses any named key the same way.
+async fn work_package_plan_tx(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    card_id: Uuid,
+    explicit: Option<&[String]>,
+    action: &str,
+) -> Result<(Vec<String>, Option<i64>), ActionError> {
+    let is_work_package =
+        store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let spec = if is_work_package {
+        store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+            .await
+            .map_err(|error| spec_store_error(error, action))?
+    } else {
+        None
+    };
+    let Some(spec) = spec else {
+        if let Some(key) = explicit.and_then(|keys| keys.first()) {
+            return Err(unknown_scenario(key));
+        }
+        return Ok((Vec::new(), None));
+    };
+    let scenarios = parse_stored_spec(&spec)?;
+    let known: Vec<String> = scenarios.into_iter().map(|scenario| scenario.key).collect();
+    let plan = match explicit {
+        Some(keys) => {
+            // A plan names each scenario once: a repeated or blank key would make the count
+            // lie, and the database CHECK is only the second door.
+            let mut seen = std::collections::BTreeSet::new();
+            for key in keys {
+                if key.trim().is_empty() || !known.contains(key) {
+                    return Err(unknown_scenario(key));
+                }
+                if !seen.insert(key.as_str()) {
+                    return Err(ActionError::new(
+                        422,
+                        "work_package_scenario_unknown",
+                        format!(
+                            "scenario key {key:?} is named more than once; a scenario plan names \
+                             each scenario once"
+                        ),
+                    ));
+                }
+            }
+            keys.to_vec()
+        }
+        None => known,
+    };
+    Ok((plan, Some(spec.version)))
+}
+
+/// The plan every run on a card records, when the caller names none (conveyor#1099).
+///
+/// `process_runs.start` and `workflow_runs.start` take this after they insert a ROOT run on a
+/// work-package card, so every run path records the same plan and pins the same spec version; a
+/// child run inherits its parent's plan in `insert_child_run_tx`. A card that is not a work
+/// package records an empty plan and no version, which is the honest snapshot.
+pub(crate) async fn card_plan_tx(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(Vec<String>, Option<i64>), ActionError> {
+    work_package_plan_tx(conn, tenant, card_id, None, action).await
+}
+
+/// Parse a stored spec's scenarios; a spec that no longer validates is an internal error.
+fn parse_stored_spec(
+    record: &store::work_package_spec::WorkPackageSpecRecord,
+) -> Result<Vec<conveyor_domain::work_package_spec::Scenario>, ActionError> {
+    let input = conveyor_domain::work_package_spec::WorkPackageSpecIn {
+        story_persona: record.story_persona.clone(),
+        story_action: record.story_action.clone(),
+        story_benefit: record.story_benefit.clone(),
+        feature: record.feature.clone(),
+        dor: record.dor.clone(),
+    };
+    conveyor_domain::work_package_spec::validate(&input).map_err(|error| {
+        tracing::error!(
+            card_id = %record.card_id,
+            %error,
+            "a stored work-package spec no longer validates"
+        );
+        ActionError::internal()
+    })
+}
+
+/// The refusal §5.8 names for a key that resolves to no scenario.
+fn unknown_scenario(key: &str) -> ActionError {
+    ActionError::new(
+        422,
+        "work_package_scenario_unknown",
+        format!("scenario key {key:?} names no scenario in the work package's spec"),
+    )
 }
 
 /// A work-package-spec read failure as the run-start refusal.

@@ -1681,9 +1681,23 @@ window.CONVEYOR_DELIVERY = (function () {
     const runIds = new Set(runs.map((run) => run.id));
     list((work || {}).run_steps).forEach((step) => {
       if (!runIds.has(step.run_id)) return;
-      steps.set(step.run_id, (steps.get(step.run_id) || 0) + 1);
+      const rows = steps.get(step.run_id) || [];
+      rows.push(step);
+      steps.set(step.run_id, rows);
     });
-    return runs.map((run) => ({ ...run, steps: steps.get(run.id) || 0 }));
+    return runs.map((run) => {
+      const rows = (steps.get(run.id) || []).sort(
+        (a, b) =>
+          Number(a.position || 0) - Number(b.position || 0) ||
+          Number(a.attempt || 0) - Number(b.attempt || 0),
+      );
+      return {
+        ...run,
+        steps: rows.length,
+        plan: list(run.scenario_keys),
+        stepRows: rows,
+      };
+    });
   }
 
   // L4's execution record: what actually ran, what the gate said, what "done" means.
@@ -1698,16 +1712,29 @@ window.CONVEYOR_DELIVERY = (function () {
     );
     const spend = cardSpend(model, card);
     const runTable = runs.length
-      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Started</th><th>Finished</th><th>Steps</th></tr></thead><tbody>${runs
+      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Scenario plan</th><th>Attempts (keys)</th><th>Started</th><th>Finished</th></tr></thead><tbody>${runs
           .slice(0, 8)
-          .map(
-            (run) =>
-              `<tr><td class="mono">${esc(String(run.id || "").slice(-8))}</td><td>${esc(
-                run.status || "—",
-              )}</td><td>${esc(shortDate(parse(run.started_at)))}</td><td>${esc(
-                shortDate(parse(run.finished_at)),
-              )}</td><td>${esc(run.steps)}</td></tr>`,
-          )
+          .map((run) => {
+            const plan = run.plan.length
+              ? run.plan.map((key) => `<code>${esc(key)}</code>`).join(" ")
+              : `<span class="muted">no plan</span>`;
+            const attempts = run.stepRows.length
+              ? run.stepRows
+                  .map((step) => {
+                    const keys = list(step.scenario_keys);
+                    const verified = keys.length
+                      ? keys.map((key) => `<code>${esc(key)}</code>`).join(" ")
+                      : `<span class="muted">verifies nothing</span>`;
+                    return `<span class="mono">a${esc(String(step.attempt ?? "?"))}</span> ${verified}`;
+                  })
+                  .join("<br>")
+              : `<span class="muted">no step</span>`;
+            return `<tr data-run="${esc(String(run.id || ""))}"><td class="mono">${esc(
+              String(run.id || "").slice(-8),
+            )}</td><td>${esc(run.status || "—")}</td><td>${plan}</td><td>${attempts}</td><td>${esc(
+              shortDate(parse(run.started_at)),
+            )}</td><td>${esc(shortDate(parse(run.finished_at)))}</td></tr>`;
+          })
           .join("")}</tbody></table></div>${
           runs.length > 8
             ? `<p class="muted">Showing the latest 8 of ${runs.length} runs.</p>`
