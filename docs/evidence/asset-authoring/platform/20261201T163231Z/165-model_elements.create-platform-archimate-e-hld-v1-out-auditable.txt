@@ -1,0 +1,3 @@
+# Auditable decisions (B1)
+
+Action `model_elements.create` (outcome) in model 01a23278-3823-73fc-8a3e-0ec216c097ff. Source docs/architecture/platform/models/e_hld.archimate.json.

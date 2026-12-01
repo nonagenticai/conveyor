@@ -1,0 +1,3 @@
+# e-s2 on PLATFORM — Project context diagram
+
+Action `view_connections.create`.

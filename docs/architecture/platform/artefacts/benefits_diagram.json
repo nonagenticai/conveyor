@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "platform-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "PLATFORM — Benefits diagram",
+  "purpose": "The driver, goals, measures and outcomes the platform serves: the programme KPI and benefits B1, B2 and B6.",
+  "scope": "PLATFORM — CI, runners and platform (the record's benefits row; docs/plans/development-process-speed.md § Findings).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the programme board",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
