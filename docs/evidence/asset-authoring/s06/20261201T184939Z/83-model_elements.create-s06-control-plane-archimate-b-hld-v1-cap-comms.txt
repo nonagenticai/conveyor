@@ -1,0 +1,3 @@
+# Comms and notifications
+
+Action `model_elements.create` (capability) in model 01a232f3-432d-773e-a5d7-da015e8853c2. Source docs/architecture/s06/models/b_hld.archimate.json.

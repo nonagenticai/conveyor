@@ -1,0 +1,3 @@
+# Render S06 — Business capability map
+
+Action `models.render` of view 01a232f3-e768-7e4f-b0f9-cb20b543abb5 at graph 0e0c303ef61a.

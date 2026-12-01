@@ -1,0 +1,3 @@
+# cap-control-plane on S06 — Business capability map
+
+Action `view_objects.create`.

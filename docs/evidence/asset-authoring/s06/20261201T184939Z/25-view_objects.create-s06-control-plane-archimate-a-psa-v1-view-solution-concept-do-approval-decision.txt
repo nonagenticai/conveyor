@@ -1,0 +1,3 @@
+# do-approval-decision on S06 — Solution concept
+
+Action `view_objects.create`.

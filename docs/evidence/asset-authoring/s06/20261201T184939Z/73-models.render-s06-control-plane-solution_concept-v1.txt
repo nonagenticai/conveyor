@@ -1,0 +1,3 @@
+# Render S06 — Solution concept
+
+Action `models.render` of view 01a232f1-560d-70a6-9739-681eeb9b0338 at graph bc3ccd094329.
