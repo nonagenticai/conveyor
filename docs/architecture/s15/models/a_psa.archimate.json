@@ -1,0 +1,336 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S15",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s15-capability-knowledge-memory-archimate-a-psa-v1",
+  "title": "S15 — Solution concept (A / PSA)",
+  "description": "The capability aggregate at a glance: the actors, the ten actions, the store, the knowledge client and the consolidation job, the five rows they own and the database beneath. Source: docs/plans/slices/S15-capability-knowledge-memory.md § 1, § 5, § 6 and the record's solution concept entries. The model loop is S13's agent.run and is deliberately not drawn; S15 builds the spec and its resolution.",
+  "elements": [
+    {
+      "key": "ba-delivery-agent",
+      "kind": "business_actor",
+      "name": "The delivery agent",
+      "documentation": "The run that resolves its capability and executor, passes readiness before its first step and records the resolved ids; the loop itself is S13's agent.run."
+    },
+    {
+      "key": "ba-operator",
+      "kind": "business_actor",
+      "name": "The tenant operator",
+      "documentation": "Authors capabilities and their agents, binds knowledge packs and reads and writes memory through the same ten actions."
+    },
+    {
+      "key": "bs-capability",
+      "kind": "business_service",
+      "name": "Capability, knowledge and memory",
+      "documentation": "A capability is an aggregate with a persisted executor spec, a versioned domain-knowledge binding and two memories."
+    },
+    {
+      "key": "ac-actions",
+      "kind": "application_component",
+      "name": "The capability actions",
+      "documentation": "The ten actions: capabilities.list/get/bind_knowledge, capability_agents.create/update/list/get, knowledge.query, memory.remember and memory.recall."
+    },
+    {
+      "key": "ac-store",
+      "kind": "application_component",
+      "name": "The capability store",
+      "documentation": "Queries over the five rows, the binding query (capability to packs, card type to capability) and the hot memory rows."
+    },
+    {
+      "key": "ac-consolidate",
+      "kind": "application_component",
+      "name": "The memory consolidation job",
+      "documentation": "Builds the digest with the work-package header, ingests it with a new source run, prunes except_run and stamps consolidated_at; idempotent on replay."
+    },
+    {
+      "key": "ac-knowledge",
+      "kind": "application_component",
+      "name": "The knowledge client",
+      "documentation": "The strata client: query, document write and source prune, with the timeout and breaker conventions and no retry on 4xx."
+    },
+    {
+      "key": "as-strata",
+      "kind": "application_service",
+      "name": "The strata pack service",
+      "documentation": "The pinned packs, their documents and the retrieval hits; ingestion is not reimplemented, the client calls it."
+    },
+    {
+      "key": "do-capability",
+      "kind": "data_object",
+      "name": "Capability",
+      "documentation": "The aggregate a run resolves: code, status, label, description and meta."
+    },
+    {
+      "key": "do-capability-agent",
+      "kind": "data_object",
+      "name": "Capability agent",
+      "documentation": "The persisted executor spec: model_ref, prompt_ref, params, allowed_actions, max_iterations and timeout_secs."
+    },
+    {
+      "key": "do-capability-knowledge",
+      "kind": "data_object",
+      "name": "Capability knowledge",
+      "documentation": "The versioned pack binding: pack_key, pack_version, min_score and required."
+    },
+    {
+      "key": "do-capability-relation",
+      "kind": "data_object",
+      "name": "Capability relation",
+      "documentation": "The from/to capability edge of kind requires, enables or concern."
+    },
+    {
+      "key": "do-work-package-memory",
+      "kind": "data_object",
+      "name": "Work-package memory",
+      "documentation": "The memory row: project, card, run, kind, source and body, with supersession and consolidation stamps."
+    },
+    {
+      "key": "do-run",
+      "kind": "data_object",
+      "name": "Run",
+      "documentation": "The run records run.capability_id and run.capability_agent_id, written at start from the resolved context."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The five tables and the four columns under RLS."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-capability",
+      "target": "ba-delivery-agent"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-capability",
+      "target": "ba-operator"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "bs-capability"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-knowledge",
+      "target": "bs-capability"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-consolidate",
+      "target": "bs-capability"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-actions"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-store"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "as-strata",
+      "target": "ac-knowledge"
+    },
+    {
+      "key": "s9",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-capability"
+    },
+    {
+      "key": "s10",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-capability-agent"
+    },
+    {
+      "key": "s11",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-capability-knowledge"
+    },
+    {
+      "key": "s12",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-capability-relation"
+    },
+    {
+      "key": "s13",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-work-package-memory"
+    },
+    {
+      "key": "s14",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-run"
+    },
+    {
+      "key": "s15",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-capability"
+    },
+    {
+      "key": "s16",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-capability-agent"
+    },
+    {
+      "key": "s17",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-capability-knowledge"
+    },
+    {
+      "key": "s18",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-work-package-memory"
+    },
+    {
+      "key": "s19",
+      "kind": "access",
+      "source": "ac-consolidate",
+      "target": "do-work-package-memory"
+    },
+    {
+      "key": "s20",
+      "kind": "access",
+      "source": "ac-knowledge",
+      "target": "do-capability-knowledge"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S15 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-delivery-agent",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-operator",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "bs-capability",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "ac-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-consolidate",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-knowledge",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "as-strata",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "do-capability",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "do-capability-agent",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "do-capability-knowledge",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "do-capability-relation",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "do-work-package-memory",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "do-run",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 14
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18",
+        "s19",
+        "s20"
+      ]
+    }
+  ]
+}
