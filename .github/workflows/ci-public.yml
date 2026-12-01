@@ -950,6 +950,14 @@ jobs:
     env:
       IMG: conveyor-service:ci
       GH_ACTOR: ${{ github.actor }}
+      # #1201: the matrix is attacker-adjacent-shaped once it arrives through fromJSON — zizmor
+      # cannot see that every field is a literal from the classifier. Pass each field through the
+      # environment (the GH_ACTOR pattern) instead of expanding it inside a `run:` block.
+      PKG: ${{ matrix.package }}
+      BIN: ${{ matrix.bin }}
+      TOOLS: ${{ matrix.tools || '' }}
+      SMOKE: ${{ matrix.smoke || '' }}
+      IMAGE: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -959,9 +967,9 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
-            --build-arg PACKAGE=${{ matrix.package }} \
-            --build-arg BIN=${{ matrix.bin }} \
-            --build-arg TOOLS=${{ matrix.tools || '' }} \
+            --build-arg PACKAGE="$PKG" \
+            --build-arg BIN="$BIN" \
+            --build-arg TOOLS="$TOOLS" \
             --tag "$IMG" .
 
       - name: smoke
@@ -969,8 +977,8 @@ jobs:
           set -euo pipefail
           # A service answers `--version`; an executor lists the kinds it implements. Both are the
           # binary's own command, not a wrapper's.
-          if [ -n "${{ matrix.smoke || '' }}" ]; then
-            docker run --rm "$IMG" ${{ matrix.smoke }}
+          if [ -n "$SMOKE" ]; then
+            docker run --rm "$IMG" "$SMOKE"
           else
             docker run --rm "$IMG" --version
             docker run --rm "$IMG" --check-lock
@@ -981,7 +989,7 @@ jobs:
       - name: push to ghcr.io
         run: |
           set -euo pipefail
-          ref="ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}"
+          ref="ghcr.io/${{ github.repository_owner }}/${IMAGE}"
           echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
           sha="sha-${GITHUB_SHA::7}"
           run="$(printf 'main-%06d' "${{ github.run_number }}")"
