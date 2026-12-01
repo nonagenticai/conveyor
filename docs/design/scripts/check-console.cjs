@@ -1149,6 +1149,54 @@ const SNAPSHOT = {
     ],
   },
   work: {
+    // #1129: the snapshot’s derived progress. The portfolio total is the L1 summary’s; the
+    // programme entry carries integrity counts; the tranche map is deliberately EMPTY so the
+    // group’s member-sum fallback is exercised, not bypassed.
+    progress: {
+      portfolio: {
+        done: 2,
+        total: 4,
+        state: "in_progress",
+        execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
+        scenarios: { evidenced: 2, total: 3 },
+        unproven: 0,
+        inconsistent: 0,
+      },
+      programme: {
+        "11111111-1111-7111-8111-111111111111": {
+          done: 1,
+          total: 2,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 2, total: 3 },
+          unproven: 1,
+          inconsistent: 0,
+        },
+      },
+      tranche: {},
+      project: {
+        "22222222-2222-7222-8222-222222222222": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 1, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+      card: {
+        "66666666-6666-7666-8666-666666666666": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 0, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+    },
     boards: [
       { id: "b-s02", project_id: "p-s02" },
       {
@@ -3698,6 +3746,10 @@ function readBody(req, done) {
       assert.match(timeline, /T0 closed · T1–2 planned/, "the programme row carries its tranches");
       assert.match(timeline, /1\/2 benefits measured/, "the programme row carries its benefits");
       assert.match(timeline, /1 completed/, "completed work is counted at L1");
+      // #1129: the portfolio total is the snapshot’s derived entry, and the programme row names
+      // its unproven work packages — the L1 summary authors none of it.
+      assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
+      assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
       assert.ok(
         (await page.locator("#main .gantt .gantt-row").count()) >= 3,
         "L1 has a row per programme and standalone initiative",
@@ -3793,6 +3845,16 @@ function readBody(req, done) {
         "L2 groups the projects by their MSP tranche",
       );
       assert.match(programmeTimeline, /tranche 1/i, "the tranche header renders");
+      // #1129: with no snapshot tranche entry the group states its members' summed counts.
+      const trancheGroup = (await page.locator("#main .gantt-group").allInnerTexts()).find((text) =>
+        /Tranche 4/i.test(text),
+      );
+      assert.ok(trancheGroup, "the tranche 4 group renders");
+      assert.match(
+        trancheGroup,
+        /\d+\/\d+ work packages/,
+        "a tranche group without a snapshot entry sums its members",
+      );
       assert.match(programmeTimeline, /MSP tranches/i, "the tranche rail renders");
       assert.match(programmeTimeline, /BEN-P0/, "the measured benefit renders");
       assert.match(programmeTimeline, /BEN-P1/, "the unmeasured benefit renders");
@@ -3836,6 +3898,18 @@ function readBody(req, done) {
       await page.waitForSelector(".page");
       await page.waitForTimeout(300);
       const boardText = await page.locator("#main").innerText();
+      // #1129: the project page draws its own Gantt beside the Kanban, and its rows carry the
+      // snapshot's derived counts (or the child-aware fallback when a card entry is absent).
+      assert.ok(
+        (await page.locator("#main .gantt").count()) >= 1,
+        "the project page renders its Gantt beside the Kanban",
+      );
+      const projectGanttText = await page.locator("#main .gantt").first().innerText();
+      assert.match(
+        projectGanttText,
+        /\d+\/\d+ work packages/,
+        "the project Gantt rows carry the derived counts",
+      );
       assert.match(boardText, /Work package Alpha/, "the work-package tile renders");
       assert.match(boardText, /WORK PACKAGE · 3/, "the tile carries its child count");
       assert.match(boardText, /Loose card/, "a card with no children renders as a card");

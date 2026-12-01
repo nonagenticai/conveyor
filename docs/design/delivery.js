@@ -960,8 +960,10 @@ window.CONVEYOR_DELIVERY = (function () {
   }
 
   // Roll a programme up from its projects: earliest start, latest end (open while any project is
-  // open — and then the end is the snapshot clock, never a sliver at the start).
-  function rollUp(programme, members, clock) {
+  // open — and then the end is the snapshot clock, never a sliver at the start). `entry` is the
+  // snapshot's `work.progress.programme[id]`: its integrity counts are carried so the row names
+  // `done_unproven`/`inconsistent` instead of silently summing them away.
+  function rollUp(programme, members, clock, entry) {
     const dated = members.filter((row) => Number.isFinite(row.start));
     const open = members.some((row) => row.state !== "completed");
     const start = dated.length ? Math.min(...dated.map((row) => row.start)) : null;
@@ -1000,6 +1002,8 @@ window.CONVEYOR_DELIVERY = (function () {
       usd: withSpend ? sums.usd : null,
       priced: withSpend ? sums.priced : null,
       unpriced: sums.unpriced,
+      // The snapshot's programme entry: `rowHtml` names its unproven/inconsistent counts.
+      progress: entry || null,
       members,
     };
   }
@@ -1017,13 +1021,14 @@ window.CONVEYOR_DELIVERY = (function () {
   // The caller concatenates `programmes` then `standalone` (v2.js), so the history marker and
   // its rows ride the tail of `standalone`: that is the only position that renders after every
   // in-flight row without changing the caller. They are page rows, not an in-flight model row.
-  function portfolioRows(programme, index, clock, msp) {
+  function portfolioRows(programme, index, clock, msp, progress) {
     const rows = list((programme || {}).programme);
+    const programmeProgress = (progress || {}).programme || {};
     const membersOf = (id) => [...index.values()].filter((p) => p.programmeId === id);
     const programmes = rows
       .filter((row) => row.status !== "closed" && row.status !== "archived")
       .map((row) => ({
-        ...rollUp(row, membersOf(row.id), clock),
+        ...rollUp(row, membersOf(row.id), clock, programmeProgress[row.id]),
         artefacts: programmeArtefacts(msp, row.id),
       }));
     // A standalone project is public only when it is active/paused AND carries a board or a card
@@ -1040,7 +1045,7 @@ window.CONVEYOR_DELIVERY = (function () {
       ...rows
         .filter((row) => row.status === "closed")
         .map((row) => ({
-          ...rollUp(row, membersOf(row.id), clock),
+          ...rollUp(row, membersOf(row.id), clock, programmeProgress[row.id]),
           artefacts: programmeArtefacts(msp, row.id),
         }))
         .filter((row) => Number.isFinite(row.start)),
@@ -1054,7 +1059,8 @@ window.CONVEYOR_DELIVERY = (function () {
         )
         .sort((a, b) => (b.end ?? b.start) - (a.end ?? a.start)),
     ];
-    if (!completed.length) return { programmes, standalone };
+    const portfolio = (progress || {}).portfolio || null;
+    if (!completed.length) return { programmes, standalone, portfolio };
     const marker = {
       group: true,
       section: "history",
@@ -1062,7 +1068,7 @@ window.CONVEYOR_DELIVERY = (function () {
       label: "Completed · history",
       sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
     };
-    return { programmes, standalone: [...standalone, marker, ...completed] };
+    return { programmes, standalone: [...standalone, marker, ...completed], portfolio };
   }
 
   // L2: one programme's projects (completed included — a programme's history is its own)
@@ -1096,6 +1102,16 @@ window.CONVEYOR_DELIVERY = (function () {
       const tranche = key === "—" ? null : (a.stateByNumber || new Map()).get(Number(key));
       const done = rows.filter((row) => row.state === "completed").length;
       const entry = tranche && tranche.id ? snapshotTranches[tranche.id] || null : null;
+      // A snapshot without this tranche entry still carries each member row's own counts (the
+      // project fallback or the card projection): the group states their sum instead of going
+      // silent, so the tranche level is never blank while its projects have counts.
+      const memberDone = rows.reduce((acc, row) => acc + (row.done || 0), 0);
+      const memberTotal = rows.reduce((acc, row) => acc + (row.total || 0), 0);
+      const counts = entry
+        ? `${entry.done}/${entry.total} work packages`
+        : memberTotal
+          ? `${memberDone}/${memberTotal} work packages`
+          : null;
       const integrity = entry
         ? `${entry.unproven ? ` · ${entry.unproven} done_unproven` : ""}${
             entry.inconsistent ? ` · ${entry.inconsistent} inconsistent` : ""
@@ -1109,7 +1125,7 @@ window.CONVEYOR_DELIVERY = (function () {
             ? "Tranche not recorded"
             : `Tranche ${key}${tranche ? ` · ${tranche.state || "planned"}` : ""}`,
         sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed${
-          entry ? ` · ${entry.done}/${entry.total} work packages` : ""
+          counts ? ` · ${counts}` : ""
         }${integrity}`,
         progress: entry,
       });
