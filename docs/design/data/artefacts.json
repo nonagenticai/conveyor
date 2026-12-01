@@ -18784,9 +18784,22 @@
       "title": "Project Wbs — One organisation loop",
       "unit": "artefact:T12:project-wbs:346eb637f635d62b",
       "updated_at": "2026-11-30T16:06:23.579829+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "architecture-artifact-instance",
+      "created_at": "2026-12-01T06:55:59.865602+00:00",
+      "id": "01a23063-8bee-7430-a9d2-85773d99c81b",
+      "kind": "document",
+      "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+      "publishable": true,
+      "published_at": "2026-12-01T06:56:09.429852+00:00",
+      "title": "T19F — Decision-forum process flow — step table",
+      "unit": "T19F",
+      "updated_at": "2026-12-01T06:56:09.429852+00:00"
     }
   ],
-  "generated_at": "2026-11-30T16:06:23.579829+00:00",
+  "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "governed_assets": [
     {
       "confidence": null,
@@ -18864,6 +18877,27 @@
     },
     {
       "confidence": null,
+      "created_at": "2026-12-01T16:59:51.573872+00:00",
+      "effort": null,
+      "id": "01a2328c-6706-71c3-a9d9-bf765184c4db",
+      "impact": null,
+      "key": "correction_the_demo_credit_p1_was_resolved_before_the_gemba_walk",
+      "kind": "adr",
+      "links": {},
+      "meta": {},
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Correction — the demo-credit P1 was resolved before the GEMBA-WALK reopen (2026-12-01)",
+      "updated_at": "2026-12-01T17:00:02.907381+00:00",
+      "version": 3
+    },
+    {
+      "confidence": null,
       "created_at": "2026-11-29T14:20:25.668149+00:00",
       "effort": null,
       "id": "01a227ad-b6d0-774f-b76f-94d60f1ff5f8",
@@ -18923,6 +18957,27 @@
       "supersedes_id": null,
       "title": "Programme appraisal",
       "updated_at": "2026-11-29T14:20:43.783516+00:00",
+      "version": 3
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-01T16:57:24.949092+00:00",
+      "effort": null,
+      "id": "01a2328a-2a42-7458-b60b-276d2ccd5d9a",
+      "impact": null,
+      "key": "reopen_gemba_walk_the_pending_closure_review_and_the_owner_s_dir",
+      "kind": "adr",
+      "links": {},
+      "meta": {},
+      "owner_user_id": null,
+      "phase_code": null,
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Reopen GEMBA-WALK — the pending closure review and the owner's direction of 2026-12-01",
+      "updated_at": "2026-12-01T16:57:59.963023+00:00",
       "version": 3
     },
     {
@@ -21078,6 +21133,39 @@
       "title": "Search gate zzsearch1795162188936",
       "updated_at": "2026-11-20T08:09:49.183993+00:00",
       "version": 1
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-01T06:46:45.489792+00:00",
+      "effort": null,
+      "id": "01a2305b-170d-7352-a8ae-ac75f63cb2e0",
+      "impact": null,
+      "key": "t19f-decision-forum-bpmn-v1",
+      "kind": "sop_source",
+      "links": {},
+      "meta": {
+        "converter_version": "bpmn@1",
+        "filename": "t19f_decision_forum.bpmn",
+        "knowledge_pack_ref": "",
+        "media_type": "application/xml",
+        "review": {
+          "by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+          "kind": "rule"
+        },
+        "sha256": "540e93d9f309e1603ec57a439f1072e4c168fa6d690ae730627c44dc2d8af7c1",
+        "source_kind": "bpmn"
+      },
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "phase_code": null,
+      "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "T19F — Decision-forum process flow",
+      "updated_at": "2026-12-01T06:51:36.77348+00:00",
+      "version": 4
     }
   ],
   "schema": "design-snapshot/v1"

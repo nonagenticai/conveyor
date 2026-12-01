@@ -138,33 +138,6 @@
     },
     {
       "class": [
-        "project-brief",
-        "evidence",
-        "inception-analysis",
-        "architecture-analysis",
-        "architecture-design",
-        "architecture-artifact",
-        "statement-of-architecture-work",
-        "delivery-contract",
-        "compliance-review",
-        "project-wbs",
-        "project-baseline",
-        "project-registers",
-        "change-control",
-        "user-stories",
-        "acceptance-criteria",
-        "definition-of-ready",
-        "definition-of-done"
-      ],
-      "field": "expected_outputs",
-      "project": "GEMBA-WALK",
-      "recorded": [
-        "project-brief",
-        "evidence"
-      ]
-    },
-    {
-      "class": [
         "vision",
         "blueprint",
         "business-case",
@@ -1680,7 +1653,7 @@
     "source": "docs/evidence/conformance-gap-register.json",
     "total": 2
   },
-  "generated_at": "2026-11-30T16:06:23.579829+00:00",
+  "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "projects": [
     {
       "class": "programme",
@@ -2630,7 +2603,7 @@
         "now": []
       },
       "name": "The Gemba Walk — a separate game-style client",
-      "status": "closed",
+      "status": "active",
       "tranche": 0
     },
     {
@@ -21113,6 +21086,15 @@
           "status": "active",
           "title": "Acceptance Criteria — T19F Decision-Forum Governance (retrospective, 2026-11-29)",
           "version": 1
+        },
+        {
+          "hash": "2eaab05deec74b59f2962d07ca3a152dc71fe554ec59451348e2898c00df2112",
+          "id": "01a23063-8bee-7430-a9d2-85773d99c81b",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a23063-8bee-7430-a9d2-85773d99c81b.html",
+          "status": "active",
+          "title": "T19F — Decision-forum process flow — step table",
+          "version": 1
         }
       ],
       "due_state": "due",
@@ -24849,7 +24831,7 @@
   "standard_version": 4,
   "totals": {
     "declared": 891,
-    "documents": 1440,
+    "documents": 1441,
     "evidenced": 945,
     "missing": 119,
     "projects": 52,

@@ -2,7 +2,7 @@
   "counts": {
     "P0": 0,
     "P1": 0,
-    "P2": 2,
+    "P2": 1,
     "P3": 0
   },
   "excluded_test_projects": [],
@@ -14,19 +14,11 @@
       "rule": "dependency_untyped",
       "severity": "P2",
       "subject": "programme"
-    },
-    {
-      "detail": "seed status 'active' != live status 'closed'",
-      "disposition": "rework",
-      "evidence": null,
-      "rule": "seed_live_drift",
-      "severity": "P2",
-      "subject": "GEMBA-WALK"
     }
   ],
   "snapshot": {
-    "generated_at": "2026-11-30T16:06:23.579829+00:00",
-    "git_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
+    "generated_at": "2026-12-01T06:56:09.429852+00:00",
+    "git_sha": "8ff705a42545c2b0ad79103d9e9a195e2d69e316",
     "path": "data",
     "tenant": "nonagentic"
   },

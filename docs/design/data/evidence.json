@@ -161,9 +161,14 @@
       "sha256": "ed3ef52ce9ba9cca194d7069693bf11a40fdc573443e92585c82c8117f66af2a"
     },
     {
+      "bytes": 33588,
+      "path": "docs/design/architecture/data-architecture.md",
+      "sha256": "b3d067c6a11f2b6b83009ddbabba60e0270709109a730dab4df1749b66c2db23"
+    },
+    {
       "bytes": 2391,
       "path": "docs/design/data/conformance.md",
-      "sha256": "12e8a1cd64c3306bd40062789fb03b14b48ffdc907aa81fd0ad9b333e41b3c0f"
+      "sha256": "bce1c3be3c3a2c0bd8262031ae2311d2a96ff88ca65d423e6baa066b7ab31799"
     },
     {
       "bytes": 10927,
@@ -513,7 +518,7 @@
     {
       "bytes": 2391,
       "path": "docs/evidence/conformance-gap-register.md",
-      "sha256": "12e8a1cd64c3306bd40062789fb03b14b48ffdc907aa81fd0ad9b333e41b3c0f"
+      "sha256": "bce1c3be3c3a2c0bd8262031ae2311d2a96ff88ca65d423e6baa066b7ab31799"
     },
     {
       "bytes": 33072,
@@ -594,6 +599,11 @@
       "bytes": 1587,
       "path": "docs/evidence/record/inputs/safe-tr3/system-demo.md",
       "sha256": "598e60361b43f5fa0bff696db4ae4c0cbe30a3ab1499bc38ffdc59a21c753eac"
+    },
+    {
+      "bytes": 2583,
+      "path": "docs/evidence/record/inputs/tr13-exec/README.md",
+      "sha256": "de4a2675820bda8710f7e21e3dd3e38f31a9f467fcfbe75f6c2dc825f19e206b"
     },
     {
       "bytes": 2249,
@@ -824,6 +834,11 @@
       "bytes": 336,
       "path": "docs/evidence/rework/T11/acts.md",
       "sha256": "4633ba8c8eadb27b36d8ab1b6fc2ac5b355e8bd43ebedf1acf2060703a3d4e9e"
+    },
+    {
+      "bytes": 178,
+      "path": "docs/evidence/rework/T12/acts.md",
+      "sha256": "ad9e9c63a4a4f9a26dbba62b95f71f50916f9f6dd44fb46477416385ce2be5f5"
     },
     {
       "bytes": 1579,
@@ -1354,6 +1369,36 @@
       "bytes": 3124,
       "path": "docs/evidence/rework/batch/tranche-12/T15-bodies/T15/project-wbs.md",
       "sha256": "3fda7fd7daed5accba9dfe0b7e36e2ca7f162818433351f6198fbb5ae8e17990"
+    },
+    {
+      "bytes": 5579,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/change-control.md",
+      "sha256": "ad1a10b4265742719b3affe2b5f3d6876c937bdbda4f2ee75969ce453e10e9e3"
+    },
+    {
+      "bytes": 19560,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/compliance-review.md",
+      "sha256": "1bb7614fb217f74b7118e6905f4c6b4e85a308bbe5b015111ab2248ebdbef743"
+    },
+    {
+      "bytes": 13581,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/delivery-contract.md",
+      "sha256": "1322a08e45b8f9a25d4752d2ffa74f4481e5b24ba54014d64372fd8f1eda2c8d"
+    },
+    {
+      "bytes": 101934,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-baseline.md",
+      "sha256": "56652bf35ebdc951cf87221ad4d074ba4c2f8bea85e8a793bfaa205ff29c841b"
+    },
+    {
+      "bytes": 21228,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-registers.md",
+      "sha256": "2ff3de9cd10e4dbd758bc1821b37a4b106b111a2b3f39c20b15406abda30a866"
+    },
+    {
+      "bytes": 3204,
+      "path": "docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-wbs.md",
+      "sha256": "346eb637f635d62bb16c27d53f080d3e681c0f7cdcc0da855d8b7d9cc4ade154"
     },
     {
       "bytes": 8274,
@@ -2554,6 +2599,86 @@
       "bytes": 29737,
       "path": "docs/evidence/rework/tranche-12/readiness-gate.md",
       "sha256": "cafe1142289ca471cdd138ce8ea8dbbf38b333244ca5461d83648776c59f4778"
+    },
+    {
+      "bytes": 1634,
+      "path": "docs/evidence/rework/tranche-13/evidence/closure.md",
+      "sha256": "4a06a542a893e060bc74749f349ecca794abec5d1c55b97216b829a1047bfc82"
+    },
+    {
+      "bytes": 402,
+      "path": "docs/evidence/rework/tranche-13/evidence/demo-cadence.md",
+      "sha256": "d2c14d42944c14fb7a7c89621afb7df27e713d953b03773f4fb54c14ae2c4c6a"
+    },
+    {
+      "bytes": 658,
+      "path": "docs/evidence/rework/tranche-13/evidence/lesson.md",
+      "sha256": "10e973984e5d79f46ea0dfd5d1df13680a7a61f557b9366f8f507be6a21058f3"
+    },
+    {
+      "bytes": 637,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-approval.md",
+      "sha256": "84184b55fb630c1900e3e46b4c72aeeca7bb56e9aac43b94a55745dd62006976"
+    },
+    {
+      "bytes": 469,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-cadence.md",
+      "sha256": "bdaab1dc6833619a76fb2eb8c0c7377ab0b7a12bd0b23729a8f8095a49917279"
+    },
+    {
+      "bytes": 2482,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-corrections.md",
+      "sha256": "4fbfe8e4a750a393bab0651ec2ccc150cb2e2e2716b1307f7447eb96791e2ec7"
+    },
+    {
+      "bytes": 648,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-documents-unit.md",
+      "sha256": "8a22e0c2fcb47a5a0005eb1ad8bc990a1888ab2f8c70121e72dcf07c7ff8eefd"
+    },
+    {
+      "bytes": 579,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-meta.md",
+      "sha256": "3349520eaab3862330934603d7f1218e2f69a53d545fb22d27aefc343e83def1"
+    },
+    {
+      "bytes": 370,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-objectives.md",
+      "sha256": "21a3031d6bdbbed4ace0517eca8eba707940972ad0ba1742c3908cbb25254e4a"
+    },
+    {
+      "bytes": 528,
+      "path": "docs/evidence/rework/tranche-13/evidence/pi-plan.md",
+      "sha256": "59a54a49b9677587f9f4b6ecc905176a8845bd230596daeb8ed88549656fbcf0"
+    },
+    {
+      "bytes": 399,
+      "path": "docs/evidence/rework/tranche-13/evidence/refinement-cadence.md",
+      "sha256": "0cc579a6053252ff456aef23c789aebcf5ca50a6d2fb9ec49a14fb1b71796ae3"
+    },
+    {
+      "bytes": 530,
+      "path": "docs/evidence/rework/tranche-13/evidence/refinement-wsjf.md",
+      "sha256": "c5e3425fb5260c50c4f21df8c32e9fd0b4a4390dfb48bba6c6039daa689b704e"
+    },
+    {
+      "bytes": 326,
+      "path": "docs/evidence/rework/tranche-13/evidence/retro-cadence.md",
+      "sha256": "f1ee3f6014f06f0e62d335ee8ecde26abfb60fcb251e278e6f07b5dd3b554aff"
+    },
+    {
+      "bytes": 6657,
+      "path": "docs/evidence/rework/tranche-13/execution-readiness.md",
+      "sha256": "1024bceb47d983635e6c3c7c48429a8199eab5451e40cd95064261e3b8c110f3"
+    },
+    {
+      "bytes": 10744,
+      "path": "docs/evidence/rework/tranche-13/readiness-gate.md",
+      "sha256": "4828ef6d80c5f8fcf28b72534fc1b0cd39bbcb8c1cdd21df61d523c5ff387da1"
+    },
+    {
+      "bytes": 4044,
+      "path": "docs/evidence/rework/tranche-13/rehearsal.md",
+      "sha256": "b2c3e132ad8240b20aa3ed3236a60f18f642f6ee63c0129690706c68ccca3bd8"
     },
     {
       "bytes": 3663,
@@ -3866,9 +3991,9 @@
       "sha256": "b15333b84f9f8e3f945abf0457e8160e864fb8b2f0907385929b2da910ceb53a"
     },
     {
-      "bytes": 15834,
+      "bytes": 15992,
       "path": "docs/evidence/v2-coverage.md",
-      "sha256": "bd8adf7244ef59247068a41bea1f73987aedb4d5619a6cc970156be3042424ff"
+      "sha256": "e8653c8969a25c636452a5a94bf10796d40dfc35fc28d8632148c3c377149312"
     },
     {
       "bytes": 5316,
@@ -3951,9 +4076,9 @@
       "sha256": "13ff55fd014b32d4f0464e37b3624e2e37883d91450bd6a0cbf9701d9edff76e"
     },
     {
-      "bytes": 31030,
+      "bytes": 32501,
       "path": "docs/plans/03-DELIVERY.md",
-      "sha256": "6fd80ad6bd66465f8dd442996acaf20e5359f4ad5bbf8fc1a4c56739d94a13af"
+      "sha256": "3137874563d2b79ad65b2494a344cdc28601749192eec93bf02f29d7897a15e5"
     },
     {
       "bytes": 10911,
@@ -3971,9 +4096,9 @@
       "sha256": "16b6910f7805ff530b8a75c1d7211a2d1df5789d0188145d0b84ba41c56822ad"
     },
     {
-      "bytes": 14993,
+      "bytes": 16441,
       "path": "docs/plans/07-BDD-DELIVERY.md",
-      "sha256": "0f356cd319cbe561a4fab81b0f4b0c5dcf92c6cf32c5c20db4c1e7c2d267f3b2"
+      "sha256": "626c1921b12f104219ec2a8b8b6303c46a1696d237beb0dfaeb3a307cc187604"
     },
     {
       "bytes": 34375,
@@ -4123,7 +4248,7 @@
     {
       "bytes": 12375,
       "path": "docs/plans/T20-org-charts-and-chain-of-command.md",
-      "sha256": "8f2a508bdd16aaafc75647fd9da194a57f2941ac7823b7c256509f96ecce3212"
+      "sha256": "8a8f42351a95f8b9a9ea58542d7258d252f39570bb9e145526413b59797afea7"
     },
     {
       "bytes": 2667,
@@ -4159,6 +4284,11 @@
       "bytes": 18561,
       "path": "docs/plans/T9-architecture-capability.md",
       "sha256": "244030e0a23f20220656fa756a439cbdafef8a78df38b8231b534b46ae1739a3"
+    },
+    {
+      "bytes": 15241,
+      "path": "docs/plans/asset-authoring.md",
+      "sha256": "32e73aa786e8a24f92ff65dc6f8836849991adf47af6d3c147f6781dfac67371"
     },
     {
       "bytes": 29564,
@@ -4466,6 +4596,6 @@
       "sha256": "5ca548a564b535110d1b351e1adcc8538bd03587bd4e184897b50748d7a2f53a"
     }
   ],
-  "generated_at": "2026-11-30T16:06:23.579829+00:00",
+  "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "schema": "design-snapshot/v1"
 }

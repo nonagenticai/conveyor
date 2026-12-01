@@ -7540,7 +7540,7 @@
     "unknown_targets": [],
     "untyped": 168
   },
-  "generated_at": "2026-11-30T16:06:23.579829+00:00",
+  "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "lessons": [
     {
       "cadence_id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
@@ -35538,18 +35538,20 @@
           "docs/plans/slices/S00-usage-inventory.md §2 and §8"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "Planka's database cannot evidence usage: four boards and five test cards",
-      "updated_at": "2026-11-29T13:22:01.688913+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:18.766174+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -35566,18 +35568,20 @@
           "docs/plans/slices/S00-usage-inventory.md §2 and §8"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The execution census covers three days, so it cannot answer quarterly use",
-      "updated_at": "2026-11-29T13:22:03.686234+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:02.572188+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -36469,7 +36473,9 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": "certain",
       "programme_id": null,
@@ -36479,8 +36485,8 @@
       "severity": "low",
       "status": "open",
       "title": "The parity contract does not yet name S04's actions",
-      "updated_at": "2026-11-28T12:27:59.357518+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:26.683431+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -36495,7 +36501,9 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": "certain",
       "programme_id": null,
@@ -36505,8 +36513,8 @@
       "severity": "low",
       "status": "open",
       "title": "The pre-rework receipt was red on the delivery contract and the artefact set",
-      "updated_at": "2026-11-28T12:28:01.171248+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:22.602146+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -36772,18 +36780,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "response": "Have the tranche-4 review ratify the retrospective exception and this re-close in one decision, or return S05 to the board.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "The close preceded tranche 4's authorisation by three days and rests only on an accepted P0 exception",
-      "updated_at": "2026-11-28T20:46:02.261581+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:34.606794+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -36798,18 +36808,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
       "response": "Measure the per-event envelope and the List.type transitions when the fork is restored, and keep the S14 cutover adapter deferred until then.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified",
-      "updated_at": "2026-11-28T20:46:03.808118+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:30.607592+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37104,18 +37116,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
       "response": "Run the acceptance instrument and the ten gate binaries; record a receipt per property; re-review the Phase-G level against that evidence before any close decision.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "The record claims built but carries no Phase-G compliance review or acceptance run",
-      "updated_at": "2026-11-29T16:39:26.658139+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:43.152811+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37130,18 +37144,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
       "response": "Re-run the multicast approval test under full-suite load at the rework head and record the timing; raise a new issue if the timeout reproduces.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "Issue #604 closed with the multicast approval test timing out at 10 s under full-suite load",
-      "updated_at": "2026-11-29T16:39:29.757911+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:38.905379+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37481,18 +37497,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
       "response": "This pack is the repair: the lifecycle set, the receipt and the Phase-G review are authored and verified at the pinned snapshot; the deferred agent-app run stays S14's gate.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The record claimed built but carried no charter, baseline, contract or Phase-G review",
-      "updated_at": "2026-11-29T17:39:32.482743+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:51.365373+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37507,18 +37525,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
       "response": "At S14, capture the importer's output for this conveyor's tool list and attach it to the cutover evidence; close this issue row against that capture.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The agent app's own importer is not executed in this repository",
-      "updated_at": "2026-11-29T17:39:34.589539+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:47.320469+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37888,18 +37908,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "response": "Supplied by this pack and proved by the project's receipt at the pinned snapshot.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record claimed built while carrying no charter, baseline, contract or Phase-G review",
-      "updated_at": "2026-11-29T20:43:58.497377+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:03.134694+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37914,18 +37936,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "response": "The corrected assertion is the one the receipt runs; the mistake is recorded so the pattern is not reintroduced by a later zero-match filter.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "The gate's first form could never match, and its zero-match run exited green",
-      "updated_at": "2026-11-29T20:44:00.243398+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:59.416201+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -37940,18 +37964,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
       "response": "Document the polling-only contract in the project brief and treat a push or percentage request as a new unit rather than a defect in this one.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "A progress percentage and push delivery are absent by scope, not by omission",
-      "updated_at": "2026-11-29T20:44:02.187262+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:16:55.536376+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -38407,18 +38433,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
       "response": "This pack supplies the closure review and the project-brief and evidence outputs the close gate declares; the factory declares the closure outputs and the project is re-closed through the gate with a receipt.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The project row is closed with no closure review and an empty closure-outputs declaration",
-      "updated_at": "2026-11-29T21:21:43.621343+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:15.127228+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -38433,18 +38461,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
       "response": "This pack authors the charter, the seven-artefact Phase A–D set, the five register kinds, the WBS deliverable, the delivery contract, the Phase-G review, the project brief, the evidence output and the closure review; the factory publishes them and the receipt is read against the manifest.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "Nine mandatory records were never published for S06d",
-      "updated_at": "2026-11-29T21:21:45.571392+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:11.146664+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -38459,18 +38489,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
       "response": "Run the full workspace suite on the pull request that lands this pack and record the result against this issue; close it only on a clean whole-workspace run at the pinned revision.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The full workspace suite was not repeated end-to-end after the five-failure fix",
-      "updated_at": "2026-11-29T21:21:47.67923+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:06.906215+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -38841,18 +38873,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The snapshot carries no linked issue and no baseline row",
-      "updated_at": "2026-11-28T20:50:40.933302+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:22.843291+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -38867,18 +38901,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The plan §10.3 open question still assumes outline and outline_node exist",
-      "updated_at": "2026-11-28T20:50:42.350471+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:19.073356+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39482,18 +39518,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "response": "Register documents.ingest as kind internal once a reachable strata_ingest target and a sealed strata_ingest.token exist, then exercise the POST /api/ingest/jobs path and store jobs[0].job_id in document.external_ref.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "documents.ingest is the one declared action of 27 not registered",
-      "updated_at": "2026-11-28T20:57:11.74221+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:34.74914+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39508,18 +39546,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "response": "Reconcile the plan frontmatter with the project meta at the tranche-4 review and record the decision in the plan of record.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The plan frontmatter reads planned while the project meta says measured_status built",
-      "updated_at": "2026-11-28T20:57:13.31177+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:30.949124+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39534,18 +39574,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "response": "Re-verify each linked issue's acceptance at the tranche-4 review or carry the closed record as the accepted basis for the retrospective close; do not infer a fresh pass.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The nine linked issues are recorded closed but their acceptance is not re-verified",
-      "updated_at": "2026-11-28T20:57:15.053735+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:26.898182+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39945,18 +39987,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
       "response": "This pack is the repair: the lifecycle set, the receipt and the Phase-G review are authored and content-checked at the pinned snapshot; the deployed UI and router proof stay S12 and S14 work.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The record was closed with no charter, baseline, contract, artefact set or Phase-G review",
-      "updated_at": "2026-11-29T17:44:30.957736+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:50.642759+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39971,18 +40015,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
       "response": "Record the built paths in this pack and correct the plan's deliverable block on the next non-retrospective edit; do not renumber or move the migration, which is forward-only.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The slice plan's deliverable paths have drifted from the tree",
-      "updated_at": "2026-11-29T17:44:33.202581+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:46.781722+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -39997,18 +40043,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
       "response": "Correct the module header to the tested refusal when the file is next edited; the pack records the suite's behaviour and does not restate the stale comment as fact.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The agent-surface module header contradicts the suite on the omitted-call refusal",
-      "updated_at": "2026-11-29T17:44:35.355848+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:42.687921+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -40023,18 +40071,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
       "response": "Keep the extra suites in the evidence set and name their provenance in the evidence output; reconcile the plan's build order only if a future slice edits that section.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The suite set has grown beyond the plan's eight named API suites",
-      "updated_at": "2026-11-29T17:44:37.397871+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:38.803692+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -40509,18 +40559,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
       "response": "This pack is the repair: it supplies the charter, the seven artefacts, five registers, the contract, the WBS, the Phase-G review, both declared outputs and the closure review; the factory re-runs the 17-check manifest in acceptance/programme/S11.toml after publishing.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "The project was closed with no lifecycle set and its receipt is red",
-      "updated_at": "2026-11-29T17:49:58.385134+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:02.037757+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -40535,18 +40587,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
       "response": "Amend the plan's §7 code names and its migration reference to match the tree; do not change running code to match a document.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "Plan and tree disagree on two names a reader would run",
-      "updated_at": "2026-11-29T17:50:00.346554+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:58.258771+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -40561,18 +40615,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
       "response": "Read the fresh receipt's rework_resolution check on the pinned snapshot; if the P0 package still appears there, the snapshot predates the authorisation and the receipt must be rebuilt.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The pre-rework receipt carried a P0 unauthorised-tranche package from the pre-authorisation snapshot",
-      "updated_at": "2026-11-29T17:50:02.090641+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:17:54.496788+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -40994,18 +41050,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The gate's state half was repaired by #965",
-      "updated_at": "2026-11-30T07:28:25.794802+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:14.151164+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41020,18 +41078,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "Eight specs missed one state; screen 16 lacked a dedicated spec",
-      "updated_at": "2026-11-30T07:28:28.828173+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:10.321463+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41046,18 +41106,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The row was closed with no published closure review and no declared outputs",
-      "updated_at": "2026-11-30T07:28:32.148055+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:05.910063+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41427,18 +41489,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
       "response": "Supplied by this pack: the closure and closure-review outputs, the charter, the artefact index, the five registers, the delivery contract and the Phase-G review, all read at the pinned snapshot.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record closed the project without a closure review or the lifecycle set",
-      "updated_at": "2026-11-29T21:31:45.276461+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:26.128181+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41453,18 +41517,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
       "response": "Take one of the two routes the finding names: ship a minimal catalogue with a resolving test, or withdraw the built claim for item 13; the ledger gains resolved_by only with the commit, test and evidence for the chosen route.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "v1-s13-1: the reusable workflow catalogue is unshipped while the slice is marked built",
-      "updated_at": "2026-11-29T21:31:47.152873+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:22.318229+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41479,18 +41545,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
       "response": "Record the first live judge call's shape in the evidence, and keep the map's live position derived per card until a decision changes it; neither default blocks the record close.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "The judge's live call and the map's live-status source remain open questions",
-      "updated_at": "2026-11-29T21:31:49.245085+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:18.285559+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -41983,12 +42051,12 @@
       "programme_id": null,
       "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "Issue #29 remains open: the cutover plan rewrite for independent deployment",
-      "updated_at": "2026-11-30T08:39:59.829569+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:34.236033+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42013,12 +42081,12 @@
       "programme_id": null,
       "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The P6 release receipt is absent at HEAD",
-      "updated_at": "2026-11-30T08:40:02.800544+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:30.045861+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42244,18 +42312,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
       "response": "Supplied by this pack and proved by the project's receipt at the pinned snapshot.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record carried no charter, baseline, contract or Phase-G review",
-      "updated_at": "2026-11-29T20:49:31.742172+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:46.477738+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42270,18 +42340,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
       "response": "Author and publish the declared outputs in this pack and read the finding off the receipt.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "A declared output was unpublished, so the pack surface and the record disagreed",
-      "updated_at": "2026-11-29T20:49:33.683478+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:42.236566+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42296,18 +42368,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
       "response": "Record the exclusion's correction in the evidence output so a later session does not restore the wider pattern.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "The build record's grep exclusion was wrong and hid capability files",
-      "updated_at": "2026-11-29T20:49:35.735361+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:38.043238+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42763,18 +42837,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
       "response": "Supplied by this pack and proved by the project's receipt at the pinned snapshot.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record claimed built while carrying no charter, baseline, contract or Phase-G review",
-      "updated_at": "2026-11-29T20:57:12.310202+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:58.640115+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42789,18 +42865,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
       "response": "Carry the deferral into S17's acceptance and record it in the tranche-7 review's risk section rather than treating retention as delivered.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "Retention is declared at ninety days but its prune schedules are S17's",
-      "updated_at": "2026-11-29T20:57:14.415502+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:54.629532+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -42815,18 +42893,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
       "response": "Keep `unknown` as its own report bucket and refuse to fold it into `miss` in any downstream aggregate.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "A provider that omits the cache class records unknown rather than a guess",
-      "updated_at": "2026-11-29T20:57:16.491397+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:18:50.64874+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -43487,18 +43567,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
       "response": "Supplied by this pack and read off the project's receipt at the pinned snapshot; the product gate stays the build lane's.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record carried no charter, SoAW, artefact set, registers, contract, WBS or Phase-G review at the snapshot",
-      "updated_at": "2026-11-30T06:29:22.667051+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:10.801231+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -43513,18 +43595,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
       "response": "The two declared outputs and the WBS deliverable are authored here; the findings clear on the receipt rather than on an allowlist edit.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The two declared outputs were unpublished and the project had no WBS node",
-      "updated_at": "2026-11-30T06:29:27.208523+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:06.436296+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -43539,18 +43623,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
       "response": "Escalate to the programme owner with this pack's receipt; the tranche state is changed by their decision, never by a content file.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The project sits in tranche 9, whose authorisation is not a content pack's to give",
-      "updated_at": "2026-11-30T06:29:31.118831+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:02.48392+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -43982,18 +44068,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
       "response": "Supplied by this pack and read off the project's receipt at the pinned snapshot; the product gate stays the build lane's.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record carried no charter, baseline, artefact set, contract or Phase-G review",
-      "updated_at": "2026-11-29T21:41:19.501907+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:27.399628+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44008,18 +44096,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
       "response": "Authored in this pack's documents array and published by the factory; the receipt is read at the pinned snapshot.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The declared delivery-standard documents were absent, so the project's standard set was incomplete",
-      "updated_at": "2026-11-29T21:41:26.62027+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:22.822023+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44034,18 +44124,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
       "response": "The two declared outputs and the WBS deliverable are authored here; the findings clear on the receipt rather than on an allowlist edit.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "Two declared outputs were unpublished and the project had no WBS node",
-      "updated_at": "2026-11-29T21:41:38.275554+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:18.83287+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44060,18 +44152,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
       "response": "Escalate to the programme owner with this pack's receipt; the tranche state is changed by their decision, never by a content file.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The tranche itself has no gate decision, which no content pack can supply",
-      "updated_at": "2026-11-29T21:41:40.145004+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:14.921145+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44531,18 +44625,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
       "response": "This pack supplies the closure review and the project-brief and evidence outputs the close gate declares; the factory declares the closure outputs and the project is re-closed through the gate with a receipt.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The row is closed with no closure review and an empty closure-outputs declaration",
-      "updated_at": "2026-11-30T06:40:34.744224+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:39.497801+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44557,18 +44653,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
       "response": "Read the plan's §7 as history; when the slice is re-verified, run the named suites and the preflight workflow and record the exit codes against this issue rather than re-enacting the retired command.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The plan's §7 gate text still names rbuild --gate, retired by the owner on 2026-11-20",
-      "updated_at": "2026-11-30T06:40:39.594348+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:35.081357+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44583,18 +44681,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
       "response": "Read 0029 as the delivered migration and treat §6 step 1's number as pre-build text; correct the plan's step 1 when the lane next touches it.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The plan's §6 step 1 cites migration 0027 while its §5 records the build-time correction to 0029",
-      "updated_at": "2026-11-30T06:40:43.55533+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:31.31647+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -44990,18 +45090,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
       "response": "Supplied by this pack and read off the project's receipt at the pinned snapshot; the product gate stays the build lane's.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The record carried no charter, baseline, artefact set, contract or Phase-G review",
-      "updated_at": "2026-11-30T06:54:54.346741+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:52.136551+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -45016,18 +45118,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
       "response": "The two declared outputs and the WBS deliverable are authored here; the findings clear on the receipt rather than on an allowlist edit.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "Two declared outputs were unpublished and the project had no WBS node",
-      "updated_at": "2026-11-30T06:54:58.3137+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:47.941131+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -45042,18 +45146,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
       "response": "Escalate to the programme owner with this pack's receipt; the tranche state is changed by their decision, never by a content file.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "The tranche itself has no authorisation, which no content pack can supply",
-      "updated_at": "2026-11-30T06:55:02.315669+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:43.497034+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -46331,18 +46437,20 @@
           "docs/SPEC_V2.md#12 — the T3 row"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The mandatory artefact packages and the seed-live drift kept the project red",
-      "updated_at": "2026-11-28T12:41:35.582486+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:19:56.341906+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -46720,18 +46828,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
       "response": "Keep the project active, publish this retrospective record unwaived, and re-run the acceptance record once the live governance failures are fixed.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "docs/evidence/rework/T4.json is red: four governance checks fail at 2026-11-24T21:07:28Z",
-      "updated_at": "2026-11-28T21:29:22.174543+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:00.292205+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -46966,18 +47076,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The manifest pinned active against a closed row",
-      "updated_at": "2026-11-30T07:42:10.703554+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:12.292987+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -46992,18 +47104,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "Two P1 code findings are open after delivery",
-      "updated_at": "2026-11-30T07:42:13.797795+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:08.241185+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -47018,18 +47132,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The project's delivery contract was missing",
-      "updated_at": "2026-11-30T07:42:16.907221+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:04.367601+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -47379,12 +47495,12 @@
       "programme_id": null,
       "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The deploy applier gap: the live rollback ran through the deployment repository, not conveyor's applier",
-      "updated_at": "2026-11-30T08:50:22.199394+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:16.0657+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -47761,12 +47877,12 @@
       "programme_id": null,
       "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "Incident-reference lessons are a typed 422 until T7's table exists",
-      "updated_at": "2026-11-30T09:03:18.51483+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:19.699667+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48022,18 +48138,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The plan path docs/SPEC_V2.md#12 is a draft fragment, not a standalone plan file",
-      "updated_at": "2026-11-28T21:37:03.560014+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:31.47714+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48048,18 +48166,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "No tranche-level review of T9 is recorded",
-      "updated_at": "2026-11-28T21:37:04.863978+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:27.529983+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48074,18 +48194,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "No Architecture Board minutes are in the facts",
-      "updated_at": "2026-11-28T21:37:06.317661+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:23.529047+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48407,18 +48529,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P1",
       "status": "open",
       "title": "v1-p83-1: the tranche-review evidence check is presence-only",
-      "updated_at": "2026-11-28T21:03:23.904165+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:43.315801+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48433,18 +48557,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "v1-p82-5: PI materialisation is pinned to one project backlog",
-      "updated_at": "2026-11-28T21:03:25.380201+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:39.478344+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -48459,18 +48585,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "P2",
       "status": "open",
       "title": "v1-p83-5: programme status is writable without a tranche review",
-      "updated_at": "2026-11-28T21:03:26.7951+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:35.434025+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49009,18 +49137,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The closure review was never published",
-      "updated_at": "2026-11-30T15:54:46.705773+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:59.238168+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49035,18 +49165,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The manifest's gate text contradicted the record",
-      "updated_at": "2026-11-30T15:54:49.799903+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:55.38508+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49061,18 +49193,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "P7's live half is unexercised by owner ruling",
-      "updated_at": "2026-11-30T15:54:52.926531+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:51.339557+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49087,18 +49221,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The published snapshot and the replay record disagree on the status",
-      "updated_at": "2026-11-30T15:54:55.938327+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:20:47.317353+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49712,18 +49848,20 @@
           "crates/actions/tests/tool_platform.rs — the direct-write note"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "No production tool_binding writer exists — bindings are written directly in the suite",
-      "updated_at": "2026-11-28T12:33:44.737824+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:06.94937+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -49741,18 +49879,20 @@
           "issues #556 and #557"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "Catalogue actions and the estate import are deferred to T14",
-      "updated_at": "2026-11-28T12:33:46.784906+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:03.04826+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -50044,18 +50184,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "The 2026-11-24 snapshot carried no probe or live-call receipt (resolved by the 2026-11-26 run)",
-      "updated_at": "2026-11-28T19:26:41.029694+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:18.756383+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -50070,18 +50212,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "Issue 561 (research and Lean toolkits) was open while the record claimed the slice built (now closed)",
-      "updated_at": "2026-11-28T19:26:44.923136+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:14.889515+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -50096,18 +50240,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The plan fragment docs/SPEC_V2.md#12 is status draft and there is no standalone T14 slice plan",
-      "updated_at": "2026-11-28T19:26:48.815717+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:11.160391+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -50970,18 +51116,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
       "response": "Publish this retrospective pack — charter, scope baseline, the seven A–D artefacts, SoAW, delivery contract, Phase-G review, brief and evidence — and let the tranche-4 review verify the record is complete before any new close.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "The project closed without a charter, scope baseline, delivery contract, Phase-G review or published closure review",
-      "updated_at": "2026-11-28T21:12:39.507485+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:26.890057+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -50996,18 +51144,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
       "response": "Treat the SoAW and delivery contract as retrospective attestations; the tranche-4 review weighs that limit explicitly rather than reading them as approvals made at delivery time.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The statement of architecture work and delivery contract were missing at the snapshot and are supplied retrospectively",
-      "updated_at": "2026-11-28T21:12:41.00655+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:22.42192+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -51695,18 +51845,20 @@
           "docs/evidence/rework/DESIGN-PUBLISH.json — the failures array"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "Four mandatory packages remain unresolved P0/P1 at the 2026-11-25 record",
-      "updated_at": "2026-11-29T13:50:35.585582+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:30.851976+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -52305,18 +52457,20 @@
         ],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The live public window lags the committed pack until the next publish",
-      "updated_at": "2026-11-29T14:20:17.091794+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:34.605324+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -52791,18 +52945,20 @@
           "docs/SPEC_V2.md — §15.1 D61, D62, D63; §15.2 #21"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "D61, D62 and D63 are proposed, not accepted",
-      "updated_at": "2026-11-29T14:12:20.979936+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:42.880301+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -52820,18 +52976,20 @@
           "docs/SPEC_V2.md — §15.1 D64, D65, D66"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "The spec grew after the rework record",
-      "updated_at": "2026-11-29T14:12:22.629768+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:39.044958+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -53543,18 +53701,20 @@
           "docs/evidence/rework/P0.json — the failures array"
         ]
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "P0 was closed with no declared closure outputs at the 2026-11-25 record",
-      "updated_at": "2026-11-29T14:01:23.66604+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:46.803714+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -53710,18 +53870,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a20c80-b734-748a-b299-879ea19be681",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "T18-4 (issue #565) and T18-5 (issue #566) are open and T18-3c (issue #630) is blocked",
-      "updated_at": "2026-11-28T21:17:14.656899+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:55.240228+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -53736,18 +53898,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a20c80-b734-748a-b299-879ea19be681",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The project row still records measured_status proposed and plan_status draft while construction has advanced",
-      "updated_at": "2026-11-28T21:17:16.168862+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:50.98712+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54011,18 +54175,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "high",
       "status": "open",
       "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head",
-      "updated_at": "2026-11-28T21:21:52.652071+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:06.271101+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54037,18 +54203,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them",
-      "updated_at": "2026-11-28T21:21:54.064245+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:02.668783+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54063,18 +54231,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The live owner-seat gate has no record at the rework head",
-      "updated_at": "2026-11-28T21:21:55.570557+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:21:58.864573+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54362,18 +54532,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
       "response": "This pack is the repair; the receipt at the pinned snapshot is the proof, and the tranche-6 review is the closure forum.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "medium",
       "status": "open",
       "title": "The record carried no lifecycle set for T19F; this pack supplies it retrospectively",
-      "updated_at": "2026-11-29T17:55:03.445748+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:13.87818+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54388,18 +54560,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
       "response": "Close T19F in the tranche-6 review record and cite this deferral; do not close it in the rework factory, which would pre-empt the review.",
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": "low",
       "status": "open",
       "title": "Closure is deferred to the tranche-6 review by the plan's own §10",
-      "updated_at": "2026-11-29T17:55:05.140373+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:10.339249+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54689,6 +54863,7 @@
       "meta": {
         "finding": "pm_change_gate_unavailable",
         "issue": "#813",
+        "owner": "the programme office",
         "related_change": "01a21bf7-d0a1-7a30-a17b-bd0e4809b9df"
       },
       "owner_job_id": null,
@@ -54696,12 +54871,12 @@
       "programme_id": null,
       "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "PM change gate unavailable: no active PM job binding and no published proc-pm process",
-      "updated_at": "2026-11-27T07:46:58.970958+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:25.604185+00:00",
+      "version": 2
     },
     {
       "baseline_ref": "01a227ca-b75c-7d35-b283-d29cc845de6d",
@@ -54821,18 +54996,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The primacy decision is outstanding; the walk remains an alternative client",
-      "updated_at": "2026-11-29T14:54:08.390331+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:21.600681+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -54873,18 +55050,20 @@
         "decisions": [],
         "requirements": []
       },
-      "meta": {},
+      "meta": {
+        "owner": "the programme office"
+      },
       "owner_job_id": null,
       "probability": null,
       "programme_id": null,
       "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
       "response": null,
-      "review_at": null,
+      "review_at": "2026-12-08",
       "severity": null,
       "status": "open",
       "title": "The ops service URL gap behind /operations and /platform",
-      "updated_at": "2026-11-29T14:54:19.705727+00:00",
-      "version": 1
+      "updated_at": "2026-12-01T12:22:17.590764+00:00",
+      "version": 2
     },
     {
       "baseline_ref": null,
@@ -55477,9 +55656,9 @@
       "flags": [],
       "number": 0,
       "projects": {
-        "active": 1,
+        "active": 2,
         "archived": 0,
-        "closed": 7,
+        "closed": 6,
         "total": 8
       },
       "review": {
