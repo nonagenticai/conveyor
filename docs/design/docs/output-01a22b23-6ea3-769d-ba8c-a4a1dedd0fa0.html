@@ -23,7 +23,7 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="7347a67b0239a4c753b84292fa27ff99002a4f1583572400ad114fad3046b78f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7347a67b0239a4c753b84292fa27ff99002a4f1583572400ad114fad3046b78f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Statement of Architecture Work — S18 Kata continuous improvement (retrospective, Phase G)</h1>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="7347a67b0239a4c753b84292fa27ff99002a4f1583572400ad114fad3046b78f" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="6ace06654da501ec8b643c2da40ba83aaf1e335e"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7347a67b0239a4c753b84292fa27ff99002a4f1583572400ad114fad3046b78f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>6ace06654da501ec8b643c2da40ba83aaf1e335e</dd></div></dl><h1>Statement of Architecture Work — S18 Kata continuous improvement (retrospective, Phase G)</h1>
 <h2>Assignment</h2>
 <p>Assign S18 the kata loop's measuring instrument: the conveyor arm starts one conveyor run per benchmark instance through the public action surface, waits for the terminal state and takes the patch from the run's output; the run pins subject_kind and its version id; two runs are compared with S17's exact McNemar; and the improvement job records keep, revert or inconclusive with the delta. The statement is retrospective — it records the assignment the plan set and the state the 2026-11-28 snapshot carries.</p>
 <h2>Scope</h2>
@@ -36,7 +36,7 @@
 <p>The contract commits to one measurement path: every run is started, read and compared through benchmark_runs.start, benchmark_runs.get and benchmark_runs.compare, and the producer may not read benchmark_instance, write a case verdict, or run an instance in a tenant other than the run's. It commits to the trend as a query, an explicit promote per suite, and a regression flag that records rather than reverts. S17's benchmark.reap owns the stale case, so a dead job never holds a run.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · conveyor-e2e</code> at publish time.</span>
+      <span>Rendered from <code>Kata continuous improvement · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · conveyor-e2e</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

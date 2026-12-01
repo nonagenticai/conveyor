@@ -1,6 +1,6 @@
 window.CONVEYOR_REWORK = {
-  "generated_at": "2026-11-30T16:06:23.579829+00:00",
-  "git_sha": "b84e4ea26f912b54d248a6f66836c2c329924b0a",
+  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "git_sha": "9e505b06294c63f47a48f10d12a31da43cc87ae2",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-msp-benefit-transition-b8:PLATFORM",
@@ -448,7 +448,7 @@ window.CONVEYOR_REWORK = {
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-pmp-project-registers-gemba-walk:GEMBA-WALK",
-      "apply_to": "PLATFORM",
+      "apply_to": "GEMBA-WALK",
       "artefact": "project-registers",
       "baseline": null,
       "definition_of_done": [
@@ -720,142 +720,6 @@ window.CONVEYOR_REWORK = {
       "title": "Type the declared project dependencies"
     },
     {
-      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check seed_live_drift:GEMBA-WALK",
-      "apply_to": "PLATFORM",
-      "artefact": "seed_reconciliation",
-      "baseline": {
-        "disposition": "rework",
-        "earliest_expires": null,
-        "entries": 1,
-        "owners": []
-      },
-      "definition_of_done": [
-        {
-          "evidence": "",
-          "met": false,
-          "scenario": "seed_live_drift:GEMBA-WALK.1"
-        },
-        {
-          "evidence": "",
-          "met": false,
-          "scenario": "seed_live_drift:GEMBA-WALK.2"
-        }
-      ],
-      "definition_of_ready": [
-        {
-          "criterion": "Independent",
-          "evidence": "no declared dependency",
-          "met": true
-        },
-        {
-          "criterion": "Negotiable",
-          "evidence": "the rule seed_live_drift fixes the outcome; the remedy is settled at delivery",
-          "met": true
-        },
-        {
-          "criterion": "Valuable",
-          "evidence": "closes a P2 gap for GEMBA-WALK",
-          "met": true
-        },
-        {
-          "criterion": "Estimable",
-          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check seed_live_drift:GEMBA-WALK",
-          "met": true
-        },
-        {
-          "criterion": "Small",
-          "evidence": "1 subject(s) in one package",
-          "met": true
-        },
-        {
-          "criterion": "Testable",
-          "evidence": "each of the 2 scenario(s) carries @verify",
-          "met": true
-        }
-      ],
-      "depends_on": [],
-      "disposition": "rework",
-      "dod": [
-        {
-          "item": "The seeded project facts equal the live rows, or the drift is recorded and approved",
-          "met": false
-        },
-        {
-          "item": "The audit reports no seed_live_drift gap for the project",
-          "met": false
-        }
-      ],
-      "evidence": [
-        {
-          "file": "programme.json",
-          "rule": "seed_live_drift",
-          "source": "snapshot",
-          "subjects": [
-            "GEMBA-WALK"
-          ]
-        }
-      ],
-      "feature": "Feature: Reconcile the seed with the live rows\n\n  @verify=seed_live_drift:GEMBA-WALK.1\n  Scenario: The seeded project facts equal the live rows, or the drift is recorded and approved\n    Given the package seed_live_drift:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for seed_live_drift is applied\n    When the conformance audit runs again\n    Then The seeded project facts equal the live rows, or the drift is recorded and approved\n\n  @verify=seed_live_drift:GEMBA-WALK.2\n  Scenario: The audit reports no seed_live_drift gap for the project\n    Given the package seed_live_drift:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for seed_live_drift is applied\n    When the conformance audit runs again\n    Then The audit reports no seed_live_drift gap for the project\n",
-      "key": "seed_live_drift:GEMBA-WALK",
-      "kind": "RECORD",
-      "owner_project": "PLATFORM",
-      "rule": "seed_live_drift",
-      "scenarios": [
-        {
-          "given": [
-            "the package seed_live_drift:GEMBA-WALK covering GEMBA-WALK (1 subject)"
-          ],
-          "key": "seed_live_drift:GEMBA-WALK.1",
-          "name": "The seeded project facts equal the live rows, or the drift is recorded and approved",
-          "then": [
-            "The seeded project facts equal the live rows, or the drift is recorded and approved"
-          ],
-          "when": [
-            "the remedy for seed_live_drift is applied",
-            "the conformance audit runs again"
-          ]
-        },
-        {
-          "given": [
-            "the package seed_live_drift:GEMBA-WALK covering GEMBA-WALK (1 subject)"
-          ],
-          "key": "seed_live_drift:GEMBA-WALK.2",
-          "name": "The audit reports no seed_live_drift gap for the project",
-          "then": [
-            "The audit reports no seed_live_drift gap for the project"
-          ],
-          "when": [
-            "the remedy for seed_live_drift is applied",
-            "the conformance audit runs again"
-          ]
-        }
-      ],
-      "scope": "GEMBA-WALK",
-      "severity": "P2",
-      "spec": "§5.3",
-      "standard": "SPEC",
-      "status": "open",
-      "story": {
-        "action": "remedy seed_live_drift for GEMBA-WALK",
-        "benefit": "the next conformance audit reports no seed_live_drift gap for GEMBA-WALK, so a P2 finding closes against evidence",
-        "persona": "PLATFORM"
-      },
-      "subject_count": 1,
-      "subjects": [
-        {
-          "detail": "seed status 'active' != live status 'closed'",
-          "disposition": "rework",
-          "evidence": [],
-          "expires": null,
-          "owner": null,
-          "reason": null,
-          "severity": "P2",
-          "subject": "GEMBA-WALK"
-        }
-      ],
-      "title": "Reconcile the seed with the live rows"
-    },
-    {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check v1-s03-2:S03",
       "apply_to": "PLATFORM",
       "artefact": "S03 domain and schema",
@@ -1003,6 +867,1972 @@ window.CONVEYOR_REWORK = {
         }
       ],
       "title": "The archive-exclusion claim says every hot index filters archived cards; two card indexes do not"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F",
+      "apply_to": "T19F",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for T19F",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F.1\n  Scenario: std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F covering T19F (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F",
+      "kind": "RECORD",
+      "owner_project": "T19F",
+      "rule": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F covering T19F (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90:T19F.1",
+          "name": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "T19F",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90 for T19F",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90 gap for T19F, so a P2 finding closes against evidence",
+        "persona": "T19F"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for T19F — Solution concept diagram is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T19F"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F",
+      "apply_to": "T19F",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for T19F",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F.1\n  Scenario: std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F covering T19F (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F",
+      "kind": "RECORD",
+      "owner_project": "T19F",
+      "rule": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F covering T19F (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200:T19F.1",
+          "name": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "T19F",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200 for T19F",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200 gap for T19F, so a P2 finding closes against evidence",
+        "persona": "T19F"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for T19F — Business capability map is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T19F"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F",
+      "apply_to": "T19F",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for T19F",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F covering T19F (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F",
+      "kind": "RECORD",
+      "owner_project": "T19F",
+      "rule": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F covering T19F (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a:T19F.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "T19F",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a for T19F",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a gap for T19F, so a P2 finding closes against evidence",
+        "persona": "T19F"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for T19F — Business use-case diagram is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "T19F"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+              "section": "Entries",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+              "section": "Links",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            },
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM covering PLATFORM (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM covering PLATFORM (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc for PLATFORM",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc gap for PLATFORM, so a P2 finding closes against evidence",
+        "persona": "PLATFORM"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for Logical Data Diagram — conveyor's canonical data architecture is partial; missing required sections: Entries, Links, Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+                  "section": "Entries",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+                  "section": "Links",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                },
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK",
+      "apply_to": "GEMBA-WALK",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK.1\n  Scenario: std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK",
+      "kind": "RECORD",
+      "owner_project": "GEMBA-WALK",
+      "rule": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK covering GEMBA-WALK (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211:GEMBA-WALK.1",
+          "name": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "GEMBA-WALK",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211 for GEMBA-WALK",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211 gap for GEMBA-WALK, so a P2 finding closes against evidence",
+        "persona": "GEMBA-WALK"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for GEMBA-WALK — Principle derivation is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "GEMBA-WALK"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK",
+      "apply_to": "GEMBA-WALK",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK.1\n  Scenario: std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK",
+      "kind": "RECORD",
+      "owner_project": "GEMBA-WALK",
+      "rule": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK covering GEMBA-WALK (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf:GEMBA-WALK.1",
+          "name": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "GEMBA-WALK",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf for GEMBA-WALK",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf gap for GEMBA-WALK, so a P2 finding closes against evidence",
+        "persona": "GEMBA-WALK"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for GEMBA-WALK — Principle realization is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "GEMBA-WALK"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK",
+      "apply_to": "GEMBA-WALK",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK.1\n  Scenario: std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK",
+      "kind": "RECORD",
+      "owner_project": "GEMBA-WALK",
+      "rule": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK covering GEMBA-WALK (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2:GEMBA-WALK.1",
+          "name": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "GEMBA-WALK",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2 for GEMBA-WALK",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2 gap for GEMBA-WALK, so a P2 finding closes against evidence",
+        "persona": "GEMBA-WALK"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for GEMBA-WALK — Solution concept is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "GEMBA-WALK"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK",
+      "apply_to": "GEMBA-WALK",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK.1\n  Scenario: std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK covering GEMBA-WALK (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK",
+      "kind": "RECORD",
+      "owner_project": "GEMBA-WALK",
+      "rule": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK covering GEMBA-WALK (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488:GEMBA-WALK.1",
+          "name": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "GEMBA-WALK",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488 for GEMBA-WALK",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488 gap for GEMBA-WALK, so a P2 finding closes against evidence",
+        "persona": "GEMBA-WALK"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for GEMBA-WALK — Business capability map is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "GEMBA-WALK"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM covering PLATFORM (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM covering PLATFORM (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a for PLATFORM",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a gap for PLATFORM, so a P2 finding closes against evidence",
+        "persona": "PLATFORM"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for PLATFORM — Benefits diagram is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM covering PLATFORM (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM covering PLATFORM (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2 for PLATFORM",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2 gap for PLATFORM, so a P2 finding closes against evidence",
+        "persona": "PLATFORM"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for PLATFORM — Project context diagram is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM.1\n  Scenario: std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM covering PLATFORM (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM covering PLATFORM (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM.1",
+          "name": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859 for PLATFORM",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859 gap for PLATFORM, so a P2 finding closes against evidence",
+        "persona": "PLATFORM"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for PLATFORM — Solution concept is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM",
+      "apply_to": "PLATFORM",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM.1\n  Scenario: std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM covering PLATFORM (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM",
+      "kind": "RECORD",
+      "owner_project": "PLATFORM",
+      "rule": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM covering PLATFORM (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM.1",
+          "name": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "PLATFORM",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638 for PLATFORM",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638 gap for PLATFORM, so a P2 finding closes against evidence",
+        "persona": "PLATFORM"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for PLATFORM — Business capability map is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "PLATFORM"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05",
+      "apply_to": "S05",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for S05",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05 covering S05 (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05",
+      "kind": "RECORD",
+      "owner_project": "S05",
+      "rule": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05 covering S05 (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4:S05.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "S05",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4 for S05",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4 gap for S05, so a P2 finding closes against evidence",
+        "persona": "S05"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for S05 — Solution concept is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S05"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05",
+      "apply_to": "S05",
+      "artefact": "architecture-artifact-instance",
+      "baseline": null,
+      "definition_of_done": [
+        {
+          "evidence": "",
+          "met": false,
+          "scenario": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05.1"
+        }
+      ],
+      "definition_of_ready": [
+        {
+          "criterion": "Independent",
+          "evidence": "no declared dependency",
+          "met": true
+        },
+        {
+          "criterion": "Negotiable",
+          "evidence": "the rule std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5 fixes the outcome; the remedy is settled at delivery",
+          "met": true
+        },
+        {
+          "criterion": "Valuable",
+          "evidence": "closes a P2 gap for S05",
+          "met": true
+        },
+        {
+          "criterion": "Estimable",
+          "evidence": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05",
+          "met": true
+        },
+        {
+          "criterion": "Small",
+          "evidence": "1 subject(s) in one package",
+          "met": true
+        },
+        {
+          "criterion": "Testable",
+          "evidence": "each of the 1 scenario(s) carries @verify",
+          "met": true
+        }
+      ],
+      "depends_on": [],
+      "disposition": "rework",
+      "dod": [
+        {
+          "item": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "met": false
+        }
+      ],
+      "evidence": [
+        {
+          "evidence": [
+            {
+              "artefact": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+              "section": "Document",
+              "snapshot": [
+                [
+                  null,
+                  null,
+                  0
+                ]
+              ],
+              "source": "artefact"
+            }
+          ],
+          "rule": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+          "source": "audit"
+        }
+      ],
+      "feature": "Feature: TOGAF artefact partial: architecture-artifact-instance\n\n  @verify=std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05.1\n  Scenario: std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n    Given the package std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05 covering S05 (1 subject)\n    When the remedy for std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5 is applied\n    When the conformance audit runs again\n    Then std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.\n",
+      "key": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05",
+      "kind": "RECORD",
+      "owner_project": "S05",
+      "rule": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+      "scenarios": [
+        {
+          "given": [
+            "the package std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05 covering S05 (1 subject)"
+          ],
+          "key": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5:S05.1",
+          "name": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+          "then": [
+            "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact."
+          ],
+          "when": [
+            "the remedy for std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5 is applied",
+            "the conformance audit runs again"
+          ]
+        }
+      ],
+      "scope": "S05",
+      "severity": "P2",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "status": "open",
+      "story": {
+        "action": "remedy std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5 for S05",
+        "benefit": "the next conformance audit reports no std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5 gap for S05, so a P2 finding closes against evidence",
+        "persona": "S05"
+      },
+      "subject_count": 1,
+      "subjects": [
+        {
+          "detail": "The architecture-artifact-instance artefact for S05 — Business capability map is partial; missing required sections: Document.",
+          "disposition": "rework",
+          "evidence": [
+            {
+              "evidence": [
+                {
+                  "artefact": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+                  "section": "Document",
+                  "snapshot": [
+                    [
+                      null,
+                      null,
+                      0
+                    ]
+                  ],
+                  "source": "artefact"
+                }
+              ],
+              "rule": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+              "source": "audit"
+            }
+          ],
+          "expires": null,
+          "owner": null,
+          "reason": null,
+          "severity": "P2",
+          "subject": "S05"
+        }
+      ],
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
     },
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
@@ -1192,14 +3022,14 @@ window.CONVEYOR_REWORK = {
     },
     "SPEC": {
       "findings": 1,
-      "gaps": 2,
+      "gaps": 1,
       "p0": 0,
       "p1": 0,
-      "p2": 2,
-      "packages": 3,
+      "p2": 1,
+      "packages": 2,
       "rules": 8,
-      "rules_clean": 6,
-      "rules_with_gaps": 2,
+      "rules_clean": 7,
+      "rules_with_gaps": 1,
       "suppressed": 0
     },
     "TOGAF": {
@@ -1208,7 +3038,7 @@ window.CONVEYOR_REWORK = {
       "p0": 0,
       "p1": 0,
       "p2": 0,
-      "packages": 1,
+      "packages": 15,
       "rules": 9,
       "rules_clean": 9,
       "rules_with_gaps": 0,
@@ -1219,26 +3049,26 @@ window.CONVEYOR_REWORK = {
   "summary": {
     "by_kind": {
       "CODE": 1,
-      "RECORD": 6
+      "RECORD": 19
     },
     "by_severity": {
       "P1": 1,
-      "P2": 6
+      "P2": 19
     },
     "by_standard": {
       "MSP": 2,
       "PMP": 1,
-      "SPEC": 3,
-      "TOGAF": 1
+      "SPEC": 2,
+      "TOGAF": 15
     },
     "by_status": {
-      "open": 7
+      "open": 20
     },
     "duplicates": 0,
-    "open": 7,
-    "packages": 7,
+    "open": 20,
+    "packages": 20,
     "resolved": 227,
-    "subjects": 7,
+    "subjects": 20,
     "suppressed": 0
   }
 };
