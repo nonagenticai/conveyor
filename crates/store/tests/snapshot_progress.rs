@@ -114,15 +114,27 @@ async fn work_package(
     .expect("the work package card")
 }
 
-async fn run_row(pool: &PgPool, tenant: Uuid, project: Uuid, card: Uuid, status: &str) -> Uuid {
+/// One run row, carrying the §5.8 scenario plan it executes. Since #1099 the plan is not
+/// decoration: a run-only evidence citation resolves against `run.scenario_keys`, so a run
+/// inserted with none can evidence nothing and its card never counts as done.
+async fn run_row(
+    pool: &PgPool,
+    tenant: Uuid,
+    project: Uuid,
+    card: Uuid,
+    status: &str,
+    scenario_keys: &[&str],
+) -> Uuid {
+    let keys: Vec<String> = scenario_keys.iter().map(|key| (*key).to_string()).collect();
     sqlx::query_scalar(
-        "INSERT INTO run (tenant_id, card_id, project_id, status)
-         VALUES ($1, $2, $3, $4) RETURNING id",
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id",
     )
     .bind(tenant)
     .bind(card)
     .bind(project)
     .bind(status)
+    .bind(keys)
     .fetch_one(pool)
     .await
     .expect("the run")
@@ -237,6 +249,11 @@ async fn the_progress_rolls_up_from_root_work_packages() {
             seeded.project,
             card,
             if index < 2 { "succeeded" } else { "queued" },
+            if index < 2 {
+                &[FIRST_KEY, SECOND_KEY]
+            } else {
+                &[]
+            },
         )
         .await;
         spec(&db.super_pool, seeded.tenant, card).await;
@@ -359,6 +376,7 @@ async fn a_done_lane_without_its_evidence_is_not_counted() {
         seeded.project,
         card,
         "succeeded",
+        &[FIRST_KEY, SECOND_KEY],
     )
     .await;
     spec(&db.super_pool, seeded.tenant, card).await;
@@ -423,7 +441,15 @@ async fn execution_is_counted_and_the_test_project_is_excluded() {
     let delivery = delivery_type(&db.super_pool, seeded.tenant).await;
     let card = work_package(&db.super_pool, &seeded, delivery, seeded.list, None, "Runs").await;
     for status in ["succeeded", "succeeded", "failed"] {
-        run_row(&db.super_pool, seeded.tenant, seeded.project, card, status).await;
+        run_row(
+            &db.super_pool,
+            seeded.tenant,
+            seeded.project,
+            card,
+            status,
+            &[],
+        )
+        .await;
     }
     let fixture = test_row_project(
         &db.super_pool,
