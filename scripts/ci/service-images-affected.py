@@ -169,11 +169,17 @@ def run_self_test(case: str | None) -> int:
             print("FAIL %s: expected %r, got %r" % (name, fixture["want"], got))
             failures += 1
             continue
-        # The rendered matrix must parse back to the same bins.
+        # The rendered matrix must parse back to the same bins, and the empty selection must
+        # render EXACTLY as the job guard matches it (`{"include":[]}`): a format change here
+        # would otherwise turn a no-row main push into a matrix-expansion error.
         rendered = json.loads(render(got))
         back = [row["bin"] for row in rendered.get("include", [])]
         if back != fixture["want"]:
             print("FAIL %s: rendered matrix round-trips to %r" % (name, back))
+            failures += 1
+            continue
+        if not fixture["want"] and render(got) != '{"include":[]}':
+            print("FAIL %s: empty selection renders %r, not the guarded form" % (name, render(got)))
             failures += 1
             continue
         print("ok %s: %d row(s)" % (name, len(got)))

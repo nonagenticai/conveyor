@@ -224,6 +224,11 @@ jobs:
           python3 scripts/ci/check-release-fetch.py
           bash scripts/ci/tests/release_fetch_retry.sh
 
+      # #1201: the publish-service-images classifier. Its empty rendering is the exact string
+      # the main-push job guard matches, so a format change must fail here, not on main.
+      - name: service-image classifier (self-test)
+        run: python3 scripts/ci/service-images-affected.py --self-test
+
       - name: cargo fmt
         run: cargo fmt --all -- --check
 
@@ -928,7 +933,7 @@ jobs:
     # The service images carry no generated file (they copy one binary), so a generated-only push
     # to main — an automation merge — publishes nothing. The server `image` job above still runs:
     # that is the image the Dockerfile bakes docs/design and the seed into.
-    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '[]' && needs.classify.outputs.service_matrix != '' }}
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.classify.outputs.generated_only != 'true' && needs.classify.outputs.service_matrix != '{"include":[]}' && needs.classify.outputs.service_matrix != '' }}
     runs-on: ubuntu-latest
     # One cold Rust build per matrix entry; the server `image` job above allows 60.
     timeout-minutes: 45
