@@ -39,6 +39,17 @@ conclusion = "success"
 name = "secret-scan"
 conclusion = "success"
 
+# Added 2026-12-01 (#1155): the `main` ruleset gained these two after the manifest was last
+# reconciled, and the scheduled harness had been red since 2026-11-28 naming them. Both jobs run
+# on every event (`if: !github.event.repository.private`), so a main sha carries `success`.
+[[contexts]]
+name = "design-pack"
+conclusion = "success"
+
+[[contexts]]
+name = "web-gate"
+conclusion = "success"
+
 # `dco` is required by the `main` ruleset but only runs on pull requests, so its check-run's
 # conclusion depends on the ref: `skipped` on a main-push sha (measured 2026-11-24 on f4c2947)
 # and `success` on a PR sha (measured 2026-11-25 on 434aa8fa, the #716 dispatch). Both are the
