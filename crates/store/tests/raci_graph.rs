@@ -453,3 +453,39 @@ async fn the_matrix_expands_a_programme_to_its_descendants() {
     );
     assert_eq!(matrix.positions.len(), 2, "the two seats are the columns");
 }
+
+#[tokio::test]
+async fn the_raci_table_forces_rls_and_carries_its_tenant_policy() {
+    let fx = fixture("raci-rls").await;
+    // The store path filters `tenant_id` explicitly, so it would read correctly with the policy
+    // or the FORCE flag deleted. Only the catalog proves the migration's guarantee: ENABLE and
+    // FORCE RLS, and the `tenant_isolation` policy that makes a missing predicate default-deny.
+    let flags: (bool, bool) = sqlx::query_as(
+        "SELECT relrowsecurity, relforcerowsecurity FROM pg_class
+          WHERE relname = 'raci_assignment'",
+    )
+    .fetch_one(&fx.db.super_pool)
+    .await
+    .expect("read pg_class row-security flags");
+    assert!(
+        flags.0,
+        "raci_assignment: ENABLE ROW LEVEL SECURITY is missing"
+    );
+    assert!(
+        flags.1,
+        "raci_assignment: FORCE ROW LEVEL SECURITY is missing"
+    );
+    let policies: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_policies
+          WHERE schemaname = 'public' AND policyname = 'tenant_isolation'
+            AND tablename = 'raci_assignment'",
+    )
+    .fetch_one(&fx.db.super_pool)
+    .await
+    .expect("count the tenant policy");
+    assert_eq!(
+        policies, 1,
+        "raci_assignment needs its tenant_isolation policy; a missing one default-denies and \
+         would pass the store's tenant-filtered read"
+    );
+}

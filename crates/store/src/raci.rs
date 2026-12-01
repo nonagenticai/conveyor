@@ -185,7 +185,8 @@ fn validate_letter(letter: &str) -> Result<(), RaciStoreError> {
     }
 }
 
-/// Assign one letter to one seat on one subject.
+/// Assign one letter to one seat on one subject. A replay of the same cell returns the existing
+/// row; `meta` is set by the first assignment and a replay does not rewrite it.
 pub async fn raci_assign_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
