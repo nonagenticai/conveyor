@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "ea85cd59d4cb5551d30fe6b6d192710d677dd7e6829b638a7d9a4da58c24718f",
-      "bytes": 228269,
+      "sha256": "5c6a0c625bd45c0ab06c9c36c38ba224fbd1abb0273031af5769af43c3f188b1",
+      "bytes": 229936,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -312,8 +312,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/architecture/data-architecture.html",
       "source": "docs/design/architecture/data-architecture.md",
       "section": "Design",
-      "sha256": "b3d067c6a11f2b6b83009ddbabba60e0270709109a730dab4df1749b66c2db23",
-      "bytes": 33588,
+      "sha256": "ba5b5410b92511fe7592efa063437ccc4155b9569224de6f424b6559242b828c",
+      "bytes": 33795,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
     },
     {
@@ -7656,8 +7656,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "ab785024433123884295c427ec9e500d27ebcb6594586c178be168e7e8c59553",
-      "bytes": 12457,
+      "sha256": "a955a5622fbc09a7dce31757ff1e37bdde153a83fcd77a2981914052c876a5f5",
+      "bytes": 13351,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {

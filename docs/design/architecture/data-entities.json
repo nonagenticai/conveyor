@@ -870,6 +870,29 @@
       ]
     },
     {
+      "table": "collaboration_request",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "comment",
       "context": "work",
       "created_in": "0004_board.sql",
@@ -2105,6 +2128,29 @@
       "relationships": [
         {
           "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "message_thread",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

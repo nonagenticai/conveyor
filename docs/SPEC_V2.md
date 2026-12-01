@@ -408,7 +408,9 @@ lapsed delegation is ignored by the resolver and never needs a sweep. The vocabu
 |---|---|---|
 | structured | `collaboration_request(kind ∈ consultation|review|handoff|co_assignment, from_position_id, to_position_id, subject_kind, subject_id, verdict, card_id)` | a handoff is still a card (§6.6 rule 1); a consultation is a `C` row plus a request, and a review is a request that names the artefact it judges |
 | shared work surface | **computed, no table** — `position_queue`, `working_set`, `team_queue` over `card`, `run`, `lease` | the surface is derived, so it cannot disagree with the work; §4.2's "metrics are computed, never stored as opinion" is the same rule |
-| messaging | `message_thread(subject_kind, subject_id, position_id, status ∈ open|resolved|closed)` and `message(from_position_id|from_user_id, to_position_id|to_user_id, intent ∈ inform|ask|answer|notify, body, refs)` | a note is attached to a subject, never the handoff; a thread resolves into a card or an approval, never into a second decision store; a note to a vacant seat is `409 position_vacant`; a thread spends the same run budget as the work it discusses |
+| messaging | `message_thread(subject_kind ∈ card|approval, subject_id, position_id, status ∈ open|resolved|closed, resolution_kind ∈ card|approval, resolution_id, resolved_by_position_id, resolved_at)` and `message(from_position_id|from_user_id, to_position_id, intent ∈ inform|ask|answer|notify, body, thread_id)` | a note is attached to a subject, never the handoff; `message.thread_id` is the only membership (at most one thread per message; fan-out stays in `delivery`); a thread resolves into the card or approval in `resolution_kind`/`resolution_id` — the subject itself when it settles in place — never into a decision store; free refs are `message.meta`, not a column; a note to a vacant seat is `409 position_vacant`; a thread spends the same run budget as the work it discusses |
+
+**The queues are three reads of one predicate.** A card belongs to seat `p` when `card.assignee_id = p.holder_user_id` or `card.job_binding_id = p.binding_id`; its project is `board.project_id`; its lease is live while `lease_token` is set and `lease_expires_at > now()`; its run is live while `status ∈ queued|running|waiting_approval`. `position_queue` is that predicate for one seat; `working_set` adds "leased or live run"; `team_queue` applies it to the `chain_of_command` descendants of a seat and unions cards whose `board.project_id` has an `R` or `A` held by a descendant seat. All three exclude `archived_at` cards and `done`/`archive` lists by default, and `team_queue` excludes vacant seats by default. Ordering is `due_at NULLS LAST, board.position, list.position, card.position, card.id`; `working_set` leads with `lease_expires_at`; `team_queue` leads with `depth`. A seat is addressable when it has a holder or a binding; vacant is `holder_user_id IS NULL AND binding_id IS NULL`.
 
 **What this is not.** It is not a second role store: `membership.role`, `tenant_role_scope` and `job_authority` stay the
 principals and the defaults, and a position refines them. It is not a tenant: a tenant remains the isolation and
@@ -1481,11 +1483,14 @@ columns only where unavoidable: `card.job_binding_id`, `card.wbs_node_id`, `run.
 in §11.8.
 
 **Added by §4.7 (T20):** `position`, `position_authority`, `position_delegation`, `raci_assignment`,
-`collaboration_request`, `message_thread`. `message` (S06) gains nullable `from_position_id` / `to_position_id`
-columns so a note can address a seat — the only existing row whose shape changes. The four views —
-`chain_of_command`, `position_queue`, `working_set`, `team_queue` — are computed, never stored.
-`development_project.implementer_id` stays as the project-scoped instance of the `R ≠ A` rule rather than a
-second rule.
+`collaboration_request`, `message_thread`. `message` (S06) gains nullable `from_position_id`, `to_position_id`,
+`thread_id` and `intent`; `thread_id` is the sole message→thread link, and `meta` already carries free-form refs, so no
+`refs` column is added. `message_thread` records `resolution_kind ∈ card|approval`, `resolution_id`,
+`resolved_by_position_id`, `resolved_at`. The four views —
+`chain_of_command`, `position_queue`, `working_set`, `team_queue` — are computed, never stored; their membership is
+defined in §4.7. `development_project.implementer_id` stays as the project-scoped instance of the `R ≠ A` rule rather
+than a second rule. A seat is addressable when it has a holder or a binding; vacant is `holder_user_id IS NULL AND
+binding_id IS NULL`.
 
 ### 10.4 Action families
 
