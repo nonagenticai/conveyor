@@ -2037,6 +2037,12 @@ fn risk_missing(
 /// on this set — `scripts/check-registers.py` names it too.
 const OPEN_ISSUE_STATE: &str = "open";
 
+/// The issue register's closed status vocabulary (#1157). `project_register_item.status` is
+/// free text (0044 carries no CHECK), so a typo (`Open`) or an invented `in_progress` would
+/// bypass the open-issue rule on both paths: the action accepts only these four, and the checker
+/// reports any other value.
+const ISSUE_STATES: [&str; 4] = ["open", "accepted", "cancelled", "closed"];
+
 /// The issue rule (#1157): an open issue is an owned, dated record — the same shape a risk has,
 /// without the probability/impact/link requirements. The owner is a job when the work runs as
 /// one; otherwise it is a named role in `meta.owner` (the owner's 2026-11-25 decision the risk
@@ -2112,20 +2118,32 @@ async fn registers_create(
         }
     }
     // The same shape for an open issue, judged against the status the insert will store (an
-    // omitted status is `open`). A terminal row — closed, cancelled, accepted — is exempt.
-    if kind == "issue" && input.status.as_deref().unwrap_or(OPEN_ISSUE_STATE) == OPEN_ISSUE_STATE {
-        let owner_role = input
-            .meta
-            .as_ref()
-            .and_then(|meta| meta.get("owner"))
-            .and_then(Value::as_str);
-        let missing = issue_missing(input.owner_job_id, owner_role, input.review_at);
-        if !missing.is_empty() {
+    // omitted status is `open`). A terminal row — closed, cancelled, accepted — is exempt. An
+    // unknown status is refused first: the column is free text, so `Open` or `in_progress`
+    // would otherwise store an unowned, undated issue outside both this rule and the checker.
+    if kind == "issue" {
+        let status = input.status.as_deref().unwrap_or(OPEN_ISSUE_STATE);
+        if !ISSUE_STATES.contains(&status) {
             return Err(invalid(
-                "review_at",
-                "issue_incomplete",
-                format!("an open issue is missing: {missing:?}"),
+                "status",
+                "issue_status_invalid",
+                "an issue status must be open, accepted, cancelled or closed",
             ));
+        }
+        if status == OPEN_ISSUE_STATE {
+            let owner_role = input
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.get("owner"))
+                .and_then(Value::as_str);
+            let missing = issue_missing(input.owner_job_id, owner_role, input.review_at);
+            if !missing.is_empty() {
+                return Err(invalid(
+                    "review_at",
+                    "issue_incomplete",
+                    format!("an open issue is missing: {missing:?}"),
+                ));
+            }
         }
     }
     // §8.4: approval is a gate effect, never a row write. A change is approved by its `change`
@@ -2251,6 +2269,13 @@ async fn registers_update(
     // owner for it.
     if current.kind == "issue" {
         let status = input.status.as_deref().unwrap_or(&current.status);
+        if !ISSUE_STATES.contains(&status) {
+            return Err(invalid(
+                "status",
+                "issue_status_invalid",
+                "an issue status must be open, accepted, cancelled or closed",
+            ));
+        }
         if status == OPEN_ISSUE_STATE {
             let owner_role = input
                 .meta

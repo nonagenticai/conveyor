@@ -377,8 +377,9 @@ async fn an_open_issue_with_a_named_role_and_review_is_accepted() {
     assert_eq!(text(output(&read), "kind"), "issue");
 }
 
-/// P1.3/P1.4 (#1157) — a terminal issue needs no owner, closing an open one is always possible,
-/// and reopening without an owner is refused.
+/// P1.3/P1.4 (#1157) — a terminal issue needs no owner, a stale unowned open row can always be
+/// closed, reopening without an owner is refused, and an unknown status is refused on both
+/// paths (the column is free text, so `Open`/`in_progress` would otherwise escape the rule).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_terminal_issue_needs_no_owner_and_reopening_requires_one() {
     let (_pg, running, _seeded) = fixture().await;
@@ -450,6 +451,89 @@ async fn a_terminal_issue_needs_no_owner_and_reopening_requires_one() {
         )
         .await;
     assert_eq!(status, 200, "{closed_now}");
+
+    // P1.4's remaining terminal states are closure records too.
+    for terminal in ["cancelled", "closed"] {
+        let (status, body) = running
+            .invoke(
+                "registers.create",
+                TOKEN,
+                json!({
+                    "programme_id": programme,
+                    "kind": "issue",
+                    "title": format!("A {terminal} record"),
+                    "status": terminal,
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{terminal}: {body}");
+    }
+
+    // P1.3's Given: a stale open row with no owner (the state the rule now refuses to create)
+    // can still be closed — inserted directly, then resolved without inventing an owner.
+    let stale: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item (tenant_id, programme_id, kind, title, status)
+         VALUES ($1, $2::uuid, 'issue', 'A stale unowned issue', 'open') RETURNING id",
+    )
+    .bind(_seeded.tenant_id)
+    .bind(&programme)
+    .fetch_one(&_pg.super_pool)
+    .await
+    .expect("the stale open row");
+    let (status, resolved) = running
+        .invoke(
+            "registers.update",
+            TOKEN,
+            json!({"id": stale, "status": "closed"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "closing a stale unowned row: {resolved}");
+
+    // The status vocabulary: an unknown value is refused on create and on update, so a typo or
+    // an invented working state cannot store an unowned, undated issue outside the rule.
+    let (status, refused) = running
+        .invoke(
+            "registers.create",
+            TOKEN,
+            json!({
+                "programme_id": programme,
+                "kind": "issue",
+                "title": "A status bypass",
+                "status": "in_progress",
+                "meta": {"owner": "the programme office"},
+                "review_at": "2026-12-15",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "issue_status_invalid",
+        "{refused}"
+    );
+    let (status, refused) = running
+        .invoke(
+            "registers.update",
+            TOKEN,
+            json!({"id": open_id, "status": "Open"}),
+            Some("\"2\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "issue_status_invalid",
+        "{refused}"
+    );
 }
 
 /// P3 — both parents at once is refused; a project's read does not return programme rows.

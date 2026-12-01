@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
@@ -43,6 +44,10 @@ OPEN_RISK_STATES = {"open", "assessed", "mitigating", "accepted"}
 # (a retrospective exception), `closed` and `cancelled` are terminal. Keep this in step with
 # `OPEN_ISSUE_STATE` in `crates/actions/src/spine/mod.rs`.
 OPEN_ISSUE_STATES = {"open"}
+# The issue register's closed status vocabulary (#1157), mirroring `ISSUE_STATES` in
+# crates/actions/src/spine/mod.rs. The column is free text (0044 has no CHECK): a status outside
+# this set is a finding, not a silently exempt row.
+ISSUE_STATES = {"open", "accepted", "cancelled", "closed"}
 ADR_STATES = {
     # The register's own lifecycle plus the governed-asset states a row passes through: a
     # decision under authoring is `draft`/`in_review`, not a defect.
@@ -179,9 +184,22 @@ def check_issues(items: list[dict[str, Any]], today: date) -> list[dict[str, str
     for row in items:
         if str(row.get("kind")) != "issue":
             continue
-        if str(row.get("status")) not in OPEN_ISSUE_STATES:
-            continue
         subject = str(row.get("code") or row.get("title") or row.get("id"))
+        status = str(row.get("status"))
+        # The action's closed vocabulary (#1157): the column is free text, so an unknown status
+        # would otherwise be neither work nor terminal and silently escape the rule.
+        if status not in ISSUE_STATES:
+            out.append(
+                finding(
+                    "issue_status_invalid",
+                    "P1",
+                    subject,
+                    f"issue status {status!r} is not open, accepted, cancelled or closed",
+                )
+            )
+            continue
+        if status not in OPEN_ISSUE_STATES:
+            continue
         owner = row.get("owner_job_id") or (row.get("meta") or {}).get("owner")
         missing: list[str] = []
         if not non_empty(owner):
@@ -843,6 +861,32 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect("benefit_realised_without_post" in checks(report),
                "a realised benefit with no post row is refused")
+
+        # The issue status vocabulary (#1157): the column is free text (0044 has no CHECK), so
+        # an unknown status is a finding, not a silently exempt row.
+        write(issues=[{**good_issue, "status": "in_progress", "meta": {},
+                       "owner_job_id": None, "review_at": None}])
+        report = run_checks(snapshot, root, today)
+        expect("issue_status_invalid" in checks(report), "an unknown issue status is a finding")
+
+        # The CLI's own exit path — the exact command CI runs. A clean issue register exits 0
+        # even while another register is red; a bad issue register exits 1.
+        script = str(Path(__file__).resolve())
+        write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
+        clean = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check", "--only", "issue"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(clean.returncode == 0,
+               "--only issue's CLI exits 0 on a clean issue register with a bad risk")
+        write(risks=[good_risk], issues=[{**good_issue, "meta": {}}])
+        dirty = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check", "--only", "issue"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(dirty.returncode == 1, "--only issue's CLI exits 1 on a bad issue register")
 
     print(f"check-registers: self-test OK ({passed} checks)")
     return 0
