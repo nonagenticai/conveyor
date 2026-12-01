@@ -145,6 +145,10 @@
         {
           "to": "approval",
           "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -410,6 +414,10 @@
         },
         {
           "to": "authoring_intake",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting_type",
           "kind": "foreign_key"
         },
         {
@@ -1004,6 +1012,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "run_step",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -1230,6 +1242,10 @@
         },
         {
           "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
           "kind": "foreign_key"
         },
         {
@@ -1714,7 +1730,7 @@
           "kind": "foreign_key"
         },
         {
-          "to": "process",
+          "to": "procedure",
           "kind": "foreign_key"
         },
         {
@@ -1844,7 +1860,7 @@
           "kind": "foreign_key"
         },
         {
-          "to": "process",
+          "to": "procedure",
           "kind": "foreign_key"
         }
       ]
@@ -1905,6 +1921,10 @@
       "relationships": [
         {
           "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
           "kind": "foreign_key"
         },
         {
@@ -2401,9 +2421,18 @@
       "created_in": "0035_process_tree.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
-      "core": false,
+      "core": true,
       "notes": "",
-      "relationships": []
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "process",
@@ -2419,6 +2448,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
           "to": "capability",
           "kind": "foreign_key"
         },
@@ -2428,6 +2461,10 @@
         },
         {
           "to": "catalogue_entry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
           "kind": "foreign_key"
         }
       ],
@@ -2462,7 +2499,19 @@
           "kind": "foreign_key"
         },
         {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "procedure",
+          "kind": "foreign_key"
+        },
+        {
           "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tool",
           "kind": "foreign_key"
         }
       ],
@@ -2563,6 +2612,10 @@
         },
         {
           "to": "programme_baseline",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche_review",
           "kind": "foreign_key"
         },
         {
@@ -2898,6 +2951,10 @@
         },
         {
           "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process_step",
           "kind": "foreign_key"
         },
         {

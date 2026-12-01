@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-179 tables in 13 bounded contexts; 25 core entities.
+179 tables in 13 bounded contexts; 26 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|

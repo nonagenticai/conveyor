@@ -196,10 +196,8 @@ _RLS_RE = re.compile(
     r"(NO\s+FORCE|FORCE|ENABLE|DISABLE)\s+ROW\s+LEVEL\s+SECURITY",
     re.I,
 )
-_FK_RE = re.compile(
-    r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\b.*?\bFOREIGN\s+KEY\b"
-    r".*?\bREFERENCES\s+([a-z_][a-z0-9_]*)",
-    re.I | re.S,
+_ALTER_TABLE_RE = re.compile(
+    r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\b", re.I
 )
 _REFERENCE_RE = re.compile(r"\bREFERENCES\s+([a-z_][a-z0-9_]*)", re.I)
 
@@ -209,69 +207,105 @@ def _rls_state(mode: str) -> str:
     return {"force": "force", "no force": "enabled", "enable": "enabled"}.get(mode, "none")
 
 
+def _link(entities: dict[int, dict], name_to_id: dict[str, int], source: int, target: str) -> None:
+    """Resolve a foreign key to the target's identity AT THIS STATEMENT.
+
+    A reference written before a rename follows the table to its new name; a reference written
+    after a freed name was re-created targets the new table. Resolving through a final rename
+    map (this file's first version) turned every later `REFERENCES procedure` into `process` —
+    the SOP edge `kata` and `process_step` actually carry.
+    """
+    target_id = name_to_id.get(target)
+    if target_id is None:
+        entities[source]["pending"].append(target)
+    else:
+        entities[source]["fks"].append(target_id)
+
+
 def replay_migrations(files: list[Path]) -> dict[str, dict]:
     """The current table set: table -> {created_in, renamed_in, rls, fks, flags}.
 
-    Statements are applied in file order and then in text order, so a RENAME followed by a
-    CREATE of the old name leaves two tables (0035 does exactly that with `procedure`).
+    Statements are applied in file order and then in text order, and tables are tracked by
+    identity: a RENAME moves the identity, and a later CREATE of the freed name starts a new
+    one. 0035 does exactly that with `procedure` (renamed to `process`, then re-created as the
+    SOP), and 0067/0035 reference the SOP afterwards.
     """
-    state: dict[str, dict] = {}
-    renames: dict[str, str] = {}
+    entities: dict[int, dict] = {}
+    name_to_id: dict[str, int] = {}
+    next_id = 0
     for path in files:
         for statement in _statements(_strip_comments(path.read_text(encoding="utf-8"))):
             match = _CREATE_RE.match(statement)
             if match:
                 name = match.group(1).lower()
                 body = statement[match.end() :]
-                state[name] = {
+                ident = next_id
+                next_id += 1
+                entities[ident] = {
+                    "name": name,
                     "created_in": path.name,
                     "renamed_in": None,
                     "rls": None,
-                    "fks": sorted(set(_REFERENCE_RE.findall(body))),
+                    "fks": [],
+                    "pending": [],
                     "soft_delete": bool(re.search(r"\bdeleted_at\b", body)),
                     "updated": bool(re.search(r"\bupdated_at\b", body)),
                     "created": bool(re.search(r"\bcreated_at\b", body)),
                 }
-                state[name]["fks"] = sorted({t.lower() for t in state[name]["fks"]})
+                name_to_id[name] = ident
+                for target in _REFERENCE_RE.findall(body):
+                    _link(entities, name_to_id, ident, target.lower())
                 continue
             match = _RENAME_RE.match(statement)
             if match:
                 old, new = match.group(1).lower(), match.group(2).lower()
-                for key, value in list(renames.items()):
-                    if value == old:
-                        renames[key] = new
-                renames[old] = new
-                if old in state:
-                    entry = state.pop(old)
-                    entry["renamed_in"] = path.name
-                    state[new] = entry
+                ident = name_to_id.pop(old, None)
+                if ident is not None:
+                    entities[ident]["name"] = new
+                    entities[ident]["renamed_in"] = path.name
+                    name_to_id[new] = ident
                 continue
             match = _DROP_RE.match(statement)
             if match:
-                state.pop(match.group(1).lower(), None)
+                ident = name_to_id.pop(match.group(1).lower(), None)
+                if ident is not None:
+                    entities.pop(ident, None)
                 continue
             match = _RLS_RE.match(statement)
             if match:
-                name = match.group(1).lower()
-                if name in state:
-                    state[name]["rls"] = _rls_state(match.group(2))
+                ident = name_to_id.get(match.group(1).lower())
+                if ident is not None:
+                    entities[ident]["rls"] = _rls_state(match.group(2))
                 continue
-            match = _FK_RE.match(statement)
+            match = _ALTER_TABLE_RE.match(statement)
             if match:
-                name = match.group(1).lower()
-                target = match.group(2).lower()
-                if name in state:
-                    state[name]["fks"].append(target)
-    for entry in state.values():
-        resolved = set()
-        for target in entry["fks"]:
-            seen = set()
-            while target in renames and target not in seen:
-                seen.add(target)
-                target = renames[target]
-            if target in state:
-                resolved.add(target)
-        entry["fks"] = sorted(resolved)
+                ident = name_to_id.get(match.group(1).lower())
+                if ident is not None:
+                    # Every REFERENCES in the statement belongs to this table: a column-level
+                    # `ADD COLUMN … REFERENCES` has no FOREIGN KEY keyword, and one ALTER can
+                    # carry several constraints.
+                    for target in _REFERENCE_RE.findall(statement):
+                        _link(entities, name_to_id, ident, target.lower())
+    state: dict[str, dict] = {}
+    for entry in entities.values():
+        targets = {
+            entities[target_id]["name"]
+            for target_id in entry["fks"]
+            if target_id in entities
+        }
+        for name in entry["pending"]:
+            target_id = name_to_id.get(name)
+            if target_id is not None and target_id in entities:
+                targets.add(entities[target_id]["name"])
+        state[entry["name"]] = {
+            "created_in": entry["created_in"],
+            "renamed_in": entry["renamed_in"],
+            "rls": entry["rls"],
+            "fks": sorted(targets),
+            "soft_delete": entry["soft_delete"],
+            "updated": entry["updated"],
+            "created": entry["created"],
+        }
     return state
 
 
@@ -643,6 +677,10 @@ def run_write(root: Path) -> int:
     erd_text = render_erd(catalogue)
     erd_path.write_text(erd_text + "\n", encoding="utf-8")
     print(f"wrote {erd_path.relative_to(root)} ({len(core_entities(catalogue))} core entities)")
+    print(
+        "note: render the light/dark SVGs with "
+        "docs/design/scripts/build-architecture-diagrams.sh (--check verifies existence only)"
+    )
     page_path = root / ARCH_PAGE.relative_to(ROOT)
     if page_path.exists():
         page = page_path.read_text(encoding="utf-8")
@@ -669,6 +707,8 @@ ALTER TABLE beta ENABLE ROW LEVEL SECURITY;
 CREATE TABLE gamma (id uuid PRIMARY KEY, updated_at timestamptz);
 ALTER TABLE gamma FORCE ROW LEVEL SECURITY;
 CREATE TABLE omega (id uuid PRIMARY KEY);
+-- written BEFORE the rename: this edge must follow gamma to the name it ends with
+CREATE TABLE keeper (id uuid PRIMARY KEY, gamma_id uuid REFERENCES gamma (id));
 """,
     "0002_rename.sql": """
 -- gamma is renamed, then the name is free for a new table (0035 does this with procedure)
@@ -679,6 +719,15 @@ CREATE TABLE gamma (
     CONSTRAINT gamma_delta_fk FOREIGN KEY (delta_id) REFERENCES delta (id)
 );
 ALTER TABLE gamma FORCE ROW LEVEL SECURITY;
+-- a column-level reference (no FOREIGN KEY keyword) and one ALTER carrying two constraints
+ALTER TABLE gamma ADD COLUMN alpha_ref uuid REFERENCES alpha (id);
+ALTER TABLE gamma
+    ADD CONSTRAINT gamma_keeper_fk FOREIGN KEY (delta_id) REFERENCES keeper (id),
+    ADD CONSTRAINT gamma_omega_fk FOREIGN KEY (alpha_ref) REFERENCES omega (id);
+-- written AFTER the re-creation: this must target the new gamma, not delta
+ALTER TABLE keeper ADD COLUMN new_gamma_id uuid REFERENCES gamma (id);
+-- a reference added to the renamed table itself
+ALTER TABLE delta ADD COLUMN alpha_ref uuid REFERENCES alpha (id);
 DROP TABLE beta;
 """,
 }
@@ -742,11 +791,16 @@ def run_self_test() -> int:
             print(f"FAIL {message}")
 
     state = _fixture_state()
-    expect(set(state) == {"alpha", "delta", "gamma", "omega"}, "replay: the current set is alpha, delta, gamma, omega")
+    expect(set(state) == {"alpha", "delta", "gamma", "keeper", "omega"},
+           "replay: the current set is alpha, delta, gamma, keeper, omega")
     expect(state["delta"]["created_in"] == "0001_alpha.sql", "replay: the rename keeps created_in")
     expect(state["delta"]["renamed_in"] == "0002_rename.sql", "replay: the rename is recorded")
+    expect(state["delta"]["fks"] == ["alpha"], "replay: an ALTER on the renamed table is recorded")
     expect(state["gamma"]["created_in"] == "0002_rename.sql", "replay: the freed name is a new table")
-    expect(state["gamma"]["fks"] == ["delta"], "replay: the ALTER TABLE foreign key is recorded")
+    expect(state["gamma"]["fks"] == ["alpha", "delta", "keeper", "omega"],
+           "replay: column-level and multi-FK ALTERs are all recorded")
+    expect(state["keeper"]["fks"] == ["delta", "gamma"],
+           "replay: a pre-rename edge follows the rename; a post-re-creation edge is the new table")
     expect(state["alpha"]["rls"] == "force", "replay: FORCE RLS")
     expect("beta" not in state, "replay: a dropped table is gone")
     expect(state["omega"]["rls"] is None, "replay: no RLS statement is recorded as None")

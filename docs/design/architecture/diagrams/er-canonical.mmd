@@ -15,6 +15,7 @@ erDiagram
     list {}
     membership {}
     model {}
+    procedure {}
     process {}
     programme {}
     programme_tranche {}
@@ -57,14 +58,16 @@ erDiagram
     app_user ||--o{ document : "references"
     card ||--o{ document : "references"
     project ||--o{ document : "references"
-    process ||--o{ kata : "references"
+    procedure ||--o{ kata : "references"
     project ||--o{ kata : "references"
     tenant ||--o{ kata : "references"
     board ||--o{ list : "references"
     app_user ||--o{ membership : "references"
     tenant ||--o{ membership : "references"
     project ||--o{ model : "references"
+    approval ||--o{ procedure : "references"
     app_user ||--o{ process : "references"
+    approval ||--o{ process : "references"
     app_user ||--o{ programme : "references"
     programme ||--o{ programme_tranche : "references"
     tenant ||--o{ programme_tranche : "references"
