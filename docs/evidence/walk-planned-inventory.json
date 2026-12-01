@@ -16,12 +16,13 @@
     ],
     "capability": "architecture.artifacts_create, architecture.board_open, architecture.contracts_request, architecture.maturity_assess, architecture.phases_advance, architecture.profile_get, architecture.profile_tailor, architecture.reviews_record",
     "hint": "architecture.profile_get is not in this role's manifest; the screen appears when the architecture family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/adm.js",
@@ -40,12 +41,13 @@
     ],
     "capability": "architecture.artifacts_create, architecture.board_open, architecture.contracts_request, architecture.maturity_assess, architecture.phases_advance, architecture.profile_get, architecture.profile_tailor, architecture.reviews_record",
     "hint": "architecture.profile_get is not in this role's manifest; the screen appears when the architecture family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/approvals.js",
@@ -61,6 +63,7 @@
     "capability": "approval_policies.list, approvals.decide, approvals.list, approvals.request",
     "hint": "approvals.list is not in this role's manifest; the screen appears when the approval family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -81,6 +84,7 @@
     "capability": "approval_policies.list, approvals.decide, approvals.list, approvals.request",
     "hint": "approvals.list is not in this role's manifest; the screen appears when the approval family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -96,6 +100,7 @@
     "capability": "approvals",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -111,6 +116,7 @@
     "capability": "approvals",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -128,12 +134,13 @@
     ],
     "capability": "model_views.list, models.list",
     "hint": "models.list is not in this role's manifest; the screen appears when the model family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/architecture.js",
@@ -146,12 +153,13 @@
     ],
     "capability": "model_views.list, models.list",
     "hint": "models.list is not in this role's manifest; the screen appears when the model family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/authoring.js",
@@ -168,12 +176,13 @@
     ],
     "capability": "authoring.assets, authoring.draft, authoring.intake, authoring.intakes, authoring.publish, authoring.review",
     "hint": "authoring.intakes is not in this role's manifest; the screen appears when the authoring family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/authoring.js",
@@ -190,12 +199,13 @@
     ],
     "capability": "authoring.assets, authoring.draft, authoring.intake, authoring.intakes, authoring.publish, authoring.review",
     "hint": "authoring.intakes is not in this role's manifest; the screen appears when the authoring family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/benchmarks.js",
@@ -212,13 +222,14 @@
     ],
     "capability": "benchmark_runs.compare, benchmark_runs.get, benchmark_runs.list, benchmark_runs.start, benchmark_runs.trend, benchmark_suites.list",
     "hint": "benchmark_suites.list is not in this role's manifest; the screen appears when the benchmark family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/benchmarks.js",
@@ -235,13 +246,14 @@
     ],
     "capability": "benchmark_runs.compare, benchmark_runs.get, benchmark_runs.list, benchmark_runs.start, benchmark_runs.trend, benchmark_suites.list",
     "hint": "benchmark_suites.list is not in this role's manifest; the screen appears when the benchmark family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/benchmarks.js",
@@ -258,13 +270,14 @@
     ],
     "capability": "benchmark_runs.compare, benchmark_runs.get, benchmark_runs.list, benchmark_runs.start, benchmark_runs.trend, benchmark_suites.list",
     "hint": "benchmark_suites.list is not in this role's manifest; the screen appears when the benchmark family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/benchmarks.js",
@@ -281,13 +294,14 @@
     ],
     "capability": "benchmark_runs.compare, benchmark_runs.get, benchmark_runs.list, benchmark_runs.start, benchmark_runs.trend, benchmark_suites.list",
     "hint": "benchmark_suites.list is not in this role's manifest; the screen appears when the benchmark family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/evals.js",
@@ -304,14 +318,15 @@
     ],
     "capability": "eval_audits.start, eval_cases.create, eval_runs.start, evals.create, evals.get, evals.list",
     "hint": "evals.list is not in this role's manifest; the screen appears when the eval family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/evals.js",
@@ -328,14 +343,15 @@
     ],
     "capability": "eval_audits.start, eval_cases.create, eval_runs.start, evals.create, evals.get, evals.list",
     "hint": "evals.list is not in this role's manifest; the screen appears when the eval family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/evals.js",
@@ -352,14 +368,15 @@
     ],
     "capability": "eval_audits.start, eval_cases.create, eval_runs.start, evals.create, evals.get, evals.list",
     "hint": "evals.list is not in this role's manifest; the screen appears when the eval family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/evals.js",
@@ -376,14 +393,15 @@
     ],
     "capability": "eval_audits.start, eval_cases.create, eval_runs.start, evals.create, evals.get, evals.list",
     "hint": "evals.list is not in this role's manifest; the screen appears when the eval family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/feedback.js",
@@ -397,6 +415,7 @@
     "capability": "feedback.create, feedback.list",
     "hint": "feedback.list is not in this role's manifest; the screen appears when the feedback family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -415,6 +434,7 @@
     "capability": "feedback.create, feedback.list",
     "hint": "feedback.list is not in this role's manifest; the screen appears when the feedback family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -430,6 +450,7 @@
     "capability": "feedback",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -445,6 +466,7 @@
     "capability": "feedback",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -464,6 +486,7 @@
     "capability": "kata.get, kata.open, lessons.propose",
     "hint": "kata.open is not in this role's manifest; the screen appears when the kata family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -484,6 +507,7 @@
     "capability": "kata.get, kata.open, lessons.propose",
     "hint": "kata.open is not in this role's manifest; the screen appears when the kata family is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -500,6 +524,7 @@
     "capability": "improve",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -516,6 +541,7 @@
     "capability": "improve",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -534,12 +560,13 @@
     ],
     "capability": "capabilities.list, knowledge.query",
     "hint": "knowledge.query is not in this role's manifest; the screen appears when the knowledge family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/knowledge.js",
@@ -552,7 +579,24 @@
     ],
     "capability": "capabilities.list, knowledge.query",
     "hint": "knowledge.query is not in this role's manifest; the screen appears when the knowledge family is granted.",
+    "disposition": "three-state",
+    "fix_unit": "H3",
+    "owner": "walk:measure-operations-utilities",
+    "wings": [
+      "measure-operations-utilities"
+    ],
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
+  },
+  {
+    "file": "destinations/measure.js",
+    "line": 63,
+    "kind": "h1",
+    "marker": "el(\"h1\", { text: \"Measure is planned\" }),",
+    "gate": [],
+    "capability": "measure",
+    "hint": "None of evals.list, benchmark_suites.list, prompt_audits.list, inference_calls.list or metrics.usage is in this role's manifest; the panels appear as the instruments are granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -561,33 +605,19 @@
   },
   {
     "file": "destinations/measure.js",
-    "line": 63,
-    "kind": "h1",
-    "marker": "el(\"h1\", { text: \"Measure is planned\" }),",
-    "gate": [],
-    "capability": "None of evals.list, benchmark_suites.list, prompt_audits.list, inference_calls.list or metrics.usage is in this role's manifest; the panels appear as the instruments are granted.",
-    "hint": "None of evals.list, benchmark_suites.list, prompt_audits.list, inference_calls.list or metrics.usage is in this role's manifest; the panels appear as the instruments are granted.",
-    "disposition": "three-state",
-    "owner": "walk:measure-operations-utilities",
-    "wings": [
-      "measure-operations-utilities"
-    ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
-  },
-  {
-    "file": "destinations/measure.js",
     "line": 69,
     "kind": "title",
     "marker": "title: \"Measure is planned\",",
     "gate": [],
-    "capability": "None of evals.list, benchmark_suites.list, prompt_audits.list, inference_calls.list or metrics.usage is in this role's manifest; the panels appear as the instruments are granted.",
+    "capability": "measure",
     "hint": "None of evals.list, benchmark_suites.list, prompt_audits.list, inference_calls.list or metrics.usage is in this role's manifest; the panels appear as the instruments are granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/memory.js",
@@ -600,11 +630,12 @@
     "capability": "memory.recall",
     "hint": "memory.recall is not in this role's manifest; the screen appears when the memory read is granted.",
     "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/memory.js",
@@ -617,11 +648,12 @@
     "capability": "memory.recall",
     "hint": "memory.recall is not in this role's manifest; the screen appears when the memory read is granted.",
     "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/metering.js",
@@ -635,12 +667,13 @@
     ],
     "capability": "billing.summary, inference_usage.report, metrics.usage",
     "hint": "billing.summary is not in this role's manifest; the screen appears when the metering family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/metering.js",
@@ -654,12 +687,13 @@
     ],
     "capability": "billing.summary, inference_usage.report, metrics.usage",
     "hint": "billing.summary is not in this role's manifest; the screen appears when the metering family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/models.js",
@@ -679,13 +713,14 @@
     ],
     "capability": "model_views.generate, model_views.list, models.create, models.get, models.import_xmi, models.list, models.publish, models.update, models.validate",
     "hint": "models.list is not in this role's manifest; the screen appears when the model family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/models.js",
@@ -705,13 +740,14 @@
     ],
     "capability": "model_views.generate, model_views.list, models.create, models.get, models.import_xmi, models.list, models.publish, models.update, models.validate",
     "hint": "models.list is not in this role's manifest; the screen appears when the model family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/operations.js",
@@ -732,12 +768,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.events, ops.flux_status, ops.host_restart_unit, ops.incident, ops.mitigate, ops.pods, ops.postmortem, ops.resolve",
     "hint": "ops.pods is not in this role's manifest; the screen appears when the operations family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/operations.js",
@@ -758,12 +795,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.events, ops.flux_status, ops.host_restart_unit, ops.incident, ops.mitigate, ops.pods, ops.postmortem, ops.resolve",
     "hint": "ops.pods is not in this role's manifest; the screen appears when the operations family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/operations.js",
@@ -784,12 +822,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.events, ops.flux_status, ops.host_restart_unit, ops.incident, ops.mitigate, ops.pods, ops.postmortem, ops.resolve",
     "hint": "ops.pods is not in this role's manifest; the screen appears when the operations family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/operations.js",
@@ -810,12 +849,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.events, ops.flux_status, ops.host_restart_unit, ops.incident, ops.mitigate, ops.pods, ops.postmortem, ops.resolve",
     "hint": "ops.pods is not in this role's manifest; the screen appears when the operations family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/operations.test.js",
@@ -826,6 +866,7 @@
     "capability": "operations",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -841,6 +882,7 @@
     "capability": "operations",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -861,12 +903,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.flux_status, ops.host_status, ops.pods",
     "hint": "ops.flux_status is not in this role's manifest; the screen appears when the ops read family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/platform.js",
@@ -882,12 +925,13 @@
     ],
     "capability": "ops.ci_status, ops.deployments, ops.flux_status, ops.host_status, ops.pods",
     "hint": "ops.flux_status is not in this role's manifest; the screen appears when the ops read family is granted.",
-    "disposition": "three-state",
+    "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3"
+    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
   },
   {
     "file": "destinations/platform.test.js",
@@ -898,6 +942,7 @@
     "capability": "platform",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -913,6 +958,7 @@
     "capability": "platform",
     "hint": "",
     "disposition": "honest-gate-test",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -940,12 +986,13 @@
     ],
     "capability": "approvals.list, capabilities.list, procedures.create, procedures.ingest_process, procedures.ingest_rdf, procedures.ingest_sop, procedures.list, procedures.publish, procedures.retire, procedures.update, procedures.validate, processes.list",
     "hint": "procedures.list is not in this role's manifest; the screen appears when the procedure family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/procedures.js",
@@ -968,12 +1015,13 @@
     ],
     "capability": "approvals.list, capabilities.list, procedures.create, procedures.ingest_process, procedures.ingest_rdf, procedures.ingest_sop, procedures.list, procedures.publish, procedures.retire, procedures.update, procedures.validate, processes.list",
     "hint": "procedures.list is not in this role's manifest; the screen appears when the procedure family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/process-map.js",
@@ -989,13 +1037,14 @@
     ],
     "capability": "process_maps.create, process_maps.get, process_maps.list, process_maps.publish, process_maps.update",
     "hint": "process_maps.list is not in this role's manifest; the screen appears when the map family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/process-map.js",
@@ -1011,13 +1060,14 @@
     ],
     "capability": "process_maps.create, process_maps.get, process_maps.list, process_maps.publish, process_maps.update",
     "hint": "process_maps.list is not in this role's manifest; the screen appears when the map family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/processes.js",
@@ -1035,13 +1085,14 @@
     ],
     "capability": "process_runs.start, processes.create, processes.get, processes.list, processes.publish, processes.retire, processes.update",
     "hint": "processes.list is not in this role's manifest; the screen appears when the process family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/processes.js",
@@ -1059,13 +1110,14 @@
     ],
     "capability": "process_runs.start, processes.create, processes.get, processes.list, processes.publish, processes.retire, processes.update",
     "hint": "processes.list is not in this role's manifest; the screen appears when the process family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/prompt-audit.js",
@@ -1080,12 +1132,13 @@
     ],
     "capability": "prompt_audits.list, prompt_audits.start, prompt_findings.decide, prompt_findings.list",
     "hint": "prompt_audits.list is not in this role's manifest; the screen appears when the prompt-audit family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/prompt-audit.js",
@@ -1100,12 +1153,13 @@
     ],
     "capability": "prompt_audits.list, prompt_audits.start, prompt_findings.decide, prompt_findings.list",
     "hint": "prompt_audits.list is not in this role's manifest; the screen appears when the prompt-audit family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/prompt-audit.js",
@@ -1120,12 +1174,13 @@
     ],
     "capability": "prompt_audits.list, prompt_audits.start, prompt_findings.decide, prompt_findings.list",
     "hint": "prompt_audits.list is not in this role's manifest; the screen appears when the prompt-audit family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/prompt-audit.js",
@@ -1140,12 +1195,13 @@
     ],
     "capability": "prompt_audits.list, prompt_audits.start, prompt_findings.decide, prompt_findings.list",
     "hint": "prompt_audits.list is not in this role's manifest; the screen appears when the prompt-audit family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/requirements.js",
@@ -1162,13 +1218,14 @@
     ],
     "capability": "requirements.create, requirements.get, requirements.list, requirements.transition, requirements.update, trace_links.list",
     "hint": "requirements.list is not in this role's manifest; the screen appears when the governance family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/requirements.js",
@@ -1185,13 +1242,14 @@
     ],
     "capability": "requirements.create, requirements.get, requirements.list, requirements.transition, requirements.update, trace_links.list",
     "hint": "requirements.list is not in this role's manifest; the screen appears when the governance family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:procedures-governance",
     "wings": [
       "procedures-governance",
       "procedures-governance"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/search.js",
@@ -1204,6 +1262,7 @@
     "capability": "search.query",
     "hint": "search.query is not in this role's manifest; the screen appears when the search scope is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -1221,6 +1280,7 @@
     "capability": "search.query",
     "hint": "search.query is not in this role's manifest; the screen appears when the search scope is granted.",
     "disposition": "honest-gate",
+    "fix_unit": "\u2014",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
@@ -1245,7 +1305,8 @@
     ],
     "capability": "approval_policies.list, approval_policies.set, members.list, members.remove, members.set_role, roles.policy_get, roles.policy_set, tenants.get, tenants.update_settings",
     "hint": "tenants.get is not in this role's manifest; the settings tabs appear when the tenant read is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -1253,7 +1314,7 @@
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/settings.js",
@@ -1273,7 +1334,8 @@
     ],
     "capability": "approval_policies.list, approval_policies.set, members.list, members.remove, members.set_role, roles.policy_get, roles.policy_set, tenants.get, tenants.update_settings",
     "hint": "tenants.get is not in this role's manifest; the settings tabs appear when the tenant read is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities",
@@ -1281,7 +1343,7 @@
       "measure-operations-utilities",
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/sources.js",
@@ -1295,12 +1357,13 @@
     ],
     "capability": "authoring.assets, capabilities.list, knowledge.query",
     "hint": "knowledge.query is not in this role's manifest; the screen appears when the knowledge family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/sources.js",
@@ -1314,12 +1377,13 @@
     ],
     "capability": "authoring.assets, capabilities.list, knowledge.query",
     "hint": "knowledge.query is not in this role's manifest; the screen appears when the knowledge family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/tools.js",
@@ -1339,12 +1403,13 @@
     ],
     "capability": "tool_bindings.list, tool_bindings.retire, tool_bindings.update, tool_calls.list, toolkits.import_openapi, toolkits.list, toolkits.publish, toolkits.register_mcp, tools.list",
     "hint": "tools.list is not in this role's manifest; the screen appears when the tool family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:portfolio-organisation",
     "wings": [
       "portfolio-organisation"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/tools.js",
@@ -1364,12 +1429,13 @@
     ],
     "capability": "tool_bindings.list, tool_bindings.retire, tool_bindings.update, tool_calls.list, toolkits.import_openapi, toolkits.list, toolkits.publish, toolkits.register_mcp, tools.list",
     "hint": "tools.list is not in this role's manifest; the screen appears when the tool family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:portfolio-organisation",
     "wings": [
       "portfolio-organisation"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/usage.js",
@@ -1383,12 +1449,13 @@
     ],
     "capability": "billing.summary, inference_usage.report, metrics.usage",
     "hint": "metrics.usage is not in this role's manifest; the screen appears when the metering family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   },
   {
     "file": "destinations/usage.js",
@@ -1402,11 +1469,12 @@
     ],
     "capability": "billing.summary, inference_usage.report, metrics.usage",
     "hint": "metrics.usage is not in this role's manifest; the screen appears when the metering family is granted.",
-    "disposition": "honest-gate",
+    "disposition": "three-state",
+    "fix_unit": "H3",
     "owner": "walk:measure-operations-utilities",
     "wings": [
       "measure-operations-utilities"
     ],
-    "note": "the fallback names the missing manifest grant; the screen renders when the read is granted"
+    "note": "the whole surface gates on one read while the file uses other actions; the three-state rule is H3 (planned)"
   }
 ]
