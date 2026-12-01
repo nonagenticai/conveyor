@@ -1,0 +1,334 @@
+//! T20 U3 (#1141): the RACI actions through the real invoke surface.
+//!
+//! `cargo test -p conveyor-actions --test raci -- --nocapture`.
+//!
+//! P1.1 the four letters round-trip through `raci.list` and `raci.matrix` reports the subject's
+//! completeness, and a revoke moves with its version; P2.1 a second accountable is
+//! `409 accountable_exists`; P2.2 a responsible seat with no accountable is
+//! `422 responsible_required`; P2.3 one holder as both is `422 dual_control_same_holder`; P3.1
+//! the project's implementer cannot be its accountable. P3.2 (the pre-T20 path unchanged) is the
+//! `development_project` suite this file does not touch.
+
+mod support;
+
+use conveyor_auth::Role;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    programme: Uuid,
+    project: Uuid,
+    work_package: Uuid,
+    /// The seeded tenant admin (`dev:alice`).
+    user: Uuid,
+    /// `dev:reviewer`, a second member.
+    reviewer: Uuid,
+}
+
+async fn fixture() -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id)
+         VALUES ($1, 'RACI programme', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed programme");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, 'RACI', 'RACI project', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed project");
+    let board: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name, position)
+         VALUES ($1, $2, 'RACI board', 0) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed board");
+    let list: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 1024, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed list");
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed card type");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'RACI card', 1024, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed card");
+    let work_package: Uuid = sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'RACI work package', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(card)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed work package");
+    let reviewer: Uuid =
+        sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = 'dev:reviewer'")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("dev:reviewer");
+    let user = seeded.user_id;
+    Fixture {
+        pg,
+        seeded,
+        programme,
+        project,
+        work_package,
+        user,
+        reviewer,
+    }
+}
+
+/// The real action surface, as an admin user. Returns the status and the envelope body.
+async fn call_raw(
+    fx: &Fixture,
+    action: &str,
+    input: Value,
+) -> Result<(u16, Value), conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &fx.pg.runtime,
+        conveyor_actions::registry(),
+        fx.seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: fx.seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .map(|outcome| (outcome.status, outcome.body))
+}
+
+/// A 200 call's output document.
+async fn call(
+    fx: &Fixture,
+    action: &str,
+    input: Value,
+) -> Result<Value, conveyor_actions::ActionError> {
+    let (status, body) = call_raw(fx, action, input).await?;
+    assert_eq!(status, 200, "{action}: {body}");
+    Ok(body["output"].clone())
+}
+
+async fn seat(fx: &Fixture, input: Value) -> Uuid {
+    let out = call(fx, "positions.create", input)
+        .await
+        .expect("positions.create");
+    serde_json::from_value(out["id"].clone()).expect("seat id")
+}
+
+async fn assign(
+    fx: &Fixture,
+    subject_kind: &str,
+    subject_id: Uuid,
+    letter: &str,
+    position_id: Uuid,
+) -> Result<Value, conveyor_actions::ActionError> {
+    call(
+        fx,
+        "raci.assign",
+        json!({
+            "subject_kind": subject_kind,
+            "subject_id": subject_id,
+            "letter": letter,
+            "position_id": position_id
+        }),
+    )
+    .await
+}
+
+async fn seats(fx: &Fixture) -> (Uuid, Uuid, Uuid, Uuid) {
+    let tenant = seat(
+        fx,
+        json!({"chain": "line", "scope_kind": "tenant", "title": "Tenant seat"}),
+    )
+    .await;
+    let programme = seat(
+        fx,
+        json!({
+            "chain": "change", "scope_kind": "programme", "scope_id": fx.programme,
+            "title": "Programme seat", "holder_user_id": fx.user
+        }),
+    )
+    .await;
+    let project = seat(
+        fx,
+        json!({
+            "chain": "change", "scope_kind": "project", "scope_id": fx.project,
+            "title": "Project seat", "holder_user_id": fx.reviewer
+        }),
+    )
+    .await;
+    let work_package = seat(
+        fx,
+        json!({
+            "chain": "change", "scope_kind": "work_package", "scope_id": fx.work_package,
+            "title": "Work-package seat", "holder_user_id": fx.user
+        }),
+    )
+    .await;
+    (tenant, programme, project, work_package)
+}
+
+#[tokio::test]
+async fn raci_letters_round_trip_and_matrix_reports_completeness() {
+    let fx = fixture().await;
+    let (tenant_seat, programme_seat, project_seat, work_package_seat) = seats(&fx).await;
+
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("assign the accountable");
+    assign(&fx, "project", fx.project, "R", project_seat)
+        .await
+        .expect("assign the responsible");
+    assign(&fx, "project", fx.project, "C", work_package_seat)
+        .await
+        .expect("assign the consulted");
+    let informed = assign(&fx, "project", fx.project, "I", tenant_seat)
+        .await
+        .expect("assign the informed");
+
+    let listed = call(
+        &fx,
+        "raci.list",
+        json!({"subject_kind": "project", "subject_id": fx.project}),
+    )
+    .await
+    .expect("raci.list");
+    assert_eq!(listed.as_array().map(Vec::len), Some(4), "{listed}");
+
+    let matrix = call(
+        &fx,
+        "raci.matrix",
+        json!({"subject_kind": "project", "subject_id": fx.project}),
+    )
+    .await
+    .expect("raci.matrix");
+    assert_eq!(matrix["positions"].as_array().map(Vec::len), Some(4));
+    let rows = matrix["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1, "{matrix}");
+    assert_eq!(rows[0]["complete"], true, "{matrix}");
+    assert_eq!(rows[0]["cells"].as_array().map(Vec::len), Some(4));
+
+    // A revoke moves with its version; a replay is not found.
+    let id = informed["id"].as_str().expect("id");
+    let version = informed["version"].as_i64().expect("version");
+    let (status, _) = call_raw(&fx, "raci.revoke", json!({"id": id, "version": version}))
+        .await
+        .unwrap_or_else(|error| panic!("a revoke is free: {error:?}"));
+    assert_eq!(status, 204, "a revoke is a no-content write");
+    let replay = call_raw(&fx, "raci.revoke", json!({"id": id, "version": version}))
+        .await
+        .expect_err("a replayed revoke is not found");
+    assert_eq!(replay.status, 404, "{}", replay.detail);
+}
+
+#[tokio::test]
+async fn a_second_accountable_is_refused() {
+    let fx = fixture().await;
+    let (_, programme_seat, project_seat, _) = seats(&fx).await;
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the first accountable");
+    let refused = assign(&fx, "project", fx.project, "A", project_seat)
+        .await
+        .expect_err("a second accountable is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "accountable_exists");
+}
+
+#[tokio::test]
+async fn a_responsible_without_an_accountable_is_refused() {
+    let fx = fixture().await;
+    let (_, _, project_seat, _) = seats(&fx).await;
+    let refused = assign(&fx, "project", fx.project, "R", project_seat)
+        .await
+        .expect_err("an R with no A is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "responsible_required");
+}
+
+#[tokio::test]
+async fn one_holder_as_accountable_and_responsible_is_refused() {
+    let fx = fixture().await;
+    let (_, programme_seat, _, work_package_seat) = seats(&fx).await;
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the accountable");
+    // `programme_seat` and `work_package_seat` are different seats held by the same user.
+    let refused = assign(&fx, "project", fx.project, "R", work_package_seat)
+        .await
+        .expect_err("one holder as A and R is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "dual_control_same_holder");
+}
+
+#[tokio::test]
+async fn the_implementer_cannot_be_the_accountable() {
+    let fx = fixture().await;
+    sqlx::query(
+        "INSERT INTO development_project
+            (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+         VALUES ($1, $2, 'nonagenticai/conveyor', 'issue/1141-raci', $3, 'cargo test')",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.project)
+    .bind(fx.user)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("charter the project");
+    let (_, programme_seat, _, _) = seats(&fx).await;
+    // `programme_seat` is held by the project's implementer.
+    let refused = assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect_err("the implementer cannot be the accountable");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "dual_control_same_holder");
+}

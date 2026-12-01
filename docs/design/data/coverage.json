@@ -2311,21 +2311,23 @@
       "blocked_by": [],
       "evidence": [
         "crates/actions/src/positions.rs",
-        "migrations/0119_organisation_position.sql"
+        "crates/actions/src/raci.rs",
+        "migrations/0119_organisation_position.sql",
+        "migrations/0121_organisation_raci.sql"
       ],
-      "gap": "table raci_assignment, table collaboration_request, table message_thread, action positions.chain, action positions.escalate_for, action positions.delegate",
+      "gap": "table collaboration_request, table message_thread, action positions.chain, action positions.escalate_for, action positions.delegate, action positions.revoke_delegation",
       "key": "T20",
       "measured": {
         "actions": [
-          6,
+          10,
           28
         ],
         "modules": [
-          1,
+          2,
           3
         ],
         "tables": [
-          3,
+          4,
           6
         ]
       },

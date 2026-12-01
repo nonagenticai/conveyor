@@ -1,0 +1,3 @@
+# T19F — Decision-forum process flow
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a2305b-17a9-77d2-befb-430c452286bb, document 01a23063-8bee-7430-a9d2-85773d99c81b.

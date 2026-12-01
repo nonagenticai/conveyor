@@ -312,8 +312,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/architecture/data-architecture.html",
       "source": "docs/design/architecture/data-architecture.md",
       "section": "Design",
-      "sha256": "f7184a00057c2df2acb7188c6071dcf4c9f1956e2b3126da0cd1a7f779bc11b9",
-      "bytes": 33483,
+      "sha256": "b3d067c6a11f2b6b83009ddbabba60e0270709109a730dab4df1749b66c2db23",
+      "bytes": 33588,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
     },
     {
@@ -7197,8 +7197,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "3ae1e270bd016848dc4a4c3f4010efe37e0bb2791c3960543d284e7acec5d6c9",
-      "bytes": 15892,
+      "sha256": "db22ef7a56d7818b4ff8a8a6311395d8f6344955929b8e11df5199a51acb0287",
+      "bytes": 15935,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -7656,7 +7656,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "8f2a508bdd16aaafc75647fd9da194a57f2941ac7823b7c256509f96ecce3212",
+      "sha256": "8a8f42351a95f8b9a9ea58542d7258d252f39570bb9e145526413b59797afea7",
       "bytes": 12375,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
@@ -7722,6 +7722,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "244030e0a23f20220656fa756a439cbdafef8a78df38b8231b534b46ae1739a3",
       "bytes": 18561,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T9-architecture-capability.md"
+    },
+    {
+      "title": "Asset authoring — the lane register and the unit template",
+      "path": "docs/plans/asset-authoring.html",
+      "source": "docs/plans/asset-authoring.md",
+      "section": "Plans",
+      "sha256": "32e73aa786e8a24f92ff65dc6f8836849991adf47af6d3c147f6781dfac67371",
+      "bytes": 15241,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },
     {
       "title": "Conformance and standards as row-derived sections",

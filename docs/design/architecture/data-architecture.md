@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-179 tables in 13 bounded contexts; 28 core entities.
+180 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -371,6 +371,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `position` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
 | `position_authority` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
 | `position_delegation` | organisation | force | append-only (created, never updated) | `0119_organisation_position.sql` |
+| `raci_assignment` | organisation | force | mutable (updated in place) | `0121_organisation_raci.sql` |
 | `action_invocation` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `action_registry` | spine | force | mutable (updated in place) | `0003_action_registry.sql` |
 | `app_user` | spine | none | mutable (updated in place) | `0001_platform.sql` |
