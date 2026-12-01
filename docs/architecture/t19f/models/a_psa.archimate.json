@@ -1,0 +1,206 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t19f-archimate-a-psa-v1",
+  "title": "T19F — Solution concept (A / PSA)",
+  "description": "The decision forum and its contract at a glance: the asset, the meeting, the cadence and the approval. Derived from docs/plans/T19F/architecture-design.md § Solution concept and § Application view.",
+  "elements": [
+    {
+      "key": "bo-sponsoring-group",
+      "kind": "business_actor",
+      "name": "SRO / sponsoring group",
+      "documentation": "The board's decisions are deliberated and evidenced; the group convenes the forum and can veto it."
+    },
+    {
+      "key": "bo-programme-manager",
+      "kind": "business_role",
+      "name": "Programme manager",
+      "documentation": "Owns the tranche evidence and B7; authors the policy and materialises the cadence forum."
+    },
+    {
+      "key": "bo-board-chair",
+      "kind": "business_role",
+      "name": "Board chair",
+      "documentation": "Adopts the agenda, closes the items and publishes the minutes behind the chair's gate."
+    },
+    {
+      "key": "bo-board-member",
+      "kind": "business_role",
+      "name": "Board member (department seat)",
+      "documentation": "One qualifying seat per department; records a position and a dissent on each item."
+    },
+    {
+      "key": "bp-board-sitting",
+      "kind": "business_process",
+      "name": "Board sitting",
+      "documentation": "An approval plus a meeting plus an agenda item, decided by T19's outcome arithmetic with via='meeting'."
+    },
+    {
+      "key": "bp-policy-authoring",
+      "kind": "business_process",
+      "name": "Policy version authoring",
+      "documentation": "T17's authoring route extended with the policy payload: a reviewed asset publishes one immutable meeting_type version."
+    },
+    {
+      "key": "bp-cadence-materialise",
+      "kind": "business_process",
+      "name": "Cadence forum materialisation",
+      "documentation": "A cadence row that names its meeting type materialises exactly one meeting, idempotently."
+    },
+    {
+      "key": "bs-decision-forum",
+      "kind": "business_service",
+      "name": "Decision-forum governance",
+      "documentation": "The service the programme buys: decisions taken in a recorded forum, not in chat."
+    },
+    {
+      "key": "bs-policy-lifecycle",
+      "kind": "business_service",
+      "name": "Governed policy lifecycle",
+      "documentation": "Each policy change is a new immutable version behind a recorded review, never an inline edit."
+    },
+    {
+      "key": "ac-meetings",
+      "kind": "application_component",
+      "name": "Meetings (T19)",
+      "documentation": "The meeting aggregate: schedule, open, invite, position, close item, minutes, close."
+    },
+    {
+      "key": "ac-authoring",
+      "kind": "application_component",
+      "name": "Authoring route (T17)",
+      "documentation": "The intake, draft, review and publish path a policy payload travels."
+    },
+    {
+      "key": "ac-cadence",
+      "kind": "application_component",
+      "name": "Programme cadence (T10)",
+      "documentation": "The cadence row and its slot; the binding to a meeting type is explicit, never by key coincidence."
+    },
+    {
+      "key": "ac-board-approvals",
+      "kind": "application_component",
+      "name": "Architecture board and approvals (T9)",
+      "documentation": "The board, its sittings and the approval primitive the sitting reuses; the direct board path is unchanged."
+    },
+    {
+      "key": "as-meetings",
+      "kind": "application_service",
+      "name": "meetings.* and board-sit actions",
+      "documentation": "The actions the forum's seats call: open, agenda_add, position, close_item, close, minutes_publish, board_sit_open/decide."
+    },
+    {
+      "key": "as-authoring",
+      "kind": "application_service",
+      "name": "authoring.publish policy route",
+      "documentation": "Publishes one meeting_type version from a reviewed asset and links the asset to it."
+    },
+    {
+      "key": "as-cadence",
+      "kind": "application_service",
+      "name": "cadences.materialise",
+      "documentation": "Materialises the meeting a cadence slot names; a second call is a no-op."
+    },
+    {
+      "key": "do-meeting-type",
+      "kind": "data_object",
+      "name": "meeting_type (versioned)",
+      "documentation": "The runtime policy: immutable per version; an in-flight meeting keeps its pinned version."
+    },
+    {
+      "key": "do-meeting",
+      "kind": "data_object",
+      "name": "meeting",
+      "documentation": "One sitting; the live-slot rule keeps one non-cancelled meeting per slot."
+    },
+    {
+      "key": "do-agenda-item",
+      "kind": "data_object",
+      "name": "meeting_agenda_item",
+      "documentation": "The item an approval resolves; deferred when the required department is missing."
+    },
+    {
+      "key": "do-approval-decision",
+      "kind": "data_object",
+      "name": "approval_decision (via='meeting')",
+      "documentation": "One decision row per qualifying seat carrying the deliberation's conditions and dissent."
+    },
+    {
+      "key": "do-authoring-asset",
+      "kind": "data_object",
+      "name": "authoring_asset",
+      "documentation": "The reviewed draft and the published version it produced; the asset links its meeting_type."
+    },
+    {
+      "key": "do-cadence",
+      "kind": "data_object",
+      "name": "programme_cadence",
+      "documentation": "The schedule row: slot, meeting type and the derived meeting."
+    }
+  ],
+  "relationships": [
+    { "key": "r01", "kind": "assignment", "source": "bo-sponsoring-group", "target": "bs-decision-forum" },
+    { "key": "r02", "kind": "assignment", "source": "bo-programme-manager", "target": "bp-policy-authoring" },
+    { "key": "r03", "kind": "assignment", "source": "bo-programme-manager", "target": "bp-cadence-materialise" },
+    { "key": "r04", "kind": "assignment", "source": "bo-board-chair", "target": "bp-board-sitting" },
+    { "key": "r05", "kind": "assignment", "source": "bo-board-member", "target": "bp-board-sitting" },
+    { "key": "r06", "kind": "realization", "source": "bp-board-sitting", "target": "bs-decision-forum" },
+    { "key": "r07", "kind": "realization", "source": "bp-policy-authoring", "target": "bs-policy-lifecycle" },
+    { "key": "r08", "kind": "serving", "source": "as-meetings", "target": "bp-board-sitting" },
+    { "key": "r09", "kind": "serving", "source": "as-authoring", "target": "bp-policy-authoring" },
+    { "key": "r10", "kind": "serving", "source": "as-cadence", "target": "bp-cadence-materialise" },
+    { "key": "r11", "kind": "realization", "source": "ac-meetings", "target": "as-meetings" },
+    { "key": "r12", "kind": "realization", "source": "ac-authoring", "target": "as-authoring" },
+    { "key": "r13", "kind": "realization", "source": "ac-cadence", "target": "as-cadence" },
+    { "key": "r14", "kind": "realization", "source": "ac-board-approvals", "target": "as-meetings" },
+    { "key": "r15", "kind": "access", "source": "bp-board-sitting", "target": "do-meeting" },
+    { "key": "r16", "kind": "access", "source": "bp-board-sitting", "target": "do-agenda-item" },
+    { "key": "r17", "kind": "access", "source": "bp-board-sitting", "target": "do-approval-decision" },
+    { "key": "r18", "kind": "access", "source": "bp-policy-authoring", "target": "do-authoring-asset" },
+    { "key": "r19", "kind": "access", "source": "bp-policy-authoring", "target": "do-meeting-type" },
+    { "key": "r20", "kind": "access", "source": "bp-cadence-materialise", "target": "do-cadence" },
+    { "key": "r21", "kind": "access", "source": "bp-cadence-materialise", "target": "do-meeting" },
+    { "key": "r22", "kind": "composition", "source": "do-meeting", "target": "do-agenda-item" }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T19F — Solution concept",
+      "meta": { "viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2" },
+      "objects": [
+        { "element": "bo-sponsoring-group", "bounds": { "x": 40, "y": 40, "w": 220, "h": 80 }, "position": 0 },
+        { "element": "bo-programme-manager", "bounds": { "x": 300, "y": 40, "w": 220, "h": 80 }, "position": 1 },
+        { "element": "bo-board-chair", "bounds": { "x": 560, "y": 40, "w": 220, "h": 80 }, "position": 2 },
+        { "element": "bo-board-member", "bounds": { "x": 820, "y": 40, "w": 220, "h": 80 }, "position": 3 },
+        { "element": "bp-board-sitting", "bounds": { "x": 40, "y": 150, "w": 220, "h": 80 }, "position": 4 },
+        { "element": "bp-policy-authoring", "bounds": { "x": 300, "y": 150, "w": 220, "h": 80 }, "position": 5 },
+        { "element": "bp-cadence-materialise", "bounds": { "x": 560, "y": 150, "w": 220, "h": 80 }, "position": 6 },
+        { "element": "bs-decision-forum", "bounds": { "x": 820, "y": 150, "w": 220, "h": 80 }, "position": 7 },
+        { "element": "bs-policy-lifecycle", "bounds": { "x": 40, "y": 260, "w": 220, "h": 80 }, "position": 8 },
+        { "element": "ac-meetings", "bounds": { "x": 300, "y": 260, "w": 220, "h": 80 }, "position": 9 },
+        { "element": "ac-authoring", "bounds": { "x": 560, "y": 260, "w": 220, "h": 80 }, "position": 10 },
+        { "element": "ac-cadence", "bounds": { "x": 820, "y": 260, "w": 220, "h": 80 }, "position": 11 },
+        { "element": "ac-board-approvals", "bounds": { "x": 40, "y": 370, "w": 220, "h": 80 }, "position": 12 },
+        { "element": "as-meetings", "bounds": { "x": 300, "y": 370, "w": 220, "h": 80 }, "position": 13 },
+        { "element": "as-authoring", "bounds": { "x": 560, "y": 370, "w": 220, "h": 80 }, "position": 14 },
+        { "element": "as-cadence", "bounds": { "x": 820, "y": 370, "w": 220, "h": 80 }, "position": 15 },
+        { "element": "do-meeting", "bounds": { "x": 40, "y": 480, "w": 220, "h": 80 }, "position": 16 },
+        { "element": "do-agenda-item", "bounds": { "x": 300, "y": 480, "w": 220, "h": 80 }, "position": 17 },
+        { "element": "do-approval-decision", "bounds": { "x": 560, "y": 480, "w": 220, "h": 80 }, "position": 18 },
+        { "element": "do-meeting-type", "bounds": { "x": 820, "y": 480, "w": 220, "h": 80 }, "position": 19 },
+        { "element": "do-authoring-asset", "bounds": { "x": 40, "y": 590, "w": 220, "h": 80 }, "position": 20 },
+        { "element": "do-cadence", "bounds": { "x": 300, "y": 590, "w": 220, "h": 80 }, "position": 21 }
+      ],
+      "connections": [
+        "r01", "r02", "r03", "r04", "r05", "r06", "r07", "r08", "r09", "r10", "r11",
+        "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22"
+      ]
+    }
+  ]
+}

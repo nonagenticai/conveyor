@@ -1,0 +1,3 @@
+# T19F — Business use-case diagram — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a2305a-e789-77ab-8436-f968d33cb72b, graph 150a32c1c0b6.

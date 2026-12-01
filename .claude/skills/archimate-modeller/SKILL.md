@@ -12,6 +12,10 @@ allowed-actions:
   - models.render
   - models.compare
   - models.import_xmi
+  - models.export_xmi
+  - architecture.artifacts_get
+  - architecture.artifacts_entries
+  - architecture.artifacts_links
   - model_elements.create
   - model_elements.update
   - model_relationships.create
@@ -53,7 +57,7 @@ links. The distinct approver signs; you prepare.
 | The action surface | `crates/actions/src/model/`, `crates/actions/src/architecture.rs` |
 | The render contract | `crates/render/src/lib.rs` — deterministic SVG/PNG/PDF |
 | The tenant's standard and profile | `architecture.profile_get` (never a hardcoded type id) |
-| Transport | `POST $CONVEYOR_URL/api/actions/<name>/invocations`, session bearer |
+| Transport | the operator path: `scripts/programme-record.py` runs `conveyor admin action invoke` in the deployed pod. The machine channel does not grant the model family, and `documents.create` needs the pod's object storage, so the session bearer is not the route for these writes. |
 
 ## Decision rights
 
@@ -102,8 +106,16 @@ unless the adopted profile names another subject:
 | `principle_derivation`, `principle_realization` | Motivation |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
+| `conceptual_data`, `logical_data`, `data_dissemination` | Data |
+| `application_communication` | Application Communication |
+| `process_application_realization` | Implementation & Migration / Realization |
+| `application_migration` | Implementation & Migration / Migration |
+| `software_distribution` | Technology |
 | `project_context_diagram` | Implementation & Migration / Project |
 | `benefits_diagram` | Benefits |
+
+`business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
+subject; hand those keys to their skills rather than drawing them here.
 
 ### Deferred
 
@@ -145,8 +157,11 @@ only as a profile data change, never as a free text kind.
    means the graph changed after publish: re-publish or restore, never ship the older document.
 8. **Store the document.** `documents.create` with `category="architecture-artifact-instance"`,
    `content_type` `image/svg+xml`, `image/png` or `application/pdf`, the base64 bytes, the project
-   and `meta={model_id, view_id, graph_hash, renderer_version}`. Then
-   `documents.request_publish`; an admin publishes, you never call `documents.publish`.
+   and `meta={model_id, view_id, graph_hash, renderer_version}`. A rendered image is byte-backed,
+   and the engine publishes **text-bodied** outputs only (`documents.publish` refuses a body-less
+   row with a 409): the render stays the artefact's attachment (`document_id`), and the artefact's
+   metadata and entries are the public record. Compose a text body when the document itself must
+   publish.
 9. **Create the artefact.** `architecture.artifacts_create` with the standard row's ids,
    `artifact_kind="diagram"`, `document_id`, `purpose`/`stakeholders`/`scope`, the `meta` above
    plus `meta.ruleset="conveyor-archimate-3.2-v1"`, and non-empty `entries`: one row per drawn
@@ -154,7 +169,9 @@ only as a profile data change, never as a free text kind.
    view_object_id}`. An empty entries list is a skeleton and is refused.
 10. **Link and hand off.** `architecture.artifacts_link` the derivation, realization, reuse and
     dependency edges the design states. Hand the artefact to a distinct approver with
-    `architecture.artifacts_approve`; if you are the author you do not approve your own diagram.
+    `architecture.artifacts_approve`: the tenant's `conveyor-approver` seat under its published
+    standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
+    diagram and never forge a human actor.
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
 new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,
@@ -171,7 +188,7 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 | Model and revision | `models.create`/`publish`; read back with `models.get` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
 | Validation | `models.validate` → `models.get.latest_validation_run` |
-| Document | `documents.create` → `documents.request_publish` → an admin's publish |
+| Document | `documents.create` — the byte-backed attachment; it is not published (text bodies only) |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
@@ -211,11 +228,9 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 test -f .claude/skills/archimate-modeller/SKILL.md
 python3 -I scripts/ci/check-modelling-skills.py --skill archimate
 python3 -I scripts/ci/check-modelling-skills.py --actions archimate
-conveyor auth token --tenant nonagentic
-TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/nonagentic.token)
-curl -fsS -X POST "$CONVEYOR_URL/api/actions/architecture.profile_get/invocations" \
-  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"input":{}}'
+# with CONVEYOR_SSH_KEY and CONVEYOR_HOST in the environment:
+python3 scripts/programme-record.py --action architecture.profile_get --input '{}'
 ```
 
-A `403 action-forbidden` is a missing grant — the operator's one `channels.policy_set` call, never
-a different route or tenant.
+The last line is the operator path the skill uses. A `403` there is the seat's or a gate's
+refusal, never a missing channel grant — the machine channel is not this route.

@@ -108,6 +108,29 @@ pub struct Pull {
     pub html_url: String,
 }
 
+/// One open pull request, as the publish adoption check reads it (#1158).
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct PullSummary {
+    /// The PR number.
+    pub number: u64,
+    /// Its browser URL.
+    pub html_url: String,
+    /// The body; the publish's snapshot sha is carried there.
+    #[serde(default)]
+    pub body: Option<String>,
+    /// The head ref, so an adopted PR still reports its branch.
+    #[serde(default)]
+    pub head: PullHead,
+}
+
+/// The `head` block of a pull request.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+pub struct PullHead {
+    /// The branch name.
+    #[serde(rename = "ref", default)]
+    pub ref_name: String,
+}
+
 /// Why a GitHub call did not produce what the caller needed.
 #[derive(Debug, thiserror::Error)]
 pub enum GitHubError {
@@ -481,6 +504,28 @@ impl GitHub {
             .ok_or_else(|| GitHubError::Protocol("the pull has no html_url".to_owned()))?
             .to_owned();
         Ok(Pull { number, html_url })
+    }
+
+    /// The repository's open pull requests (the publish's adoption check, #1158).
+    ///
+    /// One page of 100 is enough: the lookup exists to find the pack PR an earlier attempt
+    /// opened — matched by the snapshot sha in its body — and never to page a large queue.
+    pub async fn list_pulls(&self, repo: &RepoRef) -> Result<Vec<PullSummary>, GitHubError> {
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=open&per_page=100",
+                        repo.owner, repo.name
+                    ),
+                ),
+                "pull requests",
+            )
+            .await?;
+        serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
+        })
     }
 }
 

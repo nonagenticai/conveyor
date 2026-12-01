@@ -91,6 +91,9 @@ pub mod progress;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph, the chain-of-command ancestry and the
 // seat's authority and delegation rows.
 pub mod positions;
+// T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface — one accountable and at least
+// one responsible seat per subject, and no holder as both.
+pub mod raci;
 // #450: the host registry read — the inventory of hosts the conveyor may reach (§10.4.1).
 pub mod host;
 pub mod idempotency;

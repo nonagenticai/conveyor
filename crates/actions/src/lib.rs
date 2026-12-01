@@ -92,7 +92,9 @@ pub mod organisation;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph — seats, their chart and their refusals.
 pub mod portfolio;
 pub mod positions;
+// T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface over those seats.
 pub mod process;
+pub mod raci;
 // SPEC D28 / CONTRACT §21: the SOP (procedure) that judges a process step.
 pub mod pm;
 pub mod procedure;

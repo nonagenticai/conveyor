@@ -11,15 +11,17 @@
 //!    `docs/design/` in this repository, the tree the app image serves;
 //! 5. records the PR URL on the job row (`payload.result`) and appends `publish.completed`.
 //!
-//! **It never merges.** The PR is the human gate. **It never retries a opened PR**: the job has
-//! `max_attempts = 1`, so a failure after the PR exists is dead with the URL in `last_error`.
+//! **It never merges.** The PR is the human gate. **It adopts a PR an earlier attempt opened**:
+//! before creating a branch or PR it lists the repository's open pull requests and adopts the one
+//! whose body carries this publish's snapshot sha, so the job's retries (#1158) and re-runs never
+//! produce a second pack PR.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use chrono::Utc;
 use conveyor_actions::integrations::github::{
-    GitHub, GitHubError, RepoRef, TreeChange, TreeEntry, git_blob_sha,
+    GitHub, GitHubError, PullSummary, RepoRef, TreeChange, TreeEntry, git_blob_sha,
 };
 use conveyor_store as store;
 use conveyor_store::TenantId;
@@ -132,14 +134,18 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
     // that does not publishes none. Its absence is honest, never a job failure.
     let conformance = pack_root.join("data/rework.json");
     let conformance = conformance.is_file().then_some(conformance);
-    let generated_at = Utc::now().to_rfc3339();
+    // #1158: the pack is deterministic — `generated_at` is the newest published document's
+    // `updated_at`, never the wall clock (crates/pack/src/live.rs). The worker used to override
+    // it with `now()`, which changed every one of the ~1440 output pages on every publish,
+    // forced a full re-upload (10–25 minutes) and made each pack PR a 1440-file diff. The report
+    // carries the derived value; it feeds the PR body and the job result.
     let report = snapshot::run_with_pool(
         pool,
         SnapshotArgs {
             tenant: tenant_slug,
             out: temp.0.join("data"),
             outputs_dir: Some(temp.0.join("docs")),
-            generated_at: Some(generated_at.clone()),
+            generated_at: None,
             issues,
             conformance,
             feedback_url: snapshot::DEFAULT_FEEDBACK_URL.to_owned(),
@@ -168,7 +174,7 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         &repo,
         &branch_base,
         &files,
-        &generated_at,
+        &report.generated_at,
         &report.manifest_sha256,
         report.outputs,
     )
@@ -186,7 +192,7 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         "pr_number": outcome.pr_number,
         "branch": outcome.branch,
         "files": outcome.files,
-        "generated_at": generated_at,
+        "generated_at": report.generated_at,
         "snapshot_sha256": report.manifest_sha256,
         "outputs": report.outputs,
     });
@@ -233,6 +239,45 @@ fn sign_off(login: &str, id: u64) -> String {
     format!("Signed-off-by: {login} <{id}+{login}@users.noreply.github.com>")
 }
 
+/// The attempts a retryable GitHub fault is given before the call fails (#1158).
+const GITHUB_ATTEMPTS: u32 = 3;
+
+/// Run a GitHub call, retrying a transport or 5xx fault with bounded backoff (#1158).
+///
+/// The publish makes ~1440 upload calls; one transient 502 in that run used to waste the whole
+/// 14-minute upload and dead-letter the job. A permanent fault (401/404/422) is returned at once —
+/// retrying it changes nothing.
+async fn with_retry<T, F, Fut>(label: &'static str, mut call: F) -> Result<T, GitHubError>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, GitHubError>>,
+{
+    let mut attempt = 1;
+    loop {
+        match call().await {
+            Ok(value) => return Ok(value),
+            Err(error) if error.retryable() && attempt < GITHUB_ATTEMPTS => {
+                tracing::warn!(label, attempt, %error, "publish: retrying a GitHub fault");
+                tokio::time::sleep(std::time::Duration::from_secs(1u64 << (attempt - 1))).await;
+                attempt += 1;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+/// True when a PR body carries this publish's snapshot sha (#1158).
+fn names_snapshot(body: Option<&str>, manifest_sha: &str) -> bool {
+    body.is_some_and(|body| body.contains(&format!("snapshot payload: `{manifest_sha}`")))
+}
+
+/// The open PR an earlier attempt of this publish opened, if any (#1158).
+fn adopted(pulls: Vec<PullSummary>, manifest_sha: &str) -> Option<PullSummary> {
+    pulls
+        .into_iter()
+        .find(|pull| names_snapshot(pull.body.as_deref(), manifest_sha))
+}
+
 /// Commit the delta and open the PR (or report that the pack is unchanged).
 async fn publish(
     github: &GitHub,
@@ -243,9 +288,21 @@ async fn publish(
     manifest_sha: &str,
     outputs: usize,
 ) -> Result<Outcome, GitHubError> {
-    let head = github.branch_head(repo, branch_base).await?;
-    let base_tree = github.commit_tree(repo, &head).await?;
-    let remote = github.tree(repo, &base_tree).await?;
+    // #1158: adopt the PR an earlier attempt opened before uploading the pack again. A job retry
+    // (a lease expiry or a GitHub fault) must never produce a second pack PR.
+    let open = with_retry("open pulls", || github.list_pulls(repo)).await?;
+    if let Some(pull) = adopted(open, manifest_sha) {
+        tracing::info!(pr = %pull.html_url, "publish: adopting the pack PR an earlier attempt opened");
+        return Ok(Outcome {
+            pr_url: Some(pull.html_url),
+            pr_number: Some(pull.number),
+            branch: pull.head.ref_name,
+            files: 0,
+        });
+    }
+    let head = with_retry("branch head", || github.branch_head(repo, branch_base)).await?;
+    let base_tree = with_retry("commit tree", || github.commit_tree(repo, &head)).await?;
+    let remote = with_retry("tree", || github.tree(repo, &base_tree)).await?;
     let targets = targets(files);
 
     let remote_by_path: HashMap<&str, &str> = remote
@@ -265,7 +322,20 @@ async fn publish(
         let blob_sha = match blobs.get(&git_sha) {
             Some(sha) => sha.clone(),
             None => {
-                let sha = github.create_blob(repo, bytes).await?;
+                // #1158: name the file on failure — the repeated 502s died at the same point in
+                // the upload and left no record of which blob was in flight.
+                let sha = match with_retry("blob", || github.create_blob(repo, bytes)).await {
+                    Ok(sha) => sha,
+                    Err(error) => {
+                        tracing::error!(
+                            path = %path,
+                            size = bytes.len(),
+                            %error,
+                            "publish: the blob upload failed"
+                        );
+                        return Err(error);
+                    }
+                };
                 blobs.insert(git_sha, sha.clone());
                 sha
             }
@@ -283,24 +353,28 @@ async fn publish(
             ..Outcome::default()
         });
     }
-    let tree = github.create_tree(repo, &base_tree, &changes).await?;
+    let tree = with_retry("tree create", || {
+        github.create_tree(repo, &base_tree, &changes)
+    })
+    .await?;
     // #400: the generated PR is born red without this. The dco job greps every non-merge commit
     // for `^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$`; the API-made commit carried none.
-    let (login, id) = github.user_identity().await?;
+    let (login, id) = with_retry("user", || github.user_identity()).await?;
     let message = format!(
         "design: publish the programme snapshot\n\nsnapshot: {manifest_sha}\ngenerated: {generated_at}\noutputs: {outputs}\nfiles: {}\n\n{}",
         changes.len(),
         sign_off(&login, id)
     );
-    let commit = github
-        .create_commit(repo, &message, &tree, std::slice::from_ref(&head))
-        .await?;
+    let commit = with_retry("commit", || {
+        github.create_commit(repo, &message, &tree, std::slice::from_ref(&head))
+    })
+    .await?;
     let branch = format!(
         "publish/design-{}-{}",
         Utc::now().format("%Y%m%d-%H%M%S"),
         &Uuid::now_v7().simple().to_string()[..8]
     );
-    github.create_ref(repo, &branch, &commit).await?;
+    with_retry("ref", || github.create_ref(repo, &branch, &commit)).await?;
     let body = format!(
         "Automated publish from the conveyor console.\n\n\
          - snapshot payload: `{manifest_sha}`\n\
@@ -311,15 +385,17 @@ async fn publish(
          no hand edits.\n",
         changes.len()
     );
-    let pull = github
-        .open_pull(
+    tracing::info!(branch = %branch, files = changes.len(), "publish: opening the pack PR");
+    let pull = with_retry("pull", || {
+        github.open_pull(
             repo,
             "design: publish the programme snapshot",
             &body,
             &branch,
             branch_base,
         )
-        .await?;
+    })
+    .await?;
     Ok(Outcome {
         pr_url: Some(pull.html_url),
         pr_number: Some(pull.number),
@@ -458,6 +534,7 @@ async fn append_event(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use conveyor_actions::integrations::github::PullHead;
 
     fn entry(path: &str) -> TreeEntry {
         TreeEntry {
@@ -586,5 +663,215 @@ mod tests {
         let files = collect_pack(&temp.0).expect("collect");
         let paths: Vec<&str> = files.keys().map(String::as_str).collect();
         assert_eq!(paths, ["data/snapshot.js", "docs/output-1.html"]);
+    }
+
+    fn pull(number: u64, sha: &str) -> PullSummary {
+        PullSummary {
+            number,
+            html_url: format!("https://example.test/{number}"),
+            body: Some(format!(
+                "Automated publish from the conveyor console.\n\n- snapshot payload: `{sha}`\n"
+            )),
+            head: PullHead {
+                ref_name: format!("publish/design-{number}"),
+            },
+        }
+    }
+
+    #[test]
+    fn the_snapshot_line_matches_only_its_sha() {
+        let body = "- snapshot payload: `abc123`\n- generated: 2026-12-01T00:00:00Z";
+        assert!(names_snapshot(Some(body), "abc123"));
+        assert!(!names_snapshot(Some(body), "def456"));
+        assert!(!names_snapshot(None, "abc123"));
+    }
+
+    #[test]
+    fn the_adoption_picks_the_matching_pull() {
+        let found = adopted(vec![pull(1, "aaa"), pull(2, "bbb")], "bbb").expect("the match");
+        assert_eq!(found.number, 2);
+        assert_eq!(found.head.ref_name, "publish/design-2");
+        assert!(adopted(vec![pull(1, "aaa")], "zzz").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_retryable_fault_is_retried() {
+        let mut calls = 0u32;
+        let out: Result<u32, GitHubError> = with_retry("test", || {
+            let n = calls;
+            calls += 1;
+            async move {
+                if n < 2 {
+                    Err(GitHubError::Transport("a transient fault".to_owned()))
+                } else {
+                    Ok(7)
+                }
+            }
+        })
+        .await;
+        assert_eq!(out.expect("the third call succeeds"), 7);
+        assert_eq!(calls, 3);
+    }
+
+    #[tokio::test]
+    async fn a_permanent_fault_is_not_retried() {
+        let mut calls = 0u32;
+        let out: Result<u32, GitHubError> = with_retry("test", || {
+            calls += 1;
+            async {
+                Err(GitHubError::Validation {
+                    status: 422,
+                    body: "rejected".to_owned(),
+                })
+            }
+        })
+        .await;
+        assert!(out.is_err());
+        assert_eq!(calls, 1);
+    }
+
+    /// P3.1/P3.3 (#1158): an attempt that finds its PR already open records it and uploads,
+    /// commits and opens nothing — the request log is exactly the one lookup.
+    #[tokio::test]
+    async fn an_adopted_publish_creates_nothing() {
+        use std::sync::{Arc, Mutex};
+
+        let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let log = Arc::clone(&seen);
+        let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+            let log = Arc::clone(&log);
+            async move {
+                let method = request.method().as_str().to_owned();
+                let path = request.uri().path().to_owned();
+                log.lock().expect("log").push(format!("{method} {path}"));
+                use axum::response::IntoResponse as _;
+                if method == "GET" && path == "/repos/o/r/pulls" {
+                    axum::Json(serde_json::json!([{
+                        "number": 7,
+                        "html_url": "https://example.test/pull/7",
+                        "body": "- snapshot payload: `abc`",
+                        "head": {"ref": "publish/design-7"}
+                    }]))
+                    .into_response()
+                } else {
+                    (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "unexpected").into_response()
+                }
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the stub");
+        let addr = listener.local_addr().expect("stub address");
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve the stub");
+        });
+
+        let github = GitHub::with_api("token", &format!("http://{addr}")).expect("the stub client");
+        let repo = RepoRef::parse("https://github.com/o/r").expect("the repo");
+        let files = BTreeMap::new();
+        let outcome = publish(
+            &github,
+            &repo,
+            "main",
+            &files,
+            "2026-12-01T00:00:00Z",
+            "abc",
+            0,
+        )
+        .await
+        .expect("the adopt path");
+
+        assert_eq!(
+            outcome.pr_url.as_deref(),
+            Some("https://example.test/pull/7")
+        );
+        assert_eq!(outcome.pr_number, Some(7));
+        assert_eq!(outcome.branch, "publish/design-7");
+        assert_eq!(outcome.files, 0);
+        assert_eq!(
+            *seen.lock().expect("the request log"),
+            ["GET /repos/o/r/pulls"]
+        );
+    }
+
+    /// P3.2 (#1158): with no open pack PR the publish creates one — and only one.
+    #[tokio::test]
+    async fn a_publish_with_no_prior_pull_opens_one() {
+        use std::sync::{Arc, Mutex};
+
+        let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let log = Arc::clone(&seen);
+        let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+            let log = Arc::clone(&log);
+            async move {
+                use axum::response::IntoResponse as _;
+                let method = request.method().as_str().to_owned();
+                let path = request.uri().path().to_owned();
+                log.lock().expect("log").push(format!("{method} {path}"));
+                let value = match (method.as_str(), path.as_str()) {
+                    ("GET", "/repos/o/r/pulls") => serde_json::json!([]),
+                    ("GET", "/repos/o/r/git/ref/heads/main") => {
+                        serde_json::json!({"object": {"sha": "base"}})
+                    }
+                    ("GET", "/repos/o/r/git/commits/base") => {
+                        serde_json::json!({"tree": {"sha": "base-tree"}})
+                    }
+                    ("GET", "/repos/o/r/git/trees/base-tree") => serde_json::json!({"tree": []}),
+                    ("GET", "/user") => serde_json::json!({"login": "conveyor", "id": 1}),
+                    ("POST", "/repos/o/r/git/blobs") => serde_json::json!({"sha": "new-blob"}),
+                    ("POST", "/repos/o/r/git/trees") => serde_json::json!({"sha": "new-tree"}),
+                    ("POST", "/repos/o/r/git/commits") => serde_json::json!({"sha": "new-commit"}),
+                    ("POST", "/repos/o/r/git/refs") => serde_json::json!({"ref": "refs/heads/x"}),
+                    ("POST", "/repos/o/r/pulls") => serde_json::json!({
+                        "number": 9,
+                        "html_url": "https://example.test/pull/9"
+                    }),
+                    _ => {
+                        return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, "unexpected")
+                            .into_response();
+                    }
+                };
+                axum::Json(value).into_response()
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the stub");
+        let addr = listener.local_addr().expect("stub address");
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.expect("serve the stub");
+        });
+
+        let github = GitHub::with_api("token", &format!("http://{addr}")).expect("the stub client");
+        let repo = RepoRef::parse("https://github.com/o/r").expect("the repo");
+        let mut files = BTreeMap::new();
+        files.insert("data/snapshot.js".to_owned(), b"snapshot".to_vec());
+        let outcome = publish(
+            &github,
+            &repo,
+            "main",
+            &files,
+            "2026-12-01T00:00:00Z",
+            "abc",
+            0,
+        )
+        .await
+        .expect("the create path");
+
+        assert_eq!(
+            outcome.pr_url.as_deref(),
+            Some("https://example.test/pull/9")
+        );
+        assert_eq!(outcome.pr_number, Some(9));
+        assert_eq!(outcome.files, 1);
+        let requests = seen.lock().expect("the request log").clone();
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|r| r.as_str() == "POST /repos/o/r/pulls")
+                .count(),
+            1,
+            "exactly one PR: {requests:?}"
+        );
     }
 }

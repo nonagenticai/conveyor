@@ -14,9 +14,9 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 67,
+    "exists": 68,
     "extend": 2,
-    "new": 7
+    "new": 6
   },
   "rows": [
     {
@@ -498,9 +498,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "raci",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: raci.* absent"
+        "actions: raci.* found (raci.assign, raci.list, raci.matrix…)"
       ]
     },
     {
