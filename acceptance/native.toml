@@ -19,9 +19,13 @@ main_branch = "main"
 name = "checks"
 conclusion = "success"
 
+# On a pull-request head the image build is path-gated (#1152) and may legitimately be
+# `skipped` when the diff touches no packaging path; on a push to main the job always runs
+# (`event_name != 'pull_request'`), so a main sha — the scheduled proof — still carries
+# `success`. A `failure` is accepted by neither.
 [[contexts]]
 name = "image"
-conclusion = "success"
+conclusions = ["success", "skipped"]
 
 [[contexts]]
 name = "service-image"
@@ -37,6 +41,17 @@ conclusion = "success"
 
 [[contexts]]
 name = "secret-scan"
+conclusion = "success"
+
+# Added 2026-12-01 (#1155): the `main` ruleset gained these two after the manifest was last
+# reconciled, and the scheduled harness had been red since 2026-11-28 naming them. Both jobs run
+# on every event (`if: !github.event.repository.private`), so a main sha carries `success`.
+[[contexts]]
+name = "design-pack"
+conclusion = "success"
+
+[[contexts]]
+name = "web-gate"
 conclusion = "success"
 
 # `dco` is required by the `main` ruleset but only runs on pull requests, so its check-run's
