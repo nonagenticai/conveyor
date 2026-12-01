@@ -309,8 +309,8 @@ rows were recorded on 2026-11-27 (#814/#877, #815/#874, #816/#880), and S4's two
 **Post-freeze surfaces (2026-11-27, #888).** Four `apps/web` routes landed after the census freeze
 and are part of the parity target: `/feedback` (`feedback.spec.ts`), `/knowledge/sources`
 (`sources.spec.ts`), `/knowledge/memory` (`memory.spec.ts`) and `/measure` (`measure.spec.ts`).
-The census is re-frozen to 56 routes / 658 actions; `--gate=P6` still waits on S4's `/boards` and
-`/card/:card_id`.
+The census was re-frozen to 56 routes / 640 actions on that date; it now stands at 56 routes / 658
+actions (U2, 2026-12-01), and `--gate=P6` still waits on S4's `/boards` and `/card/:card_id`.
 
 ## 10. Risks
 
