@@ -773,17 +773,17 @@ pub async fn active_seat_tx(
     decision_class: &str,
     scope: Option<&ChartScope>,
 ) -> Result<Option<Uuid>, PositionStoreError> {
-    if let Some(scope) = scope {
-        if scope.scope_kind != "tenant" {
-            scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
-                "scope_kind must be one of tenant, department, programme, project, work_package, \
-                 capability",
-            ))?;
-            if scope.scope_id.is_none() {
-                return Err(PositionStoreError::InvalidScope(
-                    "a non-tenant seat scope requires its row",
-                ));
-            }
+    if let Some(scope) = scope
+        && scope.scope_kind != "tenant"
+    {
+        scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
+            "scope_kind must be one of tenant, department, programme, project, work_package, \
+             capability",
+        ))?;
+        if scope.scope_id.is_none() {
+            return Err(PositionStoreError::InvalidScope(
+                "a non-tenant seat scope requires its row",
+            ));
         }
     }
     let sql = format!(
