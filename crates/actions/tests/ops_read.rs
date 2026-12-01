@@ -83,10 +83,18 @@ async fn an_unconfigured_client_refuses() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    // An address that answers nothing, and an empty token: the client refuses to be built. The
-    // empty token also makes the mounted service account the fallback, which is absent here — on
-    // any machine that has one, this test fails loudly rather than passing for the wrong reason.
-    support::set_env("OPS_API_URL", "http://127.0.0.1:1");
+    // No address and no credential: the client refuses to be built. The empty token would fall
+    // back to the mounted service account, which is absent on a normal machine — and where one
+    // IS mounted this test must still exercise the refusal, not a transport error.
+    //
+    // ⛔ THE ESTATE'S ARC RUNNERS RUN INSIDE A KUBERNETES POD: KUBERNETES_SERVICE_HOST/_PORT are
+    // always set there and the pod's own service account provides the token FILE, so the old
+    // setup (OPS_API_URL=127.0.0.1:1) built a client and failed on the address instead of
+    // refusing (measured on conveyor #1123). Remove every address source so the refusal is what
+    // runs on any machine; the token stays empty for the same reason.
+    support::unset_env("OPS_API_URL");
+    support::unset_env("KUBERNETES_SERVICE_HOST");
+    support::unset_env("KUBERNETES_SERVICE_PORT");
     support::set_env("OPS_TOKEN", "");
 
     let error = invoke(
