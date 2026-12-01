@@ -1,0 +1,3 @@
+# GEMBA-WALK — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 16791 bytes) of the published graph f0d0da88e16f.

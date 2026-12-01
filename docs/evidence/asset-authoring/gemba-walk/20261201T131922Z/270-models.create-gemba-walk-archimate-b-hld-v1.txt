@@ -1,0 +1,3 @@
+# GEMBA-WALK — Business capability map (B / HLD)
+
+Action `models.create` for project GEMBA-WALK, archimate 3.2 at b/hld. Source docs/architecture/gemba-walk/models/b_hld.archimate.json (1d063fe7a4e3).

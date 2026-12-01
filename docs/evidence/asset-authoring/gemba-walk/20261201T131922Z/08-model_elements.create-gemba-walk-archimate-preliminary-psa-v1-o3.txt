@@ -1,0 +1,3 @@
+# The walk can be retired or promoted without a backend change
+
+Action `model_elements.create` (outcome) in model 01a231c2-a8d0-786d-a16f-e74fe84b742b. Source docs/architecture/gemba-walk/models/preliminary_psa.archimate.json.

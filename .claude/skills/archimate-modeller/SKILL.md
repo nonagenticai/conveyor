@@ -103,7 +103,7 @@ unless the adopted profile names another subject:
 
 | Diagram key | Viewpoint |
 |---|---|
-| `principle_derivation`, `principle_realization` | Motivation |
+| `principle_derivation`, `principle_realization` | Motivation — derivation draws `driver → goal → outcome → principle`; realization draws `principle → requirement → what realizes it`, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
@@ -119,9 +119,8 @@ subject; hand those keys to their skills rather than drawing them here.
 
 ### Deferred
 
-The other 31 of the registry's 61 concepts are out: the physical layer, collaborations, product,
-contract, representation, meaning, value, implementation_event, plateau and junctions. Add one
-only as a profile data change, never as a free text kind.
+The other 31 of the registry's 61 concepts are out; add one only as a profile data change, never
+as a free text kind.
 
 ## Procedure
 
@@ -172,6 +171,10 @@ only as a profile data change, never as a free text kind.
     `architecture.artifacts_approve`: the tenant's `conveyor-approver` seat under its published
     standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
     diagram and never forge a human actor.
+
+**Register unit.** Author the project's key set under `docs/architecture/<project>/` (manifest,
+models, one binding per key), then drive it with `python3 scripts/model-artefacts.py --check
+--plan --apply --verify --project <KEY>`; a second `--apply` must report `writes=0`.
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
 new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,

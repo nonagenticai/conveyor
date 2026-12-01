@@ -1,0 +1,3 @@
+# Supersede GEMBA-WALK — Solution Concept Diagram
+
+Action `architecture.artifacts_supersede` at If-Match 3.
