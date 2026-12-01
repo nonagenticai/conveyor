@@ -1,0 +1,3 @@
+# Verify render T19F — Solution concept diagram
+
+Action `models.render` as the verification probe.

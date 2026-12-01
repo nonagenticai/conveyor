@@ -1,0 +1,3 @@
+# business_use_case -derivation-> solution_concept
+
+Action `architecture.artifacts_link`.

@@ -1,0 +1,16 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t19f-process_flow-v1",
+  "process_key": "t19f_decision_forum",
+  "source_key": "t19f-decision-forum-bpmn-v1",
+  "title": "T19F — Decision-forum process flow",
+  "purpose": "The meeting lifecycle the board sitting reuses: agenda, positions, quorum, decision and minutes.",
+  "scope": "The decision-forum procedure (§6.8, docs/plans/T19/architecture-design.md and docs/plans/T19F-meeting-bindings.md).",
+  "stakeholders": ["Board chair", "Board members", "Programme manager"],
+  "xml": "processes/decision_forum.bpmn",
+  "links": [
+    { "to": "business_use_case", "kind": "realization" }
+  ]
+}

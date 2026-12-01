@@ -7715,6 +7715,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T9-architecture-capability.md"
     },
     {
+      "title": "Asset authoring — the lane register and the unit template",
+      "path": "docs/plans/asset-authoring.html",
+      "source": "docs/plans/asset-authoring.md",
+      "section": "Plans",
+      "sha256": "32e73aa786e8a24f92ff65dc6f8836849991adf47af6d3c147f6781dfac67371",
+      "bytes": 15241,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
+    },
+    {
       "title": "Conformance and standards as row-derived sections",
       "path": "docs/plans/conformance-rows.html",
       "source": "docs/plans/conformance-rows.md",
