@@ -961,6 +961,30 @@ pub async fn begin_produce_tx(
     Ok(attempts.unwrap_or(MAX_PRODUCE_ATTEMPTS))
 }
 
+/// Return a producer attempt the case spent on a wait, not on a produce (S18 step 1).
+///
+/// An `idempotency-conflict` whose key is still held is a **wait**: the case made no model call
+/// of its own, and the call that holds the key may still settle. Counting that tick against
+/// [`MAX_PRODUCE_ATTEMPTS`] let waiting alone exhaust the budget — measured 2026-12-01, six of
+/// twelve direct-arm cases were written `no_attempt` while their first 1200 s call was still
+/// running after a pod roll leaked the claims. The refund leaves the budget for real produces.
+pub async fn refund_produce_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+) -> Result<(), BenchmarkStoreError> {
+    sqlx::query(
+        "UPDATE benchmark_case
+            SET attempts = GREATEST(attempts - 1, 0), updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND produce_status = 'pending'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// How many producer attempts one case gets before the driver gives up on it.
 pub const MAX_PRODUCE_ATTEMPTS: i32 = 3;
 

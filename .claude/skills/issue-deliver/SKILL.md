@@ -64,7 +64,11 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
      unit's files (Independent), the story's `so that` is what the PR delivers (Valuable), and
      every scenario ran (Testable) — one issue, one PR (Small);
    - the tests named per scenario exist and ran; none skipped;
-   - the issue's docs/migrations/lock DoD items are handled;
+   - the issue's docs/migrations/lock DoD items are handled; a PR touching `migrations/**`
+     regenerated `docs/design/architecture/data-entities.json` and the ERD (`python3
+     scripts/check-data-architecture.py --write`), an architecture change links its ADM artefact,
+     and the `delivery-governance` context is green — a schema change without the catalogue is not
+     done;
    - a unit that delivers a WBS work package keeps its `wp:<node-uuid>` label through the merge;
      never replace it with a `meta.wbs_issues` map;
    - every CARRIED-BY-#9 part was re-checked on merged main (or is explicitly deferred to the
