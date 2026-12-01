@@ -1,0 +1,459 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "platform-archimate-a-psa-v1",
+  "title": "PLATFORM — Solution concept (A / PSA)",
+  "description": "The platform at a glance: the services it provides to the programme and the delivery projects, the software that runs them and the five nodes that host them. Source: docs/plans/development-process-speed.md and the record's solution concept row.",
+  "elements": [
+    {
+      "key": "ba-programme",
+      "kind": "business_actor",
+      "name": "The programme",
+      "documentation": "The conveyor buildout: 14 tranches and 51 projects; the platform is its standing delivery unit."
+    },
+    {
+      "key": "ba-projects",
+      "kind": "business_actor",
+      "name": "The delivery projects",
+      "documentation": "Every delivery project builds, releases, stores and observes through the platform."
+    },
+    {
+      "key": "bs-build",
+      "kind": "business_service",
+      "name": "Build and verify",
+      "documentation": "Compile and test a change on the sanctioned path (C1)."
+    },
+    {
+      "key": "bs-release",
+      "kind": "business_service",
+      "name": "Release",
+      "documentation": "Publish images to the one registry and deploy through Flux (C2)."
+    },
+    {
+      "key": "bs-store",
+      "kind": "business_service",
+      "name": "Store and recover",
+      "documentation": "Hold rows, bytes and images and restore them (C3)."
+    },
+    {
+      "key": "bs-observe",
+      "kind": "business_service",
+      "name": "Observe",
+      "documentation": "Probe the public window and the estate's health (C4)."
+    },
+    {
+      "key": "ac-github",
+      "kind": "application_component",
+      "name": "GitHub",
+      "documentation": "The repository, the issues, the PRs and the hosted preflight."
+    },
+    {
+      "key": "ac-flux",
+      "kind": "application_component",
+      "name": "Flux",
+      "documentation": "The GitOps controller that applies clusters/strato to the cluster."
+    },
+    {
+      "key": "ts-cluster",
+      "kind": "technology_service",
+      "name": "The cluster service",
+      "documentation": "The k3s API, the Postgres primary and the ingress on the control node."
+    },
+    {
+      "key": "ts-data",
+      "kind": "technology_service",
+      "name": "The data service",
+      "documentation": "Postgres, the only standby and MinIO."
+    },
+    {
+      "key": "ts-registry",
+      "kind": "technology_service",
+      "name": "The registry service",
+      "documentation": "registry.internal:5000 on the state node."
+    },
+    {
+      "key": "ts-ci",
+      "kind": "technology_service",
+      "name": "The CI service",
+      "documentation": "ARC runners behind the ci-runner taint on the CI node."
+    },
+    {
+      "key": "sw-k3s",
+      "kind": "system_software",
+      "name": "k3s",
+      "documentation": "The control plane on the deploy node."
+    },
+    {
+      "key": "sw-postgres",
+      "kind": "system_software",
+      "name": "Postgres primary",
+      "documentation": "The write primary on the control node."
+    },
+    {
+      "key": "sw-postgres-standby",
+      "kind": "system_software",
+      "name": "Postgres standby",
+      "documentation": "The only standby, on the storage node."
+    },
+    {
+      "key": "sw-registry",
+      "kind": "system_software",
+      "name": "Registry",
+      "documentation": "The image registry on the state node, beside the PVs."
+    },
+    {
+      "key": "sw-minio",
+      "kind": "system_software",
+      "name": "MinIO",
+      "documentation": "The object store on the storage node."
+    },
+    {
+      "key": "sw-arc",
+      "kind": "system_software",
+      "name": "ARC runners",
+      "documentation": "The Actions runner controllers on the CI node."
+    },
+    {
+      "key": "node-deploy",
+      "kind": "node",
+      "name": "deploy-host",
+      "documentation": "The control node: k3s, the Postgres primary and the ingress."
+    },
+    {
+      "key": "node-state",
+      "kind": "node",
+      "name": "registry-1",
+      "documentation": "The image and volume node: the registry and the PVs."
+    },
+    {
+      "key": "node-compute",
+      "kind": "node",
+      "name": "compute-1",
+      "documentation": "The compute node with the largest pod count."
+    },
+    {
+      "key": "node-ci",
+      "kind": "node",
+      "name": "ci-1",
+      "documentation": "The only CI node: ARC runners behind the ci-runner taint."
+    },
+    {
+      "key": "node-storage",
+      "kind": "node",
+      "name": "storage-1",
+      "documentation": "The storage node: MinIO and the only Postgres standby."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a-c1",
+      "kind": "composition",
+      "source": "node-deploy",
+      "target": "sw-k3s"
+    },
+    {
+      "key": "a-c2",
+      "kind": "composition",
+      "source": "node-deploy",
+      "target": "sw-postgres"
+    },
+    {
+      "key": "a-c3",
+      "kind": "composition",
+      "source": "node-state",
+      "target": "sw-registry"
+    },
+    {
+      "key": "a-c4",
+      "kind": "composition",
+      "source": "node-ci",
+      "target": "sw-arc"
+    },
+    {
+      "key": "a-c5",
+      "kind": "composition",
+      "source": "node-storage",
+      "target": "sw-postgres-standby"
+    },
+    {
+      "key": "a-c6",
+      "kind": "composition",
+      "source": "node-storage",
+      "target": "sw-minio"
+    },
+    {
+      "key": "a-r1",
+      "kind": "realization",
+      "source": "sw-k3s",
+      "target": "ts-cluster"
+    },
+    {
+      "key": "a-r2",
+      "kind": "realization",
+      "source": "sw-postgres",
+      "target": "ts-data"
+    },
+    {
+      "key": "a-r3",
+      "kind": "realization",
+      "source": "sw-postgres-standby",
+      "target": "ts-data"
+    },
+    {
+      "key": "a-r4",
+      "kind": "realization",
+      "source": "sw-minio",
+      "target": "ts-data"
+    },
+    {
+      "key": "a-r5",
+      "kind": "realization",
+      "source": "sw-registry",
+      "target": "ts-registry"
+    },
+    {
+      "key": "a-r6",
+      "kind": "realization",
+      "source": "sw-arc",
+      "target": "ts-ci"
+    },
+    {
+      "key": "a-s1",
+      "kind": "serving",
+      "source": "ts-cluster",
+      "target": "ts-ci"
+    },
+    {
+      "key": "a-s2",
+      "kind": "serving",
+      "source": "ts-registry",
+      "target": "ts-cluster"
+    },
+    {
+      "key": "a-s3",
+      "kind": "serving",
+      "source": "ts-ci",
+      "target": "bs-build"
+    },
+    {
+      "key": "a-s4",
+      "kind": "serving",
+      "source": "ac-github",
+      "target": "bs-build"
+    },
+    {
+      "key": "a-s5",
+      "kind": "serving",
+      "source": "ts-registry",
+      "target": "bs-release"
+    },
+    {
+      "key": "a-s6",
+      "kind": "serving",
+      "source": "ac-flux",
+      "target": "bs-release"
+    },
+    {
+      "key": "a-s7",
+      "kind": "serving",
+      "source": "ts-data",
+      "target": "bs-store"
+    },
+    {
+      "key": "a-s8",
+      "kind": "serving",
+      "source": "ts-cluster",
+      "target": "bs-observe"
+    },
+    {
+      "key": "a-s9",
+      "kind": "serving",
+      "source": "bs-build",
+      "target": "ba-projects"
+    },
+    {
+      "key": "a-s10",
+      "kind": "serving",
+      "source": "bs-release",
+      "target": "ba-projects"
+    },
+    {
+      "key": "a-s11",
+      "kind": "serving",
+      "source": "bs-store",
+      "target": "ba-programme"
+    },
+    {
+      "key": "a-s12",
+      "kind": "serving",
+      "source": "bs-observe",
+      "target": "ba-programme"
+    },
+    {
+      "key": "a-a1",
+      "kind": "association",
+      "source": "node-deploy",
+      "target": "node-compute"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "PLATFORM — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-programme",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-projects",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "bs-build",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-release",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "bs-store",
+          "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "bs-observe",
+          "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-github",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-flux",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ts-cluster",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "ts-data",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "ts-registry",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "ts-ci",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "sw-k3s",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "sw-postgres",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "sw-postgres-standby",
+          "bounds": {"x": 560, "y": 460, "w": 220, "h": 80},
+          "position": 14
+        },
+        {
+          "element": "sw-registry",
+          "bounds": {"x": 820, "y": 460, "w": 220, "h": 80},
+          "position": 15
+        },
+        {
+          "element": "sw-minio",
+          "bounds": {"x": 1080, "y": 460, "w": 220, "h": 80},
+          "position": 16
+        },
+        {
+          "element": "sw-arc",
+          "bounds": {"x": 1340, "y": 460, "w": 220, "h": 80},
+          "position": 17
+        },
+        {
+          "element": "node-deploy",
+          "bounds": {"x": 40, "y": 600, "w": 220, "h": 80},
+          "position": 18
+        },
+        {
+          "element": "node-state",
+          "bounds": {"x": 300, "y": 600, "w": 220, "h": 80},
+          "position": 19
+        },
+        {
+          "element": "node-compute",
+          "bounds": {"x": 560, "y": 600, "w": 220, "h": 80},
+          "position": 20
+        },
+        {
+          "element": "node-ci",
+          "bounds": {"x": 820, "y": 600, "w": 220, "h": 80},
+          "position": 21
+        },
+        {
+          "element": "node-storage",
+          "bounds": {"x": 1080, "y": 600, "w": 220, "h": 80},
+          "position": 22
+        }
+      ],
+      "connections": [
+        "a-c1",
+        "a-c2",
+        "a-c3",
+        "a-c4",
+        "a-c5",
+        "a-c6",
+        "a-r1",
+        "a-r2",
+        "a-r3",
+        "a-r4",
+        "a-r5",
+        "a-r6",
+        "a-s1",
+        "a-s2",
+        "a-s3",
+        "a-s4",
+        "a-s5",
+        "a-s6",
+        "a-s7",
+        "a-s8",
+        "a-s9",
+        "a-s10",
+        "a-s11",
+        "a-s12",
+        "a-a1"
+      ]
+    }
+  ]
+}

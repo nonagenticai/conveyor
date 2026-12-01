@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "platform-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "PLATFORM — Solution concept",
+  "purpose": "The platform at a glance: the four services it provides, the software and services beneath them and the five nodes that host them.",
+  "scope": "PLATFORM — CI, runners and platform (docs/plans/development-process-speed.md; the record's solution concept row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the delivery projects",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    },
+    {
+      "to": "project_context_diagram",
+      "kind": "derivation"
+    }
+  ]
+}
