@@ -621,7 +621,10 @@ async fn a_seat_withholds_an_action_the_meta_role_allows() {
     let refused = refuse(
         &fx,
         "positions.create",
-        json!({"chain": "change", "scope_kind": "tenant", "title": "Should not exist"}),
+        json!({
+            "chain": "change", "scope_kind": "tenant", "title": "Should not exist",
+            "parent_position_id": seat
+        }),
     )
     .await;
     assert_eq!(refused.status, 403, "{}", refused.detail);
@@ -644,7 +647,10 @@ async fn a_seat_withholds_an_action_the_meta_role_allows() {
     call(
         &fx,
         "positions.create",
-        json!({"chain": "change", "scope_kind": "tenant", "title": "Now it lands"}),
+        json!({
+            "chain": "change", "scope_kind": "tenant", "title": "Now it lands",
+            "parent_position_id": seat
+        }),
     )
     .await
     .expect("the grant path is unchanged by the revoked withhold");
@@ -724,7 +730,7 @@ async fn a_caller_with_no_active_seat_is_unchanged() {
         .expect("an open seat adds no refusal");
 
     // An active seat with no authority row resolves NoGrant — still no refusal.
-    let _active = seat(&fx, "tenant", None, None, true, None).await;
+    let _active = seat(&fx, "project", Some(fx.project), None, true, None).await;
     call(&fx, "positions.list", json!({}))
         .await
         .expect("a seat with no rows adds no refusal");
