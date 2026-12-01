@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "platform-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "PLATFORM — Business capability map",
+  "purpose": "The four capabilities the platform provides — build and verify, release, store and recover, observe — and the sub-capabilities each is composed of.",
+  "scope": "PLATFORM — CI, runners and platform (docs/plans/development-process-speed.md § Proposed implementation sequence; the record's capability map row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the delivery projects",
+    "platform operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "benefits_diagram",
+      "kind": "realization"
+    }
+  ]
+}

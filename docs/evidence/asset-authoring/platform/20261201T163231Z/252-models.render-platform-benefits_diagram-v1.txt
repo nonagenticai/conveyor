@@ -1,0 +1,3 @@
+# Render PLATFORM — Benefits diagram
+
+Action `models.render` of view 01a23279-9f8a-73fb-8463-ddba76eefcd6 at graph 4c80b8aad2d2.

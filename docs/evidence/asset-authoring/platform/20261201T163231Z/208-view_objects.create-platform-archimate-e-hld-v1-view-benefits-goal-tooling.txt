@@ -1,0 +1,3 @@
+# goal-tooling on PLATFORM — Benefits diagram
+
+Action `view_objects.create`.

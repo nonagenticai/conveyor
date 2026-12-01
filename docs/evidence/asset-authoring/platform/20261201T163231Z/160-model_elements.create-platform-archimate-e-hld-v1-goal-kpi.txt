@@ -1,0 +1,3 @@
+# Deliver programmes at quality with the least rework (G1)
+
+Action `model_elements.create` (goal) in model 01a23278-3823-73fc-8a3e-0ec216c097ff. Source docs/architecture/platform/models/e_hld.archimate.json.

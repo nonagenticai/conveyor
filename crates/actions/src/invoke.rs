@@ -1161,6 +1161,14 @@ pub async fn precheck(
         return Err(ActionError::workflow(&spec.name));
     }
 
+    // T20 U2 (#1136, SPEC_V2 §4.7): the caller's active seat refines the authority the scope
+    // check just granted. A position grant may withhold what the meta-role allows; it may never
+    // add what the meta-role or the compiled scope withholds — those checks stay the floor. The
+    // step runs on every lane: a seat's holder is a principal, human or agent (§4.7), so a
+    // channel or run-bound caller that holds a seat is refined by it too. A caller with no active
+    // seat takes exactly the existing path (P1.4).
+    enforce_seat_authority(pool, tenant, request, &spec).await?;
+
     // #526: the run-level inference pre-call gate. A capturing action buys a billable model call,
     // so the run it belongs to must admit it before the handler or the destination is reached.
     // It runs before the input is parsed (the broker's order: budget, then validate) and before
@@ -1272,6 +1280,198 @@ pub async fn precheck(
         input,
         precondition,
     })
+}
+
+/// The target scope an action's raw input names, when it names one (T20 U2, #1136).
+///
+/// The reading is deliberately best-effort: the seat step is a refinement, so an input that
+/// names no scope (or a kind outside the position vocabulary) resolves no seat and the call
+/// takes the existing path. The precedence follows the narrowest row the action touches.
+fn target_scope_of(input: &Value) -> Option<store::positions::ChartScope> {
+    let object = input.as_object()?;
+    let id_of = |key: &str| {
+        object
+            .get(key)
+            .and_then(Value::as_str)
+            .and_then(|text| Uuid::parse_str(text).ok())
+    };
+    let scope = |kind: &str, id: Uuid| store::positions::ChartScope {
+        scope_kind: kind.to_owned(),
+        scope_id: Some(id),
+    };
+    if let Some(id) = id_of("work_package_id").or_else(|| id_of("wbs_node_id")) {
+        return Some(scope("work_package", id));
+    }
+    if let Some(id) = id_of("project_id") {
+        return Some(scope("project", id));
+    }
+    if let Some(id) = id_of("capability_id") {
+        return Some(scope("capability", id));
+    }
+    if let Some(id) = id_of("programme_id") {
+        return Some(scope("programme", id));
+    }
+    if let Some(id) = id_of("department_id") {
+        return Some(scope("department", id));
+    }
+    let kind = object.get("scope_kind").and_then(Value::as_str)?;
+    if !matches!(
+        kind,
+        "department" | "programme" | "project" | "work_package" | "capability"
+    ) {
+        return None;
+    }
+    id_of("scope_id").map(|id| scope(kind, id))
+}
+
+/// The §4.7 seat step: resolve the caller's active seat, its grant and the seat job's meta-role
+/// default.
+///
+/// The decision class the gate asks for is the action's **declared effect** (`read | write |
+/// spend | destructive`): it is intrinsic to the spec, so every action has exactly one. A grant
+/// written at a domain class (`approve`) governs that class's escalations, not this gate — the
+/// two vocabularies are deliberately separate.
+///
+/// Refusals: a withheld row (or an action above the grant's `max_effect` ceiling) is
+/// `403 authority_withheld`; a vacant seat is `409 position_vacant`; a seat job whose meta-role
+/// does not allow the action is `403 job_authority_forbidden`. No active seat means no new
+/// refusal at all — the regression pin P1.4 — and the scope check in [`precheck`] stays the
+/// floor, so a grant can never add beyond the compiled role. The step runs for every lane: a
+/// seat's holder is a principal, human or agent (§4.7), and a machine caller that holds a seat
+/// is refined by it as well.
+async fn enforce_seat_authority(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+    spec: &crate::resolve::ResolvedAction,
+) -> Result<(), ActionError> {
+    let decision_class = spec.effect.as_str();
+    let scope = target_scope_of(&request.input);
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the caller's seat read");
+            ActionError::internal()
+        })?;
+    let seat = match store::positions::active_seat_tx(
+        &mut tx,
+        tenant,
+        request.actor_id,
+        decision_class,
+        scope.as_ref(),
+    )
+    .await
+    {
+        Ok(Some(seat)) => seat,
+        Ok(None) => {
+            let _ = tx.rollback().await;
+            return Ok(());
+        }
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, "resolve the caller's seat");
+            return Err(ActionError::internal());
+        }
+    };
+    let grant = store::positions::position_decision_grant_tx(
+        &mut tx,
+        tenant,
+        seat,
+        &spec.name,
+        decision_class,
+    )
+    .await;
+    let family = store::positions::position_job_family_tx(&mut tx, tenant, seat).await;
+    let family = match family {
+        Ok(family) => family,
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, seat = %seat, "read the seat's job family");
+            return Err(ActionError::internal());
+        }
+    };
+    let meta_default = match family.as_deref() {
+        Some(role) => {
+            Some(store::job_authority::effective(&mut tx, tenant, role, &spec.name).await)
+        }
+        None => None,
+    };
+    let _ = tx.rollback().await;
+    let grant = match grant {
+        Ok(grant) => grant,
+        Err(store::positions::PositionStoreError::Vacant) => {
+            return Err(ActionError::new(
+                409,
+                "position_vacant",
+                format!(
+                    "SPEC_V2 §4.7: seat {seat} has no holder and cannot decide {}",
+                    spec.name
+                ),
+            ));
+        }
+        Err(error) => {
+            tracing::error!(%error, seat = %seat, "read the caller's seat decision");
+            return Err(ActionError::internal());
+        }
+    };
+    match grant.decision {
+        store::positions::PositionDecision::Withheld => {
+            return Err(ActionError::new(
+                403,
+                "authority_withheld",
+                format!(
+                    "SPEC_V2 §4.7: seat {seat} withholds {} at decision class {decision_class}",
+                    spec.name
+                ),
+            ));
+        }
+        store::positions::PositionDecision::NoGrant => {}
+        store::positions::PositionDecision::Granted { .. } => {
+            if let Some(ceiling) = grant.max_effect.as_deref() {
+                let ceiling = Effect::parse(ceiling).ok_or_else(|| {
+                    tracing::error!(
+                        ceiling,
+                        seat = %seat,
+                        "the grant names an unknown effect ceiling"
+                    );
+                    ActionError::internal()
+                })?;
+                if spec.effect.rank() > ceiling.rank() {
+                    return Err(ActionError::new(
+                        403,
+                        "authority_withheld",
+                        format!(
+                            "SPEC_V2 §4.7: seat {seat}'s grant for {} carries ceiling {}, below \
+                             the action's effect {decision_class}",
+                            spec.name,
+                            ceiling.as_str()
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+    if let Some(result) = meta_default {
+        match result {
+            Ok(true) => {}
+            Ok(false) => {
+                return Err(ActionError::new(
+                    403,
+                    "job_authority_forbidden",
+                    format!(
+                        "SPEC_V2 §6.7: the seat's job meta-role {:?} is not granted {}",
+                        family.unwrap_or_default(),
+                        spec.name
+                    ),
+                ));
+            }
+            Err(error) => {
+                tracing::error!(%error, seat = %seat, "read the seat's job meta-role authority");
+                return Err(ActionError::internal());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// `min(action, override)`: a per-request override can only LOWER an action's own budget.

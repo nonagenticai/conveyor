@@ -1,0 +1,3 @@
+# bs-observe on PLATFORM — Solution concept
+
+Action `view_objects.create`.

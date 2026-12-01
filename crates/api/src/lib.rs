@@ -442,10 +442,13 @@ mod tests {
         // #976 adds one internal action (`tools.contract_check`): 639 -> 640.
         // T20 U1 (#1130) adds the six `positions.*` actions: 640 -> 646.
         // T20 U3 (#1141) adds the four `raci.*` actions: 646 -> 650.
-        // The merged registry: 625 internal + 25 external.
+        // T20 U2 (#1136) adds the eight seat-authority actions
+        // (`positions.chain|escalate_for|delegate|revoke_delegation`,
+        // `authority.grant|revoke|list|resolve`): 650 -> 658.
+        // The merged registry: 633 internal + 25 external.
         assert_eq!(
             registry.len(),
-            650,
+            658,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
