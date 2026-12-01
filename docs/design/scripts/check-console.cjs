@@ -3918,10 +3918,10 @@ function readBody(req, done) {
       assert.match(packageText, /READY: the card is scoped/, "the Definition of Done is shown");
       assert.match(packageText, /1 run/, "the card's run is shown");
       // §5.8's execution binding (conveyor#1099): the run's plan and each attempt's keys.
-      assert.match(packageText, /Scenario plan/, "the run table names the scenario plan");
+      assert.match(packageText, /scenario plan/i, "the run table names the scenario plan");
       assert.match(packageText, /the-first-part/, "the plan's first scenario key renders");
       assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
-      assert.match(packageText, /Attempts \(keys\)/, "the run table names the attempts");
+      assert.match(packageText, /attempts \(keys\)/i, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
