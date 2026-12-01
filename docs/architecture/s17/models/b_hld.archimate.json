@@ -1,0 +1,150 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S17",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s17-benchmark-harness-archimate-b-hld-v1",
+  "title": "S17 — Business capability map (B / HLD)",
+  "description": "The six capabilities the benchmark harness delivers, composed under the harness itself. Source: docs/plans/slices/S17-benchmark-harness.md § 1 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-benchmark-harness",
+      "kind": "capability",
+      "name": "The benchmark harness",
+      "documentation": "The conveyor becomes the whole measurement loop: seed, produce, sandbox, grade, store the verdict and compare, with no Python in the build or the image."
+    },
+    {
+      "key": "cap-suite",
+      "kind": "capability",
+      "name": "Suite identity",
+      "documentation": "The hashed seed artifact and the image lock are the suite's identity."
+    },
+    {
+      "key": "cap-runs",
+      "kind": "capability",
+      "name": "Run orchestration",
+      "documentation": "Start, get, list, cancel and the poll chain."
+    },
+    {
+      "key": "cap-sandbox",
+      "kind": "capability",
+      "name": "Sandbox execution",
+      "documentation": "The k8s Job adapter, the 1 MiB ConfigMap cap and the fail-closed config."
+    },
+    {
+      "key": "cap-grading",
+      "kind": "capability",
+      "name": "Grading",
+      "documentation": "The verdict ladder and the 12 repo parsers."
+    },
+    {
+      "key": "cap-compare",
+      "kind": "capability",
+      "name": "Comparison and controls",
+      "documentation": "Exact McNemar, the control gates and the baseline promotion."
+    },
+    {
+      "key": "cap-live",
+      "kind": "capability",
+      "name": "Live proof",
+      "documentation": "The ignored live lifecycle test and its recorded compute-1 run."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "h-c1",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-suite"
+    },
+    {
+      "key": "h-c2",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-runs"
+    },
+    {
+      "key": "h-c3",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-sandbox"
+    },
+    {
+      "key": "h-c4",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-grading"
+    },
+    {
+      "key": "h-c5",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-compare"
+    },
+    {
+      "key": "h-c6",
+      "kind": "composition",
+      "source": "cap-benchmark-harness",
+      "target": "cap-live"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S17 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-benchmark-harness",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-suite",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-runs",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-sandbox",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-grading",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-compare",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-live",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        }
+      ],
+      "connections": [
+        "h-c1",
+        "h-c2",
+        "h-c3",
+        "h-c4",
+        "h-c5",
+        "h-c6"
+      ]
+    }
+  ]
+}

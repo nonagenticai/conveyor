@@ -1,0 +1,3 @@
+# ac-actions on S17 — Solution concept
+
+Action `view_objects.create`.
