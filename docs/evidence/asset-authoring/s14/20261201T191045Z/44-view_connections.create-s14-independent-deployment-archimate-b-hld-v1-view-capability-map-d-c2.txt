@@ -1,0 +1,3 @@
+# d-c2 on S14 — Business capability map
+
+Action `view_connections.create`.
