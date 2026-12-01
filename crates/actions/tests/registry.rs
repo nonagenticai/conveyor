@@ -139,6 +139,7 @@ use serde_json::{Value, json};
 /// the published `procedure.author` process's only action. 638 → 639.
 /// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
 /// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
+/// **T20 U3 (#1141) adds 4 internal**: `raci.assign|revoke|list|matrix`. 646 → 650.
 /// **T20 U2 (#1136) adds 8 internal**: `positions.chain|escalate_for|delegate|revoke_delegation`
 /// and `authority.grant|revoke|list|resolve`. 650 → 658.
 const EXPECTED: [&str; 658] = [
