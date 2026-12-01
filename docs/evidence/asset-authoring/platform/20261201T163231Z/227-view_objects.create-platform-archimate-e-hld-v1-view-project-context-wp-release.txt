@@ -1,0 +1,3 @@
+# wp-release on PLATFORM — Project context diagram
+
+Action `view_objects.create`.
