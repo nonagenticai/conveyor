@@ -56,6 +56,7 @@ function subscribe(ctx, root, topics, onFrame) {
     }
   }, 1000);
   let lastId = "";
+  let note = null;
   void (async () => {
     let backoff = 1000;
     while (!controller.signal.aborted) {
@@ -67,6 +68,11 @@ function subscribe(ctx, root, topics, onFrame) {
           },
           signal: controller.signal,
           onFrame: (frame) => {
+            // #1031: a reconnected stream clears the note the catch set.
+            if (note) {
+              note.remove();
+              note = null;
+            }
             if (frame.id) lastId = frame.id;
             onFrame(frame);
           },
@@ -74,6 +80,11 @@ function subscribe(ctx, root, topics, onFrame) {
         backoff = 1000;
       } catch {
         if (controller.signal.aborted) break;
+        // #1031: a failed stream is visible; it used to retry in silence.
+        if (!note) {
+          note = el("p", { class: "field-hint", text: "Live updates are reconnecting…" });
+          root.append(note);
+        }
       }
       await new Promise((resolve) => setTimeout(resolve, backoff));
       backoff = Math.min(backoff * 2, 15000);
@@ -110,12 +121,24 @@ async function queue(ctx) {
     body,
   );
 
+  // #1031: an ungranted action is named. Rendering it as "No runs" told the user the tenant was
+  // empty when the screen simply could not read it.
+  if (!ctx.hasAction("runs.list")) {
+    body.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "runs.list is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Runs" };
+  }
+
   async function load() {
     const chosen = filter.value || "all";
     const input = chosen === "all" ? { limit: 50 } : { status: chosen, limit: 50 };
-    const result = ctx.hasAction("runs.list")
-      ? await ctx.api.invoke("runs.list", input)
-      : { output: [] };
+    const result = await ctx.api.invoke("runs.list", input);
     const items = rows(result.output);
     body.replaceChildren();
     if (items.length === 0) {
@@ -140,14 +163,15 @@ async function queue(ctx) {
     );
     const tbody = el("tbody");
     for (const row of items) {
-      const id = text(row, "id");
-      const card = text(row, "card_id");
+      // #1031: a missing id is not an id — the em dash must never reach an href or an action.
+      const id = typeof row?.id === "string" ? row.id : "";
+      const card = typeof row?.card_id === "string" ? row.card_id : "";
       tbody.append(
         el(
           "tr",
           {},
-          el("td", {}, el("a", { href: `/runs/${id}`, text: short(id) })),
-          el("td", {}, card === "—" ? "—" : el("a", { href: `/card/${card}`, text: short(card) })),
+          el("td", {}, id ? el("a", { href: `/runs/${id}`, text: short(id) }) : "—"),
+          el("td", {}, card ? el("a", { href: `/card/${card}`, text: short(card) }) : "—"),
           el("td", { text: int(row, "attempt") }),
           el("td", { text: text(row, "status") }),
           el("td", { text: text(row, "created_at") }),
@@ -160,9 +184,21 @@ async function queue(ctx) {
 
   filter.addEventListener("change", () => void load());
   await load();
-  if (ctx.hasAction("runs.list")) {
+  {
     subscribe(ctx, section, "run", (frame) => {
-      if (frame.event === "resync" || frame.event.startsWith("run.")) void load();
+      if (frame.event !== "resync" && !frame.event.startsWith("run.")) return;
+      // #1031: a refetch triggered by a frame is caught and shown once.
+      void load().catch(() => {
+        if (!section.querySelector("[data-live-error]")) {
+          section.append(
+            el("p", {
+              class: "field-hint",
+              "data-live-error": "1",
+              text: "Live updates could not refresh this screen; reload for the latest state.",
+            }),
+          );
+        }
+      });
     });
   }
   return { element: section, title: "Runs" };
@@ -182,7 +218,9 @@ async function detail(ctx, id) {
     const result = ctx.hasAction("runs.get")
       ? await ctx.api.invoke("runs.get", { id })
       : { output: null };
-    const run = result.output;
+    // #1031: runs.get answers RunGetOut {run, steps, approvals, …}; reading the output as the
+    // run made every field render as the em dash and hid the Cancel control.
+    const run = result.output?.run ?? null;
     body.replaceChildren();
     if (!run) {
       body.append(

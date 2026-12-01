@@ -97,7 +97,7 @@ fn ValidationBody(data: ValidationData) -> impl IntoView {
         <div class="grid-3">
             <Tile label="Projects".to_owned() value=fmt_int(projects.len() as i64) detail="tenant rows".to_owned()/>
             <Tile label="Active".to_owned() value=fmt_int(active as i64) detail="in flight".to_owned()/>
-            <Tile label="Closed".to_owned() value=fmt_int(closed as i64) detail="recorded closure".to_owned()/>
+            <Tile label="Completed".to_owned() value=fmt_int(closed as i64) detail="recorded closure".to_owned()/>
         </div>
         <div class="grid-3">
             <Tile label="Programmes".to_owned() value=fmt_int(programmes.len() as i64) detail="tenant rows".to_owned()/>

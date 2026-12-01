@@ -1,0 +1,3 @@
+# Validate the t19f_decision_forum draft
+
+Action `procedures.validate`.

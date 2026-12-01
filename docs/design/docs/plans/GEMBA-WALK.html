@@ -41,12 +41,12 @@
 <tbody>
 <tr>
 <td>Operator UI</td>
-<td>Leptos CSR/WASM; <strong>52</strong> route patterns, <strong>43</strong> screen modules, <strong>46</strong> Playwright specs</td>
+<td>Leptos CSR/WASM; <strong>52</strong> route patterns, <strong>43</strong> screen modules, <strong>46</strong> Playwright specs at this plan's baseline (2026-11-26); the current frozen census is 56 routes / 640 actions (§6)</td>
 <td><code>apps/web/src/app.rs</code>, <code>apps/web/src/screens/</code>, <code>apps/web/e2e/</code></td>
 </tr>
 <tr>
 <td>Backend contract</td>
-<td><strong>598</strong> registered actions (572 attributes + 26 manual registrations); manifest, <code>actions.describe</code> (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, <code>next_cursor</code>, SSE</td>
+<td><strong>640</strong> registered actions (612 attributes + 28 manual registrations); manifest, <code>actions.describe</code> (input/output JSON Schema, effect, confirm, tenancy, spec_hash), invocation envelope, RFC 9457 problems, <code>next_cursor</code>, SSE</td>
 <td><code>docs/design/data/actions.json</code>, <code>apps/web/src/api.rs</code>, <code>crates/actions/src/views.rs</code></td>
 </tr>
 <tr>
@@ -116,12 +116,12 @@
   &quot;actions&quot;: [{&quot;name&quot;: &quot;cards.move&quot;, &quot;kind&quot;: &quot;internal&quot;, &quot;scopes&quot;: [&quot;cards:write&quot;],
                &quot;effect&quot;: &quot;write&quot;, &quot;confirm&quot;: &quot;none&quot;, &quot;tenancy&quot;: &quot;tenant&quot;,
                &quot;idempotent&quot;: true}],
-  &quot;counts&quot;: {&quot;routes&quot;: 52, &quot;actions&quot;: 598}
+  &quot;counts&quot;: {&quot;routes&quot;: 56, &quot;actions&quot;: 640}
 }</code></pre>
 <p>The census is built from:</p>
 <ul>
 <li>route patterns and views — <code>scripts/build-v2-coverage.py:app_routes()</code> and <code>app_route_views()</code> (its <code>ROUTE</code> regex, line 42), the same parser the V2 record uses;</li>
-<li>action names, scopes, kind, effect, confirm, tenancy and idempotence — parsed from the <code>#[action(...)]</code> attributes under <code>crates/actions/src/**/*.rs</code>; the parsed names are cross-checked against the 598 names in <code>docs/design/data/actions.json</code>, so a parse miss fails the build instead of shrinking the census;</li>
+<li>action names, scopes, kind, effect, confirm, tenancy and idempotence — parsed from the <code>#[action(...)]</code> attributes under <code>crates/actions/src/**/*.rs</code>; the parsed names are cross-checked against the 640 names in <code>docs/design/data/actions.json</code>, so a parse miss fails the build instead of shrinking the census;</li>
 <li><code>apps/walk/src/router/routes/{core,portfolio-organisation,procedures-governance,measure-operations-utilities,v1}.js</code> — one row per surface (walk path, app path, room, spec file), composed by <code>apps/walk/src/router/registry.js</code>. One route file per delivery sibling; a sibling never edits another's file;</li>
 <li><code>apps/walk/e2e/&lt;wing&gt;/*.spec.ts</code>.</li>
 </ul>
@@ -194,7 +194,7 @@
 <tr>
 <td><strong>P4</strong></td>
 <td>Retained V1 surfaces</td>
-<td>All 52 route patterns have a walk route; the V1 families have reads and their writes; specs</td>
+<td>All 56 route patterns have a walk route; the V1 families have reads and their writes; specs</td>
 </tr>
 <tr>
 <td><strong>P5</strong></td>
@@ -212,7 +212,7 @@
 <p><strong>Rust builds.</strong> No local cargo: the wasm compile, lint and tests run on GitHub-hosted preflight/CI, and the issue records the run id; the PR opens only after that verdict, per the repository's <code>CLAUDE.md</code>. The spike's throwaway workflow is deleted with the spike.</p>
 <h2 id="8-delivery-model-and-the-issue-split">8. Delivery model and the issue split</h2>
 <p><strong>The repository rule.</strong> <code>docs/plans/03-DELIVERY.md</code> is the authority: one plan = one issue = one branch = exactly one PR by default; a plan may be split into at most <strong>five</strong> file-disjoint siblings only with the written exception, and <code>lane/</code> branches are retired. The exception below is approved.</p>
-<p><strong>Approved exception (2026-11-26) — one parent + four siblings (5 total).</strong> Approved as the written exception by the build's rule approver under the published delegation; the inception unit (#792) is the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (43 screens, 598 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint destination wings:</p>
+<p><strong>Approved exception (2026-11-26) — one parent + four siblings (5 total).</strong> Approved as the written exception by the build's rule approver under the published delegation; the inception unit (#792) is the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (56 routes, 640 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint destination wings:</p>
 <table>
 <thead>
 <tr>
@@ -251,7 +251,7 @@
 <td><strong>S4</strong></td>
 <td>W5 retained V1, W6 slice-gate audit, W7 P6 gate + primacy, W8 hardening</td>
 <td><code>src/destinations/v1/**</code>, <code>src/router/routes/v1.js</code>, <code>e2e/v1/**</code>, the regenerated <code>docs/evidence/walk-coverage.json</code>, the P6 runbook and redirect map</td>
-<td>All 52 routes; every slice gate matches <code>apps/web</code>; P6 gate; a11y/perf; owner sign-off</td>
+<td>All 56 routes; every slice gate matches <code>apps/web</code>; P6 gate; a11y/perf; owner sign-off</td>
 </tr>
 </tbody>
 </table>
@@ -271,7 +271,7 @@
 </ul></li>
 <li><strong>Publish the inception set</strong> on the project (<code>documents.compose</code> → <code>documents.publish</code>), verify the bodies hash-equal to <code>docs/plans/inception/GEMBA-WALK/</code>, create the 10 typed artefact rows, and record the Phase-A SoAW through the Board with a distinct approver. Publish the benefit profile with the baseline <code>unmeasured</code>. This is the gate before step 4.</li>
 <li><strong>Create G0 and S1–S4 after publication.</strong> Create them from <code>.github/ISSUE_TEMPLATE/unit.md</code> with the <code>GEMBA-WALK</code> label; do not create them before the project's seed row is on <code>main</code>, and add their numbers to that row's <code>meta.issues</code> in a follow-up data PR (the frozen seed does not follow labels). G0's Programme fields: Tranche 0 (cross-cutting); Brief = the published <code>project-brief</code> + ADR 0021 + this plan; ADM <code>Preliminary</code>/<code>definition</code>; Benefits B-WALK-1 (enabling). Parts W0/W1/W2, each with a BDD <code>Verify:</code>; dependencies as in §8; the game client and host as owned delivery work (CR-WALK-001).</li>
-<li><strong>G0's W0 freezes the census and builds the instrument</strong> exactly as §6. Commit <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code> and <code>scripts/build-walk-coverage.py</code>. Acceptance: the script reproduces 52 routes and 598 actions; <code>--check</code> returns non-zero for a missing registry row, an unreachable action, a missing spec and an expired exemption; it runs with no server or database.</li>
+<li><strong>G0's W0 freezes the census and builds the instrument</strong> exactly as §6. Commit <code>docs/evidence/walk-census.json</code>, <code>docs/evidence/walk-exemptions.json</code> and <code>scripts/build-walk-coverage.py</code>. Acceptance: the script reproduces 56 routes and 640 actions; <code>--check</code> returns non-zero for a missing registry row, an unreachable action, a missing spec and an expired exemption; it runs with no server or database.</li>
 <li><strong>Record the spike and the engine ADR</strong> (§7 P0 / §8 W1), then the foundation (§7 P1 / §8 W2).</li>
 </ol>
 <h2 id="9-parity-matrix-initial-state-at-the-baseline">9. Parity matrix (initial state at the baseline)</h2>
@@ -394,7 +394,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census is re-frozen to 56 routes / 602 actions; <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
+<p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census is re-frozen to 56 routes / 640 actions; <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
 <h2 id="10-risks">10. Risks</h2>
 <table>
 <thead>
@@ -405,7 +405,7 @@
 </thead>
 <tbody>
 <tr>
-<td>602 actions and 56 routes is a multi-tranche build</td>
+<td>640 actions and 56 routes is a multi-tranche build</td>
 <td>schema-driven action sheet gives full reachability early; destinations are prioritised by the owner; the instrument makes gaps visible</td>
 </tr>
 <tr>
@@ -485,6 +485,57 @@ python3 docs/design/scripts/build-docs.py &amp;&amp; node docs/design/scripts/ch
 </ul>
 <h2 id="13-non-goals">13. Non-goals</h2>
 <p>A second backend or decision store; SSR; a native mobile app; chat/AV; customer care; replacing the design pack; a public unauthenticated v1; pixel parity with the mock; retiring <code>apps/web</code> before the P6 gate; adding a SPEC_V2 §12 <code>T##</code> row. The only seed change is the sanctioned GEMBA-WALK registration in the inception unit (#792); no other project's row moves.</p>
+<h2 id="14-the-p6-primacy-runbook">14. The P6 primacy runbook</h2>
+<p>Primacy is the owner's decision, not the delivery team's. This section is what must be true before the question is put, and what follows either answer. It was written at S4 (#817); nothing in it executes before the owner decides.</p>
+<h3 id="141-the-gate">14.1 The gate</h3>
+<pre class="bash"><code>cd apps/walk
+npx playwright test                      # the suite writes test-results/walk-report.json
+python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
+  --report test-results/walk-report.json</code></pre>
+<p>Exit 0 requires all of: no absent census row, every registered route verified <strong>by that run's report</strong>, every action <code>schema-rendered</code>, an empty drift, and no expired exemption. The PR and the merge run both execute this step (<code>.github/workflows/walk.yml</code>), so a regression fails CI rather than a later audit.</p>
+<h3 id="142-the-evidence-pack">14.2 The evidence pack</h3>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>What it proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/evidence/walk-coverage.json</code> + the run's report</td>
+<td>every route has a passing spec; every action renders</td>
+</tr>
+<tr>
+<td><code>docs/evidence/walk-gate-audit.md</code></td>
+<td>every non-live state matches <code>apps/web</code> or is a recorded, sanctioned divergence</td>
+</tr>
+<tr>
+<td><code>docs/evidence/walk-a11y.md</code></td>
+<td>keyboard path, contrast, 390 px and 200 % zoom, 44 px controls</td>
+</tr>
+<tr>
+<td><code>docs/evidence/walk-perf.md</code></td>
+<td>shell bytes, frame budget, soak</td>
+</tr>
+<tr>
+<td>the deployed full matrix (<code>e2e/deployed/full-matrix.spec.ts</code>)</td>
+<td>the live host serves every top-level route after a real sign-in</td>
+</tr>
+</tbody>
+</table>
+<h3 id="143-if-the-owner-says-yes">14.3 If the owner says yes</h3>
+<ol type="1">
+<li><strong>Freeze.</strong> Announce the freeze date; <code>apps/web</code> becomes read-only for feature work; bug fixes continue on both clients until retirement.</li>
+<li><strong>Redirect map.</strong> The operator host keeps <code>/walk/*</code> → <code>308</code> to the game host (already live), and every internal link to <code>apps/web</code> destinations is repointed to the game host path. The map is a table of <code>apps/web path → game path</code>; the walk is served at the root, so the map is the identity on the destination set and a <code>308</code> for <code>/walk/*</code>.</li>
+<li><strong>Stabilisation.</strong> Four weeks with the walk as the default entry point. Exit criteria: no P1 defect open, the P6 gate green on every release, and no fallback use of <code>apps/web</code> beyond the documented rollback.</li>
+<li><strong>Retirement.</strong> After stabilisation, <code>apps/web</code>'s server-side routes are removed behind a flag, its image stops publishing, and the deployment is deleted. The decision is reversible until the deployment is deleted.</li>
+<li><strong>Rollback.</strong> Re-point the entry URL to <code>apps/web</code> and lift the freeze. The walk has no separate data store, so rollback is a routing change, not a migration.</li>
+</ol>
+<h3 id="144-if-the-owner-says-no">14.4 If the owner says no</h3>
+<p>The walk remains an alternative client: the gate stays wired in CI, the parity matrix is kept current, and the result is recorded with the date and the reason. A later review re-asks the question against a fresh gate run; it does not reopen the architecture.</p>
+<h3 id="145-roles">14.5 Roles</h3>
+<p>The <strong>quality-manager</strong> role certifies the gate run and the evidence pack; the <strong>release-manager</strong> proves the deployed identity and the live matrix; the <strong>owner</strong> decides. No session records the owner's decision on their behalf.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/plans/GEMBA-WALK.md</code> at build time.</span>

@@ -23,6 +23,33 @@ async function request(page: any, stamp: number): Promise<string> {
   return externalRef;
 }
 
+// #1031: a missing id is not an id — the row must not offer an action keyed on the em dash.
+test("a row whose id is missing offers no action", async ({ page }) => {
+  await page.route("**/api/actions/project_requests.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              external_ref: "no-id-row",
+              external_origin: "walk-e2e",
+              status: "draft",
+              repository_url: null,
+              project_id: null,
+            },
+          ],
+        },
+      }),
+    }),
+  );
+  await page.goto("/project-types");
+  const row = page.getByRole("row", { name: /no-id-row/ });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("button", { name: "Approve" })).toHaveCount(0);
+});
+
 test("the request renders with its draft status", async ({ page }) => {
   const stamp = Date.now();
   const externalRef = await request(page, stamp);

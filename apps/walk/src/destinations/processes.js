@@ -58,6 +58,18 @@ export async function render(ctx) {
 /** @param {any} ctx @param {string} id */
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
+
+  // #1049: the detail read is gated like its list.
+  if (!ctx.hasAction("processes.get")) {
+    section.append(
+      el("p", { class: "eyebrow" }, el("a", { href: "/build/processes", text: "← All processes" })),
+      el("div", { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "processes.get is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Process" };
+  }
   section.append(
     el("p", { class: "eyebrow" }, el("a", { href: "/build/processes", text: "← All processes" })),
     el("p", { class: "loading", role: "status", text: "Loading process…" }),
@@ -134,7 +146,7 @@ async function list(ctx) {
     actions.replaceChildren();
     body.replaceChildren();
     try {
-      const processes = await ctx.api.invoke("processes.list", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const processes = await ctx.api.invoke("processes.list", { limit: 100 }).then((r) => rows(r.output));
       if (ctx.hasAction("processes.create")) {
         actions.append(
           el("button", { class: "button primary", type: "button", text: "New process", onClick: () => ctx.shell.openAction("processes.create", { title: "New process", onDone: load }) }),

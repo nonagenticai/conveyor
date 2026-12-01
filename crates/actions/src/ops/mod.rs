@@ -26,7 +26,17 @@
 //! states ⛔ that the serve container must not carry one). A process without it answers
 //! `503 action-service-unconfigured`, never a guessed default.
 //!
-//! **Reads only.** The write family is the next issue (#171); nothing here mutates the cluster.
+//! **The four writes are gated** (#171): `ops.restart`, `ops.scale`, `ops.rollback` and
+//! `ops.flag_flip` carry §6.5's destructive gate and dual control.
+//!
+//! **The cluster verbs are toolkit operations (T7, #958).** The nine actions that reach the
+//! cluster's own API for a namespace — `pods|deployments|events|logs|flux_status` and the four
+//! gated writes `restart|scale|rollback|flag_flip` — are published as the internal `ops`
+//! toolkit ([`is_cluster_destination`]) and dispatched by the broker, with the namespace taken
+//! from the tenant's binding and one `tool_call` row per call. A direct HTTP/MCP caller is
+//! refused `403 internal_action`; only the engine's own lanes (the broker, the operator CLI)
+//! reach the handlers directly. `ops.ci_status` is GitHub and the `ops.host_*` family reaches a
+//! bare-metal agent, so neither is a cluster call and both keep their direct lane.
 
 use conveyor_ops::OpsError;
 use schemars::JsonSchema;
@@ -44,6 +54,29 @@ pub mod writes;
 
 /// The service key the refusals name.
 pub const SERVICE: &str = "ops";
+
+/// The `ops.*` actions that reach the cluster's own API for a named namespace (T7, #958).
+///
+/// Nine actions: the five reads over the Kubernetes API (`ops.ci_status` is GitHub, and the
+/// `ops.host_*` family is a bare-metal agent, so none of those belongs here) and the four gated
+/// writes. They are the actions the `ops` toolkit publishes (`seed/toolkits/ops.json`), so the
+/// broker is allowed to dispatch them as internal destinations — and the broker takes each call's
+/// namespace from the tenant's binding, never from the caller. `invoke` refuses every other
+/// authority with `403 internal_action`, which is what closes the direct path.
+pub fn is_cluster_destination(action: &str) -> bool {
+    matches!(
+        action,
+        "ops.pods"
+            | "ops.deployments"
+            | "ops.events"
+            | "ops.logs"
+            | "ops.flux_status"
+            | "ops.restart"
+            | "ops.scale"
+            | "ops.rollback"
+            | "ops.flag_flip"
+    )
+}
 
 /// The default page for every list read.
 pub const DEFAULT_LIMIT: u32 = 100;

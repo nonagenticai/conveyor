@@ -17,6 +17,9 @@ Closes #<issue> <!-- unit work only; delete this line for a small fix -->
 - [ ] No credential, private hostname, private address or private infrastructure detail.
 - [ ] **Ratchet delta** — a `docs/design/data/standards.js` change states its
       required due-absent count (before → after); no growth without a named re-baseline.
+- [ ] **Architecture / data impact** — a change under `migrations/**` regenerates the data
+      catalogue and the ERD (`python3 scripts/check-data-architecture.py --write`); an
+      architecture change links the ADM artefact it updates. No row, no merge.
 
 ## Credit
 Name and handle for `CONTRIBUTORS.md` (default: your GitHub handle). Write "no credit" to opt out.

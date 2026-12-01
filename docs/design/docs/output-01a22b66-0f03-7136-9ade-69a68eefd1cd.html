@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — T5 Kata (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="1e46dd504da83ca232ba190dfe2a0a5a96fd004516608ca1e8f1345f734bac95" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1e46dd504da83ca232ba190dfe2a0a5a96fd004516608ca1e8f1345f734bac95</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories</h1>
+<h2>Personas</h2>
+<p>The coach seat opens and measures a kata; the kata owner sets the prediction and the instrument; the adoption approver is a person distinct from the kata's actor and alone decides keep or revert; the programme owner reads the closure review; the instrument owner (S16-S20) supplies the eval or benchmark version the measurement runs on.</p>
+<h2>Stories</h2>
+<p>As a coach, I want to open a kata only when there is a replayable flow and a recorded prediction, so that an unmeasurable guess never becomes work. As a kata owner, I want a candidate measured on the held-out split, so that the verdict is not fitted to the data it was chosen on. As an adoption approver, I want a keep-or-revert decision recorded against the measured baseline, so that a regression restores the base version. As a programme owner, I want the kata's outcome, measurement and decision in one audited record, so that the closure review reads evidence rather than a claim.</p>
+<h2>Scenarios</h2>
+<pre><code class="language-gherkin">@verify=t5-a1
+Scenario: a kata opens only with an instrument and a recorded prediction
+  Given a procedure change with a replayable flow
+  When the coach opens a kata without an instrument, or with no prediction recorded first
+  Then the open is refused and the prediction-before-measurement path is recorded (kata_open.rs, kata_gets.rs)
+
+@verify=t5-a2
+Scenario: a second open kata for the same signature is refused
+  Given an open kata for a signature
+  When another kata is opened for the same signature
+  Then the second open is refused (kata_open.rs)
+
+@verify=t5-a3
+Scenario: the measurement runs on the held-out split
+  Given an opened kata with its instrument
+  When the measurement runs
+  Then it evaluates the test split and never the split the candidate was chosen on (kata_measure.rs)
+
+@verify=t5-a4
+Scenario: a regression reverts and a flat result adopts nothing
+  Given a measured candidate
+  When the candidate loses to the base, or is flat
+  Then the measured regression restores the base version and the flat result adopts nothing (kata_revert.rs)
+
+@verify=t5-a5
+Scenario: the kata cannot approve its own adoption
+  Given a kata whose actor proposes adoption
+  When the adoption decision is requested
+  Then the proposing actor cannot approve it (kata_adopt.rs)
+
+@verify=t5-a6
+Scenario: a completed eval run pins the instrument it measured
+  Given a completed eval run
+  When the run is read back
+  Then it names the digest of the instrument it measured (eval_instrument_digest.rs, delivered at `8588c1edf`)
+
+@verify=t5-a7
+Scenario: a systemic kata opens under tenant kata
+  Given a systemic kata
+  When it is created
+  Then it is created under tenant kata with its own policy (kata_tenant.rs, to create)
+
+@verify=t5-a8
+Scenario: a schema drift opens a kata with a contract-test instrument
+  Given a 422 schema drift
+  When the drift is recorded
+  Then a kata opens with a contract-test instrument and a typed threshold (kata_contract_instrument.rs, to create)
+</code></pre>
+<h2>Verify</h2>
+<p>Each scenario names its integration test in <code>crates/actions/tests/</code>. The five delivered tests exist at the baseline and are named in the acceptance-criteria document; A6's test is delivered at <code>8588c1edf</code> (#962); the two carried by #975 and #976 are marked to create there. A story whose scenario has no test is a gap the acceptance document records, not a completed story.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Kata · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -138,6 +138,31 @@ const LIVE_ADM = (() => {
       meta: {},
       version: 1,
     },
+    // #1106: a live diagram artefact with entries, no recorded notation and no linked document.
+    {
+      id: "art-live-3",
+      project_id: "p-s02",
+      artifact_type_id: "at-live-3",
+      phase_code: "E",
+      plateau: "hld",
+      artifact_kind: "diagram",
+      title: "Live benefits diagram",
+      status: "draft",
+      artifact_version: 1,
+      author_id: "u-1",
+      reviewer_id: null,
+      reviewed_at: null,
+      change_initiative: "",
+      purpose: "the benefit routes",
+      stakeholders: [],
+      scope: "tenant",
+      document_id: null,
+      contract_id: null,
+      supersedes_id: null,
+      superseded_by_id: null,
+      meta: {},
+      version: 1,
+    },
   ];
   return {
     profile: {
@@ -173,6 +198,16 @@ const LIVE_ADM = (() => {
         mandatory: true,
         position: 2,
       },
+      {
+        id: "at-live-3",
+        key: "benefits_diagram",
+        name: "Benefits Diagram",
+        artifact_kind: "diagram",
+        phase_code: "E",
+        plateau: "hld",
+        mandatory: true,
+        position: 3,
+      },
     ],
     artifacts,
     entries: {
@@ -194,6 +229,26 @@ const LIVE_ADM = (() => {
           axis_a: "SVC-01",
           axis_b: "",
           value: "Release management",
+          position: 1,
+          version: 1,
+        },
+      ],
+      "art-live-3": [
+        {
+          id: "e-live-3",
+          artifact_id: "art-live-3",
+          axis_a: "Output",
+          axis_b: "the delivered capability",
+          value: { note: "one output per transition" },
+          position: 0,
+          version: 1,
+        },
+        {
+          id: "e-live-4",
+          artifact_id: "art-live-3",
+          axis_a: "Benefit",
+          axis_b: "the measured improvement",
+          value: { note: "the benefit profile owns the baseline" },
           position: 1,
           version: 1,
         },
@@ -486,6 +541,37 @@ function freshState() {
         labels: [{ name: "feedback" }],
       },
     ],
+    // #1045: one open pull whose next action is "merge now", and one pushed branch with no PR.
+    queue: {
+      schema: "issue-queue/v1",
+      pulls: [
+        {
+          number: 1034,
+          title: "prove board SSE liveness",
+          url: "https://github.com/nonagenticai/conveyor/pull/1034",
+          state: "OPEN",
+          isDraft: false,
+          mergeStateStatus: "CLEAN",
+          mergeable: "MERGEABLE",
+          armed: false,
+          checks: "SUCCESS",
+          head: "issue/1008-flake-deadlines",
+          createdAt: "2026-11-29T15:00:00Z",
+          updatedAt: "2026-11-29T16:00:00Z",
+          issues: [{ number: 1008 }],
+        },
+      ],
+      claims: [
+        {
+          branch: "issue/1047-claimed-no-pr",
+          issue: 1047,
+          at: "2026-11-29T16:30:00Z",
+        },
+      ],
+      stale: false,
+      age_seconds: 1,
+      error: null,
+    },
     cards: [
       {
         id: "c-1",
@@ -626,9 +712,9 @@ function freshState() {
 // levels have a row each and the absent/partial states are exercised rather than assumed.
 const STANDARDS = {
   schema: "design-standards/v1",
-  generated_at: "2026-11-20T12:00:00Z",
+  generated_at: "2026-11-18T00:00:00Z",
   git_sha: "0".repeat(40),
-  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2 },
+  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
   by_standard: {
     MSP: { artefacts: 1, evidenced: 0, partial: 1, absent: 0 },
     TOGAF: { artefacts: 1, evidenced: 0, partial: 0, absent: 1 },
@@ -797,7 +883,7 @@ const SNAPSHOT = {
         status: "closed",
         created_at: "2026-11-01T00:00:00Z",
         updated_at: "2026-11-12T00:00:00Z",
-        meta: { track: "v1", plan: "", issues: [], depends_on: [], tranche: 1 },
+        meta: { track: "v1", plan: "", issues: [2, 5, 6, 7], depends_on: [], tranche: 1 },
       },
     ],
     issue_registry: {
@@ -822,6 +908,31 @@ const SNAPSHOT = {
           state: "OPEN",
           url: "https://github.com/nonagenticai/conveyor/issues/4",
           labels: [{ name: "status:ready" }],
+        },
+        // #992: the three closed-unit shapes. `merged` arrives from the registry when the row
+        // carries it; a CLOSED row without the field reads Completed.
+        {
+          number: 5,
+          title: "A delivered unit",
+          state: "CLOSED",
+          merged: true,
+          url: "https://github.com/nonagenticai/conveyor/issues/5",
+          labels: [{ name: "unit" }, { name: "status:claimed" }],
+        },
+        {
+          number: 6,
+          title: "A unit closed without delivery",
+          state: "CLOSED",
+          merged: false,
+          url: "https://github.com/nonagenticai/conveyor/issues/6",
+          labels: [{ name: "unit" }, { name: "status:ready" }],
+        },
+        {
+          number: 7,
+          title: "A closed unit with no PR data",
+          state: "CLOSED",
+          url: "https://github.com/nonagenticai/conveyor/issues/7",
+          labels: [{ name: "unit" }],
         },
       ],
     },
@@ -1038,6 +1149,54 @@ const SNAPSHOT = {
     ],
   },
   work: {
+    // #1129: the snapshot’s derived progress. The portfolio total is the L1 summary’s; the
+    // programme entry carries integrity counts; the tranche map is deliberately EMPTY so the
+    // group’s member-sum fallback is exercised, not bypassed.
+    progress: {
+      portfolio: {
+        done: 2,
+        total: 4,
+        state: "in_progress",
+        execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
+        scenarios: { evidenced: 2, total: 3 },
+        unproven: 0,
+        inconsistent: 0,
+      },
+      programme: {
+        "11111111-1111-7111-8111-111111111111": {
+          done: 1,
+          total: 2,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 2, total: 3 },
+          unproven: 1,
+          inconsistent: 0,
+        },
+      },
+      tranche: {},
+      project: {
+        "22222222-2222-7222-8222-222222222222": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 1, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+      card: {
+        "66666666-6666-7666-8666-666666666666": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 0, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+    },
     boards: [
       { id: "b-s02", project_id: "p-s02" },
       {
@@ -1137,6 +1296,23 @@ const SNAPSHOT = {
         rule: "contract_missing",
         severity: "P0",
       },
+      // #1160: a card whose rework_key names no published package but whose rule does. The
+      // resolver must not borrow the same-rule package (another subject), and that package must
+      // stay named as not yet materialised.
+      {
+        id: "99999999-9999-7999-8999-999999999999",
+        board_id: "44444444-4444-7444-8444-444444444444",
+        list_id: "55555555-5555-7555-8555-555555555551",
+        card_type_id: "ct-delivery",
+        name: "Wrong-subject rework card",
+        parent_card_id: null,
+        created_at: "2026-11-17T00:00:00Z",
+        list_changed_at: "2026-11-17T00:00:00Z",
+        archived_at: null,
+        rework_key: "wbs_absent:tranche-9",
+        rule: "wbs_absent",
+        severity: "P1",
+      },
       // #528: an archived root card — a closed project's completed work stays visible.
       {
         id: "bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb",
@@ -1184,6 +1360,9 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "66666666-6666-7666-8666-666666666666",
         status: "succeeded",
+        // §5.8's creation snapshot (conveyor#1099): the plan the run executes.
+        scenario_keys: ["the-first-part", "the-second-part"],
+        work_package_spec_version: 1,
         created_at: "2026-11-19T00:00:00Z",
         started_at: "2026-11-19T00:01:00Z",
         finished_at: "2026-11-19T00:05:00Z",
@@ -1193,15 +1372,41 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "77777777-7777-7777-8777-777777777771",
         status: "failed",
+        scenario_keys: [],
         created_at: "2026-11-20T00:00:00Z",
         started_at: "2026-11-20T00:01:00Z",
         finished_at: "2026-11-20T00:02:00Z",
       },
     ],
     run_steps: [
-      { id: "rs-dlv-1", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:01:00Z" },
-      { id: "rs-dlv-2", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:02:00Z" },
-      { id: "rs-dlv-3", run_id: "run-dlv-2", status: "failed", created_at: "2026-11-20T00:01:00Z" },
+      {
+        id: "rs-dlv-1",
+        run_id: "run-dlv-1",
+        position: 1,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-first-part"],
+        created_at: "2026-11-19T00:01:00Z",
+      },
+      {
+        id: "rs-dlv-2",
+        run_id: "run-dlv-1",
+        position: 2,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-second-part"],
+        created_at: "2026-11-19T00:02:00Z",
+      },
+      {
+        id: "rs-dlv-3",
+        run_id: "run-dlv-2",
+        position: 1,
+        attempt: 1,
+        status: "failed",
+        // An attempt that verifies nothing is named, never silently counted.
+        scenario_keys: [],
+        created_at: "2026-11-20T00:01:00Z",
+      },
     ],
     approvals: [
       {
@@ -1307,6 +1512,18 @@ const SNAPSHOT = {
         mandatory: true,
         position: 2,
       },
+      // #1106: a standard diagram type, so an unrecorded diagram has a type card and a
+      // rework package's `artefact` key resolves against the standard.
+      {
+        id: "at-pub-3",
+        key: "benefits_diagram",
+        name: "Benefits Diagram",
+        artifact_kind: "diagram",
+        phase_code: "E",
+        plateau: "hld",
+        mandatory: true,
+        position: 3,
+      },
     ],
     artifacts: [
       {
@@ -1364,6 +1581,46 @@ const SNAPSHOT = {
             axis_a: "SVC-01",
             axis_b: "",
             value: "Release management",
+            position: 1,
+            version: 1,
+          },
+        ],
+      },
+      // #1106: a diagram with entries, no recorded notation (meta `{}`) and no linked document.
+      {
+        id: "art-pub-3",
+        project_id: "p-p0",
+        artifact_type_id: "at-pub-3",
+        phase_code: "E",
+        plateau: "hld",
+        artifact_kind: "diagram",
+        title: "Published benefits diagram",
+        status: "draft",
+        artifact_version: 1,
+        change_initiative: "",
+        purpose: "the benefit routes",
+        stakeholders: [],
+        scope: "tenant",
+        document_id: null,
+        contract_id: null,
+        meta: {},
+        version: 1,
+        entries: [
+          {
+            id: "e-pub-3",
+            artifact_id: "art-pub-3",
+            axis_a: "Output",
+            axis_b: "the delivered capability",
+            value: { note: "one output per transition" },
+            position: 0,
+            version: 1,
+          },
+          {
+            id: "e-pub-4",
+            artifact_id: "art-pub-3",
+            axis_a: "Benefit",
+            axis_b: "the measured improvement",
+            value: { note: "the benefit profile owns the baseline" },
             position: 1,
             version: 1,
           },
@@ -1667,7 +1924,9 @@ const SNAPSHOT = {
         title: "Publish the tranche-4 delivery contract",
         apply_to: "DLV",
         owner_project: "T9",
-        artefact: "architecture contract",
+        // The rework register's own display form (hyphenated), not the standard's canonical
+        // key: the page must resolve what the published register actually writes.
+        artefact: "benefits-diagram",
         scope: "tranche 4",
         depends_on: [],
         subjects: [
@@ -1683,6 +1942,34 @@ const SNAPSHOT = {
         dod: [{ item: "the tranche-4 delivery contract is published", met: false }],
         acceptance_command:
           "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
+        // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
+        story: {
+          persona: "T9",
+          action: "remedy contract_missing for tranche 4",
+          benefit: "the next audit reports no contract_missing gap",
+        },
+        feature:
+          "Feature: Publish the tranche-4 delivery contract\n\n  @verify=contract_missing:tranche-4.1\n  Scenario: the tranche-4 delivery contract is published\n    Given the package covering tranche 4\n    When the remedy is applied\n    Then the contract is published\n",
+        scenarios: [
+          {
+            key: "contract_missing:tranche-4.1",
+            name: "the tranche-4 delivery contract is published",
+            given: ["the package covering tranche 4"],
+            when: ["the remedy is applied"],
+            then: ["the contract is published"],
+          },
+        ],
+        definition_of_ready: [
+          { criterion: "Independent", evidence: "no declared dependency", met: true },
+          { criterion: "Negotiable", evidence: "outcome fixed", met: true },
+          { criterion: "Valuable", evidence: "closes a P0 gap for tranche 4", met: true },
+          { criterion: "Estimable", evidence: "audit", met: true },
+          { criterion: "Small", evidence: "1 subject(s) in one package", met: true },
+          { criterion: "Testable", evidence: "each scenario carries @verify", met: true },
+        ],
+        definition_of_done: [
+          { scenario: "contract_missing:tranche-4.1", evidence: "", met: false },
+        ],
       },
       {
         key: "wbs_absent:tranche-4",
@@ -1693,6 +1980,8 @@ const SNAPSHOT = {
         status: "open",
         title: "Publish the tranche-4 WBS",
         apply_to: "DLV",
+        // #1106: a non-diagram artefact key, so the package page says no diagram is produced.
+        artefact: "user-stories",
         evidence: { path: "docs/design/data/msp.json" },
       },
       {
@@ -1770,6 +2059,24 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
     }
     if (pathname.startsWith("/api/")) {
       state.requests.push({ method: req.method, path: `${pathname}${url.search}`, headers: req.headers });
+      if (pathname === "/api/issues" && req.method === "GET") {
+        // U1 (#998): the signed-in console reads the live registry; the same rows the pack's
+        // signed-out path serves. #1045 adds the queue the same cache builds.
+        return json(res, 200, {
+          issues: state.issues,
+          source: "github",
+          stale: false,
+          age_seconds: 1,
+          queue: state.queue || {
+            schema: "issue-queue/v1",
+            pulls: [],
+            claims: [],
+            stale: false,
+            age_seconds: 1,
+            error: null,
+          },
+        });
+      }
       if (pathname === "/api/me" && req.method === "GET") {
         return json(res, 200, {
           principal: { id: "u-1", subject: "test:operator", display_name: "Test Operator", email: null },
@@ -2298,8 +2605,11 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       }
       if (pathname === "/api/actions/wbs.list/invocations") {
         return readBody(req, (body) => {
-          assert.equal(body.input.project_id, "p-s02", "wbs.list is project-scoped");
-          json(res, 200, { items: state.msp.wbs, next_cursor: null });
+          assert.ok(body.input.project_id, "wbs.list is project-scoped");
+          json(res, 200, {
+            items: body.input.project_id === "p-s02" ? state.msp.wbs : [],
+            next_cursor: null,
+          });
         });
       }
       if (pathname === "/api/actions/baselines.list/invocations") {
@@ -3482,6 +3792,10 @@ function readBody(req, done) {
       assert.match(timeline, /T0 closed · T1–2 planned/, "the programme row carries its tranches");
       assert.match(timeline, /1\/2 benefits measured/, "the programme row carries its benefits");
       assert.match(timeline, /1 completed/, "completed work is counted at L1");
+      // #1129: the portfolio total is the snapshot’s derived entry, and the programme row names
+      // its unproven work packages — the L1 summary authors none of it.
+      assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
+      assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
       assert.ok(
         (await page.locator("#main .gantt .gantt-row").count()) >= 3,
         "L1 has a row per programme and standalone initiative",
@@ -3525,6 +3839,29 @@ function readBody(req, done) {
       );
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
+      // #997: the record states its standard, scope and generation tree; a record generated
+      // before the snapshot it is served in renders the stale chip (the fixture's record is
+      // dated 2026-11-18, its snapshot 2026-11-19).
+      assert.match(
+        standardsSummary,
+        /v4 · scope 0–8/i,
+        `the rail carries the record's standard version and scope; got: ${standardsSummary}`,
+      );
+      assert.match(standardsSummary, /tree 0{12}/i, "the rail names the generating tree");
+      // #1022 P3: the served record's age is on the rail; past the publication interval the
+      // stamp is red. The fixture's record predates the harness's clock by hours.
+      assert.match(
+        standardsSummary,
+        /age \d+ h/i,
+        `the rail names the record's age; got: ${standardsSummary}`,
+      );
+      const stampClass = await page.locator("#main .std-stamp").first().getAttribute("class");
+      assert.match(String(stampClass || ""), /\bstale\b/, "the age-red stamp carries the stale class");
+      assert.match(
+        standardsSummary,
+        /· stale/i,
+        "a record older than its snapshot renders the stale chip",
+      );
       // L2: the programme drill — only its projects, grouped by MSP tranche.
       await page.goto(
         `http://127.0.0.1:${snapshotServer.port}/studio.html#portfolio/11111111-1111-7111-8111-111111111111`,
@@ -3554,6 +3891,16 @@ function readBody(req, done) {
         "L2 groups the projects by their MSP tranche",
       );
       assert.match(programmeTimeline, /tranche 1/i, "the tranche header renders");
+      // #1129: with no snapshot tranche entry the group states its members' summed counts.
+      const trancheGroup = (await page.locator("#main .gantt-group").allInnerTexts()).find((text) =>
+        /Tranche 4/i.test(text),
+      );
+      assert.ok(trancheGroup, "the tranche 4 group renders");
+      assert.match(
+        trancheGroup,
+        /\d+\/\d+ work packages/,
+        "a tranche group without a snapshot entry sums its members",
+      );
       assert.match(programmeTimeline, /MSP tranches/i, "the tranche rail renders");
       assert.match(programmeTimeline, /BEN-P0/, "the measured benefit renders");
       assert.match(programmeTimeline, /BEN-P1/, "the unmeasured benefit renders");
@@ -3597,6 +3944,18 @@ function readBody(req, done) {
       await page.waitForSelector(".page");
       await page.waitForTimeout(300);
       const boardText = await page.locator("#main").innerText();
+      // #1129: the project page draws its own Gantt beside the Kanban, and its rows carry the
+      // snapshot's derived counts (or the child-aware fallback when a card entry is absent).
+      assert.ok(
+        (await page.locator("#main .gantt").count()) >= 1,
+        "the project page renders its Gantt beside the Kanban",
+      );
+      const projectGanttText = await page.locator("#main .gantt").first().innerText();
+      assert.match(
+        projectGanttText,
+        /\d+\/\d+ work packages/,
+        "the project Gantt rows carry the derived counts",
+      );
       assert.match(boardText, /Work package Alpha/, "the work-package tile renders");
       assert.match(boardText, /WORK PACKAGE · 3/, "the tile carries its child count");
       assert.match(boardText, /Loose card/, "a card with no children renders as a card");
@@ -3628,6 +3987,16 @@ function readBody(req, done) {
         /not yet materialised/,
         "a register package with no card is not materialised",
       );
+      // #1160: the wrong-subject card carries the same rule as an unmaterialised package; the
+      // package must stay named, not be counted as materialised by a card of another subject.
+      assert.equal(
+        await page
+          .locator("#main .kanban-col.kanban-rework .kanban-card.not-materialised")
+          .filter({ hasText: "Publish the tranche-4 WBS" })
+          .count(),
+        1,
+        "an unmaterialised package stays named when only a same-rule card exists",
+      );
       const planLane = await page.locator("#main .kanban-col.kanban-plan").innerText();
       assert.match(planLane, /Deliver the pack/, "the Plan lane carries the WBS work package");
       // #528: L3's generated standards rail — the project's phase artefact and its package.
@@ -3649,6 +4018,11 @@ function readBody(req, done) {
       assert.match(packageText, /2 decisions/, "the gate's required decisions are shown");
       assert.match(packageText, /READY: the card is scoped/, "the Definition of Done is shown");
       assert.match(packageText, /1 run/, "the card's run is shown");
+      // §5.8's execution binding (conveyor#1099): the run's plan and each attempt's keys.
+      assert.match(packageText, /scenario plan/i, "the run table names the scenario plan");
+      assert.match(packageText, /the-first-part/, "the plan's first scenario key renders");
+      assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
+      assert.match(packageText, /attempts \(keys\)/i, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
@@ -3705,6 +4079,66 @@ function readBody(req, done) {
         reworkPackageText,
         /python3 scripts\/audit-programme-conformance\.py --snapshot docs\/design\/data --report/,
         "the verify command is shown",
+      );
+      // #1098 P3.1: the panel renders the package's four §5.8 artefacts.
+      assert.match(
+        reworkPackageText,
+        /As T9, I want remedy contract_missing for tranche 4/,
+        "the package's user story is shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /@verify=contract_missing:tranche-4\.1/,
+        "the scenario carries its @verify key",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Ready · INVEST/i,
+        "the six INVEST rows are shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Done · per scenario/i,
+        "the per-scenario DoD table is shown",
+      );
+      // #1106: the package's artefact resolves through the standard — a diagram key shows its
+      // type card; a non-diagram key says honestly that no diagram artefact is produced.
+      assert.match(reworkPackageText, /Benefits Diagram/, "a diagram package names its type card");
+      assert.equal(
+        await page.locator("#main .rework-package .diagram-type-card").count(),
+        1,
+        "the diagram package draws exactly one type card",
+      );
+      const noDiagram = await page.evaluate(() => {
+        const standard = ((window.CONVEYOR_SNAPSHOT || {}).architecture || {}).standard || [];
+        return window.CONVEYOR_DELIVERY.reworkPackagePanel(
+          {
+            key: "fixture:user-stories",
+            artefact: "user-stories",
+            title: "A package with a non-diagram artefact",
+          },
+          standard,
+        );
+      });
+      assert.match(noDiagram, /produces no diagram artefact/, "a non-diagram package says so");
+      assert.doesNotMatch(noDiagram, /diagram-type-card/, "no type card is drawn for it");
+      // #1160: a card whose rework_key names no published package never borrows a same-rule
+      // package — the page renders no register panel and no other subject's words.
+      await page.goto(
+        `http://127.0.0.1:${snapshotServer.port}/studio.html#projects/22222222-2222-7222-8222-222222222222/wp/99999999-9999-7999-8999-999999999999`,
+      );
+      await page.waitForSelector(".page");
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.locator("#main .exec.rework-package").count(),
+        0,
+        "a card whose rework_key names no package renders no register package",
+      );
+      const wrongSubjectText = await page.locator("#main").innerText();
+      assert.doesNotMatch(
+        wrongSubjectText,
+        /Publish the tranche-4 WBS/,
+        "another subject's package title is never shown",
       );
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });
@@ -4038,6 +4472,19 @@ function readBody(req, done) {
       );
       await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#plan`);
       await page.waitForSelector('[data-v2="tab"][data-key="plan"][data-value="WBS"]');
+      // #992: the Boards tab renders the selected project's GitHub issues from the registry.
+      // DONE is the closed project linked to the three closed-unit shapes (issues 5, 6 and 7).
+      await page.selectOption('[data-v2-input="plan-project"]', "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa");
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("DONE · GitHub issues"),
+      );
+      const unitsPanel = page.locator(".e-panel", { hasText: "GitHub issues" }).first();
+      await unitsPanel.waitFor();
+      const unitsText = await unitsPanel.innerText();
+      assert.match(unitsText, /Completed/, "a delivered unit reads Completed");
+      assert.match(unitsText, /Not planned/, "a unit closed without delivery reads Not planned");
+      assert.match(unitsText, /1 open · 2 completed/, "the summary counts completed work");
+      assert.doesNotMatch(unitsText, /Closed/, "no unit render says Closed");
       await page.click('[data-v2="tab"][data-key="plan"][data-value="WBS"]');
       await page.waitForFunction(() =>
         document.querySelector("#main").innerText.includes("Published WBS node"),
@@ -4101,6 +4548,28 @@ function readBody(req, done) {
         await page.locator("#main").innerText(),
         /One record per fact/,
         "the published artefact's entries render",
+      );
+      // #1106: a published diagram is drawn from its entries; its unrecorded notation and
+      // unlinked document are stated, never guessed.
+      await page.click('[data-v2="adm-artifact"][data-id="art-pub-3"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+      );
+      const snapshotDiagram = await page.locator("#main").innerText();
+      assert.match(
+        snapshotDiagram,
+        /notation not recorded/,
+        "an unrecorded notation is said so on the published capability",
+      );
+      assert.match(
+        snapshotDiagram,
+        /no document linked/,
+        "an unlinked document is said so on the published capability",
+      );
+      assert.equal(
+        await page.locator("#main svg.diagram-view").count(),
+        1,
+        "the published diagram is drawn from its entries",
       );
       assert.equal(
         snapshotState.requests.length,
@@ -4245,6 +4714,24 @@ function readBody(req, done) {
         /draft_artifact_id/,
         "a card's expected outputs render from its type definition",
       );
+
+      // #1045: the delivery tree renders the project's WBS from the project's own rows, and a
+      // work package with no issue is named rather than hidden.
+      await page.waitForSelector("text=Delivery tree");
+      const treeText = await page.locator("#main").innerText();
+      assert.match(treeText, /Skeleton phase/, "the WBS node renders");
+      assert.match(treeText, /deliverable/, "a deliverable keeps its kind");
+      assert.match(treeText, /no issue/, "a node with no issue is named");
+      assert.match(treeText, /GitHub · read \d+s ago/, "the tree labels its provenance");
+
+      // #1045: the console's queue names every open PR's next action and every claim with no PR.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#portfolio`);
+      await page.waitForSelector("text=Queue · open PRs and claims");
+      const consoleQueueText = await page.locator("#main").innerText();
+      assert.match(consoleQueueText, /merge now/, "a mergeable, unarmed PR says merge now");
+      assert.match(consoleQueueText, /claimed, no PR/, "a pushed branch with no PR is visible");
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('[data-v2-input="project-page"]');
 
       await page.click('[data-v2="project-edit"][data-id="p-s02"]');
       await page.waitForSelector("#project-name");
@@ -5267,6 +5754,20 @@ function readBody(req, done) {
         ),
         "selecting an artefact reads its links",
       );
+      // #1106: the live inspector draws a diagram from its entries and states an unrecorded
+      // notation and an unlinked document honestly.
+      await page.click('[data-v2="adm-artifact"][data-id="art-live-3"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+      );
+      const liveDiagram = await page.locator("#main").innerText();
+      assert.match(liveDiagram, /notation not recorded/, "the live unrecorded notation is said so");
+      assert.match(liveDiagram, /no document linked/, "the live unlinked document is said so");
+      assert.equal(
+        await page.locator("#main svg.diagram-view").count(),
+        1,
+        "the live diagram is drawn from its entries",
+      );
       assert.match(
         await page.locator("#main").innerText(),
         /derivation/,
@@ -5282,6 +5783,29 @@ function readBody(req, done) {
         "the live capability carries no write control this unit",
       );
       assert.deepEqual(errors, [], "no page error on the live capability: " + errors.join("; "));
+      await page.close();
+    }
+
+    /* #992 P2.1 — a closed project reads Completed; archived stays Archived. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const original = consoleState.project.status;
+      consoleState.project.status = "closed";
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      let text = await page.locator("#main").innerText();
+      assert.match(text, /Status\s+Completed/, "a closed project reads Completed");
+      assert.doesNotMatch(text, /Status\s+Closed/, "a project never renders the literal Closed");
+      consoleState.project.status = "archived";
+      await page.reload();
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Status\s+Archived/, "archived stays Archived");
+      consoleState.project.status = original;
+      assert.deepEqual(errors, [], "no page error on the project status render");
       await page.close();
     }
 

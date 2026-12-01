@@ -704,7 +704,7 @@ async fn resolve_scenario_evidence(
             }
         };
         let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn, tenant, card_id, run_id, step_id,
+            &mut *conn, tenant, card_id, scenario, run_id, step_id,
         )
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
@@ -713,8 +713,9 @@ async fn resolve_scenario_evidence(
                 422,
                 "gate_evidence_not_live",
                 format!(
-                    "scenario {scenario:?} names a run or step that is not this card's; only \
-                     the gated card's own run or step verifies its scenario"
+                    "scenario {scenario:?} names a run or step that is not this card's, or \
+                     one whose recorded keys do not carry it; only a step that verifies the \
+                     scenario is its evidence"
                 ),
             ));
         }
@@ -726,12 +727,14 @@ async fn resolve_scenario_evidence(
     Ok(out)
 }
 
-/// The gate a destructive action passes before it reaches a backend.
+/// The gate an action passes before it reaches its effect.
 ///
 /// SPEC_V2 §11.4: `destructive` = approval + dry-run + dual control. The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
 /// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
+/// A write action may declare its own `approval_target` and call this too (`tranches.review`,
+/// `kata.adopt`): the gate is then that action's rule, not §11.4's.
 ///
 /// Refused (403) when the id is absent, unknown in this tenant, not approved, opened for a
 /// different action, or naming a different target. The target is the exact thing the call will
@@ -749,7 +752,7 @@ pub async fn require_approval_tx(
             403,
             "approval_required",
             format!(
-                "{action} is destructive: an approved approval for `{target}` must be named in `approval_id`"
+                "{action} is gated: an approved approval for `{target}` must be named in `approval_id`"
             ),
         ));
     };

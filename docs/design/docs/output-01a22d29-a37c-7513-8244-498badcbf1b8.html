@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — T12 One organisation loop (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="30d4ac6ca04e8f5e6790c10564b4c6ee2cccf2b2c3b98c8e72266b0586fc3e7d" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>30d4ac6ca04e8f5e6790c10564b4c6ee2cccf2b2c3b98c8e72266b0586fc3e7d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Definition of done — T12 One organisation loop (retrospective, 2026-11-28)</h1>
+<h2>Acceptance criteria</h2>
+<p>One row per scenario, keyed by its <code>@verify</code> id: v1-tr13-readiness-rows (the four cadences at <code>tranche-13</code>, the WSJF 9,5,8,8, both PI outputs at unit <code>tranche-13</code> and the retro lesson), v1-tr13-gate (the dry run's exact planned-tranche refusal), v1-tr13-pack (the checker green with <code>--closes true</code>), v1-tr13-manifest (pin closed and no 'NOT built'), v1-tr13-closure (the four closure-review headings with the open items), v1-tr13-receipt (green after #755) and v1-tr13-exit (exit 0 after #755).</p>
+<h2>Evidence at completion</h2>
+<p>Each row names the command's result and the head sha at which it ran. The readiness gate records the snapshot path, its <code>git_sha</code>, its <code>generated_at</code> and the exact commands with their exits. The receipt and exit rows are execution-phase and are not claimed before #755.</p>
+<h2>Repo gate</h2>
+<p>The repository's local gates: <code>promote-record.py --check</code>, <code>build-docs.py --check</code>, <code>check-docs.cjs</code>, <code>check-data.cjs</code>, <code>check-standards.cjs</code> and <code>git diff --check</code>. The compile verdict, where a Rust change were made, is the GitHub-hosted preflight; this unit makes no Rust change.</p>
+<h2>Merge and closure</h2>
+<p>No PR is opened in this preparation: the unit's acceptance is execution-blocked by #755. The PR, its merge, the factory run, the receipt and the tranche-13 exit are the post-authorisation act on the same branch and issue.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>One organisation loop · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

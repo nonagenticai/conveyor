@@ -86,9 +86,30 @@ SLICE_EVIDENCE = {
         "gap": "the eight V2 destinations are their own projects, not S12 work",
     },
     "S14": {
-        "status": "partial",
-        "evidence": ["docs/plans/slices/S14-cutover.md"],
-        "gap": "the fr/RM/Planka decommission is open (#8, #29); the app itself is deployed",
+        # The decommission is not a deliverable: the plan was rewritten (2026-11-29, #29) to
+        # independent deployment and coexistence, and both units are closed (#8, #29). Leaving
+        # the row `partial` made `validate` fail its "a non-built project has no open unit"
+        # assertion once those units closed — measured 2026-11-30.
+        "status": "built",
+        "evidence": [
+            "docs/plans/slices/S14-cutover.md",
+            "docs/evidence/2026-11-10-plan-audit.md",
+        ],
+        "gap": None,
+    },
+    "GEMBA-WALK": {
+        # The walk client is deployed (the game host), its parity record is measured and its S4
+        # acceptance is credited; the project row is closed on the live record. The row was
+        # `planned` only because it declares no tables/actions/modules of its own — measured
+        # 2026-11-30, when the closed unit left it with no open unit.
+        "status": "built",
+        "evidence": [
+            "docs/plans/GEMBA-WALK.md",
+            "apps/walk/src",
+            "docs/evidence/walk-coverage.json",
+            "seed/programme.json",
+        ],
+        "gap": None,
     },
 }
 

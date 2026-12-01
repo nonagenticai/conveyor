@@ -185,6 +185,9 @@ pub struct NewWorkflowStep {
     pub input: Value,
     /// The masked `sha256:` hash of the resolved input (S13 step 9's trace witness).
     pub input_hash: Option<String>,
+    /// The §5.8 scenario keys this attempt verifies (conveyor#1099). Every key must be in the
+    /// run's plan; an empty list means the attempt verifies nothing.
+    pub scenario_keys: Vec<String>,
 }
 
 /// Start (or restart) one attempt's `run_step` row.
@@ -197,15 +200,34 @@ pub async fn start_step_tx(
     run_id: Uuid,
     step: &NewWorkflowStep,
 ) -> Result<Uuid, WorkflowStoreError> {
+    // SPEC_V2 §5.8: a step's keys must be a subset of its run's plan. The run's plan is a
+    // creation snapshot, so a key outside it names no scenario this run can prove; the refusal
+    // runs before the INSERT, so a refused step writes no row.
+    if !step.scenario_keys.is_empty() {
+        let plan: Option<Vec<String>> =
+            sqlx::query_scalar("SELECT scenario_keys FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run_id)
+                .fetch_optional(&mut *conn)
+                .await
+                .map_err(WorkflowStoreError::Database)?;
+        let Some(plan) = plan else {
+            return Err(WorkflowStoreError::NotFound);
+        };
+        if let Some(key) = step.scenario_keys.iter().find(|key| !plan.contains(key)) {
+            return Err(WorkflowStoreError::ScenarioKeyOutsidePlan { key: key.clone() });
+        }
+    }
     let row: Option<(Uuid,)> = sqlx::query_as(
         "INSERT INTO run_step
              (tenant_id, run_id, position, attempt, action, status, input, node_id, input_hash,
-              started_at)
-         VALUES ($1, $2, $3, $4, $5, 'running', $6, $7, $8, now())
+              started_at, scenario_keys)
+         VALUES ($1, $2, $3, $4, $5, 'running', $6, $7, $8, now(), $9)
          ON CONFLICT (run_id, position, attempt) DO UPDATE
             SET status = 'running', started_at = now(), updated_at = now(),
                 input = EXCLUDED.input, action = EXCLUDED.action,
-                input_hash = EXCLUDED.input_hash
+                input_hash = EXCLUDED.input_hash,
+                scenario_keys = EXCLUDED.scenario_keys
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -216,6 +238,7 @@ pub async fn start_step_tx(
     .bind(&step.input)
     .bind(step.node_id.as_deref())
     .bind(&step.input_hash)
+    .bind(&step.scenario_keys)
     .fetch_optional(&mut *conn)
     .await
     .map_err(map_write_error)?;

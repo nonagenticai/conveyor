@@ -274,6 +274,9 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             action: "agent.run".to_owned(),
             input: envelope.clone(),
             input_hash: Some(hash_value(&envelope)),
+            // The agent's envelope names no scenario keys; a run that binds a plan leaves the
+            // step's verification to a caller that names them.
+            scenario_keys: Vec::new(),
         },
     )
     .await

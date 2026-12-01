@@ -58,14 +58,17 @@ returns the same row — it is a replay, not a second claim.
 
 `checkLedger` models one chunk of `docs/plans/03-DELIVERY.md`'s unit contract: one claim branch,
 one linked PR that is non-draft or merged, at most two session CI attempts, a merged unit whose
-issue is closed and whose branch is deleted, the PR body's `Closes #N`, and a `Verify:` line on
-every part of the issue. Each field is an `Option`: an unobserved fact is `none` and fails closed.
+issue is closed and whose branch is deleted, the PR body's `Closes #N`, a `Verify:` line on
+every part of the issue, and the §5.8 user story (`storyShape`; forward-only, so a unit created
+before the contract is collected as exempt). The Gherkin scenario count travels beside those rules
+as a reported fact, from the same parser. Each field is an `Option`: an unobserved fact is `none`
+and fails closed.
 The facts are GitHub observations with provenance (rule id, artifact digest, committed payload),
 collected by `scripts/proof/collect-units.sh` — the kernel never fetches anything, so a certificate
 proves *facts ⇒ verdict*, not that the collector read the truth.
 
-A ledger chunk is at most **200 units** (A0's measurement; the shipped model measures 44 714 bytes
-and ~2 s of kernel work at 200, against the prover's 100 000-character and 120-second caps). A
+A ledger chunk is at most **200 units** (A0's measurement; the shipped source measures 60 397 bytes
+and ~6 s of kernel work at 200, against the prover's 100 000-character and 120-second caps). A
 larger ledger is the collector's to chunk; the renderer refuses it rather than emitting
 `maxRecDepth`.
 

@@ -1,0 +1,3 @@
+# Render GEMBA-WALK — Business capability map
+
+Action `models.render` of view 01a231d7-c1c8-77cc-b405-810d6c470866 at graph 7ffe46c8bc35.

@@ -1,0 +1,3 @@
+# GEMBA-WALK — Principles (Preliminary / PSA)
+
+Action `models.create` for project GEMBA-WALK, archimate 3.2 at preliminary/psa. Source docs/architecture/gemba-walk/models/preliminary_psa.archimate.json (58b9e2e97687).

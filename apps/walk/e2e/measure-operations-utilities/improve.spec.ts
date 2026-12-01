@@ -11,7 +11,7 @@ function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
 }
 
-test("without kata.open the screen is the plan gate naming it", async ({ page }) => {
+test("without kata.open the acts still render and the open is named", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
@@ -19,7 +19,8 @@ test("without kata.open the screen is the plan gate naming it", async ({ page })
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
   await page.goto("/improve");
-  await expect(page.getByRole("heading", { name: "Improve is planned" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Improve", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Propose a lesson" })).toBeVisible();
   await expect(page.getByText(/kata\.open is not in this role's manifest/)).toBeVisible();
 });
 
@@ -49,6 +50,16 @@ test("the open write opens its sheet", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Open an improvement" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible();
+});
+
+test("the /evals/improvement route opens the same screen", async ({ page }) => {
+  // The census maps /evals/improvement to this file; without this case the route was "verified"
+  // by a spec that never opened it (measured 2026-11-29, #1024).
+  await page.route("**/api/actions/kata.get/invocations", (route: any) => json(route, KATA));
+  await page.goto("/evals/improvement");
+  await expect(page.getByRole("heading", { name: "Improve", level: 1 })).toBeVisible();
+  await expect(page.getByLabel("Improvement id")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
 });
 
 test("a read failure is the problem panel", async ({ page }) => {

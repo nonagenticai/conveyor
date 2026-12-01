@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S06 Control Plane (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

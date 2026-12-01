@@ -15,6 +15,12 @@
 //!   closed, and a best-effort `resync` is the last frame it sees. Nothing is buffered
 //!   without limit and nothing is skipped silently.
 //!
+//! One control frame marks the live boundary (#1008): once the replay loop has exited, the
+//! producer emits `stream.live` with `{last_event_id}`. Replay and live delivery run the
+//! same scoped query, so without this frame a client cannot tell which loop delivered a row;
+//! after it, the doorbell is the only delivery source. It carries no `id`, so it never moves
+//! the client's `Last-Event-ID` cursor.
+//!
 //! Keepalive comments every 15 s come from axum's `KeepAlive`, so a proxy cannot mistake an
 //! idle subscription for a dead one.
 
@@ -132,6 +138,14 @@ fn resync(reason: &'static str, last: i64) -> Event {
     };
     let data = serde_json::to_string(&frame).unwrap_or_else(|_| "{}".to_owned());
     Event::default().event("resync").data(data)
+}
+
+/// The `stream.live` control frame: the replay loop has exited and the doorbell is the only
+/// delivery source. No `id`: a control frame must never move the client's cursor.
+fn live_boundary(last: i64) -> Event {
+    Event::default()
+        .event("stream.live")
+        .data(format!("{{\"last_event_id\":{last}}}"))
 }
 
 /// Deliver one frame, or — when the client has stopped reading — send a best-effort
@@ -435,6 +449,13 @@ async fn produce(
                 return;
             }
         }
+    }
+
+    // THE LIVE BOUNDARY (#1008). Replay and live delivery run the same scoped query, so a
+    // delivery bound alone cannot tell a doorbell wake from a stalled replay page. This frame
+    // is the point after which the replay loop has exited and only the doorbell can deliver.
+    if !deliver(&tx, live_boundary(last), last).await {
+        return;
     }
 
     // Live: every doorbell re-runs the same scoped query. `changed()` can coalesce several

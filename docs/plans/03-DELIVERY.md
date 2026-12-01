@@ -143,12 +143,17 @@ prose or a checklist is not a blocker line. The number is an issue, never a PR.
 | ready | `status:ready` | open, no `## Claim` block, no live branch for it, no linked PR — safe to claim |
 | claimed | `status:claimed` | branch pushed + claim comment; work in progress — with or without an open PR |
 | in review | (native) | one non-draft PR open with `Closes #n`; the claim label stays on the issue until it merges |
-| blocked | `status:blocked` | body carries a plain `Blocker: #N` line naming an open issue; do not claim |
+| blocked | `status:blocked` | body carries a plain `Blocker: #N` line naming an open issue, **and an owned, dated register row (or a coach card) exists**; do not claim |
 | needs human | `status:needs-human` | a decision/credential/permission the session cannot supply |
 | done | closed | PR merged; `Closes #n` closed it; branch deleted |
 
 Every deliverable also carries `unit` and its slice label (`S02` … `S21`; two labels when it
 spans plans).
+
+A unit that delivers a WBS work package also carries **`wp:<node-uuid>`** — the node id from
+`docs/design/data/msp.json`; the pack joins the work package to the issue by that label. An issue
+with only a project-key label is **Project-level**; an issue with neither is **Programme-level**.
+Never invent a node id — the pack's `wpLabelProblems` reports an unknown or malformed one.
 
 ⚠️ **Assignment is not available with this repo's GitHub App token** — `gh issue edit
 --add-assignee` fails with *"Assigning agents is not supported with GitHub App installation
@@ -178,6 +183,26 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 - **By hand:** `python3 scripts/ci/board.py --repo <owner/name> --dry-run` (exit 1 when a fix is
   pending); `--dor N` (exit 1 when a `unit` issue created on/after 2026-11-18 has a missing or empty
   `## Programme` field). The fixtures run in the `checks` job; the job summary is the record.
+
+## Blockers are owned and aged
+
+A blocker is a register row (`kind='issue'`) with an owner and a `review_at`, or a dated coach
+card — never a comment that only records it (#1157). The action refuses an open issue without
+either (`issue_incomplete`); `scripts/check-registers.py --check --only issue` reports unowned,
+undated and overdue rows, and the `delivery-governance` CI job runs it.
+
+| Class | Record |
+|---|---|
+| red CI twice | coach card + a register row naming the failing context |
+| a dependency on another unit | the dependency row, owned by that unit's role, with `review_at` |
+| a decision or credential the session cannot supply | `status:needs-human` + a register row owned by the deciding role |
+| an environment/infra wait | a coach card, linked from a register row when it has an owner |
+
+**Enqueue and leave.** One bounded check per blocker — at most 10 min, one `gh pr checks` or one
+queue read — then the next unit or the handoff. `gh run watch`, sleep loops and multi-hour polls
+are refused: an enqueued PR or a dated blocker needs no supervision. The PMO (`pmo-lead`) owns
+the register write; the coach (`kanban-coach`) owns the card; the delivering session names the
+blocker in the issue body and the handoff.
 
 ## Claim — four checks, then push
 
@@ -311,7 +336,11 @@ gate.
 
 - Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow
   triggers on `pull_request` and `push: main` only).
-- Run the repo's full local gate at the exact head before any PR:
+- Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
+  PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
+  only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
+  the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
+  preflight.
 
 | stack | gate |
 |---|---|
@@ -349,10 +378,14 @@ gh pr create --base main --head issue/N-<slug> \
 ```
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".
-- One CI run should follow. Red → fix locally and push the same branch (a second run is
-  legitimate). Red twice → `status:blocked` + handoff; stop pushing.
+- One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
+  the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
+  owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the
+  compile loop and are not counted.
+- Do not merge `origin/main` on every push. The queue tests the group against current main; merge
+  main only when the PR is conflicted or a required context reds because its base moved — then once.
 - Before blaming the PR, check `main`: if main is red on the same job, this issue is the
-  messenger, not the cause. Record it; do not "fix" someone else's red.
+  messenger, not the cause. Record it; do not "fix" someone else's red in this PR. If a required context blocks the merge, the fix is in scope and the issue says so.
 - **Definition-of-done gate before merge** (above): every scenario in the issue has an evidence row
   at the PR head, the gate passed at that exact sha, the named tests ran, and every CARRIED-BY-#9
   part was re-checked on merged main. A green check is not the DoD.
@@ -373,8 +406,9 @@ gh pr create --base main --head issue/N-<slug> \
 
 ## CI budget
 
-- **2 pipeline runs per issue**: the PR run and the merge run. Every run is a verdict, never a
-  probe.
+- **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
+  a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
+  never a probe.
 - **A docs-only PR skips the checks and the build.** When every changed path is documentation
   (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
   non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level
@@ -383,16 +417,14 @@ gh pr create --base main --head issue/N-<slug> \
   run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
-- **One issue is one branch and exactly one PR.** Exactly four active lanes may exist at a time.
-  An active lane is a live `issue/<n>-*` branch or an open PR from one; a claimed issue with
-  neither is a reservation, not a lane, and does not count against the cap. **Drain before add:**
-  at four active lanes a fifth claim is refused at branch or PR creation until a lane merges,
-  closes or is handed off. **Idle ladder:** a lane with no push and no comment for 12 h is named
-  by the board for `status:blocked` + a handoff, at 24 h it is a reaper candidate, and at 48 h it
-  is adoptable by the next session (`issue-pickup`). **Overridable, only audited:** the cap may be
-  exceeded solely with `CONVEYOR_LANE_CAP_OVERRIDE` set to a written reason (at least 20
-  characters); the override is logged with the lane it admits. Parallel lanes cost CI runs; the
-  cap bounds that cost instead of letting the queue decide the work.
+- **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
+  one is the work in flight; a claimed issue with neither is a reservation.
+  **There is no lane cap.** The owner withdrew it on 2026-11-29 because he never asked for it; a
+  refusal cannot see whether the queue is healthy. **Idle ladder, as a report:** a lane with no
+  push and no comment for 12 h is named by the board for `status:blocked` + a handoff, at 24 h it
+  is a reaper candidate, and at 48 h it is adoptable by the next session (`issue-pickup`). The
+  console's queue page shows every open PR, its blocker and its age; pressure is made visible,
+  not fenced.
 
 ## Handoff — mandatory when stopping before merge
 
@@ -403,7 +435,7 @@ Post as a comment on the issue. The next session reads the latest one first.
 **State:** HEAD <sha> · PR #<n|none> · CI <conclusion|not-run>
 **Done:** <what is on the branch, with evidence>
 **Next:** <exactly one step>
-**Blocked:** <none | issue # / decision / credential>
+**Blocked:** <none | issue # / decision / credential> · register <row id> owner <owner> review <review_at> | coach card <id>
 **Gate:** `<exact command>` → <exit/result at this sha>
 ```
 
@@ -436,8 +468,8 @@ gh pr list --state open --json number,headRefName,title
 ```
 
 Default priority is issue-number order; a dependency blocker always overrides it. Do not claim a
-`status:blocked` issue. Blockers are named in the body; when the blocker lands, the owner of that
-issue flips it to `status:ready`.
+`status:blocked` issue. Blockers are named in the body **and in the register** (an owned, dated
+row); when the blocker lands, the owner of that issue flips it to `status:ready`.
 
 ⭐ **The programme's live delivery record is #435** (label `programme`): one generated table of
 every project — status, tranche, what blocks it, its units — refreshed from this queue by

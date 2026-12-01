@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a219d9-5241-7d98-8c54-550959dc4138 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a223ec-df3f-75b9-9e23-a1ce9c32f609 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "S07-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a219d9-2fa8-703a-99f2-fb7e7572e467 approved by board decision 01a219d9-303c-7fdc-b217-ec349e82329b about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223ec-7d3f-74fe-8dbe-92b8606d44bc approved by board decision 01a223ec-826e-7106-9e8e-2fdf8d9035f6 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S07-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a219d9-6600-7a4f-bd43-a6d8d4a8fd7b (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a223ed-4823-714c-ae31-d4561bba2a83 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S07-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a21a0c-5768-71a1-9f92-2eaf820fcba7 decided by a distinct approver",
+      "detail": "latest closure gate 01a223ee-a662-71d0-a57c-3e71efcd0663 decided by a distinct approver",
       "id": "S07-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -106,7 +106,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d0-e31c-7ac3-a21c-9336873a946e carries a statement and evidence from the tranche-4 retro",
+      "detail": "lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro",
       "id": "S07-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-11-26T22:49:14.903552+00:00",
+  "generated_at": "2026-11-28T21:44:33.239281+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",
   "project": "S07",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T22:48:49.950980+00:00",
-    "git_sha": "18276de5e8ad4d19fa4c783109dbada1aa107be9",
-    "path": "retained-snapshot/18276de5e8ad4d19fa4c783109dbada1aa107be9"
+    "generated_at": "2026-11-28T21:38:27.723616+00:00",
+    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
   },
   "verdict": "green",
   "warnings": []

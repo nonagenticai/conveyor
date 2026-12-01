@@ -21,6 +21,28 @@ function json(route: any, body: unknown) {
   });
 }
 
+// #1031: a failed projects read is a failure, not "0 projects". The count cell reads the em dash.
+test("a failed projects read is shown, not a zero count", async ({ page }) => {
+  await page.route("**/api/actions/programmes.list/invocations", (route) =>
+    json(route, { items: [PROGRAMME] }),
+  );
+  await page.route(/\/api\/projects\?limit=200$/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the projects read failed",
+      }),
+    }),
+  );
+  await page.goto("/programme");
+  await expect(page.getByText(/The project read failed/)).toBeVisible();
+  const row = page.getByRole("row", { name: /S1 programme/ });
+  await expect(row.getByRole("cell").nth(2)).toHaveText("—");
+});
+
 test("the programme renders with its project count and the T10 benefit gate", async ({ page }) => {
   await page.route("**/api/actions/programmes.list/invocations", (route) =>
     json(route, { items: [PROGRAMME] }),

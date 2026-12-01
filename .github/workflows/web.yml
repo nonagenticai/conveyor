@@ -1,20 +1,21 @@
-# The browser suite, on UI changes only.
+# The browser suite, and the required gate that holds it.
 #
 # Owner ruling 2026-11-19: run the Playwright suite only when the change contains updated/new UI
-# code. The `paths` filter is the ruling, not an optimisation: a docs-only or Rust-only PR starts
-# no browser job at all.
+# code. Owner decision 2026-11-29 (#1011): the suite is a REQUIRED merge context, so the workflow
+# now always starts on a pull request and a `classify` job decides whether the suite runs. The
+# required context is `web-gate`: it passes immediately for a non-UI change and passes only after
+# the suite for a UI change, which is what the paths filter could not do (a required context that
+# never reports blocks merges). The `push` filter is unchanged, so a non-UI push to main still
+# starts nothing.
 #
-# This is deliberately a second workflow rather than a job in ci-public.yml: the path filter is
-# evaluated by GitHub before any runner starts, so a non-UI PR costs zero minutes and shows no
-# skipped browser job. Like ci-public.yml it is self-contained (public repository, GitHub-hosted
-# runner, no secrets) — it cannot call the estate's private reusable workflow.
+# This is deliberately a second workflow rather than a job in ci-public.yml: self-contained
+# (public repository, GitHub-hosted runner, no secrets) — it cannot call the estate's private
+# reusable workflow. The `merge_group` trigger is what makes the gate report in the queue.
 name: web
 
 on:
   pull_request:
-    paths:
-      - "apps/web/**"
-      - ".github/workflows/web.yml"
+  merge_group:
   push:
     branches: [main]
     paths:
@@ -24,15 +25,66 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Never cancel a merge-group run: the queue may rebuild the same PR ref, and a cancelled
+  # required check is worse than a late one (ci-public records the same rule, measured 2026-11-17).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read
 
 jobs:
+  # The always-run decision the required `web-gate` context reads: does this change touch the UI?
+  classify:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    # A fetch-depth: 0 clone of this repository is ~200 MB; five minutes is marginal (measured).
+    timeout-minutes: 10
+    outputs:
+      ui: ${{ steps.changed.outputs.ui }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          echo "ui=false" >> "$GITHUB_OUTPUT"
+          case "$EVENT_NAME" in
+            pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
+            push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
+            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            workflow_dispatch) echo "ui=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            *)            exit 0 ;;
+          esac
+          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
+          # licence to skip the suite: classify the change as UI so the gate still waits for it.
+          # An unreadable diff is treated the same way — the safe direction is running the suite.
+          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed="$(git diff --name-only "$diff_range")"; then
+            echo "the diff could not be read; treating the change as UI so the suite is the gate"
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$changed" | grep -qE '^(apps/web/|\.github/workflows/web\.yml$)'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          fi
+
   web:
     # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.ui == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -43,7 +95,7 @@ jobs:
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
       CONVEYOR_S3_BACKEND: memory
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
@@ -97,6 +149,32 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo install cargo-leptos --version 0.3.11 --locked
 
+      - name: install the pinned wasm tools (no build-time download)
+        run: |
+          set -euo pipefail
+          # cargo-leptos 0.3.11 uses a tool found on PATH before it downloads one (its
+          # Executable::get checks `which` first). Preinstalling removes the build-time fetch
+          # of wasm-bindgen and binaryen that a transient GitHub 618 could fail. The versions
+          # must match Cargo.lock (wasm-bindgen) and cargo-leptos's own default (binaryen
+          # version_123); scripts/ci/check-release-fetch.py refuses a drift.
+          tools="$RUNNER_TEMP/leptos-tools/bin"
+          mkdir -p "$tools"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+            -o "$RUNNER_TEMP/binaryen.tgz" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz"
+          echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $RUNNER_TEMP/binaryen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binaryen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/binaryen-version_123/bin/wasm-opt" "$tools/wasm-opt"
+          echo "$tools" >> "$GITHUB_PATH"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-opt" --version
+
       - name: build the server binary
         run: cargo build --locked -p conveyor-server
 
@@ -107,6 +185,14 @@ jobs:
           # target/site, then the source index.html and stylesheet beside it. No config.json:
           # the server generates it from the live configuration.
           cargo leptos build --release --frontend-only --cargo-locked
+          # The pinned tools installed above are on PATH; cargo-leptos creates this directory
+          # only when it downloads one. A non-empty directory is a silent regression to the
+          # build-time fetch (cargo-leptos 0.3.11, Executable::get).
+          if [ -d "$HOME/.cache/cargo-leptos" ] && [ -n "$(ls -A "$HOME/.cache/cargo-leptos")" ]; then
+            echo "::error::cargo-leptos downloaded a tool instead of using the preinstalled one"
+            ls -la "$HOME/.cache/cargo-leptos"
+            exit 1
+          fi
           SITE="$RUNNER_TEMP/site"
           mkdir -p "$SITE"
           cp -a target/site/. "$SITE/"
@@ -166,3 +252,37 @@ jobs:
           tail -n 200 /tmp/conveyor-worker.log || true
           echo "=== model stub"
           tail -n 50 /tmp/model-stub.log || true
+
+  # The required context. It reports on every pull request and merge-group commit: success without
+  # the suite for a non-UI change, success only after the suite for a UI change.
+  #
+  # `always()` is load-bearing: without a status function the implicit `success()` applies, and a
+  # skipped `web` (non-UI) or a failed one (red suite) would SKIP this job — and a skipped required
+  # check does not block a merge. The gate must run in every case and decide in the script.
+  web-gate:
+    needs: [classify, web]
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the suite is the gate only when the change can touch the UI
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          CLASSIFY_UI: ${{ needs.classify.outputs.ui }}
+          WEB_RESULT: ${{ needs.web.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CLASSIFY_RESULT" != "success" ]; then
+            echo "classify did not succeed ($CLASSIFY_RESULT); refusing to pass the gate"
+            exit 1
+          fi
+          if [ "$CLASSIFY_UI" != "true" ]; then
+            echo "no apps/web change; the suite is not the gate for this commit"
+            exit 0
+          fi
+          if [ "$WEB_RESULT" = "success" ]; then
+            echo "the web suite passed"
+            exit 0
+          fi
+          echo "the web suite did not pass ($WEB_RESULT)"
+          exit 1

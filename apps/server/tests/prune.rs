@@ -801,7 +801,16 @@ async fn the_worker_seeds_and_materialises_schedules_once() {
     let inserted = schedule::seed_defaults(&db.runtime)
         .await
         .expect("seed defaults");
-    assert_eq!(inserted, 2 * DEFAULT_SCHEDULES.len());
+    // The seed covers every ACTIVE tenant, not just the two this fixture creates: the kata
+    // tenant is seeded by 0113_kata_tenant.sql and is active like any other.
+    let active = conveyor_store::tenants::active_ids(&db.runtime)
+        .await
+        .expect("the active tenants");
+    assert_eq!(
+        inserted,
+        active.len() * DEFAULT_SCHEDULES.len(),
+        "every active tenant is seeded"
+    );
 
     // The seed seats every row on its cron's next occurrence — a clock boundary. A run that
     // straddles one makes the whole every-minute set due (the #637/#639 class, measured here at

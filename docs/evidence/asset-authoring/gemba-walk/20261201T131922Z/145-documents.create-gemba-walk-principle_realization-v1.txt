@@ -1,0 +1,3 @@
+# GEMBA-WALK — Principle realization — the render
+
+Action `documents.create` (image/svg+xml, 13338 bytes) of the published graph 5dcc96fe7f21.

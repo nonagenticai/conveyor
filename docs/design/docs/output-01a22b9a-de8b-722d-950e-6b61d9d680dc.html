@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S14 Cutover (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="39301e8d5d00cb4e8690795db9bb640e00b89324c825dadaa0941ffdcdbdd496" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>39301e8d5d00cb4e8690795db9bb640e00b89324c825dadaa0941ffdcdbdd496</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — S14 Cutover (retrospective, 2026-11-28)</h1>
+<h2>Personas</h2>
+<p>The sponsoring group, who decide the cutover and the archived-repo rename; the SRO, accountable for the live service and its rollback; the release manager, who proves a deployed digest with a live probe; and the platform engineer, who runs the migrate, seed and rollback rehearsals.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the sponsoring group, I want the legacy surface replaced by one native service, so that the programme stops paying for two live systems.</li>
+<li>As the SRO, I want a rehearsed rollback with a timed runbook, so that a failed cutover is a bounded event, not an outage.</li>
+<li>As the release manager, I want the native harness and parity map to decide acceptance, so that a cutover claim is a probe result, not a narrative.</li>
+<li>As the platform engineer, I want the decommission to be proved by object absence, so that no hidden path can still reach the old system.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li>Given the service is live, when the native harness runs against it, then every context and probe passes and the parity map resolves every used id.</li>
+<li>Given a failing cutover, when the rollback is invoked, then the last digest is restored in the runbook's bounded time and both digests are recorded.</li>
+<li>Given the decommission is claimed, when the cluster is read, then the fr, requirements and kanban namespaces, services and hosts are absent.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li><code>python3 scripts/acceptance.py --sha &lt;sha&gt; --base-url &lt;base&gt;</code> — the native harness.</li>
+<li><code>python3 scripts/check-parity.py --require-native</code> — the parity gate.</li>
+<li>The decommission checks in <code>docs/plans/slices/S14-cutover.md</code> §7 — object absence, not belief.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

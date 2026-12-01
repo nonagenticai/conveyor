@@ -1,0 +1,107 @@
+{
+  "schema": "conveyor-record-promotion/v1",
+  "generated_at": "2026-11-28T19:24:58.717751Z",
+  "journal": {
+    "path": "/Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-952/docs/evidence/rework/tranche-8/live-readiness-journal.jsonl",
+    "sha256": "b0cc6aa29ae5e4d3b66699832f535bba846db151ac6429b65ea5b97f49d6c6a8",
+    "entries": 10
+  },
+  "target": {
+    "url": null,
+    "snapshot": null,
+    "local_bin": "/tmp/conv852-prod-bin.sh"
+  },
+  "map": {
+    "01a2229e-29a7-7c97-82bb-07e11fd358dc": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+    "01a2229e-3862-7591-9819-c009d7d9615b": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+    "01a2229e-391f-75c4-a165-d3af214b4989": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+    "01a2229e-39c5-787f-9e98-8f148bc74ad2": "01a2239a-2408-7694-9918-32f04275fdc0",
+    "01a2229e-663b-7081-816f-da0c5557549a": "01a2239a-31d1-762c-b3ff-fe637bc38544",
+    "01a2229e-66df-7557-b881-9f29be775395": "01a2239a-419e-7261-9f63-5b3e70b1da40",
+    "01a2229e-bdf3-74ca-bf5f-17f28543c095": "01a2239a-69e9-70b9-a00e-68712c047657",
+    "01a2229e-ca74-7da8-b5db-c807b58d4036": "01a2239a-8339-706f-a7a1-76d4f93fd956"
+  },
+  "entries": [
+    {
+      "line": 1,
+      "action": "cadences.create",
+      "natural_key": "cadence:tranche-8/pi",
+      "staging_id": "01a2229e-29a7-7c97-82bb-07e11fd358dc",
+      "production_id": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+      "verdict": "skipped"
+    },
+    {
+      "line": 2,
+      "action": "cadences.create",
+      "natural_key": "cadence:tranche-8/refinement",
+      "staging_id": "01a2229e-3862-7591-9819-c009d7d9615b",
+      "production_id": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+      "verdict": "skipped"
+    },
+    {
+      "line": 3,
+      "action": "cadences.create",
+      "natural_key": "cadence:tranche-8/demo",
+      "staging_id": "01a2229e-391f-75c4-a165-d3af214b4989",
+      "production_id": "01a2239a-1600-773d-a35f-554d4f8c8c81",
+      "verdict": "skipped"
+    },
+    {
+      "line": 4,
+      "action": "cadences.create",
+      "natural_key": "cadence:tranche-8/retro",
+      "staging_id": "01a2229e-39c5-787f-9e98-8f148bc74ad2",
+      "production_id": "01a2239a-2408-7694-9918-32f04275fdc0",
+      "verdict": "skipped"
+    },
+    {
+      "line": 5,
+      "action": "documents.compose",
+      "natural_key": "document:PI plan \u2014 tranche 8 (retrospective, 2026-11-28)",
+      "staging_id": "01a2229e-663b-7081-816f-da0c5557549a",
+      "production_id": "01a2239a-31d1-762c-b3ff-fe637bc38544",
+      "verdict": "skipped"
+    },
+    {
+      "line": 6,
+      "action": "documents.compose",
+      "natural_key": "document:PI objectives \u2014 tranche 8 (retrospective, 2026-11-28)",
+      "staging_id": "01a2229e-66df-7557-b881-9f29be775395",
+      "production_id": "01a2239a-419e-7261-9f63-5b3e70b1da40",
+      "verdict": "skipped"
+    },
+    {
+      "line": 7,
+      "action": "cadences.update",
+      "natural_key": "cadence:tranche-8/pi/meta",
+      "staging_id": "01a2229e-29a7-7c97-82bb-07e11fd358dc",
+      "production_id": "01a22399-f85e-7187-93d1-a5152a2a8ae7",
+      "verdict": "skipped"
+    },
+    {
+      "line": 8,
+      "action": "cadences.update",
+      "natural_key": "cadence:tranche-8/refinement/meta",
+      "staging_id": "01a2229e-3862-7591-9819-c009d7d9615b",
+      "production_id": "01a2239a-0803-72eb-8f6a-6d18233495d6",
+      "verdict": "skipped"
+    },
+    {
+      "line": 9,
+      "action": "cadences.approve_plan",
+      "natural_key": "pi-plan:tranche-8",
+      "staging_id": "01a2229e-bdf3-74ca-bf5f-17f28543c095",
+      "production_id": "01a2239a-69e9-70b9-a00e-68712c047657",
+      "verdict": "skipped"
+    },
+    {
+      "line": 10,
+      "action": "lessons.propose",
+      "natural_key": "lesson:tranche-8:k1",
+      "staging_id": "01a2229e-ca74-7da8-b5db-c807b58d4036",
+      "production_id": "01a2239a-8339-706f-a7a1-76d4f93fd956",
+      "verdict": "skipped"
+    }
+  ],
+  "complete": true
+}

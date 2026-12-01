@@ -5,9 +5,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | the real route and its Playwright spec exist | 65 |
+| `exists` | the real route and its Playwright spec exist | 69 |
 | `extend` | a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 2 |
-| `new` | neither the route nor an ancestor exists | 3 |
+| `new` | neither the route nor an ancestor exists | 5 |
 
 ## Rows
 
@@ -57,7 +57,13 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:benefits` | §10.4 | actions | benefits | `exists` | actions: benefits.* found (benefits.create, benefits.delete, benefits.get…) |
 | `actions:architecture` | §10.4 | actions | architecture | `exists` | actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…) |
 | `actions:organisation` | §10.4 | actions | organisation | `exists` | actions: departments.* found (departments.create, departments.list)<br>actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.get, job_bindings.list…)<br>actions: job_releases.* found (job_releases.list, job_releases.publish, job_releases.retire)<br>actions: jobs.* found (jobs.list, jobs.retry) |
-| `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)<br>actions: procedures.* found (procedures.create, procedures.get, procedures.ingest_process…) |
+| `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.chain, positions.chart, positions.close…) |
+| `actions:authority` | §10.4 | actions | authority | `exists` | actions: authority.* found (authority.grant, authority.list, authority.resolve…) |
+| `actions:raci` | §10.4 | actions | raci | `exists` | actions: raci.* found (raci.assign, raci.list, raci.matrix…) |
+| `actions:collaboration` | §10.4 | actions | collaboration | `new` | actions: collaboration.* absent |
+| `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.send) |
+| `actions:queues` | §10.4 | actions | queues | `new` | actions: queues.* absent |
+| `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)<br>actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…) |
 | `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.assets, authoring.draft, authoring.intake…) |
 | `actions:approvals` | §10.4 | actions | approvals | `exists` | actions: approval_policies.* found (approval_policies.get, approval_policies.list, approval_policies.set)<br>actions: approvals.* found (approvals.decide, approvals.list, approvals.request) |
 | `actions:meetings` | §10.4 | actions | meetings | `exists` | actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…)<br>actions: meetings.* found (meetings.agenda_add, meetings.close, meetings.close_item…) |
@@ -69,7 +75,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:operations` | §10.4 | actions | operations | `exists` | actions: ops.* found (ops.ci_status, ops.deployments, ops.events…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.app, analyse.brand, analyse.content…) |
 | `actions:production` | §10.4 | actions | production | `exists` | actions: produce.* found (produce.script) |
-| `actions:tools` | §10.4 | actions | tools | `exists` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.promote, tool_authoring.publish…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)<br>actions: tools.* found (tools.get, tools.list, tools.probe…) |
+| `actions:tools` | §10.4 | actions | tools | `exists` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.promote, tool_authoring.publish…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)<br>actions: tools.* found (tools.contract_check, tools.get, tools.list…) |
 | `actions:memory` | §10.4 | actions | memory | `exists` | actions: lessons.* found (lessons.promote, lessons.propose, lessons.review) |
 | `actions:metrics` | §10.4 | actions | metrics | `exists` | actions: metrics.* found (metrics.flow, metrics.job, metrics.maturity…) |
 | `destination:Organisation` | §10.5 | destination | Organisation | `exists` | apps/web/src/app.rs: route '/organisation' found<br>apps/web/e2e/organisation.spec.ts: present<br>docs/design/v2.js: page 'organisation' — design reference, not implementation<br>*The mock page is a design study; the app's /organisation route renders the T0/T2 organisation reads, and the write verbs remain T0/T2's.* |

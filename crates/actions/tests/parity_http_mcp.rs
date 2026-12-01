@@ -2332,6 +2332,12 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
 async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let entries = [store::architecture::NewEntry {
+            axis_a: "parity".to_owned(),
+            axis_b: "value".to_owned(),
+            value: json!("present"),
+            position: 0,
+        }];
         store::architecture::create_artifact_tx(
             conn,
             ctx.tenant,
@@ -2351,7 +2357,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
                 meta: None,
                 author_id: Some(ctx.alice_user),
             },
-            &[],
+            &entries,
         )
         .await
         .expect("seed an architecture artefact")
@@ -2516,6 +2522,33 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             .fetch_one(&mut *conn)
             .await
             .expect("read the seeded artifact_type");
+            let document_id: Option<Uuid> = if kind == "diagram" {
+                Some(
+                    sqlx::query_scalar(
+                        "INSERT INTO document (tenant_id, project_id, title)
+                         VALUES ($1, $2, $3) RETURNING id",
+                    )
+                    .bind(ctx.tenant.as_uuid())
+                    .bind(project)
+                    .bind(format!("Parity {key} diagram"))
+                    .fetch_one(&mut *conn)
+                    .await
+                    .expect("insert a parity document"),
+                )
+            } else {
+                None
+            };
+            let meta = (kind == "diagram").then(|| json!({ "viewpoint": "the preliminary gate" }));
+            let entries = if matches!(kind, "catalog" | "principles_catalog" | "matrix") {
+                vec![store::architecture::NewEntry {
+                    axis_a: key.to_owned(),
+                    axis_b: "value".to_owned(),
+                    value: json!("present"),
+                    position: 0,
+                }]
+            } else {
+                Vec::new()
+            };
             let artifact = store::architecture::create_artifact_tx(
                 &mut *conn,
                 ctx.tenant,
@@ -2530,12 +2563,12 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                     purpose: Some("the preliminary gate's fixture".to_owned()),
                     stakeholders: None,
                     scope: None,
-                    document_id: None,
+                    document_id,
                     contract_id: None,
-                    meta: None,
+                    meta,
                     author_id: Some(ctx.alice_user),
                 },
-                &[],
+                &entries,
             )
             .await
             .expect("seed a preliminary artefact");
@@ -4583,6 +4616,34 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.org_release_id}));
             sample
         },
+        // ── T20 U1 (#1130): the position graph ────────────────────────────────────────────
+        // The writes and the two reads that require an id are sampled at the validation
+        // boundary — the empty body is a 422 on both transports; `list` with no filters is the
+        // one read every tenant can make.
+        plain("positions.create", json!({}), None),
+        plain("positions.update", json!({}), None),
+        plain("positions.close", json!({}), None),
+        plain("positions.get", json!({}), None),
+        expecting(plain("positions.list", json!({}), None), 200),
+        plain("positions.chart", json!({}), None),
+        // ── T20 U2 (#1136): the seat authority and the computed escalation ───────────────
+        // The four writes are sampled at the validation boundary; the four reads are the
+        // tenant's own rows, so an empty filter lists them and needs no seed.
+        plain("positions.chain", json!({}), None),
+        plain("positions.escalate_for", json!({}), None),
+        plain("positions.delegate", json!({}), None),
+        plain("positions.revoke_delegation", json!({}), None),
+        plain("authority.grant", json!({}), None),
+        expecting(plain("authority.list", json!({}), None), 200),
+        plain("authority.resolve", json!({}), None),
+        plain("authority.revoke", json!({}), None),
+        // ── T20 U3 (#1141): the RACI assignment surface ──────────────────────────────────
+        // The two writes are sampled at the validation boundary — the empty body is a 422 on
+        // both transports; the two reads take no filter and list the tenant's rows.
+        plain("raci.assign", json!({}), None),
+        plain("raci.revoke", json!({}), None),
+        expecting(plain("raci.list", json!({}), None), 200),
+        expecting(plain("raci.matrix", json!({}), None), 200),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
@@ -4594,11 +4655,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "title": "Parity kata",
                     "target_surface": "procedure",
                     "target_ref": "process:parity",
+                    "target_tenant_id": ctx.tenant_id,
                     "instrument_version_id": ctx.pop("kata.open.instrument"),
                     "threshold": 0.05,
                 })
             });
-            expecting(sample, 201)
+            // conveyor#975: the kata is its own tenant, so a caller acting in the coached
+            // tenant is refused by name — the positive path is
+            // crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant.
+            expecting(sample, 409)
         },
         {
             let mut sample = plain("kata.get", json!({}), None);
@@ -4658,12 +4723,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 422)
         },
         {
-            // P3's adoption gate: a person's act. The sample names an absent kata, so both
-            // transports return the same 404; the human-only refusal has its own suite
-            // (`kata_adopt.rs`).
+            // P3's adoption gate: the sample names no approved gate, so both transports refuse
+            // the call with the same `403 approval_required` before the kata is read. The
+            // self-approval and human-decision halves have their own suite (`kata_adopt.rs`).
             let mut sample = plain("kata.adopt", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| json!({"kata_id": Uuid::nil(), "note": "parity"}));
-            expecting(sample, 404)
+            expecting(sample, 403)
         },
         // ── T12 (#88): the last three Gets ───────────────────────────────────────────────
         {
@@ -6925,6 +6990,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // boundary like the S13 verbs above — an empty input is a 422 on both transports, and
         // the dedicated suites cover the success paths.
         plain("procedures.ingest_sop", json!({}), None),
+        // #958 (v1-p57-1): the SOP conversion's computed step. An empty input is a 422 on both
+        // transports — the required `job` member is absent — and `sop_ingestion.rs` covers the
+        // success path through the published `procedure.author` run.
+        expecting(plain("procedures.convert_source", json!({}), None), 422),
+        // The batch intake (v1-p56-2): an empty batch is a 422 on both transports — the
+        // required `items` member is absent — and `sop_ingestion.rs` covers the success path.
+        expecting(plain("procedures.ingest_batch", json!({}), None), 422),
         plain("procedures.ingest_process", json!({}), None),
         plain("procedures.ingest_rdf", json!({}), None),
         plain("procedures.validate", json!({}), None),
@@ -7155,22 +7227,27 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
-        // ── #170: the ops.* cluster reads (T7) ────────────────────────────────────────────
-        // No `OPS_TOKEN` / `KUBERNETES_SERVICE_HOST` and no `CONVEYOR_CI_TOKEN` in the test
-        // environment, so every read answers the SAME typed `unconfigured` refusal on both
-        // transports. A sample that reached a live API would not be comparable body-for-body;
-        // the parity property for this family is that a missing credential is never defaulted.
+        // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
+        // A cluster verb is a toolkit operation the broker dispatches under a run's binding
+        // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME
+        // typed `403 internal_action` on both transports, before any handler, any credential
+        // lookup or any approval gate. That refusal — not a reachable cluster — is the parity
+        // property for this family.
+        //
+        // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
+        // answers the same typed `unconfigured` refusal on both transports (no
+        // `CONVEYOR_CI_TOKEN` in the test environment).
         expecting(
             plain(
                 "ops.pods",
                 json!({"namespace": "conveyor", "label_selector": "app=conveyor"}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.deployments", json!({"namespace": "conveyor"}), None),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7178,7 +7255,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "limit": 10}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain(
@@ -7186,21 +7263,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({"namespace": "conveyor", "pod": "conveyor-worker", "tail": 50}),
                 None,
             ),
-            503,
+            403,
         ),
         expecting(
             plain("ops.flux_status", json!({"namespace": "flux-system"}), None),
-            503,
+            403,
         ),
         expecting(
             plain("ops.ci_status", json!({"branch": "main", "limit": 5}), None),
             503,
         ),
-        // ── #171: the destructive ops writes ──────────────────────────────────────────────
-        // Each names no approval, so the gate refuses (403 `approval_required`) BEFORE any
-        // cluster call on BOTH transports. That is the parity property for a destructive
-        // action: the refusal is identical whether it arrives over HTTP or MCP, and it never
-        // depends on a cluster being reachable.
+        // The three gated cluster writes: the direct door is the same `403 internal_action`,
+        // not the approval gate — the gate is now the destination's own, reached only through
+        // the broker.
         expecting(
             plain(
                 "ops.restart",
@@ -7228,7 +7303,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate
-        // refuses 403 before anything else — exactly like `ops.restart` above.
+        // refuses 403 before anything else.
         expecting(
             plain(
                 "ops.incident",
@@ -7524,6 +7599,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             404,
         ),
+        // v1-p119-1 (#976): the contract check names a published tool; an unknown one is the
+        // same typed 404 the catalogue reads answer.
+        expecting(
+            plain(
+                "tools.contract_check",
+                json!({"tool": "missing.missing", "observed": {}}),
+                None,
+            ),
+            404,
+        ),
         expecting(
             plain(
                 "tool_bindings.create",
@@ -7759,6 +7844,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "plateau": "psa",
                     "artifact_kind": "catalog",
                     "title": format!("Parity artefact {}", Uuid::now_v7().simple()),
+                    "entries": [{ "axis_a": "parity", "value": "present" }],
                 })
             });
             expecting(sample, 201)
@@ -10005,9 +10091,17 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
         .collect();
+    // The owner sees every registered tool EXCEPT the nine cluster verbs: they are the ops
+    // toolkit's operations, dispatched only through the broker under a run's binding (#958);
+    // listing one would advertise a call the shared `invoke` refuses with `403 internal_action`.
+    let broker_only = conveyor_actions::registry::registry()
+        .names()
+        .into_iter()
+        .filter(|name| conveyor_actions::ops::is_cluster_destination(name))
+        .count();
     assert_eq!(
         listed.len(),
-        conveyor_actions::registry::registry().len(),
+        conveyor_actions::registry::registry().len() - broker_only,
         "{listed:?}"
     );
 
@@ -10031,9 +10125,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // (`destructive_gate.rs`), so the fixture seeds D34's earned waiver (an `auto` approver with
     // typed conditions and a future expiry) for every destructive action here. Without this the
     // sweep would compare a 403 (HTTP) with an `isError` (MCP) and prove nothing about the bodies.
-    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a call gets
-    // when no cluster is configured (403/503), so waiving their gate would send the call at a
-    // backend that does not exist and change what the sample is asserting.
+    // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
+    // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
+    // `ops.ci_status`), so waiving their gate would prove nothing about the sample's subject.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");

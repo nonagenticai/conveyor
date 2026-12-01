@@ -1,0 +1,179 @@
+# Change Control — Eval hillclimb
+
+## Change requests
+
+The record the section derives from, or an explicit absence.
+
+```json
+{
+  "category": "change-control",
+  "count": 1,
+  "rows": [
+    {
+      "baseline_ref": "01a22b2f-df80-715d-b913-f8736d10eec0",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-S20-387769",
+      "created_at": "2026-11-30T06:42:58.711268+00:00",
+      "id": "01a22b31-45a7-7652-a4c2-ae47ef387769",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of S20",
+      "updated_at": "2026-11-30T06:43:08.362227+00:00",
+      "version": 2
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+```
+
+## Impact
+
+The record the section derives from, or an explicit absence.
+
+```json
+{
+  "category": "change-control",
+  "count": 1,
+  "rows": [
+    {
+      "baseline_ref": "01a22b2f-df80-715d-b913-f8736d10eec0",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-S20-387769",
+      "created_at": "2026-11-30T06:42:58.711268+00:00",
+      "id": "01a22b31-45a7-7652-a4c2-ae47ef387769",
+      "impact": {
+        "scope": "the retrospective rework's record acts"
+      },
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of S20",
+      "updated_at": "2026-11-30T06:43:08.362227+00:00",
+      "version": 2
+    }
+  ],
+  "source": "computed:change_impact"
+}
+```
+
+```json
+{
+  "category": "change-control",
+  "count": 1,
+  "rows": [
+    {
+      "baseline_ref": "01a22b2f-df80-715d-b913-f8736d10eec0",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-S20-387769",
+      "created_at": "2026-11-30T06:42:58.711268+00:00",
+      "id": "01a22b31-45a7-7652-a4c2-ae47ef387769",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of S20",
+      "updated_at": "2026-11-30T06:43:08.362227+00:00",
+      "version": 2
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+```
+
+## Decisions
+
+The record the section derives from, or an explicit absence.
+
+```json
+{
+  "category": "change-control",
+  "count": 1,
+  "rows": [
+    {
+      "baseline_ref": "01a22b2f-df80-715d-b913-f8736d10eec0",
+      "body": "The retrospective MSP/TOGAF/SAFe rework changed this project's record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.",
+      "code": "CH-S20-387769",
+      "created_at": "2026-11-30T06:42:58.711268+00:00",
+      "id": "01a22b31-45a7-7652-a4c2-ae47ef387769",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "the retrospective rework's record acts"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "The retrospective rework of S20",
+      "updated_at": "2026-11-30T06:43:08.362227+00:00",
+      "version": 2
+    }
+  ],
+  "source": "msp.json#/register_items"
+}
+```

@@ -68,7 +68,11 @@ of context, removed and added lines that follow it, and it must carry the real s
 lines from the file: a one-line fragment with a guessed range cannot be applied and is discarded. \
 If you cannot produce a patch, answer with the single word NONE.";
 /// The baseline's one model call is bounded.
-const BASELINE_TIMEOUT_MS: i64 = 300_000;
+/// The baseline call's own bound. It follows the platform agent ceiling (1200 s since
+/// 2026-11-29, owner ruling): the largest SWE-bench prompts take longer than the old 300 s at the
+/// engine's measured throughput, and a call cut at the ceiling is recorded `no_attempt`
+/// (`agent.timeout`), never graded.
+const BASELINE_TIMEOUT_MS: i64 = 1_200_000;
 /// The source fetch is bounded, so a huge list of files cannot become the prompt.
 const MAX_SOURCE_FILES: usize = 8;
 /// The per-file excerpt bound: a larger file is carried as its head and tail around a marker,
@@ -179,8 +183,9 @@ pub async fn produce(
         None
     };
     // Spend one attempt now, so a producer that dies mid-call still consumes its budget and the
-    // driver can bound the run (a re-delivered job cannot loop for ever).
-    let attempts = store::benchmark::begin_produce_tx(&mut tx, tenant, case_id)
+    // driver can bound the run (a re-delivered job cannot loop for ever). An in-flight WAIT
+    // refunds this attempt below: the case made no model call of its own.
+    store::benchmark::begin_produce_tx(&mut tx, tenant, case_id)
         .await
         .map_err(db)?;
     tx.commit().await.map_err(db)?;
@@ -320,17 +325,21 @@ pub async fn produce(
         // advertised lifetime, on the SAME job attempt, so the case's budget is spent on real
         // production rather than on polling.
         Err(error) if error.is_in_flight_conflict() => {
-            if attempts >= store::benchmark::MAX_PRODUCE_ATTEMPTS {
-                return record(
-                    pool,
-                    tenant,
-                    case_id,
-                    "no_attempt",
-                    None,
-                    &format!("agent.run: {error} (still held after {attempts} attempts)"),
-                )
-                .await;
-            }
+            // A held key is a WAIT, not a refusal: this tick made no model call, and the call
+            // that holds the key may still settle inside its own 1200 s bound. Return the
+            // attempt so waiting cannot exhaust the budget (measured 2026-12-01: six of twelve
+            // cases were written `no_attempt` while their first call was still running after a
+            // pod roll leaked the claims), and come back after the claim's advertised lifetime.
+            // The driver still bounds a case that keeps failing to produce.
+            let mut tx = store::begin_scoped(pool, tenant)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            store::benchmark::refund_produce_tx(&mut tx, tenant, case_id)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            tx.commit()
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
             return Err(JobFailure::deferred(
                 format!("agent.run: {error}; waiting for the claim to settle"),
                 std::time::Duration::from_secs(u64::from(

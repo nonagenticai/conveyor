@@ -14,13 +14,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T14:56:06.729867+00:00",
+      "created_at": "2026-11-29T20:57:40.693725+00:00",
       "evidence": [
         "acceptance/programme/S16.toml",
         "docs/evidence/rework/S16.json",
         "docs/evidence/rework/S16/acts.md"
       ],
-      "id": "01a222a8-064f-7641-a92e-8b56891851bd",
+      "id": "01a22919-6874-7475-a125-0459d491f6ea",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -30,7 +30,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "A queryable cost record \u2014 one ledger row per model call carrying the prompt's identity, the token counts and both cache classes, with a blocking prompt audit",
-      "updated_at": "2026-11-28T14:56:19.285477+00:00",
+      "updated_at": "2026-11-29T20:58:40.000179+00:00",
       "version": 2
     }
   ],
@@ -52,13 +52,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T14:56:06.729867+00:00",
+      "created_at": "2026-11-29T20:57:40.693725+00:00",
       "evidence": [
         "acceptance/programme/S16.toml",
         "docs/evidence/rework/S16.json",
         "docs/evidence/rework/S16/acts.md"
       ],
-      "id": "01a222a8-064f-7641-a92e-8b56891851bd",
+      "id": "01a22919-6874-7475-a125-0459d491f6ea",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -68,7 +68,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "A queryable cost record \u2014 one ledger row per model call carrying the prompt's identity, the token counts and both cache classes, with a blocking prompt audit",
-      "updated_at": "2026-11-28T14:56:19.285477+00:00",
+      "updated_at": "2026-11-29T20:58:40.000179+00:00",
       "version": 2
     }
   ],
@@ -90,13 +90,13 @@ The record the section derives from, or an explicit absence.
       "body": "",
       "business_value": 9,
       "card_id": null,
-      "created_at": "2026-11-28T14:56:06.729867+00:00",
+      "created_at": "2026-11-29T20:57:40.693725+00:00",
       "evidence": [
         "acceptance/programme/S16.toml",
         "docs/evidence/rework/S16.json",
         "docs/evidence/rework/S16/acts.md"
       ],
-      "id": "01a222a8-064f-7641-a92e-8b56891851bd",
+      "id": "01a22919-6874-7475-a125-0459d491f6ea",
       "job_size": 8,
       "kind": "deliverable",
       "parent_id": null,
@@ -106,7 +106,7 @@ The record the section derives from, or an explicit absence.
       "status": "accepted",
       "time_criticality": 7,
       "title": "A queryable cost record \u2014 one ledger row per model call carrying the prompt's identity, the token counts and both cache classes, with a blocking prompt audit",
-      "updated_at": "2026-11-28T14:56:19.285477+00:00",
+      "updated_at": "2026-11-29T20:58:40.000179+00:00",
       "version": 2
     }
   ],

@@ -12,8 +12,10 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   issue; `issue-deliver` refuses to merge before the DoD.
 - One issue = one branch `issue/<n>-<slug>` = **exactly one PR** (`Closes #<n>`). Slices are
   commits on that branch; they never get their own PR.
-- The PR opens only when the issue's acceptance command is green locally. No draft PRs, no
-  push/draft to probe CI. The CI budget is **2 runs per issue**: the PR and its merge.
+- The PR opens only when the issue's acceptance command is green locally; the diff-scoped
+  pre-PR gate is `bash scripts/ci/gate-affected.sh`. No draft PRs, no push/draft to probe CI. The
+  CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
+  after a red; preflight dispatches are the compile loop and are not counted.
 - Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
 - Two repo-level guards enforce the two rules (`.claude/settings.json`): a `git commit` in the
   shared root is denied, and `gh pr create` is denied unless the head is `issue/<n>-*` and the body
@@ -36,6 +38,9 @@ this repository does not reach the cluster (conveyor#803).
 | Programme office: registers, change control, assurance calendar, unit protocol | `pmo-lead` |
 | Architecture contracts, ADM phase/plateau, compliance, waiver, #395 | `programme-architect` |
 | Delivery-level design, analysis/architecture inception, contract request | `solution-architect` |
+| ArchiMate models and ADM diagram artefacts (model → render → typed artefact) | `archimate-modeller` |
+| UML models and design diagrams (five diagram families) | `uml-modeller` |
+| BPMN 2.0 process diagrams and procedure drafts (human review gate) | `bpmn-modeller` |
 | Benefit profiles, baselines, transitions, realization | `benefits-manager` |
 | Project brief and analysis/architecture inception | `business-analyst` |
 | Project charter, WBS, baseline, gates, closure | `project-manager` |

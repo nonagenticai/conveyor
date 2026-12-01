@@ -23,52 +23,30 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="cfb3159221b32a0e62a374ceed71c0eff18f31b97afbcb469c24bb171a340b79" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>cfb3159221b32a0e62a374ceed71c0eff18f31b97afbcb469c24bb171a340b79</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><hr />
-<h2>document: T6/evidence
-version: 1
-status: published
-project: T6
-category: evidence
-owner: programme-manager
-reviewer: Architecture Board
-review_date: 2026-11-25
-artifact_kind: evidence
-phase: G
-plateau: capability</h2>
-<h1>T6 — Development project: evidence</h1>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="c9eb209f379506055c30c3c1eb33e214150d17ec41777cf519b28e80ffa1786f" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>c9eb209f379506055c30c3c1eb33e214150d17ec41777cf519b28e80ffa1786f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T6 Development project</h1>
 <h2>Claim</h2>
-<p>T6 delivers the development project's governed chain: every step from lane to live verify is
-recorded, a red CI run refuses the merge gate, the implementer cannot decide the gates that judge
-it, a deploy without a tested rollback is refused and an exercised rollback records both digests
-and the schema generation.</p>
+<p>T6 delivered the conveyor's governed development capability: every step of a delivery is recorded on one project row, a red CI run refuses the merge, the implementer cannot decide the gates that judge it, and a deploy without a tested rollback is refused.</p>
 <h2>Evidence</h2>
 <ul>
-<li><code>crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify</code></li>
-<li><code>::a_red_ci_run_refuses_the_merge_gate</code></li>
-<li><code>::the_implementer_cannot_decide_its_own_merge_gate</code>,
-<code>::a_development_project_cannot_change_the_gates_that_judge_it</code></li>
-<li><code>::a_deploy_without_a_tested_rollback_is_refused</code>,
-<code>::an_exercised_rollback_records_both_digests_and_the_schema_generation</code>,
-<code>::an_application_rollback_across_a_non_additive_migration_is_refused</code></li>
-<li><code>::auto_merge_defaults_off_and_reads_the_tenant_policy_row</code></li>
-<li>Migration <code>0068_development_project.sql</code>; merges <code>00094194</code> (PR #658) and <code>a8c22f8e</code> (PR #672).</li>
+<li><code>crates/actions/tests/development_project.rs</code> — the six named scenarios.</li>
+<li><code>migrations/0068_development_project.sql</code> — the project and rollback schema.</li>
+<li>Merges <code>00094194</code> (PR #658) and <code>a8c22f8e</code> (PR #672); issue #80 closed.</li>
+<li><code>docs/evidence/2026-11-27-rollback-migration-boundary.md</code> — the live rollback with both digests and health checks.</li>
 </ul>
 <h2>Verification</h2>
-<p>Run <code>cargo test -p conveyor-actions --test development_project</code> on a checked-out main; the CI
-equivalent is the PRs' <code>preflight</code> and <code>ci-public</code> at the merge commits above.</p>
+<p>Run <code>cargo test -p conveyor-actions --test development_project</code> at a checked-out main; the CI equivalent is the merged PRs' preflight and ci-public runs. The coverage agreement is <code>python3 scripts/build-coverage.py --check</code> at <code>7d5ef094</code>.</p>
 <h2>Links</h2>
 <ul>
-<li><code>docs/plans/inception/T6/00-project-brief.md</code>, <code>01-inception-analysis.md</code>,
-<code>02-architecture-design.md</code></li>
-<li>Issue #80; PRs #658 and #672; issue #669 (the evidence correction).</li>
+<li>Closure review: <code>docs/plans/T6/closure-review.md</code> — the decision and its outcome table.</li>
+<li>Evidence document: <code>docs/plans/T6/evidence.md</code> — the claim, the tests and the stated gap.</li>
+<li>Unit: #80 — the delivery issue, closed by the two merges.</li>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T6 — the gate sentence this evidence answers.</li>
 </ul>
 <h2>Gap</h2>
-<p>The rollback evidence was not final at #658 and was corrected by #672 — this document cites the
-corrected record. No production deploy applier is evidenced; the tests prove the refusals and the
-step records. The tranche-11 authorisation is not claimed.</p>
+<p>The live rollback ran through the deployment repository, not conveyor's own deploy applier; the applier gap is another unit's scope. The rollback proof covers one migration boundary; a destructive boundary has the refusal test but no live exercise.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Development project · conveyor output · published 2026-11-29T14:24:04.450312+00:00 · FR Test</code> at publish time.</span>
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · FR Test</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

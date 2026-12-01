@@ -44,7 +44,11 @@ function table(title, labels, bodyRows, testId) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("approvals.list")) {
+  const canList = ctx.hasAction("approvals.list");
+  const canDecide = ctx.hasAction("approvals.decide");
+  const canRequest = ctx.hasAction("approvals.request");
+  const canReadPolicies = ctx.hasAction("approval_policies.list");
+  if (!canList && !canDecide && !canRequest && !canReadPolicies) {
     return {
       element: el(
         "section",
@@ -100,7 +104,7 @@ export async function render(ctx) {
     status.textContent = "Loading approvals…";
     clear(actions);
     clear(body);
-    if (ctx.hasAction("approvals.request")) {
+    if (canRequest) {
       actions.append(
         el("button", {
           class: "button primary",
@@ -113,6 +117,16 @@ export async function render(ctx) {
             }),
         }),
       );
+    }
+    if (!canList) {
+      status.textContent = "";
+      body.append(
+        el("p", {
+          class: "field-hint",
+          text: "approvals.list is not in this role's manifest; the list appears when the read is granted.",
+        }),
+      );
+      return;
     }
     try {
       const approvals = rows((await ctx.api.invoke("approvals.list", { limit: 100 })).output);

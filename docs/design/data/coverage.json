@@ -1,196 +1,200 @@
 {
   "actions_invoked": [
     {
-      "line": 1848,
+      "line": 2237,
       "name": "approvals.decide"
     },
     {
-      "line": 6888,
+      "line": 7321,
       "name": "approvals.decide"
     },
     {
-      "line": 6675,
+      "line": 7108,
       "name": "approvals.list"
     },
     {
-      "line": 6676,
+      "line": 7109,
       "name": "approvals.list"
     },
     {
-      "line": 6848,
+      "line": 7281,
       "name": "approvals.request"
     },
     {
-      "line": 1748,
+      "line": 2137,
       "name": "architecture.artifacts_entries"
     },
     {
-      "line": 1749,
+      "line": 2138,
       "name": "architecture.artifacts_links"
     },
     {
-      "line": 236,
+      "line": 263,
       "name": "card_types.list"
     },
     {
-      "line": 446,
+      "line": 504,
       "name": "cards.claim"
     },
     {
-      "line": 430,
+      "line": 488,
       "name": "cards.comment"
     },
     {
-      "line": 378,
+      "line": 436,
       "name": "cards.create"
     },
     {
-      "line": 407,
+      "line": 465,
       "name": "cards.move"
     },
     {
-      "line": 461,
+      "line": 519,
       "name": "cards.release"
     },
     {
-      "line": 3085,
+      "line": 3474,
       "name": "documents.compose"
     },
     {
-      "line": 3572,
+      "line": 3961,
       "name": "documents.compose"
     },
     {
-      "line": 3367,
+      "line": 3756,
       "name": "documents.create"
     },
     {
-      "line": 3438,
+      "line": 3827,
       "name": "documents.delete"
     },
     {
-      "line": 3384,
+      "line": 3773,
       "name": "documents.download"
     },
     {
-      "line": 3417,
+      "line": 3806,
       "name": "documents.download"
     },
     {
-      "line": 3107,
+      "line": 3496,
       "name": "documents.get"
     },
     {
-      "line": 3402,
+      "line": 3791,
       "name": "documents.get"
     },
     {
-      "line": 1607,
+      "line": 1996,
       "name": "documents.list"
     },
     {
-      "line": 1630,
+      "line": 2019,
       "name": "documents.list"
     },
     {
-      "line": 1657,
+      "line": 2046,
       "name": "documents.list"
     },
     {
-      "line": 3335,
+      "line": 3724,
       "name": "documents.list"
     },
     {
-      "line": 3469,
+      "line": 3858,
       "name": "documents.preview"
     },
     {
-      "line": 3515,
+      "line": 3904,
       "name": "documents.return"
     },
     {
-      "line": 3256,
+      "line": 3645,
       "name": "documents.revision_get"
     },
     {
-      "line": 3217,
+      "line": 3606,
       "name": "documents.revision_list"
     },
     {
-      "line": 6756,
+      "line": 7189,
       "name": "procedures.ingest_process"
     },
     {
-      "line": 6748,
+      "line": 7181,
       "name": "procedures.ingest_rdf"
     },
     {
-      "line": 6764,
+      "line": 7197,
       "name": "procedures.ingest_sop"
     },
     {
-      "line": 6632,
+      "line": 7065,
       "name": "procedures.list"
     },
     {
-      "line": 6961,
+      "line": 7394,
       "name": "procedures.publish"
     },
     {
-      "line": 6809,
+      "line": 7242,
       "name": "procedures.review_source"
     },
     {
-      "line": 6791,
+      "line": 7224,
       "name": "procedures.validate"
     },
     {
-      "line": 1871,
+      "line": 2260,
       "name": "process_runs.start"
     },
     {
-      "line": 6655,
+      "line": 7088,
       "name": "processes.get"
     },
     {
-      "line": 6635,
+      "line": 7068,
       "name": "processes.list"
     },
     {
-      "line": 6963,
+      "line": 7396,
       "name": "processes.publish"
     },
     {
-      "line": 227,
+      "line": 254,
       "name": "programmes.list"
     },
     {
-      "line": 1084,
+      "line": 1473,
       "name": "programmes.list"
     },
     {
-      "line": 1152,
+      "line": 1541,
       "name": "programmes.refresh"
     },
     {
-      "line": 3016,
+      "line": 3405,
       "name": "projects.close"
     },
     {
-      "line": 2877,
+      "line": 3266,
       "name": "projects.create"
     },
     {
-      "line": 1821,
+      "line": 2210,
       "name": "runs.cancel"
     },
     {
-      "line": 1799,
+      "line": 2188,
       "name": "runs.get"
     },
     {
-      "line": 1776,
+      "line": 2165,
       "name": "runs.list"
+    },
+    {
+      "line": 287,
+      "name": "wbs.list"
     }
   ],
   "cycles": [],
@@ -252,9 +256,12 @@
     {
       "blocked_by": [],
       "evidence": [
-        "docs/plans/GEMBA-WALK.md"
+        "docs/plans/GEMBA-WALK.md",
+        "apps/walk/src",
+        "docs/evidence/walk-coverage.json",
+        "seed/programme.json"
       ],
-      "gap": "unknown project shape; add an evidence row",
+      "gap": null,
       "key": "GEMBA-WALK",
       "measured": {
         "actions": [
@@ -281,12 +288,12 @@
         "T0"
       ],
       "plan": "docs/plans/GEMBA-WALK.md",
-      "status": "planned",
+      "status": "built",
       "track": "programme",
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 3,
+        "claimed": 1,
         "numbers": [
           792,
           806,
@@ -295,10 +302,9 @@
           815,
           816,
           817,
-          912,
-          1015
+          1175
         ],
-        "open": 3,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -391,7 +397,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           16,
           17,
@@ -421,7 +427,7 @@
           803,
           819
         ],
-        "open": 4,
+        "open": 3,
         "ready": 0,
         "unknown": 0
       }
@@ -715,6 +721,7 @@
         "S08",
         "S17",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S06-control-plane.md",
@@ -723,13 +730,12 @@
       "tranche": 5,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           4,
-          604,
-          952
+          604
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -973,6 +979,7 @@
         "S06",
         "S17",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S08-governance-modelling.md",
@@ -1163,7 +1170,7 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           6,
           26,
@@ -1179,10 +1186,9 @@
           459,
           468,
           470,
-          471,
-          964
+          471
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1219,17 +1225,16 @@
       "tranche": 8,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           7,
           136,
           179,
           198,
           620,
-          626,
-          952
+          626
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1237,9 +1242,10 @@
     {
       "blocked_by": [],
       "evidence": [
-        "docs/plans/slices/S14-cutover.md"
+        "docs/plans/slices/S14-cutover.md",
+        "docs/evidence/2026-11-10-plan-audit.md"
       ],
-      "gap": "the fr/RM/Planka decommission is open (#8, #29); the app itself is deployed",
+      "gap": null,
       "key": "S14",
       "measured": {
         "actions": [
@@ -1261,18 +1267,17 @@
         "T8"
       ],
       "plan": "docs/plans/slices/S14-cutover.md",
-      "status": "partial",
+      "status": "built",
       "track": "v1",
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 0,
         "numbers": [
           8,
-          29,
-          963
+          29
         ],
-        "open": 2,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1392,6 +1397,7 @@
         "S06",
         "S08",
         "T17",
+        "T20",
         "T7"
       ],
       "plan": "docs/plans/slices/S17-benchmark-harness.md",
@@ -1442,13 +1448,12 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           12,
-          30,
-          954
+          30
         ],
-        "open": 2,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -1485,13 +1490,12 @@
       "tranche": 8,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           13,
-          31,
-          952
+          31
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1529,12 +1533,11 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          14,
-          954
+          14
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1576,7 +1579,7 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           15,
           581,
@@ -1587,10 +1590,9 @@
           649,
           656,
           697,
-          734,
-          954
+          734
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1681,11 +1683,12 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 0,
+        "claimed": 1,
         "numbers": [
-          34
+          34,
+          1178
         ],
-        "open": 0,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -1857,12 +1860,11 @@
       "tranche": 13,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          88,
-          968
+          88
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1996,12 +1998,11 @@
       "tranche": 12,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          86,
-          961
+          86
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2082,6 +2083,7 @@
         "S06",
         "S08",
         "S17",
+        "T20",
         "T7"
       ],
       "plan": "docs/SPEC_V2.md#12",
@@ -2309,6 +2311,56 @@
     {
       "blocked_by": [],
       "evidence": [
+        "crates/actions/src/positions.rs",
+        "crates/actions/src/raci.rs",
+        "migrations/0119_organisation_position.sql",
+        "migrations/0121_organisation_raci.sql"
+      ],
+      "gap": "table collaboration_request, table message_thread, action collaboration.request, action collaboration.answer, action collaboration.list, action messages.open_thread",
+      "key": "T20",
+      "measured": {
+        "actions": [
+          18,
+          28
+        ],
+        "modules": [
+          2,
+          3
+        ],
+        "tables": [
+          4,
+          6
+        ]
+      },
+      "name": "Org charts, the chain of command and RACI",
+      "parallel_with": [
+        "S06",
+        "S08",
+        "S17",
+        "T17",
+        "T7"
+      ],
+      "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
+      "status": "partial",
+      "track": "v2",
+      "tranche": 5,
+      "units": {
+        "blocked": 2,
+        "claimed": 0,
+        "numbers": [
+          1070,
+          1169,
+          1182,
+          1183
+        ],
+        "open": 3,
+        "ready": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "blocked_by": [],
+      "evidence": [
         "docs/SPEC_V2.md"
       ],
       "gap": null,
@@ -2429,14 +2481,12 @@
       "tranche": 10,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 0,
         "numbers": [
           77,
-          653,
-          964,
-          976
+          653
         ],
-        "open": 2,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2474,12 +2524,11 @@
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          80,
-          963
+          80
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2510,7 +2559,8 @@
         "S06",
         "S08",
         "S17",
-        "T17"
+        "T17",
+        "T20"
       ],
       "plan": "docs/SPEC_V2.md#12",
       "status": "built",
@@ -2564,12 +2614,11 @@
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          79,
-          963
+          79
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2855,6 +2904,15 @@
       "evidence": [
         "docs/design/v2.js"
       ],
+      "gap": null,
+      "key": "standards",
+      "status": "live",
+      "title": "Standards"
+    },
+    {
+      "evidence": [
+        "docs/design/v2.js"
+      ],
       "gap": "V2 destination; no backend call",
       "key": "toolkits",
       "status": "proposed",
@@ -2884,26 +2942,26 @@
       "by_status": {
         "absent": 0,
         "archived": 1,
-        "built": 48,
+        "built": 50,
         "partial": 1,
-        "planned": 1,
+        "planned": 0,
         "proposed": 0,
         "standing": 1
       },
-      "total": 52,
+      "total": 53,
       "uncovered": [],
-      "with_open_units": 15,
-      "without_open_units": 37
+      "with_open_units": 5,
+      "without_open_units": 48
     },
     "screens": {
-      "actions_invoked": 39,
+      "actions_invoked": 40,
       "by_status": {
         "legacy": 7,
-        "live": 16,
+        "live": 17,
         "mixed": 0,
         "proposed": 5
       },
-      "total": 28
+      "total": 29
     }
   },
   "version": 1

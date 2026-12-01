@@ -402,3 +402,175 @@ async fn an_adopted_profile_is_immutable_and_adoption_needs_its_decision() {
         "an adopted profile cannot be rewritten: {refused:?}"
     );
 }
+
+/// #1090: the standard carries SPEC_V2 §8.1's Phase C data/application set, non-mandatory
+/// until the rework evidence exists.
+#[tokio::test]
+async fn the_phase_c_catalogue_is_seeded() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let standard = architecture::list_standard_tx(&mut tx, f.tenant)
+        .await
+        .expect("read the standard");
+    tx.commit().await.expect("commit the read");
+
+    const EXPECTED: [&str; 16] = [
+        "data_entity_business_function",
+        "application_data",
+        "conceptual_data",
+        "logical_data",
+        "data_dissemination",
+        "application_portfolio",
+        "interface_catalog",
+        "application_organization",
+        "role_application",
+        "application_function",
+        "application_interaction",
+        "application_communication",
+        "application_use_case",
+        "process_application_realization",
+        "application_migration",
+        "software_distribution",
+    ];
+    for key in EXPECTED {
+        let row = standard
+            .iter()
+            .find(|row| row.key == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}"));
+        assert_eq!(row.phase_code, "c", "{key} is not a Phase C artefact");
+        assert_eq!(row.plateau, "hld", "{key} is not an HLD artefact");
+        assert!(
+            !row.mandatory,
+            "{key} must stay non-mandatory until the rework evidence exists"
+        );
+    }
+}
+
+/// #1090: migration 0117 backfills an existing tenant and is idempotent — applying it twice
+/// restores one row per key.
+#[tokio::test]
+async fn migration_0117_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    // The fixture's seed already carries the new rows; delete them so the migration's backfill
+    // path is what the assertion measures, not the seed path.
+    sqlx::query(
+        "DELETE FROM artifact_type
+          WHERE tenant_id = $1 AND phase_code = 'c' AND mandatory = false",
+    )
+    .bind(f.tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the seeded Phase C rows");
+
+    const MIGRATION: &str = include_str!("../../../migrations/0117_phase_c_artifacts.sql");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0117 the first time");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0117 the second time");
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND phase_code = 'c' AND mandatory = false",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the backfilled keys");
+    assert_eq!(count, 16, "0117 did not restore the full Phase C set");
+    let conceptual: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'conceptual_data'
+            AND phase_code = 'c' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the seeded key");
+    assert_eq!(conceptual, 1, "0117 is not idempotent");
+}
+
+/// #1103: the standard carries the Phase B notation types the UML and BPMN skills consume,
+/// non-mandatory so no live phase gate grows.
+#[tokio::test]
+async fn the_phase_b_notation_types_are_seeded() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let standard = architecture::list_standard_tx(&mut tx, f.tenant)
+        .await
+        .expect("read the standard");
+    tx.commit().await.expect("commit the read");
+
+    for (key, name) in [
+        ("business_use_case", "Business Use Case Diagram"),
+        ("process_flow", "Process Flow Diagram"),
+    ] {
+        let row = standard
+            .iter()
+            .find(|row| row.key == key)
+            .unwrap_or_else(|| panic!("the standard is missing {key}"));
+        assert_eq!(row.name, name, "{key} has the wrong display name");
+        assert_eq!(row.artifact_kind, "diagram", "{key} is not a diagram");
+        assert_eq!(row.phase_code, "b", "{key} is not a Phase B artefact");
+        assert_eq!(row.plateau, "hld", "{key} is not an HLD artefact");
+        assert!(
+            !row.mandatory,
+            "{key} must stay non-mandatory so no live phase gate grows"
+        );
+    }
+}
+
+/// #1103: migration 0118 backfills an existing tenant and is idempotent — applying it twice
+/// restores one row per key.
+#[tokio::test]
+async fn migration_0118_phase_b_is_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[]).await;
+    sqlx::query(
+        "DELETE FROM artifact_type
+          WHERE tenant_id = $1 AND key IN ('business_use_case', 'process_flow')
+            AND phase_code = 'b' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("clear the seeded Phase B rows");
+
+    const MIGRATION: &str = include_str!("../../../migrations/0118_phase_b_notation_artifacts.sql");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0118 the first time");
+    sqlx::raw_sql(MIGRATION)
+        .execute(&db.super_pool)
+        .await
+        .expect("apply 0118 the second time");
+
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key IN ('business_use_case', 'process_flow')
+            AND phase_code = 'b' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the backfilled keys");
+    assert_eq!(count, 2, "0118 did not restore both Phase B types");
+
+    let process_flow: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM artifact_type
+          WHERE tenant_id = $1 AND key = 'process_flow'
+            AND phase_code = 'b' AND plateau = 'hld'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the seeded key");
+    assert_eq!(process_flow, 1, "0118 is not idempotent");
+}

@@ -1,0 +1,112 @@
+/* Diagram view — the architecture capability's typed diagrams (SPEC_V2 §8.1, §10.5.9).
+   Tokens are the pack's globals (--ink, --line, --panel, --muted, --accent, --accent-soft). */
+
+.diagram-inspector {
+  margin: 8px 0 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.diagram-view {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  height: auto;
+}
+
+.diagram-view .diagram-node rect {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.diagram-view .diagram-node.detail rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.diagram-view .diagram-node text {
+  fill: var(--ink);
+  font: 11px/1.2 "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.diagram-view .diagram-edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.diagram-view .diagram-more {
+  fill: var(--muted);
+  font: 10px "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.diagram-caption {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.diagram-untyped {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.diagram-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.diagram-type-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+
+.diagram-type-card h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
+
+.diagram-type-card p {
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.diagram-type-card.untyped {
+  border-style: dashed;
+}
+
+.diagram-legend {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+}
+
+.diagram-legend li {
+  margin: 3px 0;
+  font-size: 12px;
+}
+
+.diagram-legend span {
+  margin-left: 8px;
+}
+
+.diagram-package-card {
+  margin: 8px 0;
+}
+
+.diagram-package-card .diagram-type-card {
+  max-width: 260px;
+  margin-top: 4px;
+}
+
+.diagram-package-none {
+  margin: 8px 0;
+  font-size: 12px;
+}

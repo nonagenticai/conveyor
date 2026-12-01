@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a21c1d-c59b-72e7-8d33-344387397c9e approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a2284a-1761-72a8-b337-e2df06a3722f approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "T17-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a21c1d-a9d1-70d8-8a6a-901c21e4dd7b approved by board decision 01a21c1d-aa55-7091-ae4b-93328e410035 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a22849-a2b1-7c8b-b65d-5fa5e4aeef41 approved by board decision 01a22849-ae60-7220-815c-6591932c2c3e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "T17-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a21c1d-da39-740d-b3a5-d0be2d17fe59 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2284a-f769-79e4-8168-9b43edc27945 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T17-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a216d1-1913-70dd-8f69-c8ad230f2364 and refinement 01a216d1-1a40-7246-ba5e-254b8c0986fe for tranche-5",
+      "detail": "PI cadence 01a22213-eb3e-7446-a435-853a6784c02b and refinement 01a22214-01a1-7e17-b901-c08d4b6964e4 for tranche-5",
       "id": "T17-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -106,7 +106,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d1-1dde-7519-a046-d30c934c6fb6 carries a statement and evidence from the tranche-5 retro",
+      "detail": "lesson 01a22214-3f1f-7f35-936a-b8c2003e3601 carries a statement and evidence from the tranche-5 retro",
       "id": "T17-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -151,16 +151,16 @@
   ],
   "failures": [],
   "gate": "A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.",
-  "generated_at": "2026-11-27T08:38:58.997848+00:00",
+  "generated_at": "2026-11-29T17:16:06.177430+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T17.toml",
   "name": "Tenant asset authoring",
   "project": "T17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-27T08:37:46.833305+00:00",
-    "git_sha": "f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c",
-    "path": "retained-snapshot/f8e9fe4dbebac7b8c6a7d1f66c5d8144670c888c"
+    "generated_at": "2026-11-29T17:15:43.213422+00:00",
+    "git_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2",
+    "path": "retained-snapshot/9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
   },
   "verdict": "green",
   "warnings": []

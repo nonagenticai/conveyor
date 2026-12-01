@@ -7,7 +7,7 @@ test.describe.configure({ mode: "serial" });
 
 const TENANT = { id: "00000000-0000-4000-8000-000000000a01", slug: "nonagentic", name: "Non-Agentic AI", settings: {} };
 const MEMBER = { id: "00000000-0000-4000-8000-000000000a02", user_id: "00000000-0000-4000-8000-000000000a03", label: "alice", role: "admin", status: "active" };
-const POLICY = { channel_kind: "mcp", entries: [{ action: "cards.list", allowed: true }] };
+const POLICY = { scopes: ["cards.list"], roles: ["admin"], cells: [{ role: "admin", scope: "cards.list", allowed: true }] };
 
 function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
@@ -50,6 +50,19 @@ test("the roles tab renders the channel policy", async ({ page }) => {
   await page.goto("/settings/roles");
   await expect(page.getByTestId("settings-roles")).toContainText("cards.list");
   await expect(page.getByRole("button", { name: "Set the policy" })).toBeVisible();
+});
+
+// #1051: a missing grant is named, not a 403 problem panel.
+test("without members.list the members tab names it", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route: any) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "members.list");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/settings/members");
+  await expect(page.getByRole("heading", { name: "Not yet live" })).toBeVisible();
+  await expect(page.getByText(/members\.list is not in this principal's manifest/)).toBeVisible();
 });
 
 test("the inference tab renders the approval policies", async ({ page }) => {

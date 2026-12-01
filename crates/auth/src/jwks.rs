@@ -251,13 +251,9 @@ impl Verifier {
             .jwks_url()
             .ok_or_else(|| AuthError::Config("no JWKS URL for the configured issuer".into()))?;
         let source: Arc<dyn JwksSource> = Arc::new(HttpJwks::new()?);
-        let mut client_ids = vec![cfg.oidc_client_id.clone()];
-        if let Some(game) = &cfg.oidc_game_client_id {
-            client_ids.push(game.clone());
-        }
         Ok(Self::with_client_ids(
             cfg.oidc_audience.clone(),
-            client_ids,
+            cfg.azp_client_ids(),
             vec![TrustedIssuer { issuer, jwks_url }],
             JwksCache::new(source),
         ))
@@ -452,6 +448,7 @@ mod tests {
             oidc_audience: "conveyor".into(),
             oidc_client_id: "conveyor-web".into(),
             oidc_game_client_id: Some("conveyor-game".into()),
+            oidc_approver_client_id: None,
             oidc_jwks_url: None,
         };
         let v = Verifier::from_config(&cfg).expect("a complete auth config");
@@ -467,6 +464,35 @@ mod tests {
         assert!(
             !v.client_is_allowed(Some("conveyor-game")),
             "an unset game client must not widen the allowlist"
+        );
+    }
+
+    /// #1117: the dedicated approver client must reach the verifier from the environment; an
+    /// unset approver client must not widen the allowlist.
+    #[test]
+    fn from_config_carries_the_configured_approver_client() {
+        let cfg = crate::config::AuthConfig {
+            dev_auth: false,
+            oidc_issuer: Some("https://good.example/realms/conveyor".into()),
+            oidc_audience: "conveyor".into(),
+            oidc_client_id: "conveyor-web".into(),
+            oidc_game_client_id: None,
+            oidc_approver_client_id: Some("conveyor-agent-approver".into()),
+            oidc_jwks_url: None,
+        };
+        let v = Verifier::from_config(&cfg).expect("a complete auth config");
+        assert!(v.client_is_allowed(Some("conveyor-web")));
+        assert!(v.client_is_allowed(Some("conveyor-agent-approver")));
+        assert!(!v.client_is_allowed(Some("another-realm-client")));
+
+        let without_approver = crate::config::AuthConfig {
+            oidc_approver_client_id: None,
+            ..cfg
+        };
+        let v = Verifier::from_config(&without_approver).expect("an operator-only config");
+        assert!(
+            !v.client_is_allowed(Some("conveyor-agent-approver")),
+            "an unset approver client must not widen the allowlist"
         );
     }
 

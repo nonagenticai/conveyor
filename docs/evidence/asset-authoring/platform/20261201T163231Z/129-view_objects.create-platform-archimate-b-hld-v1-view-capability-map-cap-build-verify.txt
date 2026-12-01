@@ -1,0 +1,3 @@
+# cap-build-verify on PLATFORM — Business capability map
+
+Action `view_objects.create`.

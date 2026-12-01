@@ -59,9 +59,14 @@ const RAW: &[(&str, &str)] = &[
         "lean4",
         include_str!("../../../../seed/toolkits/lean4.json"),
     ),
+    // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
+    // so the manifest declares `destination: internal`: the broker dispatches them in-process,
+    // with the namespace taken from the tenant's binding rather than from the caller.
+    ("ops", include_str!("../../../../seed/toolkits/ops.json")),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
-    // §11.3, D57; #46).
+    // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the
+    // broker dispatches itself (#958).
 ];
 
 /// One toolkit's published declaration.
@@ -71,6 +76,15 @@ pub struct ToolkitManifest {
     pub key: String,
     /// The destination service alias; its base URL is `CONVEYOR_EXTERNAL_<SERVICE>_URL`.
     pub service: String,
+    /// Where the broker dispatches the toolkit's tools (T7, #958).
+    ///
+    /// `external` (the default, and the shape every pre-#958 manifest has) is a declared external
+    /// action reached over HTTP; `internal` is one of the engine's own cluster actions, dispatched
+    /// by the broker as an internal destination with the namespace taken from the binding. Absent
+    /// serialises to nothing, so a manifest that never declares it hashes exactly as it did before
+    /// the field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination: Option<String>,
     /// The human title.
     pub title: String,
     /// Who is asked about a zero-use tool.
@@ -173,6 +187,30 @@ pub enum ManifestError {
     /// The named action is internal or workflow-shaped; only an external dispatch is a tool.
     #[error("{action:?} is not an external action")]
     NotExternal {
+        /// The action the manifest named.
+        action: String,
+    },
+    /// The `destination` is not one of the two the broker implements.
+    #[error("toolkit {toolkit:?} declares destination {value:?}, not external|internal")]
+    InvalidDestination {
+        /// The toolkit.
+        toolkit: String,
+        /// The rejected value.
+        value: String,
+    },
+    /// Only the engine's `ops` toolkit may declare an internal destination.
+    #[error("toolkit {key:?} may not declare destination \"internal\"; only \"ops\" may")]
+    InternalToolkit {
+        /// The toolkit key that declared it.
+        key: String,
+    },
+    /// An internal destination must name an internal cluster action the broker dispatches.
+    #[error(
+        "toolkit {toolkit:?} declares destination \"internal\" but {action:?} is not an internal cluster action"
+    )]
+    NotAClusterAction {
+        /// The toolkit.
+        toolkit: String,
         /// The action the manifest named.
         action: String,
     },
@@ -299,17 +337,45 @@ fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
             .ok_or_else(|| ManifestError::UnknownAction {
                 action: tool.action.clone(),
             })?;
-        let HandlerRef::External { service, .. } = &spec.handler else {
-            return Err(ManifestError::NotExternal {
-                action: tool.action.clone(),
-            });
-        };
-        if service.as_ref() != manifest.service.as_str() {
-            return Err(ManifestError::ServiceMismatch {
-                action: tool.action.clone(),
-                actual: service.to_string(),
-                declared: manifest.service.clone(),
-            });
+        let destination = manifest.destination.as_deref().unwrap_or("external");
+        match destination {
+            "external" => {
+                let HandlerRef::External { service, .. } = &spec.handler else {
+                    return Err(ManifestError::NotExternal {
+                        action: tool.action.clone(),
+                    });
+                };
+                if service.as_ref() != manifest.service.as_str() {
+                    return Err(ManifestError::ServiceMismatch {
+                        action: tool.action.clone(),
+                        actual: service.to_string(),
+                        declared: manifest.service.clone(),
+                    });
+                }
+            }
+            // An internal toolkit is the engine's own cluster family: the broker dispatches it
+            // in-process, and only for the key and actions it knows how to reach (T7, #958).
+            "internal" => {
+                if manifest.key != crate::ops::SERVICE {
+                    return Err(ManifestError::InternalToolkit {
+                        key: manifest.key.clone(),
+                    });
+                }
+                if !matches!(spec.handler, HandlerRef::Internal(_))
+                    || !crate::ops::is_cluster_destination(&tool.action)
+                {
+                    return Err(ManifestError::NotAClusterAction {
+                        toolkit: manifest.key.clone(),
+                        action: tool.action.clone(),
+                    });
+                }
+            }
+            other => {
+                return Err(ManifestError::InvalidDestination {
+                    toolkit: manifest.key.clone(),
+                    value: other.to_owned(),
+                });
+            }
         }
         effects.push((tool, spec.effect));
         if let Some(idempotency) = tool.idempotency.as_deref()
@@ -412,6 +478,12 @@ pub fn content_hash(manifest: &ToolkitManifest) -> String {
         hasher.update(part.as_bytes());
         hasher.update([0u8]);
     }
+    // Only a declared destination is content: every pre-#958 manifest leaves it absent and hashes
+    // exactly as it did before the field existed.
+    if let Some(destination) = &manifest.destination {
+        hasher.update(destination.as_bytes());
+        hasher.update([0u8]);
+    }
     for tool in &manifest.tools {
         hasher.update(tool.key.as_bytes());
         hasher.update([0u8]);
@@ -500,6 +572,7 @@ mod tests {
         ToolkitManifest {
             key: "coding".to_owned(),
             service: "coding".to_owned(),
+            destination: None,
             title: "Coding fleet".to_owned(),
             owner: "platform".to_owned(),
             auth_adapter: "none".to_owned(),

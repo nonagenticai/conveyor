@@ -1,0 +1,256 @@
+{
+  "tranche": 12,
+  "period": "tranche-12",
+  "inputs": "docs/evidence/record/inputs/tr12",
+  "tenant": "nonagentic",
+  "cadences": {
+    "pi": {
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+        "tranche_number": 12,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "pi_plan": {
+          "scope": [
+            "T15"
+          ],
+          "period": "tranche-12",
+          "capacity": {
+            "projects": [
+              "T15"
+            ],
+            "read_agents_max": 4,
+            "build_concurrency": 1,
+            "live_record_writer": 1
+          },
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+            "docs/evidence/rework/tranche-12/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          },
+          "objectives": [
+            {
+              "id": "O1",
+              "committed": true,
+              "statement": "T15's already-delivered capability is recorded through its charter, baselines, WBS, registers, delivery contract, Phase-G review, seven A-D artefacts and closure review; the nine non-authorisation packages clear.",
+              "business_value": 8
+            },
+            {
+              "id": "O2",
+              "committed": true,
+              "statement": "The tranche-12 readiness rows exist and read back: four cadences, the PI and refinement metadata, two published PI documents at unit tranche-12, the plan approval and the retro lesson.",
+              "business_value": 8
+            },
+            {
+              "id": "O3",
+              "committed": false,
+              "statement": "The tranche-12 exit gate exits 0 on T15's fresh receipt and hands a green tranche to the #1044 review.",
+              "business_value": 8
+            }
+          ],
+          "refinement": {
+            "cadence_id": "01a22c69-ff43-769f-93a6-03910cbbe1b9"
+          },
+          "dependencies": [
+            {
+              "to": "T13",
+              "from": "T15",
+              "note": "T15 declares depends_on T13, closed (tranche 3)"
+            },
+            {
+              "to": "T6",
+              "from": "T15",
+              "note": "T15 declares depends_on T6, closed (tranche 11)"
+            },
+            {
+              "to": "P0",
+              "from": "T15",
+              "note": "T15 declares depends_on P0, closed (tranche 0)"
+            }
+          ]
+        },
+        "documents": {
+          "pi-plan": "01a22c6a-24be-75e3-a27b-3709895a6dfa",
+          "pi-objectives": "01a22c6a-172a-741b-bb79-55b97a163dff"
+        }
+      },
+      "state": "awaiting_approval"
+    },
+    "refinement": {
+      "id": "01a22c69-ff43-769f-93a6-03910cbbe1b9",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+        "tranche_number": 12,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-12",
+          "reordered": [
+            {
+              "item": "T15 - the only member",
+              "from": "the seed's membership (T15)",
+              "to": "T15",
+              "why": "One member: no reorder is possible or needed. The readiness set and the pack are the whole increment, and the pack is preflighted before the factory runs."
+            }
+          ],
+          "reestimate": {
+            "T15": "3 open packages at the baseline (1 P0: project_in_unauthorised_tranche; 2 P1: contract_missing, mandatory_artefacts); the 2026-11-25 receipt's 7 P2 standard packages are no longer open"
+          },
+          "wsjf_inputs": {
+            "T15": {
+              "business_value": 8,
+              "time_criticality": 5,
+              "risk_reduction": 8,
+              "job_size": 8
+            }
+          }
+        }
+      },
+      "state": "materialised"
+    },
+    "demo": {
+      "id": "01a22c6a-0576-7ac4-8806-e7d038095ba3",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+        "tranche_number": 12
+      }
+    },
+    "retro": {
+      "id": "01a22c6a-0bef-7c77-901d-dec53574daf6",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+        "tranche_number": 12
+      }
+    }
+  },
+  "documents": {
+    "pi-objectives": {
+      "id": "01a22c6a-172a-741b-bb79-55b97a163dff",
+      "title": "PI objectives \u2014 tranche 12 (retrospective, 2026-11-28)"
+    },
+    "pi-plan": {
+      "id": "01a22c6a-24be-75e3-a27b-3709895a6dfa",
+      "title": "PI plan \u2014 tranche 12 (retrospective, 2026-11-28)"
+    }
+  },
+  "lessons": {
+    "k1": "01a22c6a-62ea-7179-a69f-ecb587e48433"
+  },
+  "actions": [
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-12_pi.json",
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-12_refinement.json",
+      "id": "01a22c69-ff43-769f-93a6-03910cbbe1b9"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-12_demo.json",
+      "id": "01a22c6a-0576-7ac4-8806-e7d038095ba3"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-12_retro.json",
+      "id": "01a22c6a-0bef-7c77-901d-dec53574daf6"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-objectives_tranche-12.json",
+      "id": "01a22c6a-172a-741b-bb79-55b97a163dff"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-plan_tranche-12.json",
+      "id": "01a22c6a-24be-75e3-a27b-3709895a6dfa"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-12_pi.json",
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-12_refinement.json",
+      "id": "01a22c69-ff43-769f-93a6-03910cbbe1b9"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-12_demo.json",
+      "id": "01a22c6a-0576-7ac4-8806-e7d038095ba3"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-12_retro.json",
+      "id": "01a22c6a-0bef-7c77-901d-dec53574daf6"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-objectives_tranche-12.json",
+      "id": "01a22c6a-172a-741b-bb79-55b97a163dff"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-plan_tranche-12.json",
+      "id": "01a22c6a-24be-75e3-a27b-3709895a6dfa"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-12_pi_meta.json",
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-12_refinement_meta.json",
+      "id": "01a22c69-ff43-769f-93a6-03910cbbe1b9"
+    },
+    {
+      "action": "lessons.propose",
+      "input": "lesson_tranche-12_k1.json",
+      "id": "01a22c6a-62ea-7179-a69f-ecb587e48433"
+    },
+    {
+      "action": "cadences.approve_plan",
+      "input": "pi-plan_tranche-12.json",
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599"
+    }
+  ],
+  "readback": [
+    {
+      "id": "01a22c6a-0576-7ac4-8806-e7d038095ba3",
+      "kind": "demo",
+      "state": "planned"
+    },
+    {
+      "id": "01a22c69-f8db-7118-bcdb-1e7a021ad599",
+      "kind": "pi",
+      "state": "awaiting_approval"
+    },
+    {
+      "id": "01a22c69-ff43-769f-93a6-03910cbbe1b9",
+      "kind": "refinement",
+      "state": "materialised"
+    },
+    {
+      "id": "01a22c6a-0bef-7c77-901d-dec53574daf6",
+      "kind": "retro",
+      "state": "planned"
+    }
+  ],
+  "approvals": {
+    "plan": "01a22c6a-9b9c-7da2-9ab2-ae44a1e6b24d"
+  }
+}

@@ -31,16 +31,19 @@ use super::render;
 ///
 /// Drift record: re-pinned for D68 (the Gemba Walk host and its own keycloak client,
 /// CR-WALK-001 / ADR 0024), again at the #526 merge, where the lane's SPEC V2 edits and
-/// D68's met in `docs/SPEC_V2.md`, and again for D69 (§5.8, the delivery-item standard). The
-/// Lean model (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin, not a model edit:
-/// certificates stored under the previous digest remain valid against the model they were proven
-/// on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "277afacc67d79c98c248880e86d9bc5ce3d72bd5a4980625f88552b784fc44e5";
+/// D68's met in `docs/SPEC_V2.md`, again for D69 (§5.8, the delivery-item standard), again
+/// for T20 (§4.7 and D70–D76, owner 2026-11-30), and again for the 2026-11-30 owner direction
+/// on §5.8 (the run/attempt binding and the public artefact record). The Lean model
+/// (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin, not a model edit:
+/// certificates stored under the previous digest remain valid against the model they were
+/// proven on and are never re-rendered.
+pub const SPEC_V2_SHA256: &str = "ea85cd59d4cb5551d30fe6b6d192710d677dd7e6829b638a7d9a4da58c24718f";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
-/// Every slice in the table except `T18` (the real V2 UI), which is `proposed`: a proposed slice
-/// has no route and no certificate, so including it would make the bundle untrue.
+/// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is
+/// `proposed`, and `T20` (org charts), which is approved but whose U1–U6 are not started. An
+/// unbuilt slice has no route and no certificate, so including it would make the bundle untrue.
 pub const V2_SLICES: [&str; 20] = [
     "T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14",
     "T15", "T16", "T17", "T19", "T19F",

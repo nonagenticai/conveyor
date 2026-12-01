@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-11-27",
-    "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+    "date": "2026-12-01",
+    "git_sha": "18e829940",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,19 +11,24 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 602,
-    "attrs": 576,
-    "manual": 26
+    "actions": 658,
+    "attrs": 630,
+    "manual": 28
+  },
+  "method": {
+    "routes": "per mapped spec file: any passing test in the file marks every route mapped to it verified; per-route navigation is the deployed full-matrix spec",
+    "actions": "source seam: manifest(, openAction( and renderSchemaForm( greps over the non-destination JS; behavioural proof is the suite plus the deployed matrix",
+    "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot"
   },
   "summary": {
     "routes_total": 56,
-    "routes_absent": 2,
-    "routes_registered": 54,
+    "routes_absent": 0,
+    "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 602,
+    "actions_total": 658,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 602
+    "actions_schema_rendered": 658
   },
   "routes": [
     {
@@ -99,9 +104,9 @@
       "room": "portfolio",
       "owner": "S4",
       "spec": "e2e/v1/board.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/build/process-map",
@@ -154,9 +159,9 @@
       "room": "portfolio",
       "owner": "S4",
       "spec": "e2e/v1/cockpit.spec.ts",
-      "status": "absent",
-      "spec_present": false,
-      "registered": false
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
     },
     {
       "pattern": "/copilot",
@@ -1305,6 +1310,36 @@
       "status": "schema-rendered"
     },
     {
+      "name": "architecture.reviews_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "architecture.reviews_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "architecture.reviews_record",
       "source": "attr",
       "kind": "internal",
@@ -1480,6 +1515,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "authority.grant",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "authority.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "authority.resolve",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "authority.revoke",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -1755,6 +1850,36 @@
       "status": "schema-rendered"
     },
     {
+      "name": "benefits.measure",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "benefits.measurement_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "benefits.retire",
       "source": "attr",
       "kind": "internal",
@@ -1830,6 +1955,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "billing.rollup",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 5000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "billing.summary",
       "source": "attr",
       "kind": "internal",
@@ -1875,6 +2015,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "cadences.approve_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "cadences.create",
       "source": "attr",
       "kind": "internal",
@@ -1885,6 +2040,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "cadences.credit_demo",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "cadences.credit_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -2296,6 +2481,36 @@
       "status": "schema-rendered"
     },
     {
+      "name": "cards.spec_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "cards.spec_put",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "cards.unarchive",
       "source": "attr",
       "kind": "internal",
@@ -2636,11 +2851,9 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 300000,
-      "scopes": [
-        "model:write"
-      ],
-      "metadata_complete": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -2719,14 +2932,29 @@
       "status": "schema-rendered"
     },
     {
-      "name": "decision_option_sets.get",
+      "name": "decision_options.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "decision_options.get",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 10000,
+      "timeout_ms": 30000,
       "scopes": [
         "governance:read"
       ],
@@ -2734,7 +2962,37 @@
       "status": "schema-rendered"
     },
     {
-      "name": "decision_option_sets.set",
+      "name": "decision_options.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "decision_options.refine",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "decision_options.update",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -3990,10 +4248,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
-      "scopes": [
-        "actions:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4005,10 +4261,8 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
-      "scopes": [
-        "actions:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4020,10 +4274,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 200,
-      "scopes": [
-        "actions:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4035,8 +4287,81 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "governed_assets.approve",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
-        "actions:read"
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "governed_assets.compose",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "governed_assets.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "governed_assets.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "governed_assets.submit",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -4089,16 +4414,14 @@
     {
       "name": "inference.chat",
       "source": "manual",
-      "kind": "external",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 300000,
-      "scopes": [
-        "model:write"
-      ],
-      "metadata_complete": true,
+      "kind": null,
+      "effect": null,
+      "confirm": null,
+      "tenancy": null,
+      "idempotent": null,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4202,6 +4525,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "members:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "job_authorities.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "job_authorities.set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -4447,6 +4800,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "kata.close",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "kata:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "kata.get",
       "source": "attr",
       "kind": "internal",
@@ -4472,6 +4840,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "kata:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "kata.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "kata:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -4508,6 +4891,21 @@
     },
     {
       "name": "kata.open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "kata:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "kata.propagate",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -4658,21 +5056,6 @@
       "status": "schema-rendered"
     },
     {
-      "name": "ladder.case",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 10000,
-      "scopes": [
-        "governance:read"
-      ],
-      "metadata_complete": true,
-      "status": "schema-rendered"
-    },
-    {
       "name": "ladder.evaluate",
       "source": "attr",
       "kind": "internal",
@@ -4703,16 +5086,16 @@
       "status": "schema-rendered"
     },
     {
-      "name": "ladder.precheck",
-      "source": "manual",
-      "kind": "external",
+      "name": "ladder.prepare",
+      "source": "attr",
+      "kind": "internal",
       "effect": "read",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 60000,
+      "timeout_ms": 30000,
       "scopes": [
-        "governance:write"
+        "governance:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -4733,6 +5116,19 @@
       "status": "schema-rendered"
     },
     {
+      "name": "laya.classify",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
       "name": "laya.judge",
       "source": "manual",
       "kind": "external",
@@ -4740,11 +5136,9 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
-      "timeout_ms": 60000,
-      "scopes": [
-        "processes:write"
-      ],
-      "metadata_complete": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4786,10 +5180,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4801,10 +5193,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -4816,10 +5206,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -5026,10 +5414,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 1200000,
-      "scopes": [
-        "capabilities:write"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -5146,10 +5532,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 600000,
-      "scopes": [
-        "capabilities:write"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -5523,6 +5907,21 @@
       "timeout_ms": 60000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "metrics.reconciliation",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -6419,6 +6818,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "pm.status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "portfolio.in_flight",
       "source": "attr",
       "kind": "internal",
@@ -6429,6 +6843,156 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.chain",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.chart",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.close",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.delegate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.escalate_for",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.revoke_delegation",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "positions.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -6539,6 +7103,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "procedures.convert_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 300000,
+      "scopes": [
+        "processes:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "procedures.create",
       "source": "attr",
       "kind": "internal",
@@ -6564,6 +7143,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "procedures.ingest_batch",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 600000,
+      "scopes": [
+        "processes:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -6922,8 +7516,36 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 1200000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "programme_lessons.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
-        "capabilities:write"
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "programme_lessons.propose",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -7709,6 +8331,66 @@
       "status": "schema-rendered"
     },
     {
+      "name": "raci.assign",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "raci.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "raci.matrix",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "raci.revoke",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "refinements.list",
       "source": "attr",
       "kind": "internal",
@@ -8024,6 +8706,36 @@
       "status": "schema-rendered"
     },
     {
+      "name": "retros.close",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "retros.record_findings",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "roles.policy_get",
       "source": "attr",
       "kind": "internal",
@@ -8197,10 +8909,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8212,10 +8922,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8227,10 +8935,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8242,10 +8948,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8257,10 +8961,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8514,6 +9216,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "storage.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "storage.put",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -8902,8 +9634,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 300000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "tools.contract_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
       "scopes": [
-        "runs:write"
+        "tools:read"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -8917,10 +9662,8 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 300000,
-      "scopes": [
-        "runs:write"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -8962,6 +9705,34 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 60000,
+      "scopes": [
+        "tools:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "tools.resume",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 300000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "tools.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
       "scopes": [
         "tools:write"
       ],
@@ -9015,6 +9786,21 @@
     },
     {
       "name": "trace_links.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "trace_links.view",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -9084,6 +9870,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "tranches.resume",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "schema-rendered"
@@ -9382,10 +10183,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -9397,10 +10196,8 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": null,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "schema-rendered"
     },
     {
@@ -9692,8 +10489,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 602,
-    "census_actions": 602,
+    "live_actions": 658,
+    "census_actions": 658,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],

@@ -210,6 +210,30 @@ pub async fn insert_card_type_tx(
     Ok(row.try_into()?)
 }
 
+/// Find or create a card type by code, race-safe.
+///
+/// `ON CONFLICT DO NOTHING` converges two concurrent creators, and the caller resolves the code
+/// through [`get_card_type_by_code_tx`]. A failed `INSERT` would abort the caller's transaction.
+pub async fn ensure_card_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewCardType,
+) -> Result<(), BoardStoreError> {
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label, definition, is_active)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .bind(input.code.as_str())
+    .bind(&input.label)
+    .bind(&input.definition)
+    .bind(input.is_active)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Read one card type inside the caller's scoped transaction.
 pub async fn get_card_type_tx(
     conn: &mut PgConnection,

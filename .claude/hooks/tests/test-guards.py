@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive the three repo guards through their `decide()` functions with the harness's real shapes.
+"""Drive the two repo guards through their `decide()` functions with the harness's real shapes.
 
 Run: python3 .claude/hooks/tests/test-guards.py   (exit 0 = every case behaved)
 
@@ -13,8 +13,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,8 +49,6 @@ def load(name: str, filename: str):
 
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
-lane_guard = load("block_lane_cap", "block-lane-cap.py")
-
 
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
@@ -173,6 +169,19 @@ def main() -> int:
                 failures += 1
             print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
                   f"got={'allow' if ok else 'deny ':5} {reason}")
+
+        # No admission cap (owner decision 2026-12-01, #1168, supersedes #1111/#1113). The
+        # guard's surface must not carry the count read at all, so a later edit cannot quietly
+        # restore a rule the delivery authority says does not exist.
+        cap_surface = [
+            name
+            for name in ("ADMISSION_CAP", "open_issue_pr_heads", "programme_issue")
+            if hasattr(pr_guard, name)
+        ]
+        print(f"{'PASS' if not cap_surface else 'FAIL':4} {'cap-surface-absent':34} "
+              f"removed={'none' if not cap_surface else cap_surface}")
+        if cap_surface:
+            failures += 1
     finally:
         os.unlink(body_file)
         if created:
@@ -182,213 +191,18 @@ def main() -> int:
                 capture_output=True,
             )
 
-    # ---- lane-cap guard (conveyor#950 P2) ----------------------------------------------
-    # `gh`, `git ls-remote` and the current branch are monkeypatched: no case touches the network
-    # or depends on which branch the shared root happens to have checked out.
-    import contextlib
-
-    @contextlib.contextmanager
-    def patched(**attrs):
-        old = {key: getattr(lane_guard, key) for key in attrs}
-        try:
-            for key, value in attrs.items():
-                setattr(lane_guard, key, value)
-            yield
-        finally:
-            for key, value in old.items():
-                setattr(lane_guard, key, value)
-
-    @contextlib.contextmanager
-    def env(**values):
-        old = {key: os.environ.get(key) for key in values}
-        try:
-            for key, value in values.items():
-                if value is None:
-                    os.environ.pop(key, None)
-                else:
-                    os.environ[key] = value
-            yield
-        finally:
-            for key, value in old.items():
-                if value is None:
-                    os.environ.pop(key, None)
-                else:
-                    os.environ[key] = value
-
-    LANE_CMD = "git worktree add -b issue/950-lane-cap .worktrees/issue-950 origin/main"
-
-    def lane_fixture(remote, prs=(), current=None, remote_problem=None, pr_problem=None):
-        return patched(
-            remote_issue_numbers=lambda cwd: (
-                (None, remote_problem) if remote_problem else (set(remote), None)
-            ),
-            open_pr_issue_numbers=lambda cwd: (
-                (None, pr_problem) if pr_problem else (set(prs), None)
-            ),
-            _current_issue=lambda cwd: current,
-        )
-
-    def lane_cap_denies_fifth():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902, 903}, {904}):
-            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-        assert not ok, reason
-        assert "cap is 4" in reason and "issue/950-lane-cap" in reason, reason
-        for n in (901, 902, 903, 904):
-            assert f"#{n}" in reason, reason
-        return ok, reason
-
-    def lane_cap_allows_fourth():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902}, {903}):
-            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-        assert ok, reason
-        assert "NOT CHECKED" not in reason, reason
-        return ok, reason
-
-    def lane_cap_fails_open():
-        # git succeeds, gh fails: the lane set is incomplete, so the hook must not count.
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture(
-            {901}, (), pr_problem="`gh pr list` exited 1"
-        ):
-            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-        assert ok and "NOT CHECKED" in reason, reason
-        return ok, reason
-
-    def lane_cap_fails_open_ls_remote():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture(
-            set(), (), remote_problem="`git ls-remote` timed out after 10s"
-        ):
-            ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-        assert ok and "NOT CHECKED" in reason, reason
-        return ok, reason
-
-    override_reason = "owner-approved parallel release window for 950"
-
-    def lane_cap_override_audited():
-        directory = tempfile.mkdtemp(prefix="lane-cap-log-")
-        log = os.path.join(directory, "lane-cap-overrides.log")
-        try:
-            with env(CONVEYOR_LANE_CAP_OVERRIDE=override_reason), patched(
-                OVERRIDE_LOG=log
-            ), lane_fixture({901, 902, 903, 904}):
-                ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-            assert ok, reason
-            with open(log, encoding="utf-8") as fh:
-                audit = fh.read()
-            assert "issue/950-lane-cap" in audit, audit
-            assert override_reason in audit, audit
-            assert re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", audit), audit
-            return ok, reason
-        finally:
-            shutil.rmtree(directory, ignore_errors=True)
-
-    def lane_cap_override_short_denied():
-        directory = tempfile.mkdtemp(prefix="lane-cap-log-")
-        log = os.path.join(directory, "lane-cap-overrides.log")
-        try:
-            with env(CONVEYOR_LANE_CAP_OVERRIDE="too short"), patched(
-                OVERRIDE_LOG=log
-            ), lane_fixture({901, 902, 903, 904}):
-                ok, reason = lane_guard.decide(LANE_CMD, SHARED_ROOT)
-            assert not ok, reason
-            assert not os.path.exists(log), "a rejected override must not be audited"
-            return ok, reason
-        finally:
-            shutil.rmtree(directory, ignore_errors=True)
-
-    def lane_cap_allows_same_issue():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture(
-            {901, 902, 903, 904}, current=950
-        ):
-            ok, reason = lane_guard.decide(
-                "git worktree add -b issue/950-second .worktrees/issue-950b origin/main",
-                SHARED_ROOT,
-            )
-        assert ok, reason
-        return ok, reason
-
-    def lane_cap_non_issue_allowed():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), patched(
-            remote_issue_numbers=lambda cwd: (_ for _ in ()).throw(
-                AssertionError("must not query lanes")
-            ),
-            open_pr_issue_numbers=lambda cwd: (_ for _ in ()).throw(
-                AssertionError("must not query lanes")
-            ),
-            _current_issue=lambda cwd: None,
-        ):
-            ok, reason = lane_guard.decide("git switch -c lane/free-form", SHARED_ROOT)
-        assert ok, reason
-        return ok, reason
-
-    def lane_cap_checkout_denied():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902, 903, 904}):
-            ok, reason = lane_guard.decide("git checkout -b issue/951-x", SHARED_ROOT)
-        assert not ok, reason
-        return ok, reason
-
-    def lane_cap_switch_denied():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902, 903, 904}):
-            ok, reason = lane_guard.decide("git switch -c issue/952-x", SHARED_ROOT)
-        assert not ok, reason
-        return ok, reason
-
-    def lane_cap_git_C_denied():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902, 903, 904}):
-            ok, reason = lane_guard.decide(
-                f"git -C {SHARED_ROOT} worktree add -b issue/953-x p", ROOT
-            )
-        assert not ok, reason
-        return ok, reason
-
-    def lane_cap_heredoc_allowed():
-        with env(CONVEYOR_LANE_CAP_OVERRIDE=None), lane_fixture({901, 902, 903}, {904}):
-            ok, reason = lane_guard.decide(
-                "cat > /tmp/doc.md <<'EOF'\ngit worktree add -b issue/950-x p\nEOF",
-                SHARED_ROOT,
-            )
-        assert ok, reason
-        return ok, reason
-
-    lane_cases = [
-        ("lane_cap_denies_fifth", lane_cap_denies_fifth, False),
-        ("lane_cap_allows_fourth", lane_cap_allows_fourth, True),
-        ("lane_cap_fails_open", lane_cap_fails_open, True),
-        ("lane_cap_fails_open_ls_remote", lane_cap_fails_open_ls_remote, True),
-        ("lane_cap_override_audited", lane_cap_override_audited, True),
-        ("lane_cap_override_short_denied", lane_cap_override_short_denied, False),
-        ("lane_cap_allows_same_issue", lane_cap_allows_same_issue, True),
-        ("lane_cap_non_issue_allowed", lane_cap_non_issue_allowed, True),
-        ("lane_cap_checkout_denied", lane_cap_checkout_denied, False),
-        ("lane_cap_switch_denied", lane_cap_switch_denied, False),
-        ("lane_cap_git_C_denied", lane_cap_git_C_denied, False),
-        ("lane_cap_heredoc_allowed", lane_cap_heredoc_allowed, True),
-    ]
-
-    for name, thunk, expect_allow in lane_cases:
-        try:
-            ok, reason = thunk()
-        except Exception as exc:
-            print(f"{'FAIL':4} {name:34} raised {exc!r}")
-            failures += 1
-            continue
-        verdict = "PASS" if ok == expect_allow else "FAIL"
-        if verdict == "FAIL":
-            failures += 1
-        print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
-              f"got={'allow' if ok else 'deny ':5} {reason}")
-
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     hooks = settings["hooks"]["PreToolUse"][0]["hooks"]
     lane_hook = any("block-lane-cap.py" in (hook.get("command") or "") for hook in hooks)
-    registered = len(hooks) == 3 and lane_hook
+    registered = len(hooks) == 2 and not lane_hook
     print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
           f"PreToolUse Bash hooks = {len(hooks)} lane-cap={lane_hook}")
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 1
+    total = len(cases) + 2  # the settings-registration check and the cap-surface check
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

@@ -103,7 +103,7 @@ export async function render(ctx) {
     capabilityHost.append(
       el("p", {
         class: "field-hint",
-        text: "capabilities.list is not in this role's manifest; the capability select is skipped and a query cannot name its capability.",
+        text: "capabilities.list is not in this role's manifest; the capability filter is unavailable and the query runs without it.",
       }),
     );
   }
@@ -186,8 +186,8 @@ export async function render(ctx) {
       status.textContent = "Name a knowledge query.";
       return;
     }
-    if (selectedCapabilityId === "") {
-      status.textContent = "Choose a capability; knowledge.query needs one.";
+    if (selectedCapabilityId === "" && ctx.hasAction("capabilities.list")) {
+      status.textContent = "Choose a capability; the list is available, so the query must name one.";
       return;
     }
     status.textContent = "Querying…";

@@ -44,6 +44,12 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
         if manifest.status != "published" {
             continue;
         }
+        // T7 (#958): an internal toolkit has no HTTP destination. Its tools are the engine's own
+        // cluster actions, dispatched by the broker; "live" for it is the engine itself, not a
+        // service to probe or a call to record against a destination.
+        if manifest.destination.as_deref() == Some("internal") {
+            continue;
+        }
         published += 1;
         let live = probe_rows.iter().any(|row| {
             row.get("key").and_then(serde_json::Value::as_str) == Some(manifest.key.as_str())

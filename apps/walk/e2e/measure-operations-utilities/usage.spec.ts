@@ -29,6 +29,8 @@ test("the usage, billing and inference sections render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
   await expect(page.getByTestId("usage-metrics")).toContainText("cards.created");
   await expect(page.getByTestId("usage-billing")).toBeVisible();
+  // #1051: the summary's items render under the section, not as an empty breakdown.
+  await expect(page.getByTestId("usage-billing")).toContainText("conveyor");
   await expect(page.getByTestId("usage-inference")).toBeVisible();
 });
 

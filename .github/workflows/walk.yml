@@ -8,6 +8,12 @@ on:
     paths:
       - "apps/walk/**"
       - "crates/walk-world/**"
+      # The census reads the route table and the action registry: a change to either without the
+      # walk job would let the parity claim drift unseen (measured 2026-11-29, #1024).
+      - "apps/web/src/app.rs"
+      - "crates/actions/**"
+      - "scripts/build-v2-coverage.py"
+      - "docs/evidence/walk-census.json"
       - "crates/auth/**"
       - "crates/api/src/web.rs"
       - "crates/api/src/config.rs"
@@ -18,6 +24,7 @@ on:
       - "Dockerfile"
       - "scripts/build-walk-coverage.py"
       - "scripts/ci/tests/walk_coverage.sh"
+      - "scripts/walk-local.sh"
       - "docs/evidence/walk-*"
       - ".github/workflows/walk.yml"
   push:
@@ -25,6 +32,11 @@ on:
     paths:
       - "apps/walk/**"
       - "crates/walk-world/**"
+      - "apps/web/src/app.rs"
+      - "crates/actions/**"
+      - "scripts/build-v2-coverage.py"
+      - "docs/evidence/walk-census.json"
+      - "scripts/walk-local.sh"
       - ".github/workflows/walk.yml"
   workflow_dispatch:
 
@@ -45,6 +57,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: The local runner is checked in and parses
+        # The first execution of every spec must be local (issue #1015); a runner that loses its
+        # execute bit or stops parsing would silently return the suite to CI-only feedback.
+        run: |
+          set -euo pipefail
+          test -x scripts/walk-local.sh
+          bash -n scripts/walk-local.sh
       - name: The parity instrument and its failure modes
         run: |
           set -euo pipefail
@@ -67,7 +86,7 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
@@ -174,14 +193,16 @@ jobs:
             DEV_AUTH_TOKEN=dev:alice \
             npx playwright test
 
-      - name: the instrument reads the suite's report
+      - name: the instrument reads the suite's report at the P6 gate
         # A green suite is the browser proof; feeding its JSON report to the instrument is what
         # marks the passing specs `verified`. --require-verified makes a registered route whose
         # spec did not run and pass a failure — a spec that exists but never runs proves nothing.
+        # --gate=P6 is the strict completeness gate S4 wires here: no absent route or action, and
+        # an empty drift, or the run fails.
         run: |
           set -euo pipefail
           cd apps/walk
-          python3 ../../scripts/build-walk-coverage.py --check --require-verified \
+          python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
             --report test-results/walk-report.json
 
       - name: server and dev-server logs on failure

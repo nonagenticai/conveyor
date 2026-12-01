@@ -2303,6 +2303,57 @@
       }
     },
     {
+      "key": "T20",
+      "name": "Org charts, the chain of command and RACI",
+      "description": "SPEC_V2 slice T20 (docs/SPEC_V2.md §12); plan docs/plans/T20-org-charts-and-chain-of-command.md",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
+        "track": "v2",
+        "issues": [
+          1070
+        ],
+        "depends_on": [
+          "T0",
+          "T1",
+          "T2",
+          "T9",
+          "T10",
+          "T19",
+          "P0"
+        ],
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "tranche": 10,
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "adm_phase": "G",
+        "plateau": "capability",
+        "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists` and one holder as both `R` and `A` is `422 dual_control_same_holder`; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card"
+      }
+    },
+    {
       "key": "DESIGN-PUBLISH",
       "name": "Publish the SPEC_V2 studio design pack, live",
       "description": "Programme-level unit (plan: docs/design/STUDIO-SPEC.md)",

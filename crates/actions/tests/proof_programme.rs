@@ -34,8 +34,9 @@ fn the_pinned_spec_digest_matches_the_spec() {
     );
 }
 
-/// The expected set is the §12 slice table, minus the slices still proposed (`T18`). Derived from
-/// the spec text rather than trusted, so adding a slice to §12 without a certificate fails here.
+/// The expected set is the §12 slice table, minus the slices that are not built (`T18`, proposed;
+/// `T20`, approved with U1–U6 not started). Derived from the spec text rather than trusted, so
+/// adding a built slice to §12 without a certificate fails here.
 #[test]
 fn the_expected_set_is_the_slice_table() {
     let spec = include_str!("../../../docs/SPEC_V2.md");
@@ -59,7 +60,7 @@ fn the_expected_set_is_the_slice_table() {
         }
     }
 
-    slices.retain(|slice| slice != "T18");
+    slices.retain(|slice| slice != "T18" && slice != "T20");
     slices.sort();
     let mut expected = programme::expected();
     expected.sort();

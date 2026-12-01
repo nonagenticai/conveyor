@@ -37,12 +37,12 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 T19F forum bindings (2026-11-25)",
-      "updated_at": "2026-11-28T07:33:55.258024+00:00",
+      "updated_at": "2026-11-29T17:54:53.433569+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a22113-304e-7972-95b7-cfb7297df018",
-      "approved_at": "2026-11-28T07:33:55.541724+00:00",
+      "approval_id": "01a22872-168d-7aef-8dd8-c459258e07cd",
+      "approved_at": "2026-11-29T17:54:56.917171+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": null,
       "created_at": "2026-11-25T03:38:24.653635+00:00",
@@ -57,7 +57,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "T19F live gate \u2014 the sitting subject",
-      "updated_at": "2026-11-28T07:33:55.541724+00:00",
+      "updated_at": "2026-11-29T17:54:56.917171+00:00",
       "version": 2
     },
     {
@@ -122,12 +122,12 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 T19F forum bindings (2026-11-25)",
-      "updated_at": "2026-11-28T07:33:55.258024+00:00",
+      "updated_at": "2026-11-29T17:54:53.433569+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a22113-304e-7972-95b7-cfb7297df018",
-      "approved_at": "2026-11-28T07:33:55.541724+00:00",
+      "approval_id": "01a22872-168d-7aef-8dd8-c459258e07cd",
+      "approved_at": "2026-11-29T17:54:56.917171+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": null,
       "created_at": "2026-11-25T03:38:24.653635+00:00",
@@ -142,7 +142,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "T19F live gate \u2014 the sitting subject",
-      "updated_at": "2026-11-28T07:33:55.541724+00:00",
+      "updated_at": "2026-11-29T17:54:56.917171+00:00",
       "version": 2
     },
     {
@@ -180,13 +180,13 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approved_at": "2026-11-28T07:33:55.541724+00:00",
+      "approved_at": "2026-11-29T17:54:56.917171+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "id": "01a22113-304e-7972-95b7-cfb7297df018",
+      "id": "01a22872-168d-7aef-8dd8-c459258e07cd",
       "kind": "contract_approval",
       "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "status": "approved",
-      "title": "approval 01a22113-304e-7972-95b7-cfb7297df018 \u2014 approved"
+      "title": "approval 01a22872-168d-7aef-8dd8-c459258e07cd \u2014 approved"
     }
   ],
   "source": "computed:contract_approval"
@@ -226,12 +226,12 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery contract \u2014 T19F forum bindings (2026-11-25)",
-      "updated_at": "2026-11-28T07:33:55.258024+00:00",
+      "updated_at": "2026-11-29T17:54:53.433569+00:00",
       "version": 3
     },
     {
-      "approval_id": "01a22113-304e-7972-95b7-cfb7297df018",
-      "approved_at": "2026-11-28T07:33:55.541724+00:00",
+      "approval_id": "01a22872-168d-7aef-8dd8-c459258e07cd",
+      "approved_at": "2026-11-29T17:54:56.917171+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": null,
       "created_at": "2026-11-25T03:38:24.653635+00:00",
@@ -246,7 +246,7 @@ The record the section derives from, or an explicit absence.
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "T19F live gate \u2014 the sitting subject",
-      "updated_at": "2026-11-28T07:33:55.541724+00:00",
+      "updated_at": "2026-11-29T17:54:56.917171+00:00",
       "version": 2
     },
     {

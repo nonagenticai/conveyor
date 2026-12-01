@@ -23,70 +23,28 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="3" data-provenance-hash="1f9e65d281e540e9e6867213053dbb63f9d405a8f5e4977ea016da955d36e23f" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>1f9e65d281e540e9e6867213053dbb63f9d405a8f5e4977ea016da955d36e23f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T6 — Development project</h1>
-<ul>
-<li><strong>Status:</strong> published</li>
-<li><strong>Version:</strong> 1.0</li>
-<li><strong>Author / date:</strong> conveyor programme session / 2026-11-21</li>
-<li><strong>Reviewer / review date:</strong> #347 independent review / 2026-11-18; owner publication / 2026-11-21</li>
-<li><strong>Related project:</strong> T6 — Development project · issue #80 · live document <code>01a1e008-8640-73e4-a90a-6bf8c250a0af</code></li>
-<li><strong>Rationale:</strong> state the inception basis for T6: a real feature lands on the conveyor and one dependency repo through the lane, PR, CI, review, merge, deploy and live-verify path, without the project changing its own gates.</li>
-<li><strong>Published document:</strong> <code>01a1e008-8640-73e4-a90a-6bf8c250a0af</code> — published 2026-11-21</li>
-<li><strong>Contract:</strong> pending</li>
-<li><strong>ADM phase / plateau:</strong> A / PSA for the artefact (project row: G / capability)</li>
-<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan, risks, links.</li>
-<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §6.4, §9.1 and §12 T6, and P0 §4; realized by #80; reuse sources below; depends on T5, T13 and P0.</li>
-<li><strong>Links:</strong> issue #80; <code>docs/SPEC_V2.md</code> §12; <code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>; <code>seed/programme.json</code>.</li>
-</ul>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="4" data-provenance-hash="8e7232c3df1c963cc2f8312ac7a2503edce40ee808740368d255b95abc119fe1" data-provenance-status="active" data-provenance-owner="unrecorded" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>4</dd></div><div><dt>SHA-256</dt><dd>8e7232c3df1c963cc2f8312ac7a2503edce40ee808740368d255b95abc119fe1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>unrecorded</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T6 — Development project</h1>
+<p><strong>Track:</strong> v2 · <strong>Tranche:</strong> 11 · <strong>Measured status:</strong> closed · <strong>Issues:</strong> #80 (closed)
+<strong>Gate:</strong> a real feature lands lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested.</p>
 <h2>Outcome</h2>
-<p>The conveyor develops a real feature on itself and one dependency repo: lane, PR, CI, review, merge, deploy and live verify, with rollback tested.</p>
+<p>A delivery is one governed project row: every step is recorded, a red CI run refuses the merge, the implementer cannot decide the gates that judge it, and a deploy without a tested rollback is refused.</p>
 <h2>Boundary</h2>
-<p>In scope: the development-project lifecycle — a lane branch and PR, the local gate, CI, an independent human review, the merge, the deploy read-back and a tested rollback — implemented with the existing GitHub client, PM and document surfaces.</p>
-<p>Out of scope: the V1 built slices (not re-opened); a second GitHub client or token path; the coding fleet's execution (T13 owns it); cluster writes (Flux and a human own the deploy); the CI workflow itself (reused unchanged).</p>
+<p>In: the development-project aggregate, its transitions, the gate refusals, the rollback record, the tenant auto-merge policy. Out: the CI system, the deploy applier's implementation, T5's kata loop and P0's definition.</p>
 <h2>Reuse sources</h2>
-<ul>
-<li><code>crates/actions/src/integrations/github.rs</code> — the one token boundary and HTTP stack; extend its verbs, never add a second client.</li>
-<li><code>apps/server/src/publish.rs</code> — the PR-only, sealed-secret, one-branch, one-PR, never-merge discipline.</li>
-<li><code>migrations/0013_documents.sql</code> + <code>migrations/0040_organisation.sql</code> — the per-repository credential and the release binding.</li>
-<li><code>crates/actions/src/pm/mod.rs</code> — the PM actions that gate a development project, including the independent-approver rule.</li>
-<li><code>.github/workflows/ci-public.yml</code> — the repo-specific gate; the estate archetype owns the shared part.</li>
-<li>Estate capability, by role: the coding fleet — lane, commit and PR operations, at its effect ceiling.</li>
-<li>Upstream: the GitHub REST API and its merge queue — required checks and merge semantics.</li>
-</ul>
+<p>The project row, the approval primitive, the run ledger and the image deploy path. One migration (0068) and one test file; no second CI and no second approval store.</p>
 <h2>Inception units</h2>
-<ol>
-<li><code>inception-analysis</code> — <code>01-inception-analysis.md</code>; live <code>01a1ee4e-ac03-76aa-8f54-81018d8bcd57</code> (published 2026-11-21).</li>
-<li><code>architecture-design</code> — <code>02-architecture-design.md</code>; live <code>01a1ee4e-b842-70a4-81ee-aacce62c31a9</code> (published 2026-11-21).</li>
-</ol>
-<p>Both are published (owner publication, 2026-11-21); the inception gate is met.</p>
+<p>The analysis and architecture documents are published on this project; the seven A–D artefacts are bound in the standard's order and indexed by the published architecture-artifact document.</p>
 <h2>Dependencies</h2>
-<p>Typed, from <code>seed/programme.json</code>: blocked-by T5, T13 and P0; related #80 (delivery). T13's broker must exist before a coding job is bound; T5's kata lifecycle is the measurement path. The delivery unit is <code>status:blocked</code> because tranche 11 is not authorised.</p>
+<p>T5 (kata), T13 (tool platform) and P0 (programme definition), typed in the project row and delivered in earlier tranches.</p>
 <h2>Acceptance</h2>
-<p>The project gate: a real feature lands through lane → PR → CI → review → merge → deploy → live verify; the project cannot change its own gates; rollback tested.</p>
-<p>Verify: exercised by #80's own scenarios (<code>crates/actions/tests/development_project.rs</code>, to create there); at inception the acceptance is the published analysis+design pair, not yet satisfied.</p>
+<p>The six scenarios in <code>development_project.rs</code> pass, the coverage agrees at <code>7d5ef094</code>, and the 2026-11-27 live rollback evidences the deploy and rollback columns.</p>
 <h2>Capabilities</h2>
-<p><code>development</code> — owns the delivery path; no other capability may fork the merge gate.</p>
+<p>Governed self-development and auditable delivery: the conveyor changes itself under gates a distinct approver decides, and every step is a row.</p>
 <h2>Plan</h2>
-<p><code>docs/SPEC_V2.md</code> §6.4, §9.1 and §12 row T6. Delivery unit #80; no separate <code>S##</code> slice file. Target tranche <strong>11 — not authorised</strong>.</p>
-<h2>Risks</h2>
-<ul>
-<li>A PR weakens its own gate → check: the merge refuses a protected-path change without a gate-change approval.</li>
-<li>Green CI is read as approval → check: merge refuses without an independent human approval naming the run evidence.</li>
-<li>The token leaks → check: secret scan and private-ref scan on the PR, plus the redaction test.</li>
-<li>A second coding path forms before T13 → check: the served-set lock test in <code>crates/actions/tests/registry.rs</code>.</li>
-<li>Deploy or rollback is asserted, not evidenced → check: closure refuses a release with an empty live check or an untested rollback.</li>
-<li>A skipped private-repo run counts as green → check: the gate requires a run URL on a public repository.</li>
-</ul>
-<h2>Links</h2>
-<ul>
-<li>Issue #80 (delivery; blocked).</li>
-<li><code>docs/SPEC_V2.md</code> §6.4, §9.1, §12 T6.</li>
-<li><code>seed/programme.json</code> row T6.</li>
-<li><code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code>.</li>
-</ul>
+<p>Delivered by #80 (PRs #658, #672); the closure review is <code>docs/plans/T6/closure-review.md</code>. The applier gap and the single-boundary rollback proof are recorded as other scope, and the project closes in tranche 11 through its gate.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Development project · conveyor output · published 2026-11-29T14:24:04.450312+00:00</code> at publish time.</span>
+      <span>Rendered from <code>Development project · conveyor output · published 2026-12-01T06:56:09.429852+00:00</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>
