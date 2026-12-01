@@ -1,0 +1,1555 @@
+{
+  "record_generated_at": "2026-12-01T20:01:02.290832+00:00",
+  "counts": {
+    "author": 85,
+    "link": 2,
+    "decision": 40
+  },
+  "rows": [
+    {
+      "id": "std-pmp-inception-analysis-design-publish",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "DESIGN-PUBLISH",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-platform",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "PLATFORM",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s01",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S01",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s02",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S02",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s03",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S03",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s06",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S06",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s15",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S15",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-s17",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "S17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-spec-v2",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "SPEC-V2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-t0",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "T0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-t11",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "T11",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-t19f",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "T19F",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-pmp-inception-analysis-t2",
+      "standard": "PMP",
+      "category": "inception-analysis",
+      "subject": "T2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Reuse sources",
+        "Build vs reuse",
+        "Risks"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-design-publish",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "DESIGN-PUBLISH",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-platform",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "PLATFORM",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s01",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S01",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s02",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S02",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s03",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S03",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s06",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S06",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s15",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S15",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-s17",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "S17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-spec-v2",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "SPEC-V2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t0",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t1",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T1",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t11",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T11",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t17",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t19f",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T19F",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-analysis-t2",
+      "standard": "TOGAF",
+      "category": "architecture-analysis",
+      "subject": "T2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Current state",
+        "Options considered",
+        "Risks",
+        "Dependency map"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-design-publish",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "DESIGN-PUBLISH",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-platform",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "PLATFORM",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s01",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S01",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s02",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S02",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s03",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S03",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s06",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S06",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s15",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S15",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-s17",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "S17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-spec-v2",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "SPEC-V2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-t0",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "T0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-t11",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "T11",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-t19f",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "T19F",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-architecture-design-t2",
+      "standard": "TOGAF",
+      "category": "architecture-design",
+      "subject": "T2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Context and boundary",
+        "Aggregates, tables and actions",
+        "Decisions",
+        "Acceptance",
+        "Architecture artefacts"
+      ]
+    },
+    {
+      "id": "std-togaf-request-for-architecture-work-design-publish",
+      "standard": "TOGAF",
+      "category": "request-for-architecture-work",
+      "subject": "DESIGN-PUBLISH",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Purpose",
+        "Scope",
+        "Decision"
+      ]
+    },
+    {
+      "id": "std-togaf-request-for-architecture-work-gemba-walk",
+      "standard": "TOGAF",
+      "category": "request-for-architecture-work",
+      "subject": "GEMBA-WALK",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Purpose",
+        "Scope",
+        "Decision"
+      ]
+    },
+    {
+      "id": "std-togaf-request-for-architecture-work-p0",
+      "standard": "TOGAF",
+      "category": "request-for-architecture-work",
+      "subject": "P0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Purpose",
+        "Scope",
+        "Decision"
+      ]
+    },
+    {
+      "id": "std-togaf-request-for-architecture-work-platform",
+      "standard": "TOGAF",
+      "category": "request-for-architecture-work",
+      "subject": "PLATFORM",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Purpose",
+        "Scope",
+        "Decision"
+      ]
+    },
+    {
+      "id": "std-togaf-request-for-architecture-work-spec-v2",
+      "standard": "TOGAF",
+      "category": "request-for-architecture-work",
+      "subject": "SPEC-V2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Purpose",
+        "Scope",
+        "Decision"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-design-publish",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "DESIGN-PUBLISH",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-gemba-walk",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "GEMBA-WALK",
+      "class": "link",
+      "evidence": {
+        "output_id": "01a2275d-7e4c-72c5-a256-cd4863a112b7",
+        "title": "GEMBA-WALK \u2014 Statement of intent",
+        "path": "docs/design/docs/output-01a2275d-7e4c-72c5-a256-cd4863a112b7.html"
+      },
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-statement-of-intent-p0",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "P0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-platform",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "PLATFORM",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s00",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S00",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s01",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S01",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s02",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S02",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s03",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S03",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s04",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S04",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s05",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S05",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s06",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S06",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s06b",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S06b",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s06c",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S06c",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s06d",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S06d",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s07",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S07",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s08",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S08",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s09",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S09",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s10",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S10",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s11",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S11",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s13",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S13",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s15",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S15",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s16",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S16",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s17",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-s19",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "S19",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-spec-v2",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "SPEC-V2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t0",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T0",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t1",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T1",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t10",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T10",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t11",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T11",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t14",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T14",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t16",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T16",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t17",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T17",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t18",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T18",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t19",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T19",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t19f",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T19F",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t2",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T2",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t3",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T3",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t4",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T4",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t7",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T7",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-statement-of-intent-t9",
+      "standard": "TOGAF",
+      "category": "statement-of-intent",
+      "subject": "T9",
+      "class": "author",
+      "evidence": null,
+      "missing_headings": [
+        "Intended use",
+        "Ownership",
+        "Measures of effectiveness"
+      ]
+    },
+    {
+      "id": "std-togaf-waiver-design-publish",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "DESIGN-PUBLISH",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-gemba-walk",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "GEMBA-WALK",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-p0",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "P0",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-platform",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "PLATFORM",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s00",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S00",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s01",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S01",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s02",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S02",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s03",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S03",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s04",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S04",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s05",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S05",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s06",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S06",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s06b",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S06b",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s06c",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S06c",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s06d",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S06d",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s07",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S07",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s08",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S08",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s09",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S09",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s10",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S10",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s11",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S11",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s13",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S13",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s15",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S15",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s16",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S16",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s17",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S17",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-s19",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "S19",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-spec-v2",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "SPEC-V2",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t0",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T0",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t1",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T1",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t10",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T10",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t11",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T11",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t13",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T13",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t14",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T14",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t16",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T16",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t17",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T17",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t18",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T18",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t19",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T19",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t19f",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T19F",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t2",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T2",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t3",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T3",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t4",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T4",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t7",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T7",
+      "class": "decision",
+      "evidence": null,
+      "missing_headings": []
+    },
+    {
+      "id": "std-togaf-waiver-t9",
+      "standard": "TOGAF",
+      "category": "waiver",
+      "subject": "T9",
+      "class": "link",
+      "evidence": {
+        "output_id": "01a1f2e0-d72c-776e-b137-a48ad1560663",
+        "title": "Architecture waiver \u2014 the register at 2026-11-19",
+        "path": "docs/design/docs/output-01a1f2e0-d72c-776e-b137-a48ad1560663.html"
+      },
+      "missing_headings": []
+    }
+  ]
+}
