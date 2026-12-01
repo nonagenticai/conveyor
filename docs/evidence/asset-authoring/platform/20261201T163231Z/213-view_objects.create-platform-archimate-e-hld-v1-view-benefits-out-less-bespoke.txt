@@ -1,0 +1,3 @@
+# out-less-bespoke on PLATFORM — Benefits diagram
+
+Action `view_objects.create`.
