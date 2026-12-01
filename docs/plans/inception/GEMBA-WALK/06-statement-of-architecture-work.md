@@ -18,27 +18,35 @@ review_date: 2026-12-03
 > and the production sign-in is part of the delivery. The v1 contract is superseded, not edited in
 > place; the change re-opens the Phase-A gate.
 
+> **Version 3 — 2026-12-01 (CR-WALK-002, ADR 0025/0026).** The assignment is amended: the client is
+> a **permanent second UI** beside the operator app (two peers, one contract, different audiences);
+> the world is the nine-level building with role assumption, the andon cord and a 3D renderer
+> selected by ADR 0026. There is no primacy decision. The v2 contract is superseded, not edited in
+> place; the change re-opens the Phase-A gate.
+
 ## Assignment
 
-The Architecture Board assigns the GEMBA-WALK project to design and build a second, game-style
-client at `https://game.nonagentic.ai/` as a **candidate** primary UI, under ADR 0021, ADR 0024 and
-the owner's directions of 2026-11-26 and 2026-11-27. The assignment is the Phase-A contract: it authorises the architecture work; it does not
-authorise primacy, a backend change or the retirement of `apps/web`.
+The Architecture Board assigns the GEMBA-WALK project to design and build the conveyor's game-style
+client at `https://game.nonagentic.ai/` as a **permanent second UI** beside `apps/web`, under ADR
+0021, ADR 0024, ADR 0025 and the owner's directions of 2026-11-26, 2026-11-27 and 2026-12-01. The
+assignment is the Phase-A contract: it authorises the architecture work; it does not authorise a
+backend change, a primacy claim or the retirement of either client.
 
 ## Scope
 
-**In:** the game host and its boundary (one image and service); route parity with the 52 `apps/web`
-patterns at the host root; the operator `/walk/*` 308; reachability and schema-rendering of the 598
-registered actions; the seven wings and their rooms;
-seats as view presets; DOM sheets; the `WorldView` port and canvas-2D baseline; the frozen census and
-parity instrument; per-destination Playwright specs; accessibility and performance budgets;
-deployment in the existing image; the dedicated public client `conveyor-game`, its realm-patch
-Job and read-back; the live sign-in proof.
+**In:** the game host and its boundary (one image and service); route parity with the census
+`apps/web` patterns at the host root; the operator `/walk/*` 308; reachability and schema-rendering
+of the registered actions; the nine-floor building (SPEC §4.1), the Kata tower, stairs and lifts;
+roles assumed from the tenant's configuration; the andon cord; DOM sheets; the `WorldView` port,
+the 3D adapter and the canvas baseline; the frozen census and completeness instrument;
+per-destination Playwright specs; accessibility and performance budgets; deployment in the existing
+image; the dedicated public client `conveyor-game`, its realm-patch Job and read-back; the live
+sign-in proof.
 
 **Out:** any new table, action, event, port or decision store; a second backend, read model, realm,
-deployment or image; SSR;
-native mobile; chat/audio/video; a fixture or embedded snapshot; `/design/` changes; `apps/web`
-retirement before the P6 gate.
+deployment or image; SSR; native mobile; free-form chat/audio/video; a fixture or embedded snapshot;
+`/design/` changes; the retirement or primacy of either client; the backend features the building
+needs (presence, strategy, cluster and hardware reads) are not invented here.
 
 **Boundary rule:** a capability the server does not expose is an honest gate. A need for new
 backend surface stops the work and escalates; it is never added by this project.
@@ -48,7 +56,7 @@ backend surface stops the work and escalates; it is never added by this project.
 | Role | Responsibility |
 |---|---|
 | Architecture Board | reviews this set and records one compliance level; approves the contract when the repository is used |
-| SRO / sponsoring group | accepts the benefit and the P6 evidence; the owner makes the primacy decision |
+| SRO / sponsoring group | accepts the benefit and the completeness evidence; the owner signs the game UI's acceptance |
 | programme-architect | owns the architecture set, the artefact register and the contract; never signs its own contract |
 | programme-manager | owns the WBS, baseline, registers, the issue queue and the instrument's operation |
 | business-analyst | owns the brief and the analysis inception |
@@ -58,8 +66,9 @@ backend surface stops the work and escalates; it is never added by this project.
 
 ## Acceptance criteria
 
-1. The P6 gate in `docs/plans/GEMBA-WALK.md` §7: every §10.5 destination and retained V1 route has
-   a walk route and a spec asserting empty, error, happy and one refusal or write.
+1. The completeness gate in `docs/plans/GEMBA-WALK.md` §7 and §13: every §10.5 destination and
+   retained V1 route has a walk route and a spec asserting empty, error, happy and one refusal or
+   write; the building map assigns every census route a home room.
 2. Every action in the frozen census is reachable and schema-rendered; an expired exemption fails.
 3. The named write flows round-trip with the standard envelope, `If-Match`, `Idempotency-Key` and
    approval; a refusal is shown verbatim with no optimistic mutation.
@@ -70,8 +79,11 @@ backend surface stops the work and escalates; it is never added by this project.
 5a. Host and identity: the game host serves only the walk and the API, the operator origin is
    unchanged and 308s `/walk/*`, the client `conveyor-game` is read back from the admin API, and a
    real `conveyor-e2e` sign-in lands on the Portfolio read.
-6. The owner's primacy decision is recorded; without it `apps/web` remains the default entry.
-7. The closure review records the outcome against this assignment; a deviation is a change request.
+6. The owner's acceptance of the game UI is recorded; `apps/web` remains the operator UI and
+   neither client is retired.
+7. The P7 building gates: the nine-floor walk, the lift ride, role assumption, the andon cord, and
+   ADR 0026's measured renderer selection.
+8. The closure review records the outcome against this assignment; a deviation is a change request.
 
 ## Contract
 
@@ -98,6 +110,8 @@ The design gate and the Phase-G compliance review use a live **delivery contract
 - Architecture: `02-architecture-design.md`
 - Register: `03-artifact-register.md`
 - Plan: `docs/plans/GEMBA-WALK.md` §7, §11
-- ADR: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0024-gemba-walk-host-and-identity.md`
-- Change request: `08-change-request-001-host-and-identity.md`
+- ADR: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0024-gemba-walk-host-and-identity.md`;
+  `docs/decisions/0025-two-client-uis.md`; `docs/decisions/0026-nine-floor-renderer.md`
+- Change requests: `08-change-request-001-host-and-identity.md`,
+  `10-change-request-002-nine-floor-building.md`
 - Standard: `docs/plans/T9-architecture-capability.md` §4.3–§4.5; `#395`
