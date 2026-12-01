@@ -1,0 +1,3 @@
+# do-delivery on S06 — Solution concept
+
+Action `view_objects.create`.

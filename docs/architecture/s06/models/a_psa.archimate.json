@@ -7,7 +7,7 @@
   "plateau": "psa",
   "authoring_key": "s06-control-plane-archimate-a-psa-v1",
   "title": "S06 — Solution concept (A / PSA)",
-  "description": "The control plane at a glance: the actors, the 17 actions, the store, the job runner, the channel module and the API/worker, the rows they own and the database beneath. Source: docs/plans/slices/S06-control-plane.md § 1, § 3, § 5 and the record's solution concept entries.",
+  "description": "The control plane at a glance: the actors, the 17 actions, the store, the job runner, the channel module and the API/worker, the rows they own and the database beneath. Source: docs/plans/slices/S06-control-plane.md § 1, § 3, § 5 and the record's solution concept entries. The audience and audience_member rows are deliberately not drawn: migration 0011 dropped them and messages.send takes explicit recipients only (2026-11-08).",
   "elements": [
     {
       "key": "ba-approver",
@@ -19,13 +19,19 @@
       "key": "ba-agent",
       "kind": "business_actor",
       "name": "The agent",
-      "documentation": "Claims cards and decides through the MCP surface; decided_by_kind=agent (D19)."
+      "documentation": "The agent principal: its decision persists decided_by_kind=agent through the one approvals.decide (D19); the signed transport is S06a."
     },
     {
       "key": "ba-operator",
       "kind": "business_actor",
       "name": "The tenant operator",
-      "documentation": "Engages and releases the andon cord, binds channels and sets notification preferences."
+      "documentation": "Engages and releases the andon cord, sets notification preferences and reads the tenant-wide inbox."
+    },
+    {
+      "key": "ba-platform-admin",
+      "kind": "business_actor",
+      "name": "The platform admin",
+      "documentation": "Binds and unbinds a tenant's channels through channels.bind/unbind; platform-admin, audited."
     },
     {
       "key": "bs-control-plane",
@@ -310,6 +316,48 @@
       "kind": "access",
       "source": "ac-api",
       "target": "do-approval"
+    },
+    {
+      "key": "s30",
+      "kind": "serving",
+      "source": "bs-control-plane",
+      "target": "ba-platform-admin"
+    },
+    {
+      "key": "s31",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-job"
+    },
+    {
+      "key": "s32",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-card-claim"
+    },
+    {
+      "key": "s33",
+      "kind": "access",
+      "source": "ac-jobs",
+      "target": "do-message"
+    },
+    {
+      "key": "s34",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-andon"
+    },
+    {
+      "key": "s35",
+      "kind": "access",
+      "source": "ac-channel",
+      "target": "do-delivery"
+    },
+    {
+      "key": "s36",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-api"
     }
   ],
   "views": [
@@ -427,6 +475,11 @@
           "element": "ts-postgres",
           "bounds": {"x": 40, "y": 600, "w": 220, "h": 80},
           "position": 20
+        },
+        {
+          "element": "ba-platform-admin",
+          "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80},
+          "position": 21
         }
       ],
       "connections": [
@@ -458,7 +511,14 @@
         "s26",
         "s27",
         "s28",
-        "s29"
+        "s29",
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34",
+        "s35",
+        "s36"
       ]
     }
   ]

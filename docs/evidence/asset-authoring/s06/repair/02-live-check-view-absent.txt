@@ -1,0 +1,12 @@
+# The partial view is gone; the corrected apply rebuilt it
+
+The recorder's read-back for a destructive delete expects the row to exist, so
+`model_views.delete` reported "returned no row; the write is unverified" after the
+action had already succeeded. The live check that verifies the deletion:
+
+  model_views.list {"model_id":"01a232eb-f662-7e35-b50a-94bdb8c7e50e"}
+  -> 0 views at 18:49Z
+
+The corrected apply (run 20261201T184939Z) then created the view fresh:
+`01a232f1-560d-70a6-9739-681eeb9b0338` with 22 objects and 36 connections, and the
+solution_concept row reads approved at v3 with the full hash chain (`--verify` ok).
