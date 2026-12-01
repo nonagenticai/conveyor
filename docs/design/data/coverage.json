@@ -256,9 +256,12 @@
     {
       "blocked_by": [],
       "evidence": [
-        "docs/plans/GEMBA-WALK.md"
+        "docs/plans/GEMBA-WALK.md",
+        "apps/walk/src",
+        "docs/evidence/walk-coverage.json",
+        "seed/programme.json"
       ],
-      "gap": "unknown project shape; add an evidence row",
+      "gap": null,
       "key": "GEMBA-WALK",
       "measured": {
         "actions": [
@@ -285,12 +288,12 @@
         "T0"
       ],
       "plan": "docs/plans/GEMBA-WALK.md",
-      "status": "planned",
+      "status": "built",
       "track": "programme",
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 0,
         "numbers": [
           792,
           806,
@@ -298,10 +301,9 @@
           814,
           815,
           816,
-          817,
-          1085
+          817
         ],
-        "open": 2,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1239,9 +1241,10 @@
     {
       "blocked_by": [],
       "evidence": [
-        "docs/plans/slices/S14-cutover.md"
+        "docs/plans/slices/S14-cutover.md",
+        "docs/evidence/2026-11-10-plan-audit.md"
       ],
-      "gap": "the fr/RM/Planka decommission is open (#8, #29); the app itself is deployed",
+      "gap": null,
       "key": "S14",
       "measured": {
         "actions": [
@@ -1263,18 +1266,17 @@
         "T8"
       ],
       "plan": "docs/plans/slices/S14-cutover.md",
-      "status": "partial",
+      "status": "built",
       "track": "v1",
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
           8,
-          29,
-          963
+          29
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -1995,12 +1997,11 @@
       "tranche": 12,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          86,
-          961
+          86
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2344,7 +2345,8 @@
         "blocked": 0,
         "claimed": 1,
         "numbers": [
-          1070
+          1070,
+          1130
         ],
         "open": 1,
         "ready": 0,
@@ -2517,12 +2519,11 @@
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          80,
-          963
+          80
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2608,12 +2609,11 @@
       "tranche": 11,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 0,
         "numbers": [
-          79,
-          963
+          79
         ],
-        "open": 1,
+        "open": 0,
         "ready": 0,
         "unknown": 0
       }
@@ -2661,11 +2661,10 @@
         "claimed": 0,
         "numbers": [
           81,
-          503,
-          1090
+          503
         ],
-        "open": 1,
-        "ready": 1,
+        "open": 0,
+        "ready": 0,
         "unknown": 0
       }
     }
@@ -2929,16 +2928,16 @@
       "by_status": {
         "absent": 0,
         "archived": 1,
-        "built": 48,
-        "partial": 2,
-        "planned": 1,
+        "built": 50,
+        "partial": 1,
+        "planned": 0,
         "proposed": 0,
         "standing": 1
       },
       "total": 53,
       "uncovered": [],
-      "with_open_units": 10,
-      "without_open_units": 43
+      "with_open_units": 4,
+      "without_open_units": 49
     },
     "screens": {
       "actions_invoked": 40,

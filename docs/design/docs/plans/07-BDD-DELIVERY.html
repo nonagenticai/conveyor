@@ -205,19 +205,19 @@
 <td>A</td>
 <td>#1096</td>
 <td><code>issue/1096-spec-run-attempt-record</code></td>
-<td>in flight (this unit)</td>
+<td>merged (#1100, <code>c061019d8</code>)</td>
 </tr>
 <tr>
 <td>B</td>
 <td>#1097</td>
-<td>—</td>
-<td>ready</td>
+<td><code>issue/1097-record-unit-artefacts</code></td>
+<td>merged (#1124, <code>35af45c76</code>)</td>
 </tr>
 <tr>
 <td>C</td>
 <td>#1098</td>
-<td>—</td>
-<td>ready</td>
+<td><code>issue/1098-rework-artefacts</code></td>
+<td>in flight (this unit)</td>
 </tr>
 <tr>
 <td>D</td>
@@ -229,10 +229,49 @@
 <td>E</td>
 <td>homepage#156</td>
 <td>—</td>
-<td>ready (parallel session)</td>
+<td>merged (#157); superseded by #1116, the game now lives in the design pack</td>
 </tr>
 </tbody>
 </table>
+<h2 id="phase-3--the-finish-line-owner-direction-2026-11-30-fourth-round">Phase 3 — the finish line (owner direction 2026-11-30, fourth round)</h2>
+<p>The remaining work after C, with the same standard: one issue, one branch, one PR.</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Issue</th>
+<th>Scope</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>#1127</td>
+<td>a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded</td>
+<td>PR #1128</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>#1098</td>
+<td>the live publish: every package carries the four artefacts, and the pack carries <code>work.progress</code></td>
+<td>this unit</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>#1099</td>
+<td>runs and steps carry the scenario keys they execute and verify</td>
+<td>ready</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>#1129</td>
+<td>both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban</td>
+<td>ready</td>
+</tr>
+</tbody>
+</table>
+<p>The deployed design pack is the acceptance for U2–U4: the live <code>delivery.js</code> must carry <code>projectRows</code>, <code>rework.json</code> the artefacts and <code>snapshot.js</code> the <code>work.progress</code> counts. A merge is not that proof; the image roll is.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/plans/07-BDD-DELIVERY.md</code> at build time.</span>

@@ -2129,6 +2129,132 @@ def deep_review_findings(path: Path, output_standard: dict[str, Any]) -> list[di
     return converted
 
 
+def _verify_safe_key(key: str) -> str:
+    """A package key reduced to the characters a `@verify` id may carry.
+
+    `scripts/ci/issue_contract.py`'s `@verify` token class is `[A-Za-z0-9._:/-]`; a split
+    package's `#` (and anything else outside the class) becomes `-`, so the tag is legal in both
+    the issue contract and the Gherkin parser.
+    """
+    return re.sub(r"[^A-Za-z0-9._:/-]", "-", key)
+
+
+def _scenario_slug(name: str) -> str:
+    """The scenario-name slug the runtime DoD keys evidence on (`Scenario::key`)."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def _delivery_artefacts(
+    *,
+    key: str,
+    rule: str,
+    scope: str,
+    title: str,
+    severity: str,
+    subject_count: int,
+    dod: list[str],
+    owner: str,
+    acceptance: str,
+    depends_on: list[str],
+) -> dict[str, Any]:
+    """The four §5.8 artefacts for one rework package, derived from the package's own fields.
+
+    Deterministic: the same package yields the same story, Gherkin feature, six INVEST rows and
+    one DoD row per scenario. The story's persona is the rule's owner seat (the project that
+    must remedy it), else the programme-office seat. `@verify` ids are `<key>.<n>`, sanitised to
+    the token class the issue contract and the Gherkin parser accept.
+    """
+    seat = str(owner or "").strip() or "programme office"
+    story = {
+        "persona": seat,
+        "action": f"remedy {rule} for {scope}",
+        "benefit": (
+            f"the next conformance audit reports no {rule} gap for {scope}, so a {severity} "
+            "finding closes against evidence"
+        ),
+    }
+    verify_base = _verify_safe_key(key)
+    items = [str(item).strip() for item in dod if str(item).strip()]
+    if not items:
+        items = ["The next audit reports no gap for this rule and subject"]
+    scenarios: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for number, item in enumerate(items, start=1):
+        name = item
+        # The runtime keys DoD evidence on the name slug, so a repeated name would collide.
+        if _scenario_slug(name) in seen:
+            name = f"{item} ({number})"
+        seen.add(_scenario_slug(name))
+        scenarios.append(
+            {
+                "key": f"{verify_base}.{number}",
+                "name": name,
+                "given": [
+                    f"the package {key} covering {scope} ({subject_count} subject"
+                    f"{'' if subject_count == 1 else 's'})"
+                ],
+                "when": [f"the remedy for {rule} is applied", "the conformance audit runs again"],
+                "then": [item],
+            }
+        )
+    lines = [f"Feature: {title}", ""]
+    for scenario in scenarios:
+        lines.append(f"  @verify={scenario['key']}")
+        lines.append(f"  Scenario: {scenario['name']}")
+        lines.extend(f"    Given {step}" for step in scenario["given"])
+        lines.extend(f"    When {step}" for step in scenario["when"])
+        lines.extend(f"    Then {step}" for step in scenario["then"])
+        lines.append("")
+    feature = "\n".join(lines).rstrip("\n") + "\n"
+    dependencies = [str(item) for item in depends_on if str(item).strip()]
+    readiness = [
+        {
+            "criterion": "Independent",
+            "evidence": (
+                "no declared dependency"
+                if not dependencies
+                else "declared dependencies: " + ", ".join(dependencies)
+            ),
+            "met": not dependencies,
+        },
+        {
+            "criterion": "Negotiable",
+            "evidence": f"the rule {rule} fixes the outcome; the remedy is settled at delivery",
+            "met": True,
+        },
+        {
+            "criterion": "Valuable",
+            "evidence": f"closes a {severity} gap for {scope}",
+            "met": True,
+        },
+        {
+            "criterion": "Estimable",
+            "evidence": acceptance,
+            "met": bool(acceptance),
+        },
+        {
+            "criterion": "Small",
+            "evidence": f"{subject_count} subject(s) in one package",
+            "met": subject_count <= REGISTER_MAX_SUBJECTS,
+        },
+        {
+            "criterion": "Testable",
+            "evidence": f"each of the {len(scenarios)} scenario(s) carries @verify",
+            "met": bool(scenarios),
+        },
+    ]
+    done = [
+        {"scenario": scenario["key"], "evidence": "", "met": False} for scenario in scenarios
+    ]
+    return {
+        "story": story,
+        "feature": feature,
+        "scenarios": scenarios,
+        "definition_of_ready": readiness,
+        "definition_of_done": done,
+    }
+
+
 def build_register(
     gaps: list[dict[str, Any]],
     baseline: dict[str, Any],
@@ -2342,6 +2468,25 @@ def build_register(
             dod = row.get("rework", {}).get("dod") or [
                 "The next audit reports no gap for this rule and subject"
             ]
+            acceptance_command = register_acceptance(
+                key,
+                snapshot_label,
+                findings_paths,
+                deep_review_paths,
+                row.get("acceptance_test"),
+            )
+            artefacts = _delivery_artefacts(
+                key=key,
+                rule=rule,
+                scope=group["scope"],
+                title=str(row.get("rework", {}).get("title", rule)),
+                severity=severity,
+                subject_count=len(chunk),
+                dod=[str(item) for item in dod],
+                owner=owner,
+                acceptance=acceptance_command,
+                depends_on=list(row.get("depends_on") or []),
+            )
             packages.append(
                 {
                     "key": key,
@@ -2362,13 +2507,7 @@ def build_register(
                     "owner_project": owner,
                     "apply_to": apply_to,
                     "depends_on": list(row.get("depends_on") or []),
-                    "acceptance_command": register_acceptance(
-                        key,
-                        snapshot_label,
-                        findings_paths,
-                        deep_review_paths,
-                        row.get("acceptance_test"),
-                    ),
+                    "acceptance_command": acceptance_command,
                     "baseline": None
                     if group["finding"]
                     else {
@@ -2377,6 +2516,7 @@ def build_register(
                         "owners": owners,
                         "earliest_expires": expiries[0] if expiries else None,
                     },
+                    **artefacts,
                 }
             )
 
@@ -3269,6 +3409,33 @@ def self_test() -> None:
     )
     if json.dumps(first, sort_keys=True) != json.dumps(second, sort_keys=True):
         fail("the rework register is not deterministic")
+    # #1098 P1.1: every package carries the four §5.8 artefacts, derived from its own fields.
+    for package in first["packages"]:
+        story = package.get("story") or {}
+        if not all(
+            str(story.get(clause) or "").strip() for clause in ("persona", "action", "benefit")
+        ):
+            fail(f"package {package['key']} has no three-clause story")
+        scenarios = package.get("scenarios") or []
+        if not scenarios or any(
+            not str(scenario.get("key") or "").strip()
+            or "#" in str(scenario.get("key"))
+            or not re.fullmatch(r"[A-Za-z0-9._:/-]+", str(scenario.get("key")))
+            for scenario in scenarios
+        ):
+            fail(f"package {package['key']} has a scenario with no legal @verify id")
+        if not package.get("feature", "").startswith("Feature: "):
+            fail(f"package {package['key']} has no Gherkin feature")
+        if any(f"@verify={scenario['key']}" not in package["feature"] for scenario in scenarios):
+            fail(f"package {package['key']}'s feature omits a scenario's @verify tag")
+        readiness = package.get("definition_of_ready") or []
+        if len(readiness) != 6 or any(
+            not str(row.get("evidence") or "").strip() for row in readiness
+        ):
+            fail(f"package {package['key']} has no six-row INVEST readiness with evidence")
+        done = package.get("definition_of_done") or []
+        if [row.get("scenario") for row in done] != [row["key"] for row in scenarios]:
+            fail(f"package {package['key']}'s DoD is not one row per scenario")
     keys = [package["key"] for package in first["packages"]]
     # A project-subject gap is the project's own card, keyed by the project, and the cap
     # splits it deterministically.
