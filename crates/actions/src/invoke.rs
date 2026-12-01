@@ -1328,6 +1328,11 @@ fn target_scope_of(input: &Value) -> Option<store::positions::ChartScope> {
 /// The §4.7 seat step: resolve the caller's active seat, its grant and the seat job's meta-role
 /// default.
 ///
+/// The decision class the gate asks for is the action's **declared effect** (`read | write |
+/// spend | destructive`): it is intrinsic to the spec, so every action has exactly one. A grant
+/// written at a domain class (`approve`) governs that class's escalations, not this gate — the
+/// two vocabularies are deliberately separate.
+///
 /// Refusals: a withheld row (or an action above the grant's `max_effect` ceiling) is
 /// `403 authority_withheld`; a vacant seat is `409 position_vacant`; a seat job whose meta-role
 /// does not allow the action is `403 job_authority_forbidden`. No active seat means no new

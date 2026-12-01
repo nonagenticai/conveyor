@@ -6,6 +6,11 @@
 //! meta-role allows (SPEC_V2 §6.7) and may never add to it, so an `allowed: true` row above the
 //! meta-role is refused `409 authority_escalation_denied`. The resolver itself is
 //! `conveyor_store::positions::position_decision_grant_tx`; this module is the wire's half.
+//!
+//! The decision-class vocabulary is open (§4.7): the **invoke gate** asks for the action's
+//! declared effect (`read | write | spend | destructive`), while `positions.escalate_for` takes a
+//! caller-named domain class (`approve`). A grant written at a domain class governs that class's
+//! escalations; it does not fire the invoke gate.
 
 use conveyor_store as store;
 use schemars::JsonSchema;

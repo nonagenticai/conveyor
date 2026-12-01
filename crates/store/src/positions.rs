@@ -863,6 +863,35 @@ pub async fn position_escalate_tx(
     Ok(None)
 }
 
+/// The root of the seat's chain: the ancestor with no parent (the seat itself at a root).
+///
+/// The escalation refusal names the root as well as the class (SPEC_V2 §4.7), so the caller
+/// learns where the chain actually ends. The walk is nearest-first over `parent_position_id`,
+/// under the tenant's RLS.
+pub async fn position_root_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Uuid, PositionStoreError> {
+    let sql = format!(
+        "WITH RECURSIVE up AS (
+            SELECT {POSITION_COLUMNS} FROM position
+             WHERE tenant_id = $1 AND id = $2
+            UNION ALL
+            SELECT {POSITION_COLUMNS_C} FROM position c
+              JOIN up u ON c.id = u.parent_position_id
+             WHERE c.tenant_id = $1
+         )
+         SELECT id FROM up WHERE parent_position_id IS NULL LIMIT 1"
+    );
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(position_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("position"))
+}
+
 /// The authority rows of the tenant, filtered by seat, action and class.
 pub async fn position_authority_list_tx(
     conn: &mut PgConnection,

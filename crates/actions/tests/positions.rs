@@ -606,6 +606,48 @@ async fn authority_row(
     tx.commit().await.expect("commit");
 }
 
+/// Add one authority row with an effect ceiling (the grant's own limit).
+async fn authority_row_with_ceiling(
+    fx: &Fixture,
+    seat: Uuid,
+    action: &str,
+    decision_class: &str,
+    allowed: bool,
+    max_effect: &str,
+) {
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the ceiling fixture");
+    position_authority_set_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewAuthority {
+            position_id: seat,
+            action: action.to_owned(),
+            decision_class: decision_class.to_owned(),
+            allowed,
+            max_effect: Some(max_effect.to_owned()),
+        },
+        fx.seeded.user_id,
+    )
+    .await
+    .expect("the ceiling row");
+    tx.commit().await.expect("commit");
+}
+
+/// An active seat held by a named member (the delegation scenarios need a non-actor holder).
+async fn seat_held(fx: &Fixture, holder: Uuid, scope_kind: &str, scope_id: Option<Uuid>) -> Uuid {
+    let mut input = json!({
+        "chain": "change", "scope_kind": scope_kind,
+        "title": format!("{scope_kind} seat (held)"),
+        "holder_user_id": holder
+    });
+    if let Some(scope_id) = scope_id {
+        input["scope_id"] = json!(scope_id);
+    }
+    create_active(fx, input).await
+}
+
 /// P1.1 — a seat withholds an action the compiled role allows, and no handler runs.
 #[tokio::test]
 async fn a_seat_withholds_an_action_the_meta_role_allows() {
@@ -797,6 +839,16 @@ async fn no_holder_in_the_chain_refuses() {
     .await;
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "no_authority_in_chain");
+    assert!(
+        refused.detail.contains("approve"),
+        "the refusal names the class: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains(&root.to_string()),
+        "the refusal names the chain's root: {}",
+        refused.detail
+    );
 }
 
 /// P2.4 — a lapsed delegation never resolves an escalation.
@@ -926,4 +978,144 @@ async fn authority_is_granted_listed_and_resolved() {
     .expect("authority.resolve");
     assert_eq!(resolved["decision"], "granted");
     assert_eq!(resolved["via"], "position");
+}
+
+/// The grant's ceiling: an allowed row still cannot carry an effect above `max_effect`.
+#[tokio::test]
+async fn a_grant_ceiling_caps_the_effect() {
+    let fx = fixture().await;
+    let seat = seat(&fx, "tenant", None, None, true, None).await;
+    authority_row_with_ceiling(&fx, seat, "positions.create", "write", true, "read").await;
+
+    let refused = refuse(
+        &fx,
+        "positions.create",
+        json!({
+            "chain": "change", "scope_kind": "tenant", "title": "Above the ceiling",
+            "parent_position_id": seat
+        }),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "authority_withheld");
+    assert!(
+        refused.detail.contains("ceiling"),
+        "the refusal names the ceiling: {}",
+        refused.detail
+    );
+}
+
+/// The seat job's meta-role is the §6.7 default the compiled role does not override.
+#[tokio::test]
+async fn a_seat_job_meta_role_refuses_at_the_gate() {
+    let fx = fixture().await;
+    let job = job_with_family(&fx, "delivery").await;
+    let _seat = seat(&fx, "tenant", None, None, true, Some(job)).await;
+
+    // §6.7: delivery does not close projects, though an Admin's compiled scope does. The seat's
+    // job meta-role is the default; the position grant is the only refinement on top of it.
+    let refused = refuse(&fx, "projects.close", json!({})).await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "job_authority_forbidden");
+}
+
+/// The exact-scope seat governs the action, never a wider seat held by the same caller.
+#[tokio::test]
+async fn the_exact_scope_seat_governs_the_action() {
+    let fx = fixture().await;
+    let tenant_seat = seat(&fx, "tenant", None, None, true, None).await;
+    let project_seat = seat(&fx, "project", Some(fx.project), None, true, None).await;
+    authority_row(&fx, tenant_seat, "positions.create", "write", false).await;
+
+    // The project-scoped call resolves the project seat, so the tenant withhold never fires.
+    call(
+        &fx,
+        "positions.create",
+        json!({
+            "chain": "change", "scope_kind": "project", "scope_id": fx.project,
+            "parent_position_id": project_seat, "title": "Child of the project seat"
+        }),
+    )
+    .await
+    .expect("the exact-scope seat governs the project call");
+
+    // The same withhold on the project seat now refuses the same call.
+    authority_row(&fx, project_seat, "positions.create", "write", false).await;
+    let refused = refuse(
+        &fx,
+        "positions.create",
+        json!({
+            "chain": "change", "scope_kind": "project", "scope_id": fx.project,
+            "parent_position_id": project_seat, "title": "A second child"
+        }),
+    )
+    .await;
+    assert_eq!(refused.code, "authority_withheld");
+}
+
+/// A closed seat keeps its rows but holds no authority; the escalation walks past it.
+#[tokio::test]
+async fn a_closed_ancestor_does_not_hold_the_class() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let child = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+    authority_row(&fx, root, "projects.baseline", "approve", true).await;
+
+    let detail = call(&fx, "positions.get", json!({"id": root}))
+        .await
+        .expect("positions.get");
+    let version = detail["version"].as_i64().expect("version");
+    call(
+        &fx,
+        "positions.close",
+        json!({"id": root, "version": version}),
+    )
+    .await
+    .expect("positions.close");
+
+    let refused = refuse(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": child, "decision_class": "approve"}),
+    )
+    .await;
+    assert_eq!(refused.code, "no_authority_in_chain");
+}
+
+/// A live delegation makes the seat eligible for the delegate, and its withhold binds.
+#[tokio::test]
+async fn a_delegated_seat_resolves_for_the_delegate() {
+    let fx = fixture().await;
+    let holder = support::reviewer_id(&fx.pg).await;
+    let seat = seat_held(&fx, holder, "tenant", None).await;
+    authority_row(&fx, seat, "positions.create", "write", false).await;
+    let now = chrono::Utc::now();
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the delegation fixture");
+    position_delegation_create_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewDelegation {
+            position_id: seat,
+            from_user_id: holder,
+            to_user_id: fx.seeded.user_id,
+            authority_class: "write".to_owned(),
+            starts_at: now - chrono::Duration::minutes(1),
+            ends_at: now + chrono::Duration::hours(1),
+        },
+    )
+    .await
+    .expect("the live delegation");
+    tx.commit().await.expect("commit");
+
+    // Alice holds no seat of her own; the delegated seat is eligible, and its withhold binds.
+    let refused = refuse(
+        &fx,
+        "positions.create",
+        json!({"chain": "change", "scope_kind": "tenant", "title": "Through the delegation"}),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "authority_withheld");
 }

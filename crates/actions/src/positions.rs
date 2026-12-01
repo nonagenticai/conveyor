@@ -1,11 +1,12 @@
-//! T20 U1: the position actions (SPEC_V2 §4.7;
-//! `docs/plans/T20-org-charts-and-chain-of-command.md` §6, §8 U1; issue #1130).
+//! T20 U1–U2: the position actions (SPEC_V2 §4.7;
+//! `docs/plans/T20-org-charts-and-chain-of-command.md` §5–§6, §8 U1–U2; issues #1130, #1136).
 //!
-//! Six actions — `positions.create|update|close|get|list|chart`. The graph rules (the scope
-//! shape, the breadth rule, the cycle refusal, the vacancy rule) live in
+//! Ten actions — `positions.create|update|close|get|list|chart` (U1) and
+//! `chain|escalate_for|delegate|revoke_delegation` (U2). The graph rules (the scope shape, the
+//! breadth rule, the cycle refusal, the vacancy rule) and the computed escalation live in
 //! `conveyor_store::positions`; this module trims the wire input, maps `scope_id` onto the typed
-//! column its kind names, and maps every refusal to its code. `positions.chain`,
-//! `positions.escalate_for` and the delegation actions are U2/U4 and are not registered here.
+//! column its kind names, and maps every refusal to its code. The messages, threads and queues
+//! stay U4's and are not registered here.
 //!
 //! `chart` returns the graph and an **empty** overlay: the RACI overlay is U3's, and inventing
 //! one here would be a second store.
@@ -545,16 +546,23 @@ async fn positions_escalate_for(
     )
     .await
     .map_err(|error| position_error(error, "positions.escalate_for"))?;
-    let (ancestor_id, depth) = resolved.ok_or_else(|| {
-        ActionError::new(
-            409,
-            "no_authority_in_chain",
-            format!(
-                "no active ancestor of {} holds decision class {decision_class}",
-                input.position_id
-            ),
-        )
-    })?;
+    let (ancestor_id, depth) = match resolved {
+        Some(found) => found,
+        None => {
+            let root = store::positions::position_root_tx(&mut *tx, ctx.tenant, input.position_id)
+                .await
+                .map_err(|error| position_error(error, "positions.escalate_for"))?;
+            return Err(ActionError::new(
+                409,
+                "no_authority_in_chain",
+                format!(
+                    "decision class {decision_class} has no holder in the chain of {} whose root \
+                     is {root}",
+                    input.position_id
+                ),
+            ));
+        }
+    };
     Ok(EscalationOut {
         position_id: input.position_id,
         decision_class: decision_class.to_owned(),
