@@ -51,6 +51,13 @@ for (const marker of [
   "done_unproven",
   "scenario_keys",
   "Work package spec",
+  // #1129: each project's plan and board sit together. `kanbanBoard` is the one project-scoped
+  // board renderer, used by the Kanban room, the Project room and the portfolio project sheet.
+  "kanbanBoard",
+  'data-board="project"',
+  "Kanban · ",
+  "PROJECT KANBAN",
+  "kanbanBoard(p)+form('newCard'",
 ]) {
   if (game.includes(marker)) ok(`carries ${marker}`);
   else bad(`missing ${marker}`);
