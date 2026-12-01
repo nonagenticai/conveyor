@@ -17,11 +17,12 @@
 //!   (D72: the implementer rule becomes the project-scoped instance), so the implementer cannot
 //!   be assigned the accountable seat either.
 //!
-//! Every mutation takes a per-subject advisory lock first: the empty and the full matrix are both
-//! legal, so two concurrent assignments must not each observe the other's absence. The matrix is
-//! a projection of these rows and of `position` — never a second store.
+//! Every assignment takes a per-subject advisory lock first: the empty and the full matrix are
+//! both legal, so two concurrent assignments must not each observe the other's absence. A revoke
+//! is free and takes none. The matrix is a projection of these rows and of `position` — never a
+//! second store.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -364,30 +365,31 @@ pub async fn raci_matrix_tx(
     };
 
     let rows = raci_list_tx(conn, tenant, None, None, None).await?;
-    let mut subjects: BTreeMap<(String, Uuid), ()> = BTreeMap::new();
-    if let Some((kind, id)) = &named {
-        subjects.insert((kind.clone(), *id), ());
-    }
-    for row in &rows {
-        subjects.insert((row.subject_kind.clone(), row.subject_id), ());
-    }
-    if let Some((kind, id)) = &named {
-        // Descendants that carry letters: a programme's projects and their work packages, a
-        // project's work packages. The named subject itself is always a row.
-        let descendants = descendants_tx(conn, tenant, kind, *id).await?;
-        let carrying: BTreeSet<(String, Uuid)> = rows
-            .iter()
-            .map(|row| (row.subject_kind.clone(), row.subject_id))
-            .collect();
-        for descendant in descendants {
-            if carrying.contains(&descendant) {
-                subjects.insert(descendant, ());
+    let carrying: BTreeSet<(String, Uuid)> = rows
+        .iter()
+        .map(|row| (row.subject_kind.clone(), row.subject_id))
+        .collect();
+    // The named matrix is the subject plus the descendants that carry letters — never a subject
+    // outside it. The unscoped matrix is every assigned subject of the tenant.
+    let subjects: BTreeSet<(String, Uuid)> = match &named {
+        Some((kind, id)) => {
+            let mut wanted = BTreeSet::from([(kind.clone(), *id)]);
+            for descendant in descendants_tx(conn, tenant, kind, *id).await? {
+                if carrying.contains(&descendant) {
+                    wanted.insert(descendant);
+                }
             }
+            wanted
         }
-        subjects.retain(|subject, _| subject == &(kind.clone(), *id) || carrying.contains(subject));
-    }
+        None => carrying,
+    };
 
-    let position_ids: BTreeSet<Uuid> = rows.iter().map(|row| row.position_id).collect();
+    // The columns are the seats on the rows this read returns, not every seat in the tenant.
+    let visible: Vec<&RaciRow> = rows
+        .iter()
+        .filter(|row| subjects.contains(&(row.subject_kind.clone(), row.subject_id)))
+        .collect();
+    let position_ids: BTreeSet<Uuid> = visible.iter().map(|row| row.position_id).collect();
     let mut positions = Vec::new();
     for position_id in &position_ids {
         let seat = position_get_tx(conn, tenant, *position_id).await?;
@@ -399,9 +401,9 @@ pub async fn raci_matrix_tx(
     }
 
     let mut matrix_rows = Vec::new();
-    for subject in subjects.keys() {
+    for subject in &subjects {
         let (kind, id) = subject;
-        let cells: Vec<MatrixCell> = rows
+        let cells: Vec<MatrixCell> = visible
             .iter()
             .filter(|row| row.subject_kind.as_str() == kind.as_str() && row.subject_id == *id)
             .map(|row| MatrixCell {

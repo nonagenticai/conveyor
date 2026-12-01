@@ -249,7 +249,13 @@ fn last_page(link: Option<&axum::http::HeaderValue>) -> Option<usize> {
         if !part.contains("rel=\"last\"") {
             return None;
         }
-        part.split("page=").nth(1)?.split('>').next()?.parse().ok()
+        // Walk the query pairs. Every request URL carries `per_page=100`, so splitting on the
+        // bare `page=` reads that value first and drops the header on every real response.
+        let query = part.trim().strip_prefix('<')?.split('?').nth(1)?;
+        query
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("page="))
+            .and_then(|page| page.split('>').next()?.parse().ok())
     })
 }
 

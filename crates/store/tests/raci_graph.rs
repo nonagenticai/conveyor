@@ -13,6 +13,8 @@
 #[path = "support/mod.rs"]
 mod support;
 
+use std::collections::BTreeSet;
+
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
 use conveyor_store::positions::{NewPosition, position_create_tx};
@@ -452,6 +454,75 @@ async fn the_matrix_expands_a_programme_to_its_descendants() {
         "the named subject is a row, and the descendants carry theirs"
     );
     assert_eq!(matrix.positions.len(), 2, "the two seats are the columns");
+}
+
+#[tokio::test]
+async fn a_scoped_matrix_names_only_its_subject_and_descendants() {
+    let fx = fixture("raci-matrix-scope").await;
+    // A project outside the programme, carrying its own letters through its own seats: neither
+    // its row nor its columns may appear in the programme's matrix.
+    let unrelated: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, project_type_code, owner_user_id)
+         VALUES ($1, 'UNRELATED', 'Unrelated project', 'delivery', $2) RETURNING id",
+    )
+    .bind(fx.tenant.as_uuid())
+    .bind(fx.user)
+    .fetch_one(&fx.db.super_pool)
+    .await
+    .expect("seed the unrelated project");
+
+    let mut tx = begin_scoped(&fx.db.runtime, fx.tenant).await.expect("tx");
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", unrelated, "A", fx.tenant_seat),
+    )
+    .await
+    .expect("the unrelated accountable");
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", unrelated, "R", fx.project_seat),
+    )
+    .await
+    .expect("the unrelated responsible");
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "A", fx.programme_seat),
+    )
+    .await
+    .expect("the programme project's accountable");
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "R", fx.work_package_seat),
+    )
+    .await
+    .expect("the programme project's responsible");
+
+    let matrix = raci_matrix_tx(&mut tx, fx.tenant, Some("programme"), Some(fx.programme))
+        .await
+        .expect("matrix");
+    assert_eq!(
+        matrix.rows.len(),
+        2,
+        "the programme and its project only: {matrix:?}"
+    );
+    assert!(
+        matrix.rows.iter().all(|row| row.subject_id != unrelated),
+        "a subject outside the scope must not enter its matrix: {matrix:?}"
+    );
+    let columns: BTreeSet<Uuid> = matrix
+        .positions
+        .iter()
+        .map(|seat| seat.position_id)
+        .collect();
+    assert_eq!(
+        columns,
+        BTreeSet::from([fx.programme_seat, fx.work_package_seat]),
+        "the columns are the scoped rows' seats: {matrix:?}"
+    );
 }
 
 #[tokio::test]

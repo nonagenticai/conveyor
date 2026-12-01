@@ -368,8 +368,10 @@ struct LinkedStub {
 
 fn with_link(body: Value, last: usize) -> axum::response::Response {
     let mut response = Json(body).into_response();
+    // The live shape: GitHub echoes the request's `per_page` ahead of `page`, so the first
+    // `page=` in the URL sits inside `per_page=`. A stub without it cannot see that trap.
     let link = format!(
-        "<http://stub.invalid?page=2>; rel=\"next\", <http://stub.invalid?page={last}>; rel=\"last\""
+        "<http://stub.invalid/repos/nonagenticai/conveyor/issues?state=all&per_page=100&page=2>; rel=\"next\", <http://stub.invalid/repos/nonagenticai/conveyor/issues?state=all&per_page=100&page={last}>; rel=\"last\""
     );
     response.headers_mut().insert(
         axum::http::header::LINK,
