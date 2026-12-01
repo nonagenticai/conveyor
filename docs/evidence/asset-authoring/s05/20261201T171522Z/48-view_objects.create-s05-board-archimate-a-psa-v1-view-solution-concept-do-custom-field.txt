@@ -1,0 +1,3 @@
+# do-custom-field on S05 — Solution concept
+
+Action `view_objects.create`.

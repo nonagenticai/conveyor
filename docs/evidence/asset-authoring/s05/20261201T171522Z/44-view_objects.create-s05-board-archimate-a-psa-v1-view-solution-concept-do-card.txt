@@ -1,0 +1,3 @@
+# do-card on S05 — Solution concept
+
+Action `view_objects.create`.

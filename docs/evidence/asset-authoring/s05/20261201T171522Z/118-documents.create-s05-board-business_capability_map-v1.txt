@@ -1,0 +1,3 @@
+# S05 — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 5901 bytes) of the published graph fb74db161c76.

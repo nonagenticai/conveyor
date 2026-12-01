@@ -1,0 +1,3 @@
+# cap-board on S05 — Business capability map
+
+Action `view_objects.create`.

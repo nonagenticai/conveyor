@@ -1,0 +1,3 @@
+# s1 on S05 — Solution concept
+
+Action `view_connections.create`.
