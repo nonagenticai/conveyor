@@ -34,6 +34,9 @@ const TABS: [(Tab, &str); 3] = [
     (Tab::Lessons, "Lessons"),
 ];
 
+/// The instrument kinds `kata.open` accepts (conveyor#1187); `eval` is the server default.
+const INSTRUMENT_KINDS: [&str; 3] = ["eval", "benchmark", "contract"];
+
 /// The six target surfaces `kata.open` accepts.
 const SURFACES: [&str; 6] = [
     "procedure",
@@ -62,8 +65,15 @@ struct Form {
     surface: RwSignal<String>,
     target_ref: RwSignal<String>,
     target_tenant: RwSignal<String>,
+    instrument_kind: RwSignal<String>,
     instrument: RwSignal<String>,
     threshold: RwSignal<String>,
+    suite_id: RwSignal<String>,
+    instrument_version: RwSignal<String>,
+    split_sha256: RwSignal<String>,
+    prediction: RwSignal<String>,
+    contract_tool_id: RwSignal<String>,
+    threshold_text: RwSignal<String>,
     interruption_id: RwSignal<String>,
     triage_class: RwSignal<String>,
     confidence: RwSignal<String>,
@@ -88,8 +98,15 @@ impl Form {
             surface: RwSignal::new("procedure".to_owned()),
             target_ref: RwSignal::new(String::new()),
             target_tenant: RwSignal::new(String::new()),
+            instrument_kind: RwSignal::new("eval".to_owned()),
             instrument: RwSignal::new(String::new()),
             threshold: RwSignal::new(String::new()),
+            suite_id: RwSignal::new(String::new()),
+            instrument_version: RwSignal::new(String::new()),
+            split_sha256: RwSignal::new(String::new()),
+            prediction: RwSignal::new("{}".to_owned()),
+            contract_tool_id: RwSignal::new(String::new()),
+            threshold_text: RwSignal::new(String::new()),
             interruption_id: RwSignal::new(String::new()),
             triage_class: RwSignal::new("transient".to_owned()),
             confidence: RwSignal::new("0.8".to_owned()),
@@ -128,6 +145,25 @@ fn select_value(event: &web_sys::Event) -> String {
         .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         .map(|select| select.value())
         .unwrap_or_default()
+}
+
+/// Set an optional string field; an empty value is omitted so the server names what is missing.
+fn insert_optional(payload: &mut Value, key: &str, raw: String) {
+    let raw = raw.trim().to_owned();
+    if !raw.is_empty() {
+        payload[key] = Value::String(raw);
+    }
+}
+
+/// Parse the numeric threshold; empty is "not given", and a non-number is refused locally.
+fn numeric_threshold(raw: &str) -> Result<Option<f64>, String> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    raw.parse::<f64>()
+        .map(Some)
+        .map_err(|_| "The threshold is not a number".to_owned())
 }
 
 fn text(row: &Value, key: &str) -> String {
@@ -264,17 +300,60 @@ fn kata_panel(
             // pinned reference, never a write scope.
             "target_tenant_id": target_tenant,
         });
-        let instrument = form.instrument.get().trim().to_owned();
-        if !instrument.is_empty() {
-            payload["instrument_version_id"] = Value::String(instrument);
-        }
-        let threshold = form.threshold.get().trim().to_owned();
-        if !threshold.is_empty() {
-            match threshold.parse::<f64>() {
-                Ok(value) => payload["threshold"] = json!(value),
-                Err(_) => {
-                    notice.set(Some("The threshold is not a number".to_owned()));
-                    return;
+        match form.instrument_kind.get().as_str() {
+            "benchmark" => {
+                payload["instrument_kind"] = json!("benchmark");
+                insert_optional(&mut payload, "instrument_id", form.suite_id.get());
+                insert_optional(
+                    &mut payload,
+                    "instrument_version",
+                    form.instrument_version.get(),
+                );
+                // S18 §9.4: a benchmark kata measures the held-out test split only.
+                payload["split"] = json!("test");
+                insert_optional(
+                    &mut payload,
+                    "split_sha256",
+                    form.split_sha256.get().to_ascii_lowercase(),
+                );
+                let prediction = form.prediction.get().trim().to_owned();
+                if !prediction.is_empty() {
+                    match serde_json::from_str::<Value>(&prediction) {
+                        Ok(value) if value.is_object() => payload["prediction"] = value,
+                        Ok(_) => {
+                            notice.set(Some("The prediction must be a JSON object".to_owned()));
+                            return;
+                        }
+                        Err(error) => {
+                            notice.set(Some(format!("The prediction is not valid JSON: {error}")));
+                            return;
+                        }
+                    }
+                }
+                match numeric_threshold(&form.threshold.get()) {
+                    Ok(Some(value)) => payload["threshold"] = json!(value),
+                    Ok(None) => {}
+                    Err(message) => {
+                        notice.set(Some(message));
+                        return;
+                    }
+                }
+            }
+            "contract" => {
+                payload["instrument_kind"] = json!("contract");
+                insert_optional(&mut payload, "instrument_id", form.contract_tool_id.get());
+                insert_optional(&mut payload, "threshold_text", form.threshold_text.get());
+            }
+            _ => {
+                // eval — the pre-#1187 payload, byte for byte: the server defaults the kind.
+                insert_optional(&mut payload, "instrument_version_id", form.instrument.get());
+                match numeric_threshold(&form.threshold.get()) {
+                    Ok(Some(value)) => payload["threshold"] = json!(value),
+                    Ok(None) => {}
+                    Err(message) => {
+                        notice.set(Some(message));
+                        return;
+                    }
                 }
             }
         }
@@ -338,15 +417,61 @@ fn kata_panel(
                 <label class="field"><span>"Target tenant id — the tenant this kata coaches"</span>
                     <input class="inp" aria-label="Target tenant id" prop:value=move || form.target_tenant.get()
                         on:input=move |event| form.target_tenant.set(input_value(&event))/></label>
-                <div class="grid-2">
-                    <label class="field"><span>"Instrument version id (required to open)"</span>
-                        <input class="inp" aria-label="Instrument version id" prop:value=move || form.instrument.get()
-                            on:input=move |event| form.instrument.set(input_value(&event))/></label>
-                    <label class="field"><span>"Success threshold (required to open)"</span>
-                        <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
-                            on:input=move |event| form.threshold.set(input_value(&event))/></label>
-                </div>
+                <label class="field"><span>"Instrument kind"</span>
+                    <select aria-label="Instrument kind" prop:value=move || form.instrument_kind.get()
+                        on:change=move |event| form.instrument_kind.set(select_value(&event))>
+                        {INSTRUMENT_KINDS.iter().map(|kind| view! {
+                            <option value=*kind>{*kind}</option>
+                        }).collect_view()}
+                    </select></label>
+                {move || match form.instrument_kind.get().as_str() {
+                    "benchmark" => view! {
+                        <div class="grid-2">
+                            <label class="field"><span>"Benchmark suite id"</span>
+                                <input class="inp" aria-label="Benchmark suite id" prop:value=move || form.suite_id.get()
+                                    on:input=move |event| form.suite_id.set(input_value(&event))/></label>
+                            <label class="field"><span>"Dataset revision"</span>
+                                <input class="inp" aria-label="Dataset revision" prop:value=move || form.instrument_version.get()
+                                    on:input=move |event| form.instrument_version.set(input_value(&event))/></label>
+                        </div>
+                        <div class="grid-2">
+                            <label class="field"><span>"Split sha256 (the test split)"</span>
+                                <input class="inp" aria-label="Split sha256" prop:value=move || form.split_sha256.get()
+                                    on:input=move |event| form.split_sha256.set(input_value(&event))/></label>
+                            <label class="field"><span>"Success threshold"</span>
+                                <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
+                                    on:input=move |event| form.threshold.set(input_value(&event))/></label>
+                        </div>
+                        <label class="field"><span>"Prediction (a JSON object)"</span>
+                            <textarea class="inp" aria-label="Prediction" prop:value=move || form.prediction.get()
+                                on:input=move |event| form.prediction.set(area_value(&event))></textarea></label>
+                        <p class="muted">
+                            "Split: test — pinned; a benchmark kata measures the held-out split only."
+                        </p>
+                    }.into_any(),
+                    "contract" => view! {
+                        <label class="field"><span>"Contract tool id"</span>
+                            <input class="inp" aria-label="Contract tool id" prop:value=move || form.contract_tool_id.get()
+                                on:input=move |event| form.contract_tool_id.set(input_value(&event))/></label>
+                        <label class="field"><span>"Threshold text"</span>
+                            <input class="inp" aria-label="Threshold text" prop:value=move || form.threshold_text.get()
+                                on:input=move |event| form.threshold_text.set(input_value(&event))/></label>
+                    }.into_any(),
+                    _ => view! {
+                        <div class="grid-2">
+                            <label class="field"><span>"Instrument version id (required to open)"</span>
+                                <input class="inp" aria-label="Instrument version id" prop:value=move || form.instrument.get()
+                                    on:input=move |event| form.instrument.set(input_value(&event))/></label>
+                            <label class="field"><span>"Success threshold (required to open)"</span>
+                                <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
+                                    on:input=move |event| form.threshold.set(input_value(&event))/></label>
+                        </div>
+                    }.into_any(),
+                }}
                 <button class="btn primary" on:click=open>"Open the kata"</button>
+                <p class="muted">
+                    "The instrument kind selects the fields: an eval version and its threshold, a benchmark suite pin on the test split, or a contract tool and its threshold text."
+                </p>
                 <p class="muted">
                     "Switch the active tenant to kata first: the kata row and every Get are written there, and the caller must hold that tenant's membership. The target tenant is the tenant it coaches — a pinned reference the kata never writes in."
                 </p>

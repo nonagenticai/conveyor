@@ -54,7 +54,7 @@ export async function render(ctx) {
         el("h1", { text: "Tools is planned" }),
         el("p", {
           class: "field-hint",
-          text: "tools.list is not in this role's manifest; the screen appears when T13 lands.",
+          text: "tools.list is not in this role's manifest; the screen appears when the tool family is granted.",
         }),
       ),
       title: "Tools is planned",

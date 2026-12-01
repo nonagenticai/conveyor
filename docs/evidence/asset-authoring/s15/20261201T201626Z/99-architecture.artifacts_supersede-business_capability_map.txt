@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S15 Capability, Knowledge and Memory (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

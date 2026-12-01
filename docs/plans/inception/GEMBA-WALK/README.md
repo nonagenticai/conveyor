@@ -55,7 +55,8 @@ completion.
 - A capability the server does not expose is an honest gate; no new table, action, event or port.
 - No session writes a human approval, owner or SRO signature. The Board act is a rule decision
   under the published delegation, with a distinct approver identity.
-- The mock (`docs/Conveyor-Gemba-Walk.html`) is a local reference and is not committed.
+- The mock is committed at `docs/design/game.html` (the design-pack copy, #1116); it is a visual
+  reference, never a data source. The spec and ADRs are normative.
 
 ## Links
 
