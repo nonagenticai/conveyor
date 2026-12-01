@@ -242,13 +242,24 @@ fn pull_url(base: &str, page: usize) -> String {
     )
 }
 
+/// The `last` page from a GitHub `Link` header. Absent means one page, or a stub/proxy that drops it.
+fn last_page(link: Option<&axum::http::HeaderValue>) -> Option<usize> {
+    let link = link?.to_str().ok()?;
+    link.split(',').find_map(|part| {
+        if !part.contains("rel=\"last\"") {
+            return None;
+        }
+        part.split("page=").nth(1)?.split('>').next()?.parse().ok()
+    })
+}
+
 async fn fetch_issue_page(
     client: &reqwest::Client,
     base: &str,
     token: &str,
     page: usize,
     calls: &AtomicUsize,
-) -> Result<Vec<Value>, String> {
+) -> Result<(Vec<Value>, Option<usize>), String> {
     if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
         return Err(format!("issues truncated at {MAX_CALLS} calls"));
     }
@@ -264,10 +275,12 @@ async fn fetch_issue_page(
     if !response.status().is_success() {
         return Err(format!("issues page {page}: {}", response.status()));
     }
-    response
+    let last = last_page(response.headers().get(header::LINK));
+    let batch = response
         .json()
         .await
-        .map_err(|error| format!("issues page {page}: {error}"))
+        .map_err(|error| format!("issues page {page}: {error}"))?;
+    Ok((batch, last))
 }
 
 async fn fetch_pull_page(
@@ -276,7 +289,7 @@ async fn fetch_pull_page(
     token: &str,
     page: usize,
     calls: &AtomicUsize,
-) -> Result<Vec<Value>, String> {
+) -> Result<(Vec<Value>, Option<usize>), String> {
     if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
         return Err(format!("pulls truncated at {MAX_CALLS} calls"));
     }
@@ -292,82 +305,98 @@ async fn fetch_pull_page(
     if !response.status().is_success() {
         return Err(format!("pulls page {page}: {}", response.status()));
     }
-    response
+    let last = last_page(response.headers().get(header::LINK));
+    let batch = response
         .json()
         .await
-        .map_err(|error| format!("pulls page {page}: {error}"))
+        .map_err(|error| format!("pulls page {page}: {error}"))?;
+    Ok((batch, last))
 }
 
-/// The issue pages after the ETag page, fetched in concurrent batches of [`PAGE_BATCH`]. A short
-/// page anywhere in a batch ends the sweep — GitHub's last page is the only short one.
+/// The issue pages after the ETag page. When GitHub names the last page, exactly those pages are
+/// fetched in concurrent chunks; without a Link (a stub, a stripping proxy) it walks until a
+/// short page. Both paths stay inside the shared `MAX_CALLS` budget.
 async fn issue_rest(
     client: &reqwest::Client,
     base: &str,
     token: &str,
-    start: usize,
-    calls: Arc<AtomicUsize>,
+    last: Option<usize>,
     first_full: bool,
+    calls: Arc<AtomicUsize>,
 ) -> Result<Vec<Value>, String> {
     if !first_full {
         return Ok(Vec::new());
     }
     let mut out: Vec<Value> = Vec::new();
-    let mut page = start;
-    loop {
-        let mut set = tokio::task::JoinSet::new();
-        for p in page..page + PAGE_BATCH {
-            let client = client.clone();
-            let base = base.to_owned();
-            let token = token.to_owned();
-            let calls = Arc::clone(&calls);
-            set.spawn(async move { fetch_issue_page(&client, &base, &token, p, &calls).await });
-        }
-        let mut done = false;
-        while let Some(result) = set.join_next().await {
-            let batch = result.map_err(|error| format!("issues page: {error}"))??;
-            if batch.len() < PER_PAGE {
-                done = true;
+    if let Some(last) = last.filter(|last| *last >= 2) {
+        for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
+            let mut set = tokio::task::JoinSet::new();
+            for &page in chunk {
+                let client = client.clone();
+                let base = base.to_owned();
+                let token = token.to_owned();
+                let calls = Arc::clone(&calls);
+                set.spawn(
+                    async move { fetch_issue_page(&client, &base, &token, page, &calls).await },
+                );
             }
-            out.extend(batch);
+            while let Some(result) = set.join_next().await {
+                let (batch, _) = result.map_err(|error| format!("issues page: {error}"))??;
+                out.extend(batch);
+            }
         }
+        return Ok(out);
+    }
+    let mut page = 2usize;
+    loop {
+        let (batch, _) = fetch_issue_page(client, base, token, page, &calls).await?;
+        let done = batch.len() < PER_PAGE;
+        out.extend(batch);
         if done {
             break;
         }
-        page += PAGE_BATCH;
+        page += 1;
     }
     Ok(out)
 }
 
-/// The whole pull list, fetched in concurrent batches from page 1.
+/// The whole pull list: page 1 for its Link, then the rest in concurrent chunks.
 async fn pulls_all(
     client: &reqwest::Client,
     base: &str,
     token: &str,
     calls: Arc<AtomicUsize>,
 ) -> Result<Vec<Value>, String> {
-    let mut out: Vec<Value> = Vec::new();
-    let mut page = 1usize;
-    loop {
-        let mut set = tokio::task::JoinSet::new();
-        for p in page..page + PAGE_BATCH {
-            let client = client.clone();
-            let base = base.to_owned();
-            let token = token.to_owned();
-            let calls = Arc::clone(&calls);
-            set.spawn(async move { fetch_pull_page(&client, &base, &token, p, &calls).await });
-        }
-        let mut done = false;
-        while let Some(result) = set.join_next().await {
-            let batch = result.map_err(|error| format!("pulls page: {error}"))??;
-            if batch.len() < PER_PAGE {
-                done = true;
+    let (first, last) = fetch_pull_page(client, base, token, 1, &calls).await?;
+    let mut out: Vec<Value> = first;
+    if let Some(last) = last.filter(|last| *last >= 2) {
+        for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
+            let mut set = tokio::task::JoinSet::new();
+            for &page in chunk {
+                let client = client.clone();
+                let base = base.to_owned();
+                let token = token.to_owned();
+                let calls = Arc::clone(&calls);
+                set.spawn(
+                    async move { fetch_pull_page(&client, &base, &token, page, &calls).await },
+                );
             }
-            out.extend(batch);
+            while let Some(result) = set.join_next().await {
+                let (batch, _) = result.map_err(|error| format!("pulls page: {error}"))??;
+                out.extend(batch);
+            }
         }
+        return Ok(out);
+    }
+    let mut page = 2usize;
+    loop {
+        let (batch, _) = fetch_pull_page(client, base, token, page, &calls).await?;
+        let done = batch.len() < PER_PAGE;
+        out.extend(batch);
         if done {
             break;
         }
-        page += PAGE_BATCH;
+        page += 1;
     }
     Ok(out)
 }
@@ -415,6 +444,7 @@ async fn fetch_github(
     if !response.status().is_success() {
         return Err(format!("issues page 1: {}", response.status()));
     }
+    let issue_last = last_page(response.headers().get(header::LINK));
     let etag: Option<String> = response
         .headers()
         .get(header::ETAG)
@@ -435,9 +465,9 @@ async fn fetch_github(
             client,
             base,
             token,
-            2,
-            Arc::clone(&calls),
+            issue_last,
             first_count == PER_PAGE,
+            Arc::clone(&calls),
         ),
         pulls_all(client, base, token, Arc::clone(&calls)),
     );
