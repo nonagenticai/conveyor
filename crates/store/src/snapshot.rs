@@ -149,7 +149,8 @@ pub async fn snapshot_tx(
              SELECT id, card_id, project_id, status, attempt, error_class, process_id,
                     workflow_id, workflow_step_id, capability_id, capability_agent_id,
                     parent_run_id, step_id, depth, process_version, started_at, finished_at,
-                    version, created_at, updated_at
+                    version, created_at, updated_at, scenario_keys,
+                    work_package_spec_version
                FROM run WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -160,7 +161,7 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.run_id, t.position, t.attempt, t.id), '[]'::jsonb) FROM (
              SELECT id, run_id, process_step_id, position, attempt, action, status, node_id,
                     input_hash, output_hash, duration_ms, procedure_version, started_at,
-                    finished_at, created_at, updated_at
+                    finished_at, created_at, updated_at, scenario_keys
                FROM run_step WHERE tenant_id = $1
          ) t",
         tenant_id,

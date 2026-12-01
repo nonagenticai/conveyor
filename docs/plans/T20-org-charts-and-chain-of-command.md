@@ -86,7 +86,7 @@ is non-null and matches `scope_kind`, so a work-package seat cannot silently nam
 `PK (position_id, action, decision_class)`. `position_delegation(id, position_id, from_user_id, to_user_id,
 authority_class, starts_at, ends_at, revoked_at)`.
 
-`0118_organisation_raci.sql` — `raci_assignment(id, tenant_id, subject_kind, subject_id, letter ∈ R|A|C|I, position_id,
+`0121_organisation_raci.sql` — `raci_assignment(id, tenant_id, subject_kind, subject_id, letter ∈ R|A|C|I, position_id,
 meta, version)` with the partial unique index `uq_raci_accountable ON (tenant_id, subject_kind, subject_id)
 WHERE letter = 'A'`. That index **is** D72's "exactly one A"; the `R ≠ A` rule is an action refusal because it is a
 join over rows, not a row-level constraint.

@@ -960,8 +960,10 @@ window.CONVEYOR_DELIVERY = (function () {
   }
 
   // Roll a programme up from its projects: earliest start, latest end (open while any project is
-  // open — and then the end is the snapshot clock, never a sliver at the start).
-  function rollUp(programme, members, clock) {
+  // open — and then the end is the snapshot clock, never a sliver at the start). `entry` is the
+  // snapshot's `work.progress.programme[id]`: its integrity counts are carried so the row names
+  // `done_unproven`/`inconsistent` instead of silently summing them away.
+  function rollUp(programme, members, clock, entry) {
     const dated = members.filter((row) => Number.isFinite(row.start));
     const open = members.some((row) => row.state !== "completed");
     const start = dated.length ? Math.min(...dated.map((row) => row.start)) : null;
@@ -1000,6 +1002,8 @@ window.CONVEYOR_DELIVERY = (function () {
       usd: withSpend ? sums.usd : null,
       priced: withSpend ? sums.priced : null,
       unpriced: sums.unpriced,
+      // The snapshot's programme entry: `rowHtml` names its unproven/inconsistent counts.
+      progress: entry || null,
       members,
     };
   }
@@ -1017,13 +1021,14 @@ window.CONVEYOR_DELIVERY = (function () {
   // The caller concatenates `programmes` then `standalone` (v2.js), so the history marker and
   // its rows ride the tail of `standalone`: that is the only position that renders after every
   // in-flight row without changing the caller. They are page rows, not an in-flight model row.
-  function portfolioRows(programme, index, clock, msp) {
+  function portfolioRows(programme, index, clock, msp, progress) {
     const rows = list((programme || {}).programme);
+    const programmeProgress = (progress || {}).programme || {};
     const membersOf = (id) => [...index.values()].filter((p) => p.programmeId === id);
     const programmes = rows
       .filter((row) => row.status !== "closed" && row.status !== "archived")
       .map((row) => ({
-        ...rollUp(row, membersOf(row.id), clock),
+        ...rollUp(row, membersOf(row.id), clock, programmeProgress[row.id]),
         artefacts: programmeArtefacts(msp, row.id),
       }));
     // A standalone project is public only when it is active/paused AND carries a board or a card
@@ -1040,7 +1045,7 @@ window.CONVEYOR_DELIVERY = (function () {
       ...rows
         .filter((row) => row.status === "closed")
         .map((row) => ({
-          ...rollUp(row, membersOf(row.id), clock),
+          ...rollUp(row, membersOf(row.id), clock, programmeProgress[row.id]),
           artefacts: programmeArtefacts(msp, row.id),
         }))
         .filter((row) => Number.isFinite(row.start)),
@@ -1054,7 +1059,8 @@ window.CONVEYOR_DELIVERY = (function () {
         )
         .sort((a, b) => (b.end ?? b.start) - (a.end ?? a.start)),
     ];
-    if (!completed.length) return { programmes, standalone };
+    const portfolio = (progress || {}).portfolio || null;
+    if (!completed.length) return { programmes, standalone, portfolio };
     const marker = {
       group: true,
       section: "history",
@@ -1062,7 +1068,7 @@ window.CONVEYOR_DELIVERY = (function () {
       label: "Completed · history",
       sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
     };
-    return { programmes, standalone: [...standalone, marker, ...completed] };
+    return { programmes, standalone: [...standalone, marker, ...completed], portfolio };
   }
 
   // L2: one programme's projects (completed included — a programme's history is its own)
@@ -1096,6 +1102,16 @@ window.CONVEYOR_DELIVERY = (function () {
       const tranche = key === "—" ? null : (a.stateByNumber || new Map()).get(Number(key));
       const done = rows.filter((row) => row.state === "completed").length;
       const entry = tranche && tranche.id ? snapshotTranches[tranche.id] || null : null;
+      // A snapshot without this tranche entry still carries each member row's own counts (the
+      // project fallback or the card projection): the group states their sum instead of going
+      // silent, so the tranche level is never blank while its projects have counts.
+      const memberDone = rows.reduce((acc, row) => acc + (row.done || 0), 0);
+      const memberTotal = rows.reduce((acc, row) => acc + (row.total || 0), 0);
+      const counts = entry
+        ? `${entry.done}/${entry.total} work packages`
+        : memberTotal
+          ? `${memberDone}/${memberTotal} work packages`
+          : null;
       const integrity = entry
         ? `${entry.unproven ? ` · ${entry.unproven} done_unproven` : ""}${
             entry.inconsistent ? ` · ${entry.inconsistent} inconsistent` : ""
@@ -1109,7 +1125,7 @@ window.CONVEYOR_DELIVERY = (function () {
             ? "Tranche not recorded"
             : `Tranche ${key}${tranche ? ` · ${tranche.state || "planned"}` : ""}`,
         sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed${
-          entry ? ` · ${entry.done}/${entry.total} work packages` : ""
+          counts ? ` · ${counts}` : ""
         }${integrity}`,
         progress: entry,
       });
@@ -1506,15 +1522,15 @@ window.CONVEYOR_DELIVERY = (function () {
     const packages = list((rework || {}).packages).filter((row) =>
       appliesTo(row, projectId, ref.key),
     );
-    // A card and a register package match on the card's `rework_key` (the package key) or its rule.
+    // #1160: a card and a register package match on the key alone — the materialiser writes
+    // `meta.rework_key = package.key` (`scripts/materialise-rework.py`). Rule equality is not a
+    // match: one rule spans subjects, so it would count a card of another subject as this
+    // package's materialisation and hide the package from the "not yet materialised" lane.
     const cardKeys = new Set();
     all.forEach((card) => {
       if (card.rework_key) cardKeys.add(card.rework_key);
-      if (card.rule) cardKeys.add(card.rule);
     });
-    const unmatchedRework = packages.filter(
-      (row) => !cardKeys.has(row.key) && !cardKeys.has(row.rule),
-    );
+    const unmatchedRework = packages.filter((row) => !cardKeys.has(row.key));
     return {
       projectId,
       boards,
@@ -1665,9 +1681,23 @@ window.CONVEYOR_DELIVERY = (function () {
     const runIds = new Set(runs.map((run) => run.id));
     list((work || {}).run_steps).forEach((step) => {
       if (!runIds.has(step.run_id)) return;
-      steps.set(step.run_id, (steps.get(step.run_id) || 0) + 1);
+      const rows = steps.get(step.run_id) || [];
+      rows.push(step);
+      steps.set(step.run_id, rows);
     });
-    return runs.map((run) => ({ ...run, steps: steps.get(run.id) || 0 }));
+    return runs.map((run) => {
+      const rows = (steps.get(run.id) || []).sort(
+        (a, b) =>
+          Number(a.position || 0) - Number(b.position || 0) ||
+          Number(a.attempt || 0) - Number(b.attempt || 0),
+      );
+      return {
+        ...run,
+        steps: rows.length,
+        plan: list(run.scenario_keys),
+        stepRows: rows,
+      };
+    });
   }
 
   // L4's execution record: what actually ran, what the gate said, what "done" means.
@@ -1682,16 +1712,29 @@ window.CONVEYOR_DELIVERY = (function () {
     );
     const spend = cardSpend(model, card);
     const runTable = runs.length
-      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Started</th><th>Finished</th><th>Steps</th></tr></thead><tbody>${runs
+      ? `<div class="e-table-scroll"><table class="e-table"><thead><tr><th>Run</th><th>Status</th><th>Scenario plan</th><th>Attempts (keys)</th><th>Started</th><th>Finished</th></tr></thead><tbody>${runs
           .slice(0, 8)
-          .map(
-            (run) =>
-              `<tr><td class="mono">${esc(String(run.id || "").slice(-8))}</td><td>${esc(
-                run.status || "—",
-              )}</td><td>${esc(shortDate(parse(run.started_at)))}</td><td>${esc(
-                shortDate(parse(run.finished_at)),
-              )}</td><td>${esc(run.steps)}</td></tr>`,
-          )
+          .map((run) => {
+            const plan = run.plan.length
+              ? run.plan.map((key) => `<code>${esc(key)}</code>`).join(" ")
+              : `<span class="muted">no plan</span>`;
+            const attempts = run.stepRows.length
+              ? run.stepRows
+                  .map((step) => {
+                    const keys = list(step.scenario_keys);
+                    const verified = keys.length
+                      ? keys.map((key) => `<code>${esc(key)}</code>`).join(" ")
+                      : `<span class="muted">verifies nothing</span>`;
+                    return `<span class="mono">a${esc(String(step.attempt ?? "?"))}</span> ${verified}`;
+                  })
+                  .join("<br>")
+              : `<span class="muted">no step</span>`;
+            return `<tr data-run="${esc(String(run.id || ""))}"><td class="mono">${esc(
+              String(run.id || "").slice(-8),
+            )}</td><td>${esc(run.status || "—")}</td><td>${plan}</td><td>${attempts}</td><td>${esc(
+              shortDate(parse(run.started_at)),
+            )}</td><td>${esc(shortDate(parse(run.finished_at)))}</td></tr>`;
+          })
           .join("")}</tbody></table></div>${
           runs.length > 8
             ? `<p class="muted">Showing the latest 8 of ${runs.length} runs.</p>`
@@ -1743,14 +1786,13 @@ window.CONVEYOR_DELIVERY = (function () {
       .filter((lane) => boardIds.has(lane.board_id))
       .sort(byPosition);
     const packages = list((rework || {}).packages);
-    const pkg = parent
-      ? packages.find(
-          (row) =>
-            (parent.rework_key &&
-              (row.key === parent.rework_key || row.rule === parent.rework_key)) ||
-            (parent.rule && row.rule === parent.rule),
-        ) || null
-      : null;
+    // #1160: resolve the register package on the key the materialiser writes
+    // (`meta.rework_key = package.key`). A rule match alone would render another subject's
+    // package (its story, scenarios, INVEST rows and DoD) on this card's page.
+    const pkg =
+      parent && parent.rework_key
+        ? packages.find((row) => row.key === parent.rework_key) || null
+        : null;
     return {
       projectId,
       parent,

@@ -704,7 +704,7 @@ async fn resolve_scenario_evidence(
             }
         };
         let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn, tenant, card_id, run_id, step_id,
+            &mut *conn, tenant, card_id, scenario, run_id, step_id,
         )
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
@@ -713,8 +713,9 @@ async fn resolve_scenario_evidence(
                 422,
                 "gate_evidence_not_live",
                 format!(
-                    "scenario {scenario:?} names a run or step that is not this card's; only \
-                     the gated card's own run or step verifies its scenario"
+                    "scenario {scenario:?} names a run or step that is not this card's, or \
+                     one whose recorded keys do not carry it; only a step that verifies the \
+                     scenario is its evidence"
                 ),
             ));
         }

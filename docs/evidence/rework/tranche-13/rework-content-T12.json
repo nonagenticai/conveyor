@@ -1,0 +1,797 @@
+{
+ "charter": "# Charter — T12 One organisation loop (retrospective, 2026-11-28)\n\n- **Project:** T12 'One organisation loop', track v2, ADM phase G, capability plateau, tranche 13, plan `docs/SPEC_V2.md` §12. The record's only linked issue is #88, which is closed.\n- **Sponsor:** the programme's sponsoring group, through the tranche-13 PI plan and the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. Tranche 13's authorisation is not this pack's to give: `project_in_unauthorised_tranche:T12` clears only on the tranche-12 review that #755 records.\n- **Objective:** one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited and within budget, with one benefit baselined before its transition and measured after it.\n- **Boundary:** T12 builds only the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios) plus test-only fixture rows where a refusal needs one. It adds no production table, action, module, migration, loop aggregate, second audit writer or HTTP client that bypasses the action registry. Every production stage stays with its owning slice; T12 drives it and never forks it.\n- **Dependencies:** every T slice (T0–T11, T13–T17) and P0 are closed, so no construction ordering remains. The live halves of P6 and P7 wait on the deployment slice #8 (S14), not #18, which is closed and must not be cited as the blocker. Production promotion is #852's.\n- **Success criteria:** the twelve harness scenarios compile and pass on a checked-out main; every loop transition lands one `audit_event` carrying the tenant, the actor kind and the evidence ref; the over-budget call is refused before it is made and the spend is summed from `inference_call` at call grain; and one benefit row carries both measurements with the delta attributable to the operational area. Acceptance remains open on the four items the evidence document names.\n- **Constraints:** the repository is PUBLIC, so fixtures carry no private host, tenant id or credential; thresholds come from policy rows rather than constants; no retired `rbuild` command is claimed as run, and the compile verdict is the repository's GitHub-hosted preflight.\n- **Authority:** the delivery team is accountable for the harness; the Architecture Board reviews the artefact set; the SRO accepts the project's closure at the tranche-13 review; the BCM owns the benefit attribution and the operational-area field.",
+ "soaw": {
+  "title": "Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28)",
+  "body": {
+   "assignment": "The architecture work assigns T12 V2's acceptance: one tenant drives the registered actions through every loop stage — request, PM, delivery jobs, coach interruption, kata, development project, deploy, operations incident and lesson — in one server-harness file family, and asserts the audit row, the budget refusal and the benefit attribution at each transition. This statement governs the retrospective record of a project the replay record carries as closed with meta.measured_status built, read at the 2026-11-28 snapshot under the standing delegation.",
+   "scope": "In scope is `apps/server/tests/organisation_loop.rs` with its twelve scenarios, the fixture rows a refusal needs, and the acceptance verdicts they produce. Out of scope are any production table, action, module or migration; a loop aggregate; a second audit writer; a coach, kata or development implementation inside the test; and an HTTP client that bypasses the action registry. The harness reuses `apps/server/tests/organisation_gate.rs`'s fixture pattern and `conveyor_actions::invoke`, and adds no second database harness.",
+   "responsibilities": "The programme architect authors this retrospective statement; the delivery team is accountable for the harness and its scenarios; the Architecture Board reviews the artefact set and the Phase-G review; the SRO accepts the project's closure at the tranche-13 review; the BCM is consulted because the operational-area attribution and the benefit delta are theirs; and the tenant sponsor is accountable for the gate as a whole.",
+   "acceptance_criteria": "The gate is `docs/SPEC_V2.md` §12 T12, verbatim: one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area. The design maps it to twelve scenarios, P1–P12, each naming one clause and one owner. The record carries the project as measured built; the harness exists and PR #670 merged, and the four open acceptance items are stated in the evidence and in the closure review rather than being claimed as met.",
+   "contract": "The contract is the delivery contract this pack carries: the harness drives registered actions only; each transition lands one audit row with the tenant, the actor kind and the evidence ref; spend is derived from `inference_call` at call grain and never stored; the P6/P7 live halves are separate, visibly blocked tests that are not-run with #8 rather than skipped; and no new table, action family or migration is introduced.",
+   "retrospective": "This statement is authored on 2026-11-28 for the tranche-13 rework. No contemporaneous statement of architecture work exists; the delivery was recorded in the inception pair, the evidence document and PR #670. The statement records what the brief, the analysis, the design, the record and the tree show today, and it states plainly that the design's rollout line still names a retired `rbuild --gate` command."
+  }
+ },
+ "artifacts": [
+  {
+   "title": "Stakeholder Map — T12 One organisation loop (Phase A)",
+   "phase_code": "a",
+   "plateau": "psa",
+   "artifact_kind": "matrix",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "Tenant sponsor",
+     "axis_b": "accountable for the loop as V2's acceptance; approves the gate",
+     "value": {
+      "influence": "high",
+      "interest": "high",
+      "engagement": "accountable"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "PM job",
+     "axis_b": "turns the request into a project, charter, WBS and baseline; raises the approval",
+     "value": {
+      "influence": "high",
+      "interest": "high",
+      "engagement": "responsible"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "Coach and kata jobs",
+     "axis_b": "carry one interruption and one remedy, then a kata with six Gets and a prediction",
+     "value": {
+      "influence": "medium",
+      "interest": "high",
+      "engagement": "collaborate"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "Delivery and operations jobs",
+     "axis_b": "execute the cards, deploy the digest, verify health, open the incident",
+     "value": {
+      "influence": "medium",
+      "interest": "high",
+      "engagement": "responsible"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "BCM",
+     "axis_b": "owns the operational-area attribution and the benefit baseline and delta",
+     "value": {
+      "influence": "medium",
+      "interest": "high",
+      "engagement": "consult"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "Architecture Board",
+     "axis_b": "reviews the artefact set and the Phase-G level",
+     "value": {
+      "influence": "high",
+      "interest": "medium",
+      "engagement": "review"
+     }
+    },
+    {
+     "position": 7,
+     "axis_a": "SRO",
+     "axis_b": "accepts the project's closure at the tranche-13 review",
+     "value": {
+      "influence": "high",
+      "interest": "medium",
+      "engagement": "decide"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Driver/Goal/Objective Catalog — T12 One organisation loop (Phase A)",
+     "kind": "derivation"
+    }
+   ],
+   "body": "# Stakeholder Map — T12 One organisation loop (Phase A)\n\n## Metadata\n\nType matrix; phase A; plateau psa; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13; retrospective under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The map is read from the brief's outcome and the design's stakeholder table, and it is authored by the tranche-13 rework rather than at build time.\n\n## Entries\n\nSeven groups: the tenant sponsor is accountable for the gate as V2's acceptance; the PM job turns the request into a project, charter, WBS and baseline; the coach and kata jobs carry one interruption and one remedy into one kata; the delivery and operations jobs execute the cards, deploy the digest and open the incident; the BCM owns the benefit baseline, the delta and the operational-area field; the Architecture Board reviews the artefact set; and the SRO accepts the closure. Each row states what the group gives or receives from the loop.\n\n## Links\n\nDerives from the Driver/Goal/Objective Catalog in this pack. It is used by the Requirements Catalog to name who each requirement serves, and by the closure review to name who decides the four open items.\n\n## Document\n\nThe full traceability is the design's stakeholder table at `docs/plans/inception/T12/02-architecture-design.md`, read at main@e9628d61a; this map restates it in the create action's entry schema so the artefact set carries the record rather than pointing at it."
+  },
+  {
+   "title": "Driver/Goal/Objective Catalog — T12 One organisation loop (Phase A)",
+   "phase_code": "a",
+   "plateau": "psa",
+   "artifact_kind": "catalog",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "V2 is unproven until one loop runs",
+     "axis_b": "one traceable organisation loop",
+     "value": {
+      "objective": "P1–P10 green against one sha"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "Benefits are claimed, not measured",
+     "axis_b": "one baseline → transition → delta",
+     "value": {
+      "objective": "one benefit row with both measurements"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "Acceptance could become a parallel system",
+     "axis_b": "acceptance joins owner rows",
+     "value": {
+      "objective": "zero new tables and migrations"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "A green run cannot name its proving row",
+     "axis_b": "every assertion names the row it reads",
+     "value": {
+      "objective": "a missing join is a finding, not a pass"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Requirements Catalog — T12 One organisation loop (Phase A)",
+     "kind": "derivation"
+    }
+   ],
+   "body": "# Driver/Goal/Objective Catalog — T12 One organisation loop (Phase A)\n\n## Metadata\n\nType catalog; phase A; plateau psa; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. The drivers are read from the design's driver/goal/objective table and the analysis's build-vs-reuse decision.\n\n## Entries\n\nFour rows. The first driver is that V2 is unproven until one loop runs, whose goal is one traceable organisation loop measured by P1–P10 green against one sha. The second is that benefits are claimed rather than measured, whose goal is one baseline, one transition and one delta in a single row. The third is that acceptance could become a parallel system, whose goal is that acceptance joins owner rows and adds zero tables and migrations. The fourth, added by the rework, is that a green run which cannot name the proving row is not evidence.\n\n## Links\n\nDerives from the Stakeholder Map's accountable sponsor and BCM rows. It derives the Requirements Catalog's R1–R5 in this pack, and the WBS deliverable's acceptance clause reads these objectives directly.\n\n## Document\n\nThe source table is `docs/plans/inception/T12/02-architecture-design.md` § 'Driver / goal / objective', read at main@e9628d61a. The catalog restates it in the create action's entry schema; no objective is added that the design does not carry, except the fourth, which records the analysis's finding that a grep or a primitive is not coverage."
+  },
+  {
+   "title": "Requirements Catalog — T12 One organisation loop (Phase A)",
+   "phase_code": "a",
+   "plateau": "psa",
+   "artifact_kind": "catalog",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "R1 loop",
+     "axis_b": "SPEC_V2 §12 and §9.4",
+     "value": {
+      "requirement": "one tenant drives every loop stage through registered actions",
+      "verify": "P1–P8 scenarios"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "R2 audit",
+     "axis_b": "SPEC_V2 §8.5",
+     "value": {
+      "requirement": "one audit_event per transition with tenant, actor kind and evidence ref",
+      "verify": "every_loop_transition_audited"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "R3 budget",
+     "axis_b": "SPEC_V2 §7.5",
+     "value": {
+      "requirement": "spend derived at call grain; an over-budget call refused before it is made",
+      "verify": "loop_within_budget"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "R4 benefit",
+     "axis_b": "SPEC_V2 §8.3",
+     "value": {
+      "requirement": "one benefit baselined before its transition and measured after, delta attributable to the operational area",
+      "verify": "architecture_and_benefits_acceptance"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "R5 no second store",
+     "axis_b": "SPEC_V2 §10.1 and P1",
+     "value": {
+      "requirement": "zero new tables, actions, modules or migrations",
+      "verify": "the tree diff of PR #670"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "R6 architecture capability",
+     "axis_b": "SPEC_V2 §12 P11/P12",
+     "value": {
+      "requirement": "a delivery project without a live contract is refused; Preliminary rows live",
+      "verify": "the_buildout_runs_under_the_capability"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Solution Concept Diagram — T12 One organisation loop (Phase A)",
+     "kind": "realization"
+    }
+   ],
+   "body": "# Requirements Catalog — T12 One organisation loop (Phase A)\n\n## Metadata\n\nType catalog; phase A; plateau psa; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. The requirements are the design's R1–R5 plus the capability clause the design records as P11/P12.\n\n## Entries\n\nSix rows. R1 is the loop itself, mapped to the eight stage scenarios. R2 is audit coverage, one row per transition. R3 is budget, derived at call grain with the refusal before the call. R4 is the benefit, baselined before its transition and measured after with the operational area attributable. R5 is the no-second-store rule: zero new tables, actions, modules or migrations. R6 is the architecture capability clause, which refuses a delivery project with no live contract.\n\n## Links\n\nRealises the Driver/Goal/Objective Catalog in this pack and is realised by the Solution Concept Diagram. The acceptance-criteria document's scenario table cites each requirement by id, and the closure review's open items name the requirements that remain unproven.\n\n## Document\n\nSource: `docs/plans/inception/T12/02-architecture-design.md` § 'PSA set at inception' and § 'Acceptance', read at main@e9628d61a. This catalog adds no requirement the design does not carry; it restates the six in the create action's entry schema."
+  },
+  {
+   "title": "Solution Concept Diagram — T12 One organisation loop (Phase A)",
+   "phase_code": "a",
+   "plateau": "psa",
+   "artifact_kind": "diagram",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "tenant request",
+     "axis_b": "becomes, then decomposes into",
+     "value": {
+      "target": "project → charter approval → wbs_node"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "wbs_node or card",
+     "axis_b": "assigned, bound, executed",
+     "value": {
+      "target": "card → job_binding → run → runner_artefact / inference_call"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "interruption",
+     "axis_b": "becomes, then escalates",
+     "value": {
+      "target": "coach card → kata"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "kata",
+     "axis_b": "proposes",
+     "value": {
+      "target": "development project → deploy"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "deploy failure",
+     "axis_b": "opens, then promotes",
+     "value": {
+      "target": "incident card → lesson"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "every transition",
+     "axis_b": "recorded in",
+     "value": {
+      "target": "audit_event"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Business Capability Map — T12 One organisation loop (Phase B)",
+     "kind": "realization"
+    }
+   ],
+   "body": "# Solution Concept Diagram — T12 One organisation loop (Phase A)\n\n## Metadata\n\nType diagram; phase A; plateau psa; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. The edges are the design's solution-concept catalogue, one ordered scenario per edge.\n\n## Entries\n\nSix edges. A tenant request becomes a project and decomposes into a charter approval and a `wbs_node`. A `wbs_node` or card is assigned, bound and executed through `job_binding`, `run` and `runner_artefact` or `inference_call`. An interruption becomes a coach card and escalates to a kata. A kata proposes a development project and a deploy. A deploy failure opens an incident card and promotes a lesson. Every transition is recorded in `audit_event`.\n\n## Links\n\nRealises the Requirements Catalog's R1 and R2. It is realised by the Business Capability Map and depends on the Data Entity/Data Component Catalog, which names each row the edges join.\n\n## Document\n\nSource: `docs/plans/inception/T12/02-architecture-design.md` § 'Solution concept — catalogue of edges', read at main@e9628d61a. No edge is added; each is the design's row in the create action's entry schema."
+  },
+  {
+   "title": "Business Capability Map — T12 One organisation loop (Phase B)",
+   "phase_code": "b",
+   "plateau": "hld",
+   "artifact_kind": "diagram",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "Programme management",
+     "axis_b": "project, charter, WBS, baseline and the route gate",
+     "value": {
+      "owner": "T3 (PM)"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "Delivery execution",
+     "axis_b": "cards, bindings, runs, evidence and deployment",
+     "value": {
+      "owner": "T3/T6"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "Coaching and improvement",
+     "axis_b": "one interruption, one remedy, one kata with a prediction",
+     "value": {
+      "owner": "T4/T5"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "Operations",
+     "axis_b": "incident triage, gated mitigation, postmortem and lesson",
+     "value": {
+      "owner": "T7/T8"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "Audit and assurance",
+     "axis_b": "one audit row per transition with the evidence ref",
+     "value": {
+      "owner": "V1/T11"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "Benefit realization",
+     "axis_b": "baseline before transition, measured delta after",
+     "value": {
+      "owner": "T1/T10 and the BCM"
+     }
+    },
+    {
+     "position": 7,
+     "axis_a": "Architecture governance",
+     "axis_b": "live contracts and Phase-G compliance for every delivery project",
+     "value": {
+      "owner": "T9"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Data Entity/Data Component Catalog — T12 One organisation loop (Phase C)",
+     "kind": "dependency"
+    }
+   ],
+   "body": "# Business Capability Map — T12 One organisation loop (Phase B)\n\n## Metadata\n\nType diagram; phase B; plateau hld; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. The capabilities are the owning slices the loop assembles, read from the analysis's built/partial/absent rows.\n\n## Entries\n\nSeven capabilities. Programme management (T3) supplies the project, charter, WBS, baseline and route gate. Delivery execution (T3/T6) supplies cards, bindings, runs, runner evidence and deployment. Coaching and improvement (T4/T5) supplies one interruption, one remedy and one kata with a pre-registered prediction. Operations (T7/T8) supplies incident triage, gated mitigation and the promoted lesson. Audit and assurance (V1/T11) supplies the one audit writer. Benefit realization (T1/T10 and the BCM) supplies the baseline and the measured delta. Architecture governance (T9) supplies the live contract and the Phase-G compliance that refuses a delivery project without one.\n\n## Links\n\nRealises the Solution Concept Diagram. It depends on the Data Entity/Data Component Catalog, which names the tables each capability owns, and on the Technology Standards Catalog, which names the stack each is built from.\n\n## Document\n\nSource: `docs/plans/inception/T12/02-architecture-design.md` § 'Aggregates, tables and actions' and § 'Context and boundary', read at main@e9628d61a. T12 owns none of these capabilities; the map records the assembly, not a new implementation."
+  },
+  {
+   "title": "Data Entity/Data Component Catalog — T12 One organisation loop (Phase C)",
+   "phase_code": "c",
+   "plateau": "hld",
+   "artifact_kind": "catalog",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "project, wbs_node, project_baseline",
+     "axis_b": "migrations/0044_plan_spine.sql:28,:70",
+     "value": {
+      "owner": "T1/T10",
+      "read_by": "P1/P2 and P10"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "job_catalogue, job_binding, decision",
+     "axis_b": "migrations/0040_organisation.sql:72,:162,:290; 0046_decision_ladder.sql:17",
+     "value": {
+      "owner": "T0/T2",
+      "read_by": "P2/P3 decisions"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "card, run, approval, audit_event",
+     "axis_b": "migrations/0002_domain.sql:114,:166,:196; 0001_platform.sql:167",
+     "value": {
+      "owner": "V1",
+      "read_by": "P1–P9"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "runner_run and runner_artefact",
+     "axis_b": "migrations/0041_runner.sql:21",
+     "value": {
+      "owner": "V1",
+      "read_by": "P6 and the artefact chain"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "inference_call",
+     "axis_b": "migrations/0024_s16_inference_audit.sql:10",
+     "value": {
+      "owner": "T11/T16",
+      "read_by": "P10 budget sum"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "benefit_profile, benefit_transition, benefit_measurement",
+     "axis_b": "migrations/0044_plan_spine.sql:264,:350; 0034_s18_kata_arm.sql:17",
+     "value": {
+      "owner": "T1/T10 and the BCM",
+      "read_by": "P11 benefit half"
+     }
+    },
+    {
+     "position": 7,
+     "axis_a": "trace_link",
+     "axis_b": "migrations/0002_domain.sql:303",
+     "value": {
+      "owner": "V1",
+      "read_by": "every join the harness asserts"
+     }
+    },
+    {
+     "position": 8,
+     "axis_a": "architecture_artifact and architecture_contract",
+     "axis_b": "migrations/0054_architecture.sql:144",
+     "value": {
+      "owner": "T9",
+      "read_by": "P11/P12"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Technology Standards Catalog — T12 One organisation loop (Phase D)",
+     "kind": "dependency"
+    }
+   ],
+   "body": "# Data Entity/Data Component Catalog — T12 One organisation loop (Phase C)\n\n## Metadata\n\nType catalog; phase C; plateau hld; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. Every row is an owning slice's table; T12 creates none of them.\n\n## Entries\n\nEight data components. The plan spine carries `project`, `wbs_node`, `project_baseline` and the benefit rows. The organisation tables carry the job catalogue, the job binding and the decision shape. The core domain carries `card`, `run`, `approval` and `audit_event`. The runner carries `runner_run` and `runner_artefact`. The call ledger carries `inference_call`, from which spend is summed. The benefit tables carry the profile, the transition and the measurements. `trace_link` joins them. The architecture tables carry the artefact and the contract that the capability clause reads.\n\n## Links\n\nDepends on the Business Capability Map, which names each component's owner, and on the Technology Standards Catalog, which names the store and the access layer. It is depended on by the Solution Concept Diagram, whose edges are these rows.\n\n## Document\n\nSources are the migrations named in each entry and `docs/plans/inception/T12/01-inception-analysis.md` § 'Current state', read at main@e9628d61a. The catalog is a read map; it asserts no row T12 writes."
+  },
+  {
+   "title": "Technology Standards Catalog — T12 One organisation loop (Phase D)",
+   "phase_code": "d",
+   "plateau": "hld",
+   "artifact_kind": "catalog",
+   "entries": [
+    {
+     "position": 1,
+     "axis_a": "Rust",
+     "axis_b": "the workspace and the action layer",
+     "value": {
+      "standard": "the pinned workspace toolchain; no new crate"
+     }
+    },
+    {
+     "position": 2,
+     "axis_a": "sqlx and Postgres 18",
+     "axis_b": "the store and migrations",
+     "value": {
+      "standard": "the workspace's existing migrations and query macros"
+     }
+    },
+    {
+     "position": 3,
+     "axis_a": "axum and tokio",
+     "axis_b": "the server and the action invocation path",
+     "value": {
+      "standard": "the existing server harness"
+     }
+    },
+    {
+     "position": 4,
+     "axis_a": "conveyor_actions::invoke",
+     "axis_b": "the registry entry the harness calls",
+     "value": {
+      "standard": "the same path organisation_gate.rs uses"
+     }
+    },
+    {
+     "position": 5,
+     "axis_a": "serde and the actions derive",
+     "axis_b": "spec projection and fixtures",
+     "value": {
+      "standard": "the workspace's pinned versions"
+     }
+    },
+    {
+     "position": 6,
+     "axis_a": "the test-crate harness",
+     "axis_b": "apps/server/tests/organisation_loop.rs",
+     "value": {
+      "standard": "no second DB harness; fixture pattern reused unchanged"
+     }
+    },
+    {
+     "position": 7,
+     "axis_a": "the compile verdict",
+     "axis_b": "the repository's GitHub-hosted preflight",
+     "value": {
+      "standard": "no local or retired rbuild command is claimed"
+     }
+    }
+   ],
+   "links": [
+    {
+     "to": "Solution Concept Diagram — T12 One organisation loop (Phase A)",
+     "kind": "reuse"
+    }
+   ],
+   "body": "# Technology Standards Catalog — T12 One organisation loop (Phase D)\n\n## Metadata\n\nType catalog; phase D; plateau hld; version 1; status draft; owner the programme architect; reviewer the Architecture Board; review date 2026-11-28; project T12; tranche 13. The standards are the workspace's pinned stack plus the public rules the repository adopted on 2026-11-20.\n\n## Entries\n\nSeven standards. Rust, the pinned workspace toolchain with no new crate. sqlx and Postgres 18, using the existing migrations and query macros. axum and tokio, the existing server and action invocation path. `conveyor_actions::invoke`, the registry entry the harness calls, the same path `organisation_gate.rs` uses. serde and the actions derive for spec projection and fixtures. The test-crate harness under `apps/server/tests/`, with the fixture pattern reused unchanged and no second database harness. The compile verdict is the repository's GitHub-hosted preflight; no local compiling command and no retired `rbuild` invocation is claimed.\n\n## Links\n\nReuses the Solution Concept Diagram it serves. It depends on the Data Entity/Data Component Catalog for the store and the query layer, and the closure review cites it when it states that the retired rollout command is not claimed as run.\n\n## Document\n\nSources: `Cargo.toml` and `Cargo.lock` at main@e9628d61a, `apps/server/tests/organisation_gate.rs`, and the owner direction of 2026-11-20 on the Rust preflight. The catalog records the stack the harness already uses; it adds no dependency."
+  }
+ ],
+ "documents": [
+  {
+   "category": "architecture-artifact",
+   "title": "Architecture Artefact Index — T12 (retrospective, 2026-11-28)",
+   "body": "# Architecture Artefact Index — T12 (retrospective, 2026-11-28)\n\n## Metadata\n\nThe artefact set for T12 is the seven mandatory Phase A–D artefacts on the delivery track: the Stakeholder Map, Driver/Goal/Objective Catalog, Requirements Catalog and Solution Concept Diagram at phase a, plateau psa; the Business Capability Map at phase b; the Data Entity/Data Component Catalog at phase c; and the Technology Standards Catalog at phase d. Each carries an authored body dated 2026-11-28; the owner is the programme architect, the reviewer is the Architecture Board, and the record is read at main@e9628d61a.\n\n## Entries\n\nSeven entries, one per artefact, in the order the create action requires. The Stakeholder Map names seven groups, the driver catalog four drivers, the requirements catalog six requirements R1–R6, the solution concept six edges, the capability map seven capabilities, the data catalog eight data components and the technology catalog seven standards. Every artefact is linked into the pack, so no artefact is an orphan.\n\n## Links\n\nThe seven artefacts are the PSA and HLD set the project carries in place of the missing `architecture_artifact` rows. The delivery contract and the Phase-G review in this pack cite them as the record set; the readiness gate cites this index when it states which packages the pack clears.\n\n## Document\n\nThis index is the `architecture-artifact` document the standard requires and the close gate reads. It does not duplicate the artefacts' bodies; it records that they exist, their phases and plateaus, and the snapshot at which they were authored."
+  },
+  {
+   "category": "inception-analysis",
+   "title": "Inception Analysis — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Inception Analysis — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Current state\n\nT12 adds no production slice, so its current state is the state of the seams it assembles. The plan spine, PM family, organisation rows, decision ladder, core card/run/approval/audit rows, runner evidence, call ledger and architecture tables are built. Coaching and kata are partial: the seeded coach process and `kata.open` exist, but no `coach.*` or `kata.*` action family is implemented, and T4/T5 remain the owning slices. The budget clause is partial: the inference router emits `budget_exceeded`, while no conveyor-side run refusal exists. Development and lessons are partial or absent as the design records. The acceptance harness `apps/server/tests/organisation_loop.rs` exists today with twelve scenarios, merged as PR #670.\n\n## Reuse sources\n\nThe one audit writer `crates/store/src/audit.rs:177`; the plan-spine tables and writers; the decision ladder; the PM family; the coach wiring and seeded process; runner evidence; the call ledger; the held-out kata instruments; the `organisation_gate.rs` fixture pattern; and the design inventory `docs/design/data/actions.json`, which lacks four loop families and is therefore a source, not the plan. Each source is cited at a symbol or a migration line in the design.\n\n## Build vs reuse\n\nBuild only the acceptance harness, a test-crate file family under `apps/server/tests/`. Reuse every production stage with its slice, the fixture pattern and `conveyor_actions::invoke`. Refuse a loop aggregate or table, a second audit writer, a coach/kata/development implementation inside the test, and an HTTP client that bypasses the registry. The repository is public, so fixtures carry no private host, tenant id or credential.\n\n## Risks\n\nFive risks carry forward. A blocker unmerged would stop the harness compiling, so each part is checked before it is claimed. The audit primitive can be mistaken for coverage, so P9 counts `audit_event` per transition and fails on a missing row. No conveyor-side budget refusal existed at analysis time, so P10 fails rather than passes until one exists. The live halves of P6 and P7 wait on the deployment slice #8 (S14), and #18 is closed and must not be cited. Benefit attribution can degrade to prose, so the operational area is a `benefit_profile` field and `benefits.transition_upsert` stores both measurements."
+  },
+  {
+   "category": "architecture-analysis",
+   "title": "Architecture Analysis — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Architecture Analysis — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Current state\n\nThe loop's seams are built at row level: the plan spine, PM family, organisation and decision rows, core domain, audit writer, runner evidence, call ledger and architecture capability all exist. Coaching, kata, development and lessons are partial: the seeded processes and some read halves exist, while the action families are the owning slices' work. The budget refusal is absent on the conveyor side; the observed refusal is the inference router's. The acceptance harness exists with twelve scenarios, merged as PR #670 (`64f3d6e`), and no new table, action, module or migration was introduced.\n\n## Options considered\n\nFour options were settled at inception. D1: drive the action registry through `conveyor_actions::invoke` rather than a black-box HTTP suite, accepting that the UI is not proved. D2: one ordered scenario per part on one seeded tenant with no loop table, so every transition is observable and a missing join is a finding. D3: derive budget at call grain from the ledger with a pinned price version rather than storing cost, which exposes the absent refusal instead of masking it. D4: keep the live halves as separate, visibly blocked tests that are not-run with #8, never skipped.\n\n## Risks\n\nThe five analysis risks remain the architecture's risks: a blocker unmerged stops the harness compiling; the audit primitive is mistaken for coverage; the budget refusal is absent conveyor-side; the live halves wait on #8; and benefit attribution degrades to prose. Each has a named check in the acceptance criteria, and the closure review carries the four that are still open as open items rather than resolving them by assertion.\n\n## Dependency map\n\nT12 depends on every T slice (T0–T11, T13–T17) and P0, all of which are closed. Its P6/P7 live halves depend on the deployment slice #8 (S14), not #18. The tranche-13 authorisation belongs to #755's tranche-12 review, and production promotion belongs to #852. The benefit clause depends on the BCM's operational-area field and the two measurements in one row."
+  },
+  {
+   "category": "architecture-design",
+   "title": "Architecture Design — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Architecture Design — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Context and boundary\n\nT12 is V2's acceptance. Its own surface is the acceptance harness plus assembly-only fixture rows where a refusal needs one. It adds no second store: no table, read model, event stream, migration or action family. Every fact is read from its owning slice and joined by pinned refs through `trace_link`. T12 proves T3–T8, T11, T13, T9 and T10; it does not build them, and an absent stage fails its scenario. The live halves of P6 and P7 wait on #8.\n\n## Aggregates, tables and actions\n\nThe harness reads the plan-spine tables (`wbs_node`, `project_baseline`, the benefit tables) owned by T1/T10 and driven by `pm.*` and `benefits.*`; the organisation rows (`job_catalogue`, `job_binding`, `decision`) owned by T0/T2 and driven by `jobs.*`, `job_bindings.*` and `ladder.*`; the core rows (`card`, `run`, `approval`, `audit_event`) and runner evidence owned by V1 and driven by `cards.*` and `runs.*`; and the call ledger `inference_call` owned by T11/T16. The coach, kata, development and lesson families are the owning slices' work. T12's only writes are fixtures and the actions under test.\n\n## Decisions\n\nD1: drive the action registry, not HTTP. D2: one ordered scenario per part on one seeded tenant; no loop table. D3: budget derived at call grain, never stored. D4: live halves are separate, visibly blocked tests, never skipped. The consequences are recorded in the analysis: the UI is not proved, a missing join is a finding, the absent refusal is exposed, and the evidence stays honest while #8 is open.\n\n## Acceptance\n\nThe gate is the quoted `SPEC_V2` §12 clause. The twelve scenarios P1–P12 map each clause to one scenario and one owner, and the acceptance-criteria document in this pack carries the table. No test is claimed to pass by this document; the harness and its merge are the evidence, and the four open items are stated.\n\n## Architecture artefacts\n\nThe seven Phase A–D artefacts in this pack are the project's architecture record: the stakeholder map, the driver/goal/objective catalog, the requirements catalog, the solution concept, the business capability map, the data entity/data component catalog and the technology standards catalog. They are listed in the architecture-artifact index and governed by this design."
+  },
+  {
+   "category": "statement-of-architecture-work",
+   "title": "Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Statement of Architecture Work — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Assignment\n\nThe architecture work assigns T12 V2's acceptance: one tenant drives the registered actions through every loop stage in one server-harness file family and asserts the audit row, the budget refusal and the benefit attribution at each transition. This is the retrospective statement for a project the replay record carries as closed at version 12 with `meta.measured_status` built — a row whose `updated_at` 2026-11-27T03:02:59Z arrived with the record copy taken at 2026-11-28T17:04:57.486Z — read at the 2026-11-28 snapshot under the standing delegation.\n\n## Scope\n\nIn scope: `apps/server/tests/organisation_loop.rs` with its twelve scenarios and the fixture rows a refusal needs. Out of scope: any production table, action, module or migration; a loop aggregate; a second audit writer; a coach, kata or development implementation inside the test; and an HTTP client that bypasses the action registry. The harness reuses `organisation_gate.rs`'s fixture pattern and adds no second database harness.\n\n## Responsibilities\n\nThe programme architect authors this statement; the delivery team is accountable for the harness; the Architecture Board reviews the artefact set and the Phase-G level; the SRO accepts the closure at the tranche-13 review; the BCM is consulted on the operational-area attribution and the delta; and the tenant sponsor is accountable for the gate as a whole.\n\n## Acceptance criteria\n\nThe gate is `SPEC_V2` §12 T12 verbatim, mapped to P1–P12. The record carries the project as measured built and the harness merged as PR #670. The four open acceptance items — P7's live half unexercised, the rollback exercise not run, no conveyor-side budget refusal and no live benefit delta — are stated, not claimed as met. The compile verdict is the repository's GitHub-hosted preflight, not a retired `rbuild` command.\n\n## Contract\n\nThe contract is the delivery contract this pack carries: registry-driven actions only; one audit row per transition with tenant, actor kind and evidence ref; spend derived at call grain; the P6/P7 live halves visibly not-run with #8; and no new table, action family or migration."
+  },
+  {
+   "category": "user-stories",
+   "title": "User stories — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# User stories — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Personas\n\nThe tenant sponsor, accountable for V2's acceptance; the PM job, which turns a request into a governed project; the coach and kata jobs, which carry one interruption into one improvement; the delivery and operations jobs, which execute, deploy and open the incident; and the BCM, who owns the benefit's baseline and measured delta.\n\n## Stories\n\nAs a tenant sponsor, I want one request to travel the whole organisation loop and be audited at every transition, so that V2's acceptance is proved end to end rather than asserted per slice. As a PM job, I want each card I create to name its binding, inputs and acceptance, so that delivery can start from the record alone. As a coach job, I want a repeated failure to open exactly one improvement, so that the loop improves rather than duplicates. As a delivery job, I want a deploy to be verified by its digest and a failure to open one incident, so that operations sees the truth. As a BCM, I want a benefit baselined before its transition and measured after, so that the delta is attributable to the operational area.\n\n## Scenarios\n\nEach story maps to the harness scenarios: `request_to_pm`, `pm_to_delivery_jobs`, `delivery_to_one_coach_card`, `coach_escalation_opens_kata`, `kata_adoption_to_development_project`, `development_project_deploy_and_live_verify`, `deploy_failure_to_incident`, `incident_to_promoted_lesson`, `every_loop_transition_audited`, `loop_within_budget`, `architecture_and_benefits_acceptance` and `the_buildout_runs_under_the_capability`.\n\n## Verify\n\n`cargo test -p conveyor-server --test organisation_loop` on a checked-out main. The deployment probe is `curl -fsS https://<deployed-host>/health` at tag `sha-64f3d6e`; the four open items are not claimed as passing by this document."
+  },
+  {
+   "category": "acceptance-criteria",
+   "title": "Acceptance criteria — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Acceptance criteria — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Scenarios\n\nP1 request → PM: a governed project with charter, WBS and baseline exists and the PM approval is refused without it. P2 PM → delivery: each card names a binding, inputs and acceptance and carries one live run. P3 delivery → coach: one coach card, one triage, one remedy, and a repeat escalates. P4 coach → kata: six Gets, an evidence set and a prediction, and a second kata is refused. P5 kata → development: a development project or a config change, with no self-approval. P6 development → deploy: lane, CI, review, merge, digest deploy, rollback and health. P7 deploy → incident: one incident card and an approved `ops:write` after a dry run. P8 incident → lesson: two refs and review promote, and a one-off stays a runbook change. P9 all audited: one `audit_event` per transition with tenant, actor kind and evidence ref. P10 within budget: an over-budget call refused before the call, with cost from the ledger. P11 architecture and benefit: a delivery project without a live contract is refused, and a benefit carries both measurements. P12 buildout under the capability.\n\n## Verify commands\n\nThe harness command is `cargo test -p conveyor-server --test organisation_loop`. The deployment probe is `curl -fsS https://<deployed-host>/health` at tag `sha-64f3d6e` (digest `sha256:84c75723…`, 2026-11-24T21:00:07Z). The compile verdict is the repository's GitHub-hosted preflight.\n\n## Results\n\nThe harness exists and PR #670 merged as `64f3d6e`. The record's evidence document states the loop is constructed and proven in the harness and that the acceptance is open: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side gate, and no live benefit delta is claimed. Those four are the open items the closure review carries.\n\n## Status\n\nThe acceptance is open, and this document does not claim it met. The tranche-13 authorisation is #755's; until the tranche-12 review records continue, `project_in_unauthorised_tranche:T12` stays open and the factory may not run."
+  },
+  {
+   "category": "definition-of-ready",
+   "title": "Definition of ready — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Definition of ready — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Independent\n\nThe unit is one pack and one readiness set confined to `docs/evidence/rework/tranche-13/**`, `docs/evidence/record/inputs/tr13/**` and the `acceptance/programme/T12.toml` gate text. It is file-disjoint from the other tranche lanes, and its only ordering is the typed acceptance dependency on #755.\n\n## Negotiable\n\nThe outcome is fixed: the readiness rows, the pack's acceptance by the offline checker at a pinned snapshot, the manifest's gate text and the closure review. The pack's prose, the WSJF integers and the closure review's wording are settled at delivery against the snapshot.\n\n## Valuable\n\nThe unit clears six of T12's seven open packages, publishes the declared closure output and removes the manifest's false 'NOT built' claim, handing #755 a tranche whose only remaining step is authorisation. The benefit is enabling: T12 is V2's acceptance harness, and B1 is realised through it rather than by it.\n\n## Estimable\n\nThe baseline is `main@e9628d61a`; every cited path resolves there; the replay record, the ten record acts and every acceptance command are named. The tranche-9 lane measured the same shape at ten acts and one pack, so the estimate is a measured one.\n\n## Small\n\nOne issue, one branch `issue/968-tranche-13`, one PR opened at execution. One member, one pack, one readiness set and one manifest edit.\n\n## Testable\n\nEvery scenario carries a `@verify` id and an exact command; the readiness assertion reads the fresh snapshot's cadences, WSJF, PI outputs and retro lesson; the checker reads the pack against the snapshot; the dry run names the single authorisation refusal.\n\n## Dependencies\n\n`acceptance-blocked-by #755` only, sourced from the tranche-13 entry criterion in `seed/programme-definition.json`. There is no `blocked-by` edge, so the issue is not `status:blocked`; the other tranche lanes are related, not ordered."
+  },
+  {
+   "category": "definition-of-done",
+   "title": "Definition of done — T12 One organisation loop (retrospective, 2026-11-28)",
+   "body": "# Definition of done — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Acceptance criteria\n\nOne row per scenario, keyed by its `@verify` id: v1-tr13-readiness-rows (the four cadences at `tranche-13`, the WSJF 9,5,8,8, both PI outputs at unit `tranche-13` and the retro lesson), v1-tr13-gate (the dry run's exact planned-tranche refusal), v1-tr13-pack (the checker green with `--closes true`), v1-tr13-manifest (pin closed and no 'NOT built'), v1-tr13-closure (the four closure-review headings with the open items), v1-tr13-receipt (green after #755) and v1-tr13-exit (exit 0 after #755).\n\n## Evidence at completion\n\nEach row names the command's result and the head sha at which it ran. The readiness gate records the snapshot path, its `git_sha`, its `generated_at` and the exact commands with their exits. The receipt and exit rows are execution-phase and are not claimed before #755.\n\n## Repo gate\n\nThe repository's local gates: `promote-record.py --check`, `build-docs.py --check`, `check-docs.cjs`, `check-data.cjs`, `check-standards.cjs` and `git diff --check`. The compile verdict, where a Rust change were made, is the GitHub-hosted preflight; this unit makes no Rust change.\n\n## Merge and closure\n\nNo PR is opened in this preparation: the unit's acceptance is execution-blocked by #755. The PR, its merge, the factory run, the receipt and the tranche-13 exit are the post-authorisation act on the same branch and issue."
+  }
+ ],
+ "registers": {
+  "risk": [
+   {
+    "code": "T12-R1",
+    "title": "A blocker unmerged stops the harness compiling",
+    "body": "If any T slice the harness drives is unmerged, the harness cannot compile and no green suite may be claimed. The analysis names the check: the expected action names and the loop-test listing must resolve before each part is written, and the design states no test is claimed to pass from a grep.",
+    "status": "mitigated",
+    "probability": "low",
+    "impact": 3,
+    "severity": "medium",
+    "response": "Check each driven action and the test listing before claiming a part; the harness landed only after its blockers merged.",
+    "review_at": "2026-12-12",
+    "meta": {
+     "owner": "the programme architect (conveyor-e2e)"
+    },
+    "links": {
+     "cards": [],
+     "requirements": [
+      "docs/plans/inception/T12/02-architecture-design.md#acceptance"
+     ],
+     "decisions": []
+    }
+   },
+   {
+    "code": "T12-R2",
+    "title": "The audit primitive is mistaken for coverage",
+    "body": "The one audit writer exists, but coverage is a property of the transitions, not of the primitive. P9 must count `audit_event` per transition and fail on a missing row, or a green suite says nothing about the audit clause.",
+    "status": "mitigated",
+    "probability": "medium",
+    "impact": 4,
+    "severity": "high",
+    "response": "every_loop_transition_audited asserts one row per transition with tenant, actor kind and evidence ref.",
+    "review_at": "2026-12-12",
+    "meta": {
+     "owner": "the programme architect (conveyor-e2e)"
+    },
+    "links": {
+     "cards": [],
+     "requirements": [
+      "docs/plans/inception/T12/02-architecture-design.md#acceptance"
+     ],
+     "decisions": []
+    }
+   },
+   {
+    "code": "T12-R3",
+    "title": "No conveyor-side budget refusal",
+    "body": "The observed refusal is the inference router's `429 budget_exceeded`; `git grep -n budget_exceeded -- crates apps/server` found no conveyor-side run gate at analysis time. P10 therefore fails rather than passes until a spend gate exists, and the closure review records it as an open item.",
+    "status": "open",
+    "probability": "high",
+    "impact": 4,
+    "severity": "high",
+    "response": "Carried as an open acceptance item; the loop's budget sum is still derived from `inference_call` at call grain.",
+    "review_at": "2026-12-12",
+    "meta": {
+     "owner": "the programme architect (conveyor-e2e)"
+    },
+    "links": {
+     "cards": [],
+     "requirements": [
+      "docs/plans/inception/T12/02-architecture-design.md#acceptance"
+     ],
+     "decisions": []
+    }
+   },
+   {
+    "code": "T12-R4",
+    "title": "The live halves wait on the deployment slice",
+    "body": "P6's and P7's live halves wait on #8 (S14), not #18, which is closed. A test that silently skips them would overstate the acceptance; the design instead keeps them as separate, visibly blocked tests that are not-run with #8.",
+    "status": "open",
+    "probability": "medium",
+    "impact": 3,
+    "severity": "medium",
+    "response": "D4: visibly blocked, never skipped. The closure review names P7's live half as unexercised.",
+    "review_at": "2026-12-12",
+    "meta": {
+     "owner": "the programme architect (conveyor-e2e)"
+    },
+    "links": {
+     "cards": [],
+     "requirements": [
+      "docs/plans/inception/T12/02-architecture-design.md#acceptance"
+     ],
+     "decisions": []
+    }
+   },
+   {
+    "code": "T12-R5",
+    "title": "Benefit attribution degrades to prose",
+    "body": "If 'operational area' is not a field of the benefit profile, the delta cannot be attributed and the benefit clause becomes a narrative. The check is that the operational area is a `benefit_profile` field and that `benefits.transition_upsert` stores both measurements.",
+    "status": "open",
+    "probability": "medium",
+    "impact": 4,
+    "severity": "high",
+    "response": "The BCM owns the field; no live delta is claimed until both measurements exist in one row.",
+    "review_at": "2026-12-12",
+    "meta": {
+     "owner": "the programme architect (conveyor-e2e)"
+    },
+    "links": {
+     "cards": [],
+     "requirements": [
+      "docs/plans/inception/T12/02-architecture-design.md#acceptance"
+     ],
+     "decisions": []
+    }
+   }
+  ],
+  "issue": [
+   {
+    "code": "T12-I1",
+    "title": "The closure review was never published",
+    "body": "The record declares closure-review as T12's closure output while no closure-review document existed for it. The published snapshot says the project is closed, so the audit carries `closed_without_closure_review:T12`; this pack authors the review with its four open items and carries it as the `closure_review` a closing pack supplies, so the factory publishes it when it runs.",
+    "status": "open"
+   },
+   {
+    "code": "T12-I2",
+    "title": "The manifest's gate text contradicted the record",
+    "body": "`acceptance/programme/T12.toml` said 'T12 is NOT built' while the record carries `meta.measured_status: built` and the evidence records the merged harness. The pack reconciles the text to the delivered-acceptance statement and moves the `T12-project` pin to `closed`, the state the replay row carries.",
+    "status": "open"
+   },
+   {
+    "code": "T12-I3",
+    "title": "P7's live half is unexercised by owner ruling",
+    "body": "The owner ruled on 2026-11-24 that P7's live half would not be exercised in this acceptance. The harness therefore proves the card path but not the live effect; the closure review carries it as an open item rather than a pass.",
+    "status": "open"
+   },
+   {
+    "code": "T12-I4",
+    "title": "The published snapshot and the replay record disagree on the status",
+    "body": "The published snapshot `docs/design/data/programme.json` records T12 as closed at version 12 while the pre-reset replay read `active`; the record was then replaced by a copy of the promoted production state and both now read `closed` at version 12. This pack edits neither record's status.",
+    "status": "open"
+   }
+  ],
+  "assumption": [
+   {
+    "code": "T12-A1",
+    "title": "Fixtures are test-only",
+    "body": "Where a refusal needs a row, the harness uses test-only fixtures through the existing helper, never a new seed entry. The analysis records the default and the design's boundary forbids a production seed change.",
+    "status": "met"
+   },
+   {
+    "code": "T12-A2",
+    "title": "The operational area is a benefit-profile field",
+    "body": "The benefit clause's attribution assumes the operational area is a field of `benefit_profile`, owned by the BCM, and that `benefits.transition_upsert` stores both the baseline and the measured value. If either is false, the benefit clause cannot be accepted.",
+    "status": "open"
+   },
+   {
+    "code": "T12-A3",
+    "title": "The organisation-gate fixture pattern is reusable unchanged",
+    "body": "The harness reuses `apps/server/tests/organisation_gate.rs`'s fixture pattern and `conveyor_actions::invoke` rather than standing up a second database harness. PR #670 landed on that assumption.",
+    "status": "met"
+   }
+  ],
+  "dependency": [
+   {
+    "code": "T12-D1",
+    "title": "T12 depends on every T slice and P0",
+    "body": "The project row records needs edges to T0–T11, T13–T17 and P0. All are closed, so no construction ordering remains; the harness drives their actions in one process.",
+    "status": "met"
+   },
+   {
+    "code": "T12-D2",
+    "title": "The live halves depend on the deployment slice #8",
+    "body": "P6's and P7's live halves wait on #8 (S14), the deployment slice, and never on #18, which is closed. The dependency is recorded rather than resolved: the live halves remain visibly not-run.",
+    "status": "open"
+   },
+   {
+    "code": "T12-D3",
+    "title": "The tranche-13 authorisation depends on #755",
+    "body": "Tranche 13 is planned; only the tranche-12 review that #755 records may authorise it. The factory refuses a planned tranche, so this pack's execution waits on that act, not on any file.",
+    "status": "open"
+   },
+   {
+    "code": "T12-D4",
+    "title": "Promotion depends on #852",
+    "body": "This pack writes the replay copy only. Production promotion belongs to #852; no write in this lane reaches production.",
+    "status": "closed"
+   }
+  ],
+  "benefit": [
+   {
+    "code": "T12-B1",
+    "title": "Auditable decisions — B1, enabling",
+    "body": "Every loop transition lands one `audit_event` with tenant, actor kind and evidence ref, so the organisation's decisions are auditable end to end. T12 is enabling: it proves the audit property the other slices implement, and B1 is realised through it rather than by it.",
+    "status": "open"
+   },
+   {
+    "code": "T12-B2",
+    "title": "Predictable delivery — B6, enabling",
+    "body": "The acceptance harness makes the whole delivery loop's status measurable at one sha: a missing stage fails its scenario and a missing join is a finding. T12 is enabling here too; the benefit accrues to the programme that runs the loop, and no live delta is claimed.",
+    "status": "open"
+   }
+  ]
+ },
+ "delivery_contract": {
+  "title": "Delivery Contract — T12 One organisation loop (retrospective, 2026-11-28)",
+  "body": {
+   "commitments": "T12 delivers V2's acceptance as one traceable loop: one tenant drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions, every transition lands one `audit_event`, spend is summed from `inference_call` at call grain with the pinned price version, and one benefit is baselined before its transition and measured after it with the operational area attributable. The harness adds no production surface.",
+   "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record and the tree. The record carries T12 active with `meta.measured_status: built`, `meta.adm_phase: G`, `meta.plateau: capability`, expected outputs project-brief and evidence, and closure output closure-review. The tree carries `apps/server/tests/organisation_loop.rs` with its twelve scenarios, merged as PR #670 (`64f3d6e`). The design's rollout names `rbuild --gate`; rbuild was retired by the owner on 2026-11-20, so this contract records the repository's GitHub-hosted preflight as the compile verdict and claims no run of a retired command.",
+   "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Phase-G review records the level consistent for the record set at the 2026-11-28 snapshot, and the closure decision is taken by an approver other than the requester.",
+   "manifest": "acceptance/programme/T12.toml — the gate's manifest for this project. Its `T12-project` pin reads closed, which matches the replay row this pack is verified against; its gate text is reconciled by this pack from the false 'NOT built' claim to the delivered-acceptance statement with the open items named.",
+   "acceptance_at": "2026-11-28",
+   "retrospective": "This delivery contract is authored retrospectively for the tranche-13 rework. The build carried no contemporaneous contract, so the commitments are read from the inception pair, the evidence document, the record and the tree at the 2026-11-28 snapshot, and they are not presented as an earlier agreement.",
+   "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+  }
+ },
+ "wbs_deliverable": {
+  "title": "V2's acceptance — one tenant drives the whole organisation loop through the registered actions, audited and within budget, with one benefit baselined and measured",
+  "business_value": 9,
+  "time_criticality": 5,
+  "risk_reduction": 8,
+  "job_size": 8
+ },
+ "review": {
+  "level": "consistent",
+  "findings": "This retrospective Phase-G review records the level consistent for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. The register's measured set for T12 is seven open packages. The replay record carries T12 closed at version 12 with `updated_at` 2026-11-27T03:02:59Z — a timestamp older than today's record, so the row arrived with the record copy taken at 2026-11-28T17:04:57.486Z rather than being written on this record — with meta.measured_status built and closure_outputs [closure-review] unpublished, which the audit carries as closed_without_closure_review:T12 and unpublished_declared_output:T12. The pack authors the closure and the closure review, which publish the declared closure output when the factory runs. It carries the delivery contract that clears contract_missing:T12, and the seven Phase A–D artefacts, the Statement of Architecture Work, the charter, the five register kinds and the WBS deliverable that mandatory_artefacts:T12 requires, together with both declared output bodies. It does not clear project_in_unauthorised_tranche:T12, which is P0 and clears only on the sponsoring group's authorisation recorded by #755; the two tranche-scope cadence packages are resolved by the readiness rows in this same unit. The level is consistent rather than compliant because the acceptance is open on four items — P7's live half unexercised, the rollback not run, no conveyor-side budget refusal and no live benefit delta — and the closure carries them as open items. Naming those is the honest level; a compliant claim would overstate a record whose acceptance the evidence document itself states is open.",
+  "evidence": {
+   "snapshot": "/tmp/snap-13",
+   "record": "replay copy at schema 110, 127.0.0.1:55458",
+   "packages_resolved": [
+    "closed_without_closure_review:T12",
+    "unpublished_declared_output:T12",
+    "contract_missing:T12",
+    "mandatory_artefacts:T12",
+    "pi_cadence_missing:tranche-13",
+    "backlog_refinement_missing:tranche-13"
+   ],
+   "packages_left_standing": [
+    "project_in_unauthorised_tranche:T12"
+   ],
+   "artefacts": 7,
+   "documents": 9,
+   "registers": 5,
+   "open_acceptance_items": 4
+  }
+ },
+ "project_brief_output": "# T12 — One organisation loop (retrospective projection, 2026-11-28)\n\n## Outcome\n\nOne tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, audited and within budget.\n\n## Boundary\n\nIn scope: the end-to-end acceptance harness, one test-crate family under `apps/server/tests/` that drives the registered actions through every loop stage and asserts the audit row, the budget refusal and the benefit attribution. Out of scope: any production table, action, module or migration; a loop aggregate; a second audit writer; an implementation of any stage inside the test; an HTTP client that bypasses the action registry.\n\n## Reuse sources\n\n`crates/store/src/audit.rs:177` (the one audit writer); `migrations/0044_plan_spine.sql:28` and `crates/actions/src/spine/mod.rs:1889` (WBS, baselines, benefits); `migrations/0046_decision_ladder.sql:17` (the decision shape); `crates/actions/src/pm/mod.rs:256` (the PM family); `crates/actions/src/board/pull.rs:149` (coach wiring); `migrations/0041_runner.sql:21` (run evidence); `migrations/0024_s16_inference_audit.sql:10` (the call ledger); `crates/store/src/eval/runs.rs:2` and `migrations/0034_s18_kata_arm.sql:17` (held-out instruments); `apps/server/tests/organisation_gate.rs:1` (the fixture pattern).\n\n## Inception units\n\n`docs/plans/inception/T12/01-inception-analysis.md` (live `01a1ee5f-b75b-76ee-93f3-62903c1661ba`, published 2026-11-21) and `02-architecture-design.md` (live `01a1ee5f-c33a-70bd-8cb2-a8ca3b379634`, published 2026-11-21). Both are published; the inception gate is met.\n\n## Dependencies\n\nEvery T slice (T0–T11, T13–T17) and P0, all closed. The live halves of P6 and P7 wait on the deployment slice #8 (S14), not #18. The tranche-13 authorisation is #755's; promotion is #852's.\n\n## Acceptance\n\nThe gate: one tenant runs the whole loop audited and within budget, with one benefit baselined before its transition and measured after. Verify: `apps/server/tests/organisation_loop.rs` (12 scenarios) and the deployment probe at tag `sha-64f3d6e`. The acceptance is open on four items, all stated in the evidence and the closure review.\n\n## Capabilities\n\n`program_management` — owns the loop's acceptance; no slice may fork the harness. Enabling for B1 (auditable decisions) and B6 (predictable delivery).\n\n## Plan\n\n`docs/SPEC_V2.md` §12 row T12 and §9.4. Delivery unit #88 (closed); harness merged as PR #670. Target tranche 13 — planned; authorised only by the tranche-12 review that #755 records.",
+ "evidence_output": "# Evidence — T12 One organisation loop (retrospective projection, 2026-11-28)\n\n## Claim\n\nT12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach interruption → kata → development project → deploy/live verify → operations incident → lesson, with every transition audited and the loop within budget, and one benefit baselined and read by the acceptance harness. The project's acceptance is open: the live half of P7 was not exercised (owner ruling 2026-11-24).\n\n## Evidence\n\n`apps/server/tests/organisation_loop.rs` (12 scenarios), including `request_to_pm`, `development_project_deploy_and_live_verify`, `deploy_failure_to_incident`, `incident_to_promoted_lesson`, `every_loop_transition_audited`, `loop_within_budget` and `architecture_and_benefits_acceptance`. PR #670, merge `64f3d6ec370da089cefa46b4d8b6b80092ac98ad` (head `e65552f0`). The deployed P6 service answered `GET /health` 200 at digest `sha256:84c75723…`, tag `sha-64f3d6e`, 2026-11-24T21:00:07Z.\n\n## Verification\n\n`cargo test -p conveyor-server --test organisation_loop` on a checked-out main; the deployment probe is `curl -fsS https://<deployed-host>/health` at the tag above. The compile verdict is the repository's GitHub-hosted preflight; no retired `rbuild` command is claimed.\n\n## Links\n\n`docs/plans/inception/T12/{00-project-brief,01-inception-analysis,02-architecture-design}.md`; `docs/plans/T12/evidence.md`; issue #88; PR #670; this pack's closure review and readiness gate.\n\n## Gap\n\nThe acceptance is open and this document does not claim it: P7's live half is not exercised (owner ruling 2026-11-24); the rollback exercise was not run; the budget binding is an open question and the observed refusal is the inference router's `429 budget_exceeded`, not a conveyor-side spend gate; and no live benefit delta is claimed. The record read `active` at the 17:03:33Z snapshot and `closed` at the later one because the record was replaced at 17:04:57.486Z by a copy of the promoted production state; the closed row's `updated_at` is 2026-11-27T03:02:59Z, predating today's record, and this copy's audit holds no close action for T12; the closure review this pack authors is its declared closure output, and the closure is taken with the four items carried.",
+ "closure": "T12 closes with its delivered capability recorded and its four open acceptance items carried rather than resolved by assertion. The acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios) merged as PR #670 (`64f3d6e`) and the deployed P6 service answered `GET /health` 200 at digest `sha256:84c75723…` on 2026-11-24T21:00:07Z. P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side spend gate, and no live benefit delta is claimed. The closure is taken on the delivered capability and the recorded gaps; the tranche-13 review's continue, pause or stop decision remains the sponsoring group's.",
+ "closure_review": "# Closure review — T12 One organisation loop (retrospective, 2026-11-28)\n\n## Outcome vs acceptance\n\nThe gate is `SPEC_V2` §12 T12: one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area. The harness `apps/server/tests/organisation_loop.rs` carries twelve scenarios mapped to P1–P12, PR #670 merged as `64f3d6e`, and the deployed P6 service answered `GET /health` 200 at digest `sha256:84c75723…` on 2026-11-24T21:00:07Z. The outcome is therefore constructed and partially proved, not fully accepted.\n\n## Evidence\n\nThe harness file family and its twelve scenarios; PR #670 (merge `64f3d6ec370da089cefa46b4d8b6b80092ac98ad`, head `e65552f0`); the health probe at tag `sha-64f3d6e`; the audit writer `crates/store/src/audit.rs:177`; the call ledger `migrations/0024_s16_inference_audit.sql:10`; and this pack's artefacts, documents, registers, WBS deliverable and delivery contract, read at the 2026-11-28 snapshot under the standing delegation.\n\n## Open items\n\nFour items are open and carried, not resolved. First, P7's live half was not exercised (owner ruling 2026-11-24). Second, the rollback exercise was not run. Third, the budget binding is an open question — tenant, programme or job binding, with tenant defaults and per-binding defaults — and the observed refusal is the inference router's `429 budget_exceeded`, not a conveyor-side spend gate. Fourth, no live benefit delta is claimed; `architecture_and_benefits_acceptance` is a harness test.\n\n## Decision\n\nThe record set is consistent with the delivered tree and the record, and this review records the level consistent: it does not claim the acceptance met while the four items above are open. The replay row is closed at version 12 with `updated_at` 2026-11-27T03:02:59Z and `meta.measured_status` built, and this closure review is its declared closure output. The timestamp predates today's record, so the row arrived with the record copy taken at 2026-11-28T17:04:57.486Z: this copy's audit holds no `projects.close` for T12 at any date, and the state discontinuity proves a replacement rather than an act — the pre-reset copy had tranches 0–6 closed and 7 authorised, while the present copy has 0–3 closed, 4 authorised and 5–13 planned, which no forward-only action can produce. The closure is taken on the delivered capability and the recorded gaps. The SRO's continue, pause or stop decision at the tranche-13 review remains the sponsoring group's, not this document's."
+}

@@ -1149,6 +1149,54 @@ const SNAPSHOT = {
     ],
   },
   work: {
+    // #1129: the snapshot’s derived progress. The portfolio total is the L1 summary’s; the
+    // programme entry carries integrity counts; the tranche map is deliberately EMPTY so the
+    // group’s member-sum fallback is exercised, not bypassed.
+    progress: {
+      portfolio: {
+        done: 2,
+        total: 4,
+        state: "in_progress",
+        execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
+        scenarios: { evidenced: 2, total: 3 },
+        unproven: 0,
+        inconsistent: 0,
+      },
+      programme: {
+        "11111111-1111-7111-8111-111111111111": {
+          done: 1,
+          total: 2,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 2, total: 3 },
+          unproven: 1,
+          inconsistent: 0,
+        },
+      },
+      tranche: {},
+      project: {
+        "22222222-2222-7222-8222-222222222222": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 1, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+      card: {
+        "66666666-6666-7666-8666-666666666666": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 0, total: 2 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+      },
+    },
     boards: [
       { id: "b-s02", project_id: "p-s02" },
       {
@@ -1248,6 +1296,23 @@ const SNAPSHOT = {
         rule: "contract_missing",
         severity: "P0",
       },
+      // #1160: a card whose rework_key names no published package but whose rule does. The
+      // resolver must not borrow the same-rule package (another subject), and that package must
+      // stay named as not yet materialised.
+      {
+        id: "99999999-9999-7999-8999-999999999999",
+        board_id: "44444444-4444-7444-8444-444444444444",
+        list_id: "55555555-5555-7555-8555-555555555551",
+        card_type_id: "ct-delivery",
+        name: "Wrong-subject rework card",
+        parent_card_id: null,
+        created_at: "2026-11-17T00:00:00Z",
+        list_changed_at: "2026-11-17T00:00:00Z",
+        archived_at: null,
+        rework_key: "wbs_absent:tranche-9",
+        rule: "wbs_absent",
+        severity: "P1",
+      },
       // #528: an archived root card — a closed project's completed work stays visible.
       {
         id: "bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb",
@@ -1295,6 +1360,9 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "66666666-6666-7666-8666-666666666666",
         status: "succeeded",
+        // §5.8's creation snapshot (conveyor#1099): the plan the run executes.
+        scenario_keys: ["the-first-part", "the-second-part"],
+        work_package_spec_version: 1,
         created_at: "2026-11-19T00:00:00Z",
         started_at: "2026-11-19T00:01:00Z",
         finished_at: "2026-11-19T00:05:00Z",
@@ -1304,15 +1372,41 @@ const SNAPSHOT = {
         project_id: "22222222-2222-7222-8222-222222222222",
         card_id: "77777777-7777-7777-8777-777777777771",
         status: "failed",
+        scenario_keys: [],
         created_at: "2026-11-20T00:00:00Z",
         started_at: "2026-11-20T00:01:00Z",
         finished_at: "2026-11-20T00:02:00Z",
       },
     ],
     run_steps: [
-      { id: "rs-dlv-1", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:01:00Z" },
-      { id: "rs-dlv-2", run_id: "run-dlv-1", status: "succeeded", created_at: "2026-11-19T00:02:00Z" },
-      { id: "rs-dlv-3", run_id: "run-dlv-2", status: "failed", created_at: "2026-11-20T00:01:00Z" },
+      {
+        id: "rs-dlv-1",
+        run_id: "run-dlv-1",
+        position: 1,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-first-part"],
+        created_at: "2026-11-19T00:01:00Z",
+      },
+      {
+        id: "rs-dlv-2",
+        run_id: "run-dlv-1",
+        position: 2,
+        attempt: 1,
+        status: "succeeded",
+        scenario_keys: ["the-second-part"],
+        created_at: "2026-11-19T00:02:00Z",
+      },
+      {
+        id: "rs-dlv-3",
+        run_id: "run-dlv-2",
+        position: 1,
+        attempt: 1,
+        status: "failed",
+        // An attempt that verifies nothing is named, never silently counted.
+        scenario_keys: [],
+        created_at: "2026-11-20T00:01:00Z",
+      },
     ],
     approvals: [
       {
@@ -3698,6 +3792,10 @@ function readBody(req, done) {
       assert.match(timeline, /T0 closed · T1–2 planned/, "the programme row carries its tranches");
       assert.match(timeline, /1\/2 benefits measured/, "the programme row carries its benefits");
       assert.match(timeline, /1 completed/, "completed work is counted at L1");
+      // #1129: the portfolio total is the snapshot’s derived entry, and the programme row names
+      // its unproven work packages — the L1 summary authors none of it.
+      assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
+      assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
       assert.ok(
         (await page.locator("#main .gantt .gantt-row").count()) >= 3,
         "L1 has a row per programme and standalone initiative",
@@ -3793,6 +3891,16 @@ function readBody(req, done) {
         "L2 groups the projects by their MSP tranche",
       );
       assert.match(programmeTimeline, /tranche 1/i, "the tranche header renders");
+      // #1129: with no snapshot tranche entry the group states its members' summed counts.
+      const trancheGroup = (await page.locator("#main .gantt-group").allInnerTexts()).find((text) =>
+        /Tranche 4/i.test(text),
+      );
+      assert.ok(trancheGroup, "the tranche 4 group renders");
+      assert.match(
+        trancheGroup,
+        /\d+\/\d+ work packages/,
+        "a tranche group without a snapshot entry sums its members",
+      );
       assert.match(programmeTimeline, /MSP tranches/i, "the tranche rail renders");
       assert.match(programmeTimeline, /BEN-P0/, "the measured benefit renders");
       assert.match(programmeTimeline, /BEN-P1/, "the unmeasured benefit renders");
@@ -3836,6 +3944,18 @@ function readBody(req, done) {
       await page.waitForSelector(".page");
       await page.waitForTimeout(300);
       const boardText = await page.locator("#main").innerText();
+      // #1129: the project page draws its own Gantt beside the Kanban, and its rows carry the
+      // snapshot's derived counts (or the child-aware fallback when a card entry is absent).
+      assert.ok(
+        (await page.locator("#main .gantt").count()) >= 1,
+        "the project page renders its Gantt beside the Kanban",
+      );
+      const projectGanttText = await page.locator("#main .gantt").first().innerText();
+      assert.match(
+        projectGanttText,
+        /\d+\/\d+ work packages/,
+        "the project Gantt rows carry the derived counts",
+      );
       assert.match(boardText, /Work package Alpha/, "the work-package tile renders");
       assert.match(boardText, /WORK PACKAGE · 3/, "the tile carries its child count");
       assert.match(boardText, /Loose card/, "a card with no children renders as a card");
@@ -3867,6 +3987,16 @@ function readBody(req, done) {
         /not yet materialised/,
         "a register package with no card is not materialised",
       );
+      // #1160: the wrong-subject card carries the same rule as an unmaterialised package; the
+      // package must stay named, not be counted as materialised by a card of another subject.
+      assert.equal(
+        await page
+          .locator("#main .kanban-col.kanban-rework .kanban-card.not-materialised")
+          .filter({ hasText: "Publish the tranche-4 WBS" })
+          .count(),
+        1,
+        "an unmaterialised package stays named when only a same-rule card exists",
+      );
       const planLane = await page.locator("#main .kanban-col.kanban-plan").innerText();
       assert.match(planLane, /Deliver the pack/, "the Plan lane carries the WBS work package");
       // #528: L3's generated standards rail — the project's phase artefact and its package.
@@ -3888,6 +4018,11 @@ function readBody(req, done) {
       assert.match(packageText, /2 decisions/, "the gate's required decisions are shown");
       assert.match(packageText, /READY: the card is scoped/, "the Definition of Done is shown");
       assert.match(packageText, /1 run/, "the card's run is shown");
+      // §5.8's execution binding (conveyor#1099): the run's plan and each attempt's keys.
+      assert.match(packageText, /scenario plan/i, "the run table names the scenario plan");
+      assert.match(packageText, /the-first-part/, "the plan's first scenario key renders");
+      assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
+      assert.match(packageText, /attempts \(keys\)/i, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
@@ -3987,6 +4122,24 @@ function readBody(req, done) {
       });
       assert.match(noDiagram, /produces no diagram artefact/, "a non-diagram package says so");
       assert.doesNotMatch(noDiagram, /diagram-type-card/, "no type card is drawn for it");
+      // #1160: a card whose rework_key names no published package never borrows a same-rule
+      // package — the page renders no register panel and no other subject's words.
+      await page.goto(
+        `http://127.0.0.1:${snapshotServer.port}/studio.html#projects/22222222-2222-7222-8222-222222222222/wp/99999999-9999-7999-8999-999999999999`,
+      );
+      await page.waitForSelector(".page");
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.locator("#main .exec.rework-package").count(),
+        0,
+        "a card whose rework_key names no package renders no register package",
+      );
+      const wrongSubjectText = await page.locator("#main").innerText();
+      assert.doesNotMatch(
+        wrongSubjectText,
+        /Publish the tranche-4 WBS/,
+        "another subject's package title is never shown",
+      );
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);

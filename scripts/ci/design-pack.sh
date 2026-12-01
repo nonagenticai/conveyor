@@ -33,6 +33,10 @@ DATA=(
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
+  # U2: the record's data architecture cannot drift from the migrations (the required half is
+  # the `delivery-governance` job; this list is the one local/design-pack command list).
+  "python3 scripts/check-data-architecture.py --self-test"
+  "python3 scripts/check-data-architecture.py --check"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"

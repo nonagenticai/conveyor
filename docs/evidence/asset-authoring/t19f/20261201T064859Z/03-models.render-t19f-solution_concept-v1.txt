@@ -1,0 +1,3 @@
+# Render T19F — Solution concept diagram
+
+Action `models.render` of view 01a2304b-3858-757c-aaaa-6724d5797712 at graph 61e9615cff80.

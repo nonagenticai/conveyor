@@ -23,6 +23,10 @@ on:
         description: "Skip the executable checks (contexts and deployed probes only)"
         type: boolean
         default: false
+      project:
+        description: "A programme project key from seed/programme.json (e.g. S14): assemble its closure package"
+        type: string
+        default: ""
   schedule:
     - cron: "20 6 * * *"
 
@@ -106,7 +110,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_commands }}
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/nextest.tgz" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
@@ -126,3 +130,33 @@ jobs:
           python3 scripts/acceptance.py \
             --sha "${{ github.sha }}" \
             ${{ (github.event_name == 'schedule' || inputs.skip_commands) && '--skip-commands' || '' }}
+
+      # The Release flow (#1155). A dispatch with `project` assembles that project's closure
+      # package — the exact payload `governed_assets.compose` accepts for kind "closure" — from
+      # the register and GitHub facts, and prints it to the job summary. It never calls the
+      # application: composing and submitting the asset is the approver's act, because a session
+      # must not write a decision (skill `project-manager`).
+      - name: the project's closure package
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.project != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECT: ${{ inputs.project }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMANDS: ${{ (inputs.skip_commands) && 'skipped' || 'run' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release.py verify \
+            --project "$PROJECT" \
+            --repo "$REPO" \
+            --sha "$SHA" \
+            --run-url "$RUN_URL" \
+            --commands "$COMMANDS" \
+            --out "$RUNNER_TEMP/closure.json"
+          {
+            echo "### Closure package"
+            echo '```json'
+            cat "$RUNNER_TEMP/closure.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -29,6 +29,7 @@
 //! call per issue. The queue is one GraphQL call per [`TTL`].
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -229,6 +230,183 @@ async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
     }
 }
 
+const PAGE_BATCH: usize = 8;
+
+fn issue_url(base: &str, page: usize) -> String {
+    format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page={page}")
+}
+
+fn pull_url(base: &str, page: usize) -> String {
+    format!(
+        "{base}/repos/{OWNER}/{REPO}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
+    )
+}
+
+/// The `last` page from a GitHub `Link` header. Absent means one page, or a stub/proxy that drops it.
+fn last_page(link: Option<&axum::http::HeaderValue>) -> Option<usize> {
+    let link = link?.to_str().ok()?;
+    link.split(',').find_map(|part| {
+        if !part.contains("rel=\"last\"") {
+            return None;
+        }
+        // Walk the query pairs. Every request URL carries `per_page=100`, so splitting on the
+        // bare `page=` reads that value first and drops the header on every real response.
+        let query = part.trim().strip_prefix('<')?.split('?').nth(1)?;
+        query
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("page="))
+            .and_then(|page| page.split('>').next()?.parse().ok())
+    })
+}
+
+async fn fetch_issue_page(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    page: usize,
+    calls: &AtomicUsize,
+) -> Result<(Vec<Value>, Option<usize>), String> {
+    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
+        return Err(format!("issues truncated at {MAX_CALLS} calls"));
+    }
+    let response = client
+        .get(issue_url(base, page))
+        .bearer_auth(token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header(header::USER_AGENT, "conveyor")
+        .send()
+        .await
+        .map_err(|error| format!("issues page {page}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("issues page {page}: {}", response.status()));
+    }
+    let last = last_page(response.headers().get(header::LINK));
+    let batch = response
+        .json()
+        .await
+        .map_err(|error| format!("issues page {page}: {error}"))?;
+    Ok((batch, last))
+}
+
+async fn fetch_pull_page(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    page: usize,
+    calls: &AtomicUsize,
+) -> Result<(Vec<Value>, Option<usize>), String> {
+    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
+        return Err(format!("pulls truncated at {MAX_CALLS} calls"));
+    }
+    let response = client
+        .get(pull_url(base, page))
+        .bearer_auth(token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header(header::USER_AGENT, "conveyor")
+        .send()
+        .await
+        .map_err(|error| format!("pulls page {page}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("pulls page {page}: {}", response.status()));
+    }
+    let last = last_page(response.headers().get(header::LINK));
+    let batch = response
+        .json()
+        .await
+        .map_err(|error| format!("pulls page {page}: {error}"))?;
+    Ok((batch, last))
+}
+
+/// The issue pages after the ETag page. When GitHub names the last page, exactly those pages are
+/// fetched in concurrent chunks; without a Link (a stub, a stripping proxy) it walks until a
+/// short page. Both paths stay inside the shared `MAX_CALLS` budget.
+async fn issue_rest(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    last: Option<usize>,
+    first_full: bool,
+    calls: Arc<AtomicUsize>,
+) -> Result<Vec<Value>, String> {
+    if !first_full {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<Value> = Vec::new();
+    if let Some(last) = last.filter(|last| *last >= 2) {
+        for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
+            let mut set = tokio::task::JoinSet::new();
+            for &page in chunk {
+                let client = client.clone();
+                let base = base.to_owned();
+                let token = token.to_owned();
+                let calls = Arc::clone(&calls);
+                set.spawn(
+                    async move { fetch_issue_page(&client, &base, &token, page, &calls).await },
+                );
+            }
+            while let Some(result) = set.join_next().await {
+                let (batch, _) = result.map_err(|error| format!("issues page: {error}"))??;
+                out.extend(batch);
+            }
+        }
+        return Ok(out);
+    }
+    let mut page = 2usize;
+    loop {
+        let (batch, _) = fetch_issue_page(client, base, token, page, &calls).await?;
+        let done = batch.len() < PER_PAGE;
+        out.extend(batch);
+        if done {
+            break;
+        }
+        page += 1;
+    }
+    Ok(out)
+}
+
+/// The whole pull list: page 1 for its Link, then the rest in concurrent chunks.
+async fn pulls_all(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    calls: Arc<AtomicUsize>,
+) -> Result<Vec<Value>, String> {
+    let (first, last) = fetch_pull_page(client, base, token, 1, &calls).await?;
+    let mut out: Vec<Value> = first;
+    if let Some(last) = last.filter(|last| *last >= 2) {
+        for chunk in (2..=last).collect::<Vec<_>>().chunks(PAGE_BATCH) {
+            let mut set = tokio::task::JoinSet::new();
+            for &page in chunk {
+                let client = client.clone();
+                let base = base.to_owned();
+                let token = token.to_owned();
+                let calls = Arc::clone(&calls);
+                set.spawn(
+                    async move { fetch_pull_page(&client, &base, &token, page, &calls).await },
+                );
+            }
+            while let Some(result) = set.join_next().await {
+                let (batch, _) = result.map_err(|error| format!("pulls page: {error}"))??;
+                out.extend(batch);
+            }
+        }
+        return Ok(out);
+    }
+    let mut page = 2usize;
+    loop {
+        let (batch, _) = fetch_pull_page(client, base, token, page, &calls).await?;
+        let done = batch.len() < PER_PAGE;
+        out.extend(batch);
+        if done {
+            break;
+        }
+        page += 1;
+    }
+    Ok(out)
+}
+
 async fn fetch_github(
     state: &AppState,
     token: &str,
@@ -238,116 +416,71 @@ async fn fetch_github(
         return Err("no HTTP client".to_owned());
     };
     let base = state.config.github_api_base.trim_end_matches('/');
-    let mut calls = 0usize;
+    let calls = Arc::new(AtomicUsize::new(0));
 
-    // The issues list, newest first. Page 1's ETag makes an unchanged registry one request.
+    // The issues list, newest first. Page 1 alone carries the ETag fast path: an unchanged
+    // registry is one request, and the pull sweep never starts (#1135).
     let mut issues: Vec<Value> = Vec::new();
-    let mut etag: Option<String> = None;
-    let mut page = 1usize;
-    let mut truncated = false;
-    loop {
-        if calls >= MAX_CALLS {
-            truncated = true;
-            break;
-        }
-        let url =
-            format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page={page}");
-        let mut request = client
-            .get(url)
-            .bearer_auth(token)
-            .header(header::ACCEPT, "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header(header::USER_AGENT, "conveyor");
-        if page == 1
-            && let Some(previous_etag) = previous.and_then(|cached| cached.etag.as_deref())
-        {
-            request = request.header(header::IF_NONE_MATCH, previous_etag);
-        }
-        let response = request
-            .send()
-            .await
-            .map_err(|error| format!("issues page {page}: {error}"))?;
-        calls += 1;
-        if page == 1 && response.status() == StatusCode::NOT_MODIFIED {
-            let Some(previous) = previous else {
-                return Err("github answered 304 with no cached snapshot".to_owned());
-            };
-            return Ok(Cached {
-                built: Instant::now(),
-                last_attempt: Instant::now(),
-                stale: false,
-                ..previous.clone()
-            });
-        }
-        if !response.status().is_success() {
-            return Err(format!("issues page {page}: {}", response.status()));
-        }
-        if page == 1 {
-            etag = response
-                .headers()
-                .get(header::ETAG)
-                .and_then(|value| value.to_str().ok())
-                .map(str::to_owned);
-        }
-        let batch: Vec<Value> = response
-            .json()
-            .await
-            .map_err(|error| format!("issues page {page}: {error}"))?;
-        let count = batch.len();
-        issues.extend(batch);
-        if count < PER_PAGE {
-            break;
-        }
-        page += 1;
+    let url = format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page=1");
+    let mut request = client
+        .get(url)
+        .bearer_auth(token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header(header::USER_AGENT, "conveyor");
+    if let Some(previous_etag) = previous.and_then(|cached| cached.etag.as_deref()) {
+        request = request.header(header::IF_NONE_MATCH, previous_etag);
     }
-    if truncated {
-        return Err(format!("issues truncated at {MAX_CALLS} calls"));
+    let response = request
+        .send()
+        .await
+        .map_err(|error| format!("issues page 1: {error}"))?;
+    calls.fetch_add(1, Ordering::Relaxed);
+    if response.status() == StatusCode::NOT_MODIFIED {
+        let Some(previous) = previous else {
+            return Err("github answered 304 with no cached snapshot".to_owned());
+        };
+        return Ok(Cached {
+            built: Instant::now(),
+            last_attempt: Instant::now(),
+            stale: false,
+            ..previous.clone()
+        });
     }
+    if !response.status().is_success() {
+        return Err(format!("issues page 1: {}", response.status()));
+    }
+    let issue_last = last_page(response.headers().get(header::LINK));
+    let etag: Option<String> = response
+        .headers()
+        .get(header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let first: Vec<Value> = response
+        .json()
+        .await
+        .map_err(|error| format!("issues page 1: {error}"))?;
+    let first_count = first.len();
+    issues.extend(first);
+
+    // The remaining issue pages and the whole pull list are independent: fetching them
+    // concurrently is what cuts the cold refresh from ~27 s to the slower of the two sweeps.
+    // One shared budget keeps the total at MAX_CALLS; exceeding it is an error, never a short map.
+    let (issue_rest, pulls) = tokio::join!(
+        issue_rest(
+            client,
+            base,
+            token,
+            issue_last,
+            first_count == PER_PAGE,
+            Arc::clone(&calls),
+        ),
+        pulls_all(client, base, token, Arc::clone(&calls)),
+    );
+    issues.extend(issue_rest?);
+    let pulls = pulls?;
     if issues.is_empty() {
         return Err("github returned no issues".to_owned());
-    }
-
-    // The pull map: the full paginated pull list, so a closed issue's merged PR is not missed
-    // because it is older than the oldest open issue. The issues list and the pulls list together
-    // stay inside MAX_CALLS for this repository.
-    let mut pulls: Vec<Value> = Vec::new();
-    let mut page = 1usize;
-    let mut truncated = false;
-    loop {
-        if calls >= MAX_CALLS {
-            truncated = true;
-            break;
-        }
-        let url = format!(
-            "{base}/repos/{OWNER}/{REPO}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
-        );
-        let response = client
-            .get(url)
-            .bearer_auth(token)
-            .header(header::ACCEPT, "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header(header::USER_AGENT, "conveyor")
-            .send()
-            .await
-            .map_err(|error| format!("pulls page {page}: {error}"))?;
-        calls += 1;
-        if !response.status().is_success() {
-            return Err(format!("pulls page {page}: {}", response.status()));
-        }
-        let batch: Vec<Value> = response
-            .json()
-            .await
-            .map_err(|error| format!("pulls page {page}: {error}"))?;
-        let count = batch.len();
-        pulls.extend(batch);
-        if count < PER_PAGE {
-            break;
-        }
-        page += 1;
-    }
-
-    if truncated {
-        return Err(format!("pulls truncated at {MAX_CALLS} calls"));
     }
 
     // Every pull that names an issue, merged or open: the tree needs "in review" as much as

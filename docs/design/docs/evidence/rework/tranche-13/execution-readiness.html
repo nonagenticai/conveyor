@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche-13 execution readiness — the step-0 replay on a production-shaped copy (2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/execution-readiness.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-13-execution-readiness--the-step-0-replay-on-a-production-shaped-copy-2026-11-29">Tranche-13 execution readiness — the step-0 replay on a production-shaped copy (2026-11-29)</h1>
+<p>The ten readiness acts exist on the replay copy only. Production — the record execution reads — carries <strong>zero</strong> <code>programme_cadence</code> rows at <code>period='tranche-13'</code>, zero <code>unit='tranche-13'</code> documents and no tranche-13 lesson (measured 2026-11-29 against the primary, migration 116). <code>scripts/rework-readiness.py</code> re-applies the acts with the target record's ids at execution <strong>step 0</strong>; this receipt proves it end to end on a production-shaped copy. The real record was only read, and this unit writes nothing to it.</p>
+<h2 id="target">Target</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>copy</td>
+<td><code>pg_dump -Fc</code> of the primary (21.7 MB, 21:15Z), restored into a fresh <code>postgres:18</code> <code>t13-exec-pg</code> (<code>127.0.0.1:58413</code>); the identical dump restored into <code>t13-pristine</code> (<code>:58414</code>) for the integrity diff</td>
+</tr>
+<tr>
+<td>copy state before the acts</td>
+<td>tr0–7 <code>closed</code>, tr8 <code>authorised</code>, tr9–13 <code>planned</code>; <strong>0</strong> tranche-13 cadences, <strong>0</strong> tranche-13 documents; schema 116</td>
+</tr>
+<tr>
+<td>lane</td>
+<td><code>issue/968-tranche-13</code> @ <code>f153be1df</code> (origin/main <code>5183c30ed</code> merged)</td>
+</tr>
+<tr>
+<td>binary</td>
+<td>built from the lane head with <code>cargo-guard.py build --locked --bin conveyor</code>, copied immediately to <code>/tmp/t13-exec-bin/conveyor</code> (interactive use only; never a gate)</td>
+</tr>
+<tr>
+<td>inputs</td>
+<td><code>docs/evidence/record/inputs/tr13-exec/</code> — ten slots with provenance in its README</td>
+</tr>
+<tr>
+<td>transport</td>
+<td>the lane binary's admin CLI against the copy; all three <code>DATABASE_*</code> URLs and <code>SNAPSHOT_DATABASE_URL</code> at the copy, <code>APP_KEY</code>; <code>PROGRAMME_RECORD_BIN</code> and <code>PROGRAMME_RECORD_LOCAL_BIN</code> both on the lane build</td>
+</tr>
+</tbody>
+</table>
+<h2 id="fixture-copy-only">Fixture (copy only)</h2>
+<p><code>programme_tranche_review</code> <code>01a2292b-4e09-7cc4-8062-818fb03e4fb4</code> — tranche 12, decision <code>continue</code>, <code>evidence.fixture=true</code> — linked as tranche 13's <code>authorisation_review_id</code>; tranche 12 set <code>closed</code>. A bare state flip is refused <code>closure_tranche_not_authorised</code> (measured on #954's tranche-9 rehearsal).</p>
+<h2 id="the-gap-proved-before-step-0">The gap, proved before step 0</h2>
+<pre><code>python3 scripts/rework-batch.py --tranche 13 --snapshot /tmp/t13-exec/snap-pre/data \
+  --content-dir docs/evidence/rework --journal /tmp/t13-exec/tranche-13.jsonl --dry-run
+exit=1
+neither the tranche 13 refinement nor the WBS has a WSJF for project T12</code></pre>
+<p>The WSJF refusal is the first one; <code>demo_cadence()</code> would follow. Both are the missing readiness step, and neither can be reached without it — the 2026-11-28 rehearsal ran on a copy that already carried the acts, so it never proved this.</p>
+<h2 id="step-0--exit-0-four-cadences-read-back">Step 0 — exit 0, four cadences read back</h2>
+<pre><code>python3 scripts/rework-readiness.py --tranche 13 \
+  --inputs docs/evidence/record/inputs/tr13-exec \
+  --snapshot /tmp/t13-exec/snap-pre/data \
+  --out /tmp/t13-exec/cadences-exec.json --bin /tmp/t13-exec-bin/conveyor
+exit=0</code></pre>
+<p>Rows minted on the copy:</p>
+<table>
+<thead>
+<tr>
+<th>row</th>
+<th>kind</th>
+<th>id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tranche-13 PI</td>
+<td><code>cadence</code></td>
+<td><code>01a2292c-4d8e-7f44-90e4-375a8ea7b642</code> (meta v2; <code>awaiting_approval</code>)</td>
+</tr>
+<tr>
+<td>tranche-13 refinement</td>
+<td><code>cadence</code></td>
+<td><code>01a2292c-4de2-730f-9416-74988e480dc3</code> (v2)</td>
+</tr>
+<tr>
+<td>tranche-13 demo</td>
+<td><code>cadence</code></td>
+<td><code>01a2292c-4e44-772f-871d-cacef4b004a3</code></td>
+</tr>
+<tr>
+<td>tranche-13 retro</td>
+<td><code>cadence</code></td>
+<td><code>01a2292c-4e8d-78e7-8944-62686ea31db1</code></td>
+</tr>
+<tr>
+<td>PI plan</td>
+<td><code>document</code></td>
+<td><code>01a2292c-4fe9-7563-82b6-622d12ad7322</code> (published, <code>unit: tranche-13</code>)</td>
+</tr>
+<tr>
+<td>PI objectives</td>
+<td><code>document</code></td>
+<td><code>01a2292c-4f3c-73ac-bb93-7381f4c5120f</code> (published, <code>unit: tranche-13</code>)</td>
+</tr>
+<tr>
+<td>plan approval</td>
+<td><code>approval</code></td>
+<td><code>01a2292c-50c9-702a-b876-2a82b311e6f0</code> (<code>cadences.approve_plan</code>, approved)</td>
+</tr>
+<tr>
+<td>retro lesson</td>
+<td><code>lesson</code></td>
+<td><code>01a2292c-517d-7576-a379-75cf95ea0411</code>, citing cards <code>01a20eb5-1ceb-…</code> and <code>01a20ec3-275b-…</code></td>
+</tr>
+</tbody>
+</table>
+<p>The lesson's <code>rework_key</code> evidence (<code>mandatory_artefacts:tranche-13</code>, <code>contract_missing:tranche-13</code>) resolved to live card ids from the snapshot; the historical <code>{kind: path}</code> evidence is refused by <code>lessons.propose</code> and was not used. The issue's readiness assertion on the post-step-0 snapshot prints <code>tranche-13 readiness: ok</code>.</p>
+<h2 id="dry-run-factory-receipt-exit">Dry run, factory, receipt, exit</h2>
+<table>
+<thead>
+<tr>
+<th>step</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dry run</td>
+<td>batch on the post-step-0 snapshot</td>
+<td><strong>exit 0</strong>, <code>T12 DRY</code>, <code>{"blocked":0,"green":0,"red":0}</code></td>
+</tr>
+<tr>
+<td>factory</td>
+<td><code>--publish</code> on the same snapshot</td>
+<td>pack applies; T12 closes with a distinct approver (requester <code>01a1e607…</code>, approver <code>01a1e8a7…</code>); 17 checks; <code>T12 RECEIPT_RED</code></td>
+</tr>
+<tr>
+<td>receipt</td>
+<td><code>verify-project.py --project T12</code></td>
+<td><strong>14 PASS / 3 FAIL</strong>: <code>T12-product</code> (<strong>6</strong> open P0 <code>project_in_unauthorised_tranche</code>: S12, S20, S21, T5, T6, T8), the derived <code>gate</code>, <code>closed-on-red</code></td>
+</tr>
+<tr>
+<td>exit</td>
+<td><code>check-tranche-exit.py --tranche 13</code></td>
+<td><strong>exit 1</strong>, <code>ready:false</code>, <code>T12 red</code> — the honest negative control</td>
+</tr>
+</tbody>
+</table>
+<p>The six packages are the fixture's artifact, not a standing #968 debt: the fixture authorises tranche 13 without exiting tranches 9–12, so the closed projects in those still-planned tranches count against T12 (the rule's <code>owner_project</code> has been T12 since #504). The real chain exits 9–12 before the tranche-12 review authorises tranche 13, so the packages clear along the way. <code>T12-rework</code> — the unresolved P0/P1 <em>finding</em> package check — passes.</p>
+<h2 id="integrity">Integrity</h2>
+<p>177 tables compared count-for-row between the rehearsal copy and the pristine restore: <strong>23 changed, all in the rework domain</strong> (<code>action_invocation</code>, <code>approval</code>, <code>approval_decision</code>, <code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>architecture_compliance_review</code>, <code>architecture_contract</code>, <code>audit_event</code>, <code>comment</code>, <code>document</code>, <code>event</code>, <code>gate_refusal</code>, <code>governed_asset</code>, <code>lesson</code>, <code>programme_cadence</code>, <code>programme_demo_credit</code>, <code>programme_tranche_review</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>revision</code>, <code>trace_link</code>, <code>wbs_node</code>). <strong>No table was created or lost.</strong> The fixture's two <code>programme_tranche</code> state updates do not change row counts (updates, not inserts).</p>
+<p>Raw outputs beside this file: <code>execution-readiness-receipt.json</code> (the red 14/17 receipt), <code>execution-readiness-exit.json</code> (exit <code>ready:false</code>, T12 red) and <code>execution-readiness-integrity.txt</code> (the 177-table row-count diff).</p>
+<h2 id="what-this-proves--and-what-it-does-not">What this proves — and what it does not</h2>
+<p>It proves the mechanism from a production-shaped record that did <strong>not</strong> carry the readiness rows: step 0 creates the ten rows with the target record's ids, the snapshot carries them, the batch preflights, the factory applies the pack and closes T12, and the receipt and exit behave exactly as the structural control predicts.</p>
+<p>It does <strong>not</strong> prove a live authorisation: the fixture is labelled and exists only on the disposable copy, tranches 9–12 are unexited, and the real step 0 remains execution's act after #755's tranche-12 review. Production was read once (<code>pg_dump</code>) and never written.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/execution-readiness.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

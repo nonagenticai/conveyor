@@ -1,0 +1,259 @@
+{
+  "tranche": 13,
+  "period": "tranche-13",
+  "inputs": "docs/evidence/record/inputs/tr13-exec",
+  "tenant": "nonagentic",
+  "cadences": {
+    "pi": {
+      "id": "01a22d25-697e-780c-be60-76b0c3ddc522",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+        "tranche_number": 13,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "pi_plan": {
+          "scope": [
+            "T12"
+          ],
+          "period": "tranche-13",
+          "capacity": {
+            "projects": [
+              "T12"
+            ],
+            "read_agents_max": 3,
+            "build_concurrency": 1,
+            "live_record_writer": 1
+          },
+          "evidence": [
+            "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+            "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+            "docs/evidence/rework/tranche-13/refinement-wsjf.json",
+            "docs/evidence/rework-register.json"
+          ],
+          "wip_limit": {
+            "open_batches": 2,
+            "open_cards_per_writer": 1
+          },
+          "objectives": [
+            {
+              "id": "O1",
+              "committed": true,
+              "statement": "T12's v4 pack passes the offline checker at the pinned snapshot with the refinement's WSJF integers, and the manifest gate text states the delivered acceptance.",
+              "business_value": 9
+            },
+            {
+              "id": "O2",
+              "committed": true,
+              "statement": "T12's closure review is published with its four open items named rather than resolved by assertion.",
+              "business_value": 9
+            },
+            {
+              "id": "O3",
+              "committed": true,
+              "statement": "The factory run, T12 receipt and tranche-13 exit execute after #755 authorises the tranche.",
+              "business_value": 8
+            },
+            {
+              "id": "O4",
+              "committed": false,
+              "statement": "The production snapshot and the replay copy are reconciled through #852.",
+              "business_value": 6
+            }
+          ],
+          "refinement": {
+            "cadence_id": "01a22d25-6fee-7876-8066-70a3b36dfefd"
+          },
+          "dependencies": [
+            {
+              "to": "T6",
+              "from": "T12",
+              "note": "T12 drives T6's development actions; T6 is closed"
+            },
+            {
+              "to": "T8",
+              "from": "T12",
+              "note": "T12 drives T8's lesson actions; T8 is closed"
+            },
+            {
+              "to": "S14",
+              "from": "T12",
+              "note": "the P6/P7 live halves wait on the deployment slice #8 (S14)"
+            },
+            {
+              "to": "#755",
+              "from": "T12",
+              "note": "the tranche-13 authorisation is the tranche-12 review's act"
+            }
+          ]
+        },
+        "documents": {
+          "pi-plan": "01a22d25-94a5-7754-a61f-eba32cfa1c1a",
+          "pi-objectives": "01a22d25-87af-7206-a2ba-47d2c87d0f18"
+        }
+      },
+      "state": "awaiting_approval"
+    },
+    "refinement": {
+      "id": "01a22d25-6fee-7876-8066-70a3b36dfefd",
+      "version": 3,
+      "meta": {
+        "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+        "tranche_number": 13,
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "refinement": {
+          "period": "tranche-13",
+          "reordered": [
+            {
+              "item": "T12 only",
+              "from": "the seed's single-member membership",
+              "to": "T12, unchanged",
+              "why": "Tranche 13 has one member, so there is no order to change. The refinement records the member's WSJF integers and the seven-package re-estimate the pack answers, and it fixes the order as T12 alone before the PI plan."
+            }
+          ],
+          "reestimate": {
+            "T12": "7 open packages (2 P0: project_in_unauthorised_tranche, closed_without_closure_review; 5 P1: unpublished_declared_output, contract_missing, mandatory_artefacts, pi_cadence_missing, backlog_refinement_missing)"
+          },
+          "wsjf_inputs": {
+            "T12": {
+              "business_value": 9,
+              "time_criticality": 5,
+              "risk_reduction": 8,
+              "job_size": 8
+            }
+          }
+        }
+      },
+      "state": "materialised"
+    },
+    "demo": {
+      "id": "01a22d25-7650-7db0-b050-ff358e7eab89",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+        "tranche_number": 13
+      }
+    },
+    "retro": {
+      "id": "01a22d25-7c93-78f3-8ad9-4f22885f35cf",
+      "version": 1,
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+        "tranche_number": 13
+      }
+    }
+  },
+  "documents": {
+    "pi-objectives": {
+      "id": "01a22d25-87af-7206-a2ba-47d2c87d0f18",
+      "title": "PI objectives — tranche 13 (retrospective, 2026-11-28)"
+    },
+    "pi-plan": {
+      "id": "01a22d25-94a5-7754-a61f-eba32cfa1c1a",
+      "title": "PI plan — tranche 13 (retrospective, 2026-11-28)"
+    }
+  },
+  "lessons": {
+    "k1": "01a22d25-d4d7-796c-b281-74f45e2d9501"
+  },
+  "actions": [
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-13_pi.json",
+      "id": "01a22d25-697e-780c-be60-76b0c3ddc522"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-13_refinement.json",
+      "id": "01a22d25-6fee-7876-8066-70a3b36dfefd"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-13_demo.json",
+      "id": "01a22d25-7650-7db0-b050-ff358e7eab89"
+    },
+    {
+      "action": "cadences.create",
+      "input": "cadence_tranche-13_retro.json",
+      "id": "01a22d25-7c93-78f3-8ad9-4f22885f35cf"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-objectives_tranche-13.json",
+      "id": "01a22d25-87af-7206-a2ba-47d2c87d0f18"
+    },
+    {
+      "action": "documents.compose",
+      "input": "document_pi-plan_tranche-13.json",
+      "id": "01a22d25-94a5-7754-a61f-eba32cfa1c1a"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-13_pi.json",
+      "id": "01a22d25-697e-780c-be60-76b0c3ddc522"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-13_refinement.json",
+      "id": "01a22d25-6fee-7876-8066-70a3b36dfefd"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-13_demo.json",
+      "id": "01a22d25-7650-7db0-b050-ff358e7eab89"
+    },
+    {
+      "action": "adopt",
+      "input": "cadence_tranche-13_retro.json",
+      "id": "01a22d25-7c93-78f3-8ad9-4f22885f35cf"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-objectives_tranche-13.json",
+      "id": "01a22d25-87af-7206-a2ba-47d2c87d0f18"
+    },
+    {
+      "action": "adopt",
+      "input": "document_pi-plan_tranche-13.json",
+      "id": "01a22d25-94a5-7754-a61f-eba32cfa1c1a"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-13_pi_meta.json",
+      "id": "01a22d25-697e-780c-be60-76b0c3ddc522"
+    },
+    {
+      "action": "cadences.update",
+      "input": "cadence_tranche-13_refinement_meta.json",
+      "id": "01a22d25-6fee-7876-8066-70a3b36dfefd"
+    },
+    {
+      "action": "lessons.propose",
+      "input": "lesson_tranche-13_k1.json",
+      "id": "01a22d25-d4d7-796c-b281-74f45e2d9501"
+    }
+  ],
+  "readback": [
+    {
+      "id": "01a22d25-7650-7db0-b050-ff358e7eab89",
+      "kind": "demo",
+      "state": "planned"
+    },
+    {
+      "id": "01a22d25-697e-780c-be60-76b0c3ddc522",
+      "kind": "pi",
+      "state": "awaiting_approval"
+    },
+    {
+      "id": "01a22d25-6fee-7876-8066-70a3b36dfefd",
+      "kind": "refinement",
+      "state": "materialised"
+    },
+    {
+      "id": "01a22d25-7c93-78f3-8ad9-4f22885f35cf",
+      "kind": "retro",
+      "state": "planned"
+    }
+  ]
+}

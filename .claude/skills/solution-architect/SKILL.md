@@ -61,7 +61,10 @@ existing surface.
    data entity/component catalog (`data_entity_catalog`), the data entity/business-function
    matrix (`data_entity_business_function`), the application/data matrix (`application_data`),
    and the conceptual (`conceptual_data`), logical (`logical_data`) and data dissemination
-   (`data_dissemination`) diagrams.
+   (`data_dissemination`) diagrams. When the delivery changes persisted entities, its Phase C
+   artefacts come from the canonical catalogue: update
+   `docs/design/architecture/data-entities.json` and its generated ERD with
+   `python3 scripts/check-data-architecture.py --write`, and link the ADM artefact to the document.
 5. **Contract.** `architecture.contracts_request` with the project, kind, phase, title and body;
    read it back with `architecture.contracts_get`. A distinct approver signs
    (`architecture.contracts_approve`); never the requester.

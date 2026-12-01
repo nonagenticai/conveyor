@@ -1,0 +1,3 @@
+# process_flow -realization-> business_use_case
+
+Action `architecture.artifacts_link`.

@@ -82,7 +82,7 @@ RUN apt-get update \
         build-essential ca-certificates curl pkg-config \
     && rm -rf /var/lib/apt/lists/*
 ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo \
-    PATH=/usr/local/cargo/bin:/opt/cargo-leptos/bin:$PATH
+    PATH=/usr/local/cargo/bin:/opt/cargo-leptos/bin:/opt/wasm-bindgen/bin:/opt/binaryen/bin:$PATH
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     | sh -s -- -y --no-modify-path --profile minimal --default-toolchain "${RUST_TOOLCHAIN}" \
     && rustup target add wasm32-unknown-unknown
@@ -95,7 +95,19 @@ WORKDIR /src
 # image's /opt removes that constraint. The registry mount only keeps the crate sources warm.
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     cargo install cargo-leptos --version 0.3.11 --locked --root /opt/cargo-leptos \
-    && cargo install wasm-bindgen-cli --version 0.2.130 --locked --root /opt/wasm-bindgen
+    && cargo install wasm-bindgen-cli --version 0.2.130 --locked --root /opt/wasm-bindgen \
+    # cargo-leptos uses a PATH binary before it downloads one (0.3.11 Executable::get), so
+    # binaryen is installed here rather than fetched during the build. The whole archive is
+    # extracted: bin/wasm-opt resolves lib/ beside it through RPATH.
+    && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+         -o /tmp/binaryen.tar.gz \
+         "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz" \
+    && echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  /tmp/binaryen.tar.gz" | sha256sum -c - \
+    && mkdir -p /opt/binaryen \
+    && tar -xzf /tmp/binaryen.tar.gz -C /opt/binaryen --strip-components=1 \
+    && rm -f /tmp/binaryen.tar.gz \
+    && wasm-bindgen --version \
+    && wasm-opt --version
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     --mount=type=cache,target=/src/target,id=cargo-target-web \
@@ -134,6 +146,17 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     && mkdir -p /out/site/walk \
     && cp -a apps/walk/index.html apps/walk/style.css apps/walk/src apps/walk/data apps/walk/pkg \
          /out/site/walk/
+
+# The PATH binaries above are what cargo-leptos must use; it creates this directory only when
+# it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the
+# build-time fetch has silently returned.
+RUN for dir in "${HOME:-/root}/.cache/cargo-leptos" /root/.cache/cargo-leptos; do \
+      if [ -d "$dir" ] && [ -n "$(ls -A "$dir")" ]; then \
+        echo "cargo-leptos downloaded a tool instead of using the PATH binary: $dir"; \
+        ls -la "$dir"; \
+        exit 1; \
+      fi; \
+    done
 
 FROM ${BASE_IMAGE} AS runtime
 # The commit this image was built from; the live design snapshot carries it. The public CI

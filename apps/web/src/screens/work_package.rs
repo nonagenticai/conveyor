@@ -16,7 +16,7 @@ use leptos::prelude::*;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
-use crate::components::{Empty, ErrorPanel};
+use crate::components::{Empty, ErrorPanel, short_id};
 use crate::models::WorkPackageSpecOut;
 use crate::state::AppCtx;
 
@@ -381,15 +381,34 @@ pub fn WorkPackagePanel(
                     }).collect_view();
                     let dod = spec.dod.clone().into_iter().map(|row| {
                         let verified = row.verified;
+                        // §5.8 (conveyor#1099): every DoD row names the run — or the step that
+                        // carried the scenario — so a reviewer can walk from the verdict to its
+                        // proof. A step is listed by its id: the run screen shows it in the trace.
+                        let evidence = row.evidence.clone().into_iter().map(|item| {
+                            let run = item.get("run_id").and_then(Value::as_str).map(str::to_owned);
+                            let step = item.get("step_id").and_then(Value::as_str).map(str::to_owned);
+                            view! {
+                                {run.map(|id| view! {
+                                    <a class="mono" href=format!("/runs/{id}")>
+                                        {format!("run {}", short_id(Some(&id)))}
+                                    </a>
+                                })}
+                                {step.map(|id| view! {
+                                    <span class="mono">"step " {short_id(Some(&id))}</span>
+                                })}
+                                {(item.get("run_id").is_none() && item.get("step_id").is_none())
+                                    .then(|| view! { <span class="muted">"unnamed evidence"</span> })}
+                            }
+                        }).collect_view();
                         view! {
-                            <tr>
+                            <tr data-testid="work-package-dod-row">
                                 <td class="mono">{row.scenario.clone()}</td>
                                 <td>
                                     <span class=if verified { "pill ok" } else { "pill bad" }>
                                         {if verified { "verified" } else { "unverified" }}
                                     </span>
                                 </td>
-                                <td>{row.evidence.len()}</td>
+                                <td>{evidence}</td>
                             </tr>
                         }
                     }).collect_view();
