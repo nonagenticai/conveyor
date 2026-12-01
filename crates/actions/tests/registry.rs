@@ -139,7 +139,9 @@ use serde_json::{Value, json};
 /// the published `procedure.author` process's only action. 638 → 639.
 /// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
 /// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
-const EXPECTED: [&str; 650] = [
+/// **T20 U2 (#1136) adds 8 internal**: `positions.chain|escalate_for|delegate|revoke_delegation`
+/// and `authority.grant|revoke|list|resolve`. 650 → 658.
+const EXPECTED: [&str; 658] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -198,6 +200,10 @@ const EXPECTED: [&str; 650] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.grant",
+    "authority.list",
+    "authority.resolve",
+    "authority.revoke",
     "baselines.get",
     "baselines.list",
     "baselines.take",
@@ -550,11 +556,15 @@ const EXPECTED: [&str; 650] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "positions.chain",
     "positions.chart",
     "positions.close",
     "positions.create",
+    "positions.delegate",
+    "positions.escalate_for",
     "positions.get",
     "positions.list",
+    "positions.revoke_delegation",
     "positions.update",
     "principles.create",
     "principles.dismiss_conflict",
@@ -897,9 +907,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // all internal: 615 -> 621; external stays 25.
     // T20 U3 (#1141) adds the four `raci.*` actions — assign|revoke|list|matrix, all internal:
     // 621 -> 625; external stays 25.
-    // Measured at the merged head: 650 actions, 625 internal + 25 external. The action dump
+    // T20 U2 (#1136) adds the eight seat-authority actions — positions.chain|escalate_for|
+    // delegate|revoke_delegation and authority.grant|revoke|list|resolve, all internal:
+    // 625 -> 633; external stays 25.
+    // Measured at the merged head: 658 actions, 633 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (625, 25));
+    assert_eq!((internal, external), (633, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -198,6 +198,74 @@ pub struct ChartIn {
     pub scope_id: Option<Uuid>,
 }
 
+/// `positions.escalate_for` — resolve the lowest ancestor holding one decision class.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EscalateForIn {
+    /// The seat the decision starts from.
+    pub position_id: Uuid,
+    /// The decision class the escalation resolves.
+    pub decision_class: String,
+}
+
+/// The resolved escalation.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EscalationOut {
+    /// The seat the resolution started from.
+    pub position_id: Uuid,
+    /// The class that was resolved.
+    pub decision_class: String,
+    /// The lowest ancestor holding the class.
+    pub ancestor_id: Uuid,
+    /// 1 = the seat's direct parent.
+    pub depth: i32,
+}
+
+/// `positions.delegate` — lend a seat's authority for one class, for a mandatory window.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DelegateIn {
+    /// The seat whose authority moves.
+    pub position_id: Uuid,
+    /// The member the authority is lent to.
+    pub to_user_id: Uuid,
+    /// The authority class moved.
+    pub authority_class: String,
+    /// When the delegation starts.
+    pub starts_at: DateTime<Utc>,
+    /// When it lapses; must be after `starts_at`.
+    pub ends_at: DateTime<Utc>,
+}
+
+/// `positions.revoke_delegation` — end one delegation early.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RevokeDelegationIn {
+    /// The delegation row.
+    pub id: Uuid,
+}
+
+/// One delegation as the wire sees it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DelegationOut {
+    /// Row id.
+    pub id: Uuid,
+    /// The seat whose authority moves.
+    pub position_id: Uuid,
+    /// The user the seat's authority belongs to.
+    pub from_user_id: Uuid,
+    /// The user it is lent to.
+    pub to_user_id: Uuid,
+    /// The authority class moved.
+    pub authority_class: String,
+    /// When it starts.
+    pub starts_at: DateTime<Utc>,
+    /// When it lapses.
+    pub ends_at: DateTime<Utc>,
+    /// Set when revoked explicitly.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revoked_at: Option<DateTime<Utc>>,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+}
+
 // ── actions ──────────────────────────────────────────────────────────────────────────────
 
 /// Create one seat.
@@ -425,6 +493,157 @@ async fn positions_chart(
     })
 }
 
+/// The chain of one seat: the seat and its ancestors, nearest first.
+#[crate::action(
+    name = "positions.chain",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn positions_chain(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PositionIdIn,
+) -> Result<PositionOut, ActionError> {
+    let row = store::positions::position_get_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| position_error(error, "positions.chain"))?;
+    position_detail(&mut *tx, &row, "positions.chain").await
+}
+
+/// The computed escalation: the lowest ancestor holding a decision class, or a typed refusal.
+#[crate::action(
+    name = "positions.escalate_for",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn positions_escalate_for(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: EscalateForIn,
+) -> Result<EscalationOut, ActionError> {
+    let decision_class = input.decision_class.trim();
+    if decision_class.is_empty() {
+        return Err(invalid("decision_class", "required", "must not be empty"));
+    }
+    let resolved = store::positions::position_escalate_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.position_id,
+        decision_class,
+    )
+    .await
+    .map_err(|error| position_error(error, "positions.escalate_for"))?;
+    let (ancestor_id, depth) = resolved.ok_or_else(|| {
+        ActionError::new(
+            409,
+            "no_authority_in_chain",
+            format!(
+                "no active ancestor of {} holds decision class {decision_class}",
+                input.position_id
+            ),
+        )
+    })?;
+    Ok(EscalationOut {
+        position_id: input.position_id,
+        decision_class: decision_class.to_owned(),
+        ancestor_id,
+        depth,
+    })
+}
+
+/// Lend a seat's authority for one class. The window is mandatory; the `from` is the holder.
+#[crate::action(
+    name = "positions.delegate",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn positions_delegate(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DelegateIn,
+) -> Result<DelegationOut, ActionError> {
+    let seat = store::positions::position_get_tx(&mut *tx, ctx.tenant, input.position_id)
+        .await
+        .map_err(|error| position_error(error, "positions.delegate"))?;
+    let from_user_id = seat.holder_user_id.ok_or_else(|| {
+        ActionError::new(
+            409,
+            "position_vacant",
+            "the seat has no holder to delegate from",
+        )
+    })?;
+    if seat.status != "active" {
+        return Err(ActionError::new(
+            409,
+            "position_not_active",
+            format!(
+                "seat {} is {}; only an active seat delegates",
+                seat.id, seat.status
+            ),
+        ));
+    }
+    let authority_class = input.authority_class.trim();
+    if authority_class.is_empty() {
+        return Err(invalid("authority_class", "required", "must not be empty"));
+    }
+    let row = store::positions::position_delegation_create_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::positions::NewDelegation {
+            position_id: seat.id,
+            from_user_id,
+            to_user_id: input.to_user_id,
+            authority_class: authority_class.to_owned(),
+            starts_at: input.starts_at,
+            ends_at: input.ends_at,
+        },
+    )
+    .await
+    .map_err(|error| position_error(error, "positions.delegate"))?;
+    Ok(delegation_view(&row))
+}
+
+/// End one delegation early. A replay returns the same row with the original `revoked_at`.
+#[crate::action(
+    name = "positions.revoke_delegation",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn positions_revoke_delegation(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RevokeDelegationIn,
+) -> Result<DelegationOut, ActionError> {
+    let row = store::positions::position_delegation_revoke_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| position_error(error, "positions.revoke_delegation"))?;
+    Ok(delegation_view(&row))
+}
+
 // ── the wire's mapping ──────────────────────────────────────────────────────────────────
 
 /// The five typed scope columns the wire's `scope_id` maps onto.
@@ -500,6 +719,21 @@ fn validate_status(status: &str) -> Result<(), ActionError> {
     }
 }
 
+/// One delegation as the wire sees it.
+fn delegation_view(row: &store::positions::DelegationRow) -> DelegationOut {
+    DelegationOut {
+        id: row.id,
+        position_id: row.position_id,
+        from_user_id: row.from_user_id,
+        to_user_id: row.to_user_id,
+        authority_class: row.authority_class.clone(),
+        starts_at: row.starts_at,
+        ends_at: row.ends_at,
+        revoked_at: row.revoked_at,
+        created_at: row.created_at,
+    }
+}
+
 /// One row as the wire sees it, without its ancestors.
 fn position_view(row: &store::positions::PositionRow) -> PositionOut {
     PositionOut {
@@ -538,7 +772,7 @@ async fn position_detail(
 }
 
 /// Map every store refusal to its code.
-fn position_error(error: PositionStoreError, action: &str) -> ActionError {
+pub(crate) fn position_error(error: PositionStoreError, action: &str) -> ActionError {
     match error {
         PositionStoreError::Database(error) => store_error(error, action),
         PositionStoreError::NotFound(what) => {

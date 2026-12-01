@@ -477,3 +477,447 @@ async fn the_scope_and_cycle_refusals_reach_the_wire() {
     assert_eq!(looped.status, 422, "{}", looped.detail);
     assert_eq!(looped.code, "position_cycle");
 }
+
+// ── T20 U2 (#1136): the seat resolves, escalates and is managed ──────────────────────────
+
+/// One call without the 200 assertion; a refusal comes back for its code.
+async fn refuse(fx: &Fixture, action: &str, input: Value) -> conveyor_actions::ActionError {
+    conveyor_actions::invoke(
+        &fx.pg.runtime,
+        conveyor_actions::registry(),
+        fx.seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: fx.seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-refuse-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .err()
+    .unwrap_or_else(|| panic!("{action} was expected to refuse"))
+}
+
+/// Create a seat and move it to `active` — the state the resolver reads.
+async fn create_active(fx: &Fixture, input: Value) -> Uuid {
+    let id = create(fx, input).await;
+    let detail = call(fx, "positions.get", json!({"id": id}))
+        .await
+        .expect("positions.get");
+    let version = detail["version"].as_i64().expect("version");
+    call(
+        fx,
+        "positions.update",
+        json!({"id": id, "version": version, "status": "active"}),
+    )
+    .await
+    .expect("positions.update activates");
+    id
+}
+
+/// An active seat held by the fixture's user (or vacant when `holder` is false).
+async fn seat(
+    fx: &Fixture,
+    scope_kind: &str,
+    scope_id: Option<Uuid>,
+    parent: Option<Uuid>,
+    holder: bool,
+    job: Option<Uuid>,
+) -> Uuid {
+    let mut input = json!({
+        "chain": "change", "scope_kind": scope_kind, "title": format!("{scope_kind} seat")
+    });
+    if let Some(scope_id) = scope_id {
+        input["scope_id"] = json!(scope_id);
+    }
+    if let Some(parent) = parent {
+        input["parent_position_id"] = json!(parent);
+    }
+    if holder {
+        input["holder_user_id"] = json!(fx.seeded.user_id);
+    }
+    if let Some(job) = job {
+        input["job_id"] = json!(job);
+    }
+    create_active(fx, input).await
+}
+
+/// A `job_catalogue` row with the meta-role family the resolver reads.
+async fn job_with_family(fx: &Fixture, family: &str) -> Uuid {
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name)
+         VALUES ($1, $2, 'T20 industry') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(format!("t20_{}", Uuid::now_v7().simple()))
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("seed industry");
+    sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status)
+         VALUES ($1, $2, $3, $4, 'T20 job', 'active') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(format!("job_{}", Uuid::now_v7().simple()))
+    .bind(industry)
+    .bind(family)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("seed job")
+}
+
+/// Add one authority row without going through the action (the setup half of a scenario).
+async fn authority_row(
+    fx: &Fixture,
+    seat: Uuid,
+    action: &str,
+    decision_class: &str,
+    allowed: bool,
+) {
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the authority fixture");
+    position_authority_set_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewAuthority {
+            position_id: seat,
+            action: action.to_owned(),
+            decision_class: decision_class.to_owned(),
+            allowed,
+            max_effect: None,
+        },
+        fx.seeded.user_id,
+    )
+    .await
+    .expect("the authority row");
+    tx.commit().await.expect("commit");
+}
+
+/// P1.1 — a seat withholds an action the compiled role allows, and no handler runs.
+#[tokio::test]
+async fn a_seat_withholds_an_action_the_meta_role_allows() {
+    let fx = fixture().await;
+    let seat = seat(&fx, "tenant", None, None, true, None).await;
+    authority_row(&fx, seat, "positions.create", "write", false).await;
+
+    let before: i64 = sqlx::query_scalar("SELECT count(*) FROM position WHERE tenant_id = $1")
+        .bind(fx.seeded.tenant_id)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("count seats");
+    let refused = refuse(
+        &fx,
+        "positions.create",
+        json!({"chain": "change", "scope_kind": "tenant", "title": "Should not exist"}),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "authority_withheld");
+    let after: i64 = sqlx::query_scalar("SELECT count(*) FROM position WHERE tenant_id = $1")
+        .bind(fx.seeded.tenant_id)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("count seats");
+    assert_eq!(before, after, "the withheld call ran no handler");
+
+    // The withhold is the whole difference: remove it and the same call lands.
+    call(
+        &fx,
+        "authority.revoke",
+        json!({"position_id": seat, "action": "positions.create", "decision_class": "write"}),
+    )
+    .await
+    .expect("authority.revoke");
+    call(
+        &fx,
+        "positions.create",
+        json!({"chain": "change", "scope_kind": "tenant", "title": "Now it lands"}),
+    )
+    .await
+    .expect("the grant path is unchanged by the revoked withhold");
+}
+
+/// P1.2 — a grant cannot add beyond the seat job's meta-role.
+#[tokio::test]
+async fn a_grant_cannot_add_beyond_the_meta_role() {
+    let fx = fixture().await;
+    let job = job_with_family(&fx, "delivery").await;
+    let seat = seat(&fx, "tenant", None, None, true, Some(job)).await;
+
+    let refused = refuse(
+        &fx,
+        "authority.grant",
+        json!({
+            "position_id": seat, "action": "projects.close",
+            "decision_class": "write", "allowed": true
+        }),
+    )
+    .await;
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "authority_escalation_denied");
+
+    // A withhold subtracts, so the same row is always allowed.
+    call(
+        &fx,
+        "authority.grant",
+        json!({
+            "position_id": seat, "action": "projects.close",
+            "decision_class": "write", "allowed": false
+        }),
+    )
+    .await
+    .expect("a withhold never needs the meta-role's permission");
+}
+
+/// P1.3 — a vacant seat on the escalation path refuses; it never moves the vote upward.
+#[tokio::test]
+async fn a_vacant_seat_cannot_decide_on_the_escalation_path() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, false, None).await;
+    let child = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+    authority_row(&fx, root, "projects.baseline", "approve", true).await;
+
+    let refused = refuse(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": child, "decision_class": "approve"}),
+    )
+    .await;
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "position_vacant");
+}
+
+/// P1.4 — a caller with no active seat takes exactly the existing path.
+#[tokio::test]
+async fn a_caller_with_no_active_seat_is_unchanged() {
+    let fx = fixture().await;
+    // No seat at all.
+    let listed = call(&fx, "positions.list", json!({}))
+        .await
+        .expect("the member read");
+    assert!(listed.is_array());
+
+    // A held but still `open` seat is not the caller's active seat.
+    let _open = create(
+        &fx,
+        json!({
+            "chain": "change", "scope_kind": "tenant", "title": "Open seat",
+            "holder_user_id": fx.seeded.user_id
+        }),
+    )
+    .await;
+    call(&fx, "positions.list", json!({}))
+        .await
+        .expect("an open seat adds no refusal");
+
+    // An active seat with no authority row resolves NoGrant — still no refusal.
+    let _active = seat(&fx, "tenant", None, None, true, None).await;
+    call(&fx, "positions.list", json!({}))
+        .await
+        .expect("a seat with no rows adds no refusal");
+}
+
+/// P2.1 — `positions.chain` returns the recorded ancestors and their depths.
+#[tokio::test]
+async fn the_chain_read_returns_the_recorded_ancestors() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let middle = seat(&fx, "programme", Some(fx.programme), Some(root), true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(middle), true, None).await;
+
+    let chain = call(&fx, "positions.chain", json!({"id": leaf}))
+        .await
+        .expect("positions.chain");
+    let ancestors: Vec<(Uuid, i64)> = chain["ancestors"]
+        .as_array()
+        .expect("the leaf has ancestors")
+        .iter()
+        .map(|ancestor| {
+            (
+                uuid_of(&ancestor["position_id"]),
+                ancestor["depth"].as_i64().expect("depth"),
+            )
+        })
+        .collect();
+    assert_eq!(ancestors, vec![(middle, 1), (root, 2)]);
+}
+
+/// P2.2 — escalation lands on the lowest ancestor holding the class.
+#[tokio::test]
+async fn escalation_lands_on_the_lowest_holder() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let middle = seat(&fx, "programme", Some(fx.programme), Some(root), true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(middle), true, None).await;
+    authority_row(&fx, root, "projects.baseline", "approve", true).await;
+    authority_row(&fx, middle, "projects.baseline", "approve", true).await;
+
+    let resolved = call(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": leaf, "decision_class": "approve"}),
+    )
+    .await
+    .expect("positions.escalate_for");
+    assert_eq!(uuid_of(&resolved["ancestor_id"]), middle);
+    assert_eq!(resolved["depth"], 1);
+}
+
+/// P2.3 — no ancestor holding the class refuses with the chain's own code.
+#[tokio::test]
+async fn no_holder_in_the_chain_refuses() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+
+    let refused = refuse(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": leaf, "decision_class": "approve"}),
+    )
+    .await;
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "no_authority_in_chain");
+}
+
+/// P2.4 — a lapsed delegation never resolves an escalation.
+#[tokio::test]
+async fn a_lapsed_delegation_is_ignored_by_the_escalation() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+    let to_user = support::reviewer_id(&fx.pg).await;
+    let now = chrono::Utc::now();
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the lapsed delegation");
+    position_delegation_create_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewDelegation {
+            position_id: root,
+            from_user_id: fx.seeded.user_id,
+            to_user_id: to_user,
+            authority_class: "approve".to_owned(),
+            starts_at: now - chrono::Duration::hours(2),
+            ends_at: now - chrono::Duration::hours(1),
+        },
+    )
+    .await
+    .expect("the lapsed delegation");
+    tx.commit().await.expect("commit");
+
+    let refused = refuse(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": leaf, "decision_class": "approve"}),
+    )
+    .await;
+    assert_eq!(refused.code, "no_authority_in_chain");
+}
+
+/// P3.1 — a delegation is created, resolves, and stops resolving after its revoke.
+#[tokio::test]
+async fn a_delegation_is_created_revoked_and_ignored() {
+    let fx = fixture().await;
+    let seat = seat(&fx, "tenant", None, None, true, None).await;
+    let to_user = support::reviewer_id(&fx.pg).await;
+    let now = chrono::Utc::now();
+    let created = call(
+        &fx,
+        "positions.delegate",
+        json!({
+            "position_id": seat, "to_user_id": to_user, "authority_class": "approve",
+            "starts_at": now - chrono::Duration::seconds(60),
+            "ends_at": now + chrono::Duration::hours(1)
+        }),
+    )
+    .await
+    .expect("positions.delegate");
+    let delegation = uuid_of(&created["id"]);
+    assert_eq!(uuid_of(&created["from_user_id"]), fx.seeded.user_id);
+
+    let resolved = call(
+        &fx,
+        "authority.resolve",
+        json!({
+            "position_id": seat, "action": "projects.baseline", "decision_class": "approve"
+        }),
+    )
+    .await
+    .expect("authority.resolve");
+    assert_eq!(resolved["decision"], "granted");
+    assert_eq!(resolved["via"], "delegation");
+
+    call(
+        &fx,
+        "positions.revoke_delegation",
+        json!({"id": delegation}),
+    )
+    .await
+    .expect("positions.revoke_delegation");
+    let after = call(
+        &fx,
+        "authority.resolve",
+        json!({
+            "position_id": seat, "action": "projects.baseline", "decision_class": "approve"
+        }),
+    )
+    .await
+    .expect("authority.resolve after the revoke");
+    assert_eq!(after["decision"], "none");
+}
+
+/// P3.2 — a grant is written, listed and resolved by name.
+#[tokio::test]
+async fn authority_is_granted_listed_and_resolved() {
+    let fx = fixture().await;
+    let seat = seat(&fx, "tenant", None, None, true, None).await;
+    let granted = call(
+        &fx,
+        "authority.grant",
+        json!({
+            "position_id": seat, "action": "projects.baseline",
+            "decision_class": "approve", "allowed": true
+        }),
+    )
+    .await
+    .expect("authority.grant");
+    assert_eq!(granted["allowed"], true);
+
+    let rows = call(&fx, "authority.list", json!({"position_id": seat}))
+        .await
+        .expect("authority.list");
+    assert!(
+        rows.as_array()
+            .expect("rows")
+            .iter()
+            .any(|row| row["action"] == "projects.baseline" && row["allowed"] == true),
+        "the list carries the grant it just wrote"
+    );
+
+    let resolved = call(
+        &fx,
+        "authority.resolve",
+        json!({
+            "position_id": seat, "action": "projects.baseline", "decision_class": "approve"
+        }),
+    )
+    .await
+    .expect("authority.resolve");
+    assert_eq!(resolved["decision"], "granted");
+    assert_eq!(resolved["via"], "position");
+}

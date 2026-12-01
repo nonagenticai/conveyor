@@ -172,6 +172,19 @@ pub enum PositionDecision {
     NoGrant,
 }
 
+/// The decision read with the row's effect ceiling (T20 U2, #1136; SPEC_V2 §4.7).
+///
+/// U1 proved [`PositionDecision`] alone; the gate also needs the largest effect a grant carries,
+/// so the ceiling travels with the decision rather than in a second read.
+#[derive(Clone, Debug)]
+pub struct PositionGrant {
+    /// The decision the seat resolves.
+    pub decision: PositionDecision,
+    /// The largest effect a granted row carries; `None` when the row sets no ceiling (and for a
+    /// delegation, whose authority class *is* the grant).
+    pub max_effect: Option<String>,
+}
+
 /// A new seat.
 #[derive(Clone, Debug)]
 pub struct NewPosition {
@@ -680,15 +693,37 @@ pub async fn position_decision_tx(
     action: &str,
     decision_class: &str,
 ) -> Result<PositionDecision, PositionStoreError> {
+    Ok(
+        position_decision_grant_tx(conn, tenant, position_id, action, decision_class)
+            .await?
+            .decision,
+    )
+}
+
+/// [`position_decision_tx`] plus the grant's `max_effect` ceiling.
+///
+/// The ceiling is part of the grant (SPEC_V2 §4.7: a position may lower an authority, never
+/// raise it): the resolver refuses an action whose effect sits above it. A delegation carries no
+/// ceiling — its `authority_class` is the whole grant.
+pub async fn position_decision_grant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    action: &str,
+    decision_class: &str,
+) -> Result<PositionGrant, PositionStoreError> {
     let seat = position_get_tx(conn, tenant, position_id).await?;
     if seat.holder_user_id.is_none() {
         return Err(PositionStoreError::Vacant);
     }
     if seat.status == "closed" {
-        return Ok(PositionDecision::NoGrant);
+        return Ok(PositionGrant {
+            decision: PositionDecision::NoGrant,
+            max_effect: None,
+        });
     }
-    let allowed: Option<bool> = sqlx::query_scalar(
-        "SELECT allowed FROM position_authority
+    let row: Option<(bool, Option<String>)> = sqlx::query_as(
+        "SELECT allowed, max_effect FROM position_authority
           WHERE tenant_id = $1 AND position_id = $2 AND action = $3 AND decision_class = $4",
     )
     .bind(tenant.as_uuid())
@@ -697,20 +732,226 @@ pub async fn position_decision_tx(
     .bind(decision_class)
     .fetch_optional(&mut *conn)
     .await?;
-    match allowed {
-        Some(true) => Ok(PositionDecision::Granted { via: "position" }),
-        Some(false) => Ok(PositionDecision::Withheld),
+    match row {
+        Some((true, max_effect)) => Ok(PositionGrant {
+            decision: PositionDecision::Granted { via: "position" },
+            max_effect,
+        }),
+        Some((false, max_effect)) => Ok(PositionGrant {
+            decision: PositionDecision::Withheld,
+            max_effect,
+        }),
         None => {
             if live_delegation_tx(conn, tenant, position_id, decision_class)
                 .await?
                 .is_some()
             {
-                Ok(PositionDecision::Granted { via: "delegation" })
+                Ok(PositionGrant {
+                    decision: PositionDecision::Granted { via: "delegation" },
+                    max_effect: None,
+                })
             } else {
-                Ok(PositionDecision::NoGrant)
+                Ok(PositionGrant {
+                    decision: PositionDecision::NoGrant,
+                    max_effect: None,
+                })
             }
         }
     }
+}
+
+/// The caller's active seat for one authority class (T20 U2, #1136).
+///
+/// Eligible seats are the tenant's `active` seats where the caller is the holder, or where a
+/// live delegation for `decision_class` names the caller. When the action names a target scope,
+/// exactly one exact-scope match selects; otherwise the caller's sole active seat selects;
+/// otherwise no seat resolves and the existing path applies. Ambiguity never resolves on its own.
+pub async fn active_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Uuid,
+    decision_class: &str,
+    scope: Option<&ChartScope>,
+) -> Result<Option<Uuid>, PositionStoreError> {
+    if let Some(scope) = scope {
+        if scope.scope_kind != "tenant" {
+            scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
+                "scope_kind must be one of tenant, department, programme, project, work_package, \
+                 capability",
+            ))?;
+            if scope.scope_id.is_none() {
+                return Err(PositionStoreError::InvalidScope(
+                    "a non-tenant seat scope requires its row",
+                ));
+            }
+        }
+    }
+    let sql = format!(
+        "SELECT {POSITION_COLUMNS} FROM position p
+          WHERE p.tenant_id = $1 AND p.status = 'active'
+            AND (p.holder_user_id = $2
+                 OR EXISTS (SELECT 1 FROM position_delegation d
+                             WHERE d.tenant_id = p.tenant_id AND d.position_id = p.id
+                               AND d.to_user_id = $2 AND d.authority_class = $3
+                               AND d.revoked_at IS NULL
+                               AND d.starts_at <= now() AND d.ends_at > now()))
+          ORDER BY p.created_at, p.id"
+    );
+    let rows: Vec<PositionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(actor_id)
+        .bind(decision_class)
+        .fetch_all(&mut *conn)
+        .await?;
+    let matches = |row: &PositionRow| match scope {
+        None => true,
+        Some(scope) if scope.scope_kind == "tenant" => {
+            row.scope_kind == "tenant" && row.scope_id().is_none()
+        }
+        Some(scope) => row.scope_kind == scope.scope_kind && row.scope_id() == scope.scope_id,
+    };
+    let exact: Vec<&PositionRow> = rows.iter().filter(|row| matches(row)).collect();
+    if exact.len() == 1 {
+        return Ok(Some(exact[0].id));
+    }
+    if rows.len() == 1 {
+        return Ok(Some(rows[0].id));
+    }
+    Ok(None)
+}
+
+/// The lowest ancestor holding a decision class (T20 U2, #1136; SPEC_V2 §4.7).
+///
+/// Walks `chain_of_command` nearest first. A closed seat is skipped; the first `active` ancestor
+/// with an allowed authority row for the class, or a live delegation for it, resolves. A resolved
+/// seat with no holder refuses [`PositionStoreError::Vacant`] — a vacancy loses its vote, it never
+/// moves it up the chain. `None` when no active ancestor holds the class.
+pub async fn position_escalate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    decision_class: &str,
+) -> Result<Option<(Uuid, i32)>, PositionStoreError> {
+    position_get_tx(&mut *conn, tenant, position_id).await?;
+    for (ancestor_id, depth) in position_ancestors_tx(&mut *conn, position_id).await? {
+        let seat = position_get_tx(&mut *conn, tenant, ancestor_id).await?;
+        if seat.status != "active" {
+            continue;
+        }
+        let holds: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM position_authority
+                             WHERE tenant_id = $1 AND position_id = $2
+                               AND decision_class = $3 AND allowed)
+                 OR EXISTS (SELECT 1 FROM position_delegation
+                             WHERE tenant_id = $1 AND position_id = $2
+                               AND authority_class = $3 AND revoked_at IS NULL
+                               AND starts_at <= now() AND ends_at > now())",
+        )
+        .bind(tenant.as_uuid())
+        .bind(ancestor_id)
+        .bind(decision_class)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !holds {
+            continue;
+        }
+        if seat.holder_user_id.is_none() {
+            return Err(PositionStoreError::Vacant);
+        }
+        return Ok(Some((ancestor_id, depth)));
+    }
+    Ok(None)
+}
+
+/// The authority rows of the tenant, filtered by seat, action and class.
+pub async fn position_authority_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Option<Uuid>,
+    action: Option<&str>,
+    decision_class: Option<&str>,
+) -> Result<Vec<AuthorityRow>, PositionStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT position_id, action, decision_class, allowed, max_effect, updated_by, updated_at
+           FROM position_authority
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR position_id = $2)
+            AND ($3::text IS NULL OR action = $3)
+            AND ($4::text IS NULL OR decision_class = $4)
+          ORDER BY position_id, action, decision_class",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(action.map(str::to_owned))
+    .bind(decision_class.map(str::to_owned))
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+/// Remove one authority row; the seat falls back to the meta-role default. Replays as a no-op.
+pub async fn position_authority_revoke_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    action: &str,
+    decision_class: &str,
+) -> Result<(), PositionStoreError> {
+    sqlx::query(
+        "DELETE FROM position_authority
+          WHERE tenant_id = $1 AND position_id = $2 AND action = $3 AND decision_class = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(action)
+    .bind(decision_class)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Revoke one delegation. `revoked_at` is set once; a replay returns the same row.
+pub async fn position_delegation_revoke_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<DelegationRow, PositionStoreError> {
+    let sql = format!(
+        "UPDATE position_delegation SET revoked_at = COALESCE(revoked_at, now())
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {DELEGATION_COLUMNS}"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("delegation"))
+}
+
+/// The meta-role family of the seat's job, when the seat has one (`job_catalogue.family`).
+///
+/// This is the §4.7 "job's meta-role default": the resolver reads it after the position's own
+/// grant and before the compiled scope, and `authority.grant` refuses a grant above it.
+pub async fn position_job_family_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Option<String>, PositionStoreError> {
+    let row: Option<(Option<Uuid>, Option<String>)> = sqlx::query_as(
+        "SELECT p.job_id, j.family
+           FROM position p
+           LEFT JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
+          WHERE p.tenant_id = $1 AND p.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (job_id, family) = row.ok_or(PositionStoreError::NotFound("position"))?;
+    if job_id.is_none() {
+        return Ok(None);
+    }
+    Ok(family.filter(|value| !value.trim().is_empty()))
 }
 
 // ── the rules ───────────────────────────────────────────────────────────────────────────────
