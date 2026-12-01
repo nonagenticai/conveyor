@@ -19,9 +19,13 @@ main_branch = "main"
 name = "checks"
 conclusion = "success"
 
+# On a pull-request head the image build is path-gated (#1152) and may legitimately be
+# `skipped` when the diff touches no packaging path; on a push to main the job always runs
+# (`event_name != 'pull_request'`), so a main sha — the scheduled proof — still carries
+# `success`. A `failure` is accepted by neither.
 [[contexts]]
 name = "image"
-conclusion = "success"
+conclusions = ["success", "skipped"]
 
 [[contexts]]
 name = "service-image"
