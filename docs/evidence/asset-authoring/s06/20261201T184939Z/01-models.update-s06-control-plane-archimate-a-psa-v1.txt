@@ -1,0 +1,3 @@
+# S06 — Solution concept (A / PSA)
+
+Action `models.update` at If-Match 1.

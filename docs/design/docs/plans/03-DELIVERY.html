@@ -92,7 +92,7 @@
 <tr>
 <td>blocked</td>
 <td><code>status:blocked</code></td>
-<td>body carries a plain <code>Blocker: #N</code> line naming an open issue; do not claim</td>
+<td>body carries a plain <code>Blocker: #N</code> line naming an open issue, <strong>and an owned, dated register row (or a coach card) exists</strong>; do not claim</td>
 </tr>
 <tr>
 <td>needs human</td>
@@ -116,6 +116,35 @@
 <li><strong>Reported, never applied.</strong> <code>status:blocked</code> with no line <em>starting</em> <code>Blocker: #N</code>, a blocker that is missing or could not be looked up, and <code>status:claimed</code> with no branch, no PR and no update in 48 h. Releasing a claim is a human decision — the same reason the reaper defaults to report mode.</li>
 <li><strong>By hand:</strong> <code>python3 scripts/ci/board.py --repo &lt;owner/name&gt; --dry-run</code> (exit 1 when a fix is pending); <code>--dor N</code> (exit 1 when a <code>unit</code> issue created on/after 2026-11-18 has a missing or empty <code>## Programme</code> field). The fixtures run in the <code>checks</code> job; the job summary is the record.</li>
 </ul>
+<h2 id="blockers-are-owned-and-aged">Blockers are owned and aged</h2>
+<p>A blocker is a register row (<code>kind='issue'</code>) with an owner and a <code>review_at</code>, or a dated coach card — never a comment that only records it (#1157). The action refuses an open issue without either (<code>issue_incomplete</code>); <code>scripts/check-registers.py --check --only issue</code> reports unowned, undated and overdue rows, and the <code>delivery-governance</code> CI job runs it.</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>red CI twice</td>
+<td>coach card + a register row naming the failing context</td>
+</tr>
+<tr>
+<td>a dependency on another unit</td>
+<td>the dependency row, owned by that unit's role, with <code>review_at</code></td>
+</tr>
+<tr>
+<td>a decision or credential the session cannot supply</td>
+<td><code>status:needs-human</code> + a register row owned by the deciding role</td>
+</tr>
+<tr>
+<td>an environment/infra wait</td>
+<td>a coach card, linked from a register row when it has an owner</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Enqueue and leave.</strong> One bounded check per blocker — at most 10 min, one <code>gh pr checks</code> or one queue read — then the next unit or the handoff. <code>gh run watch</code>, sleep loops and multi-hour polls are refused: an enqueued PR or a dated blocker needs no supervision. The PMO (<code>pmo-lead</code>) owns the register write; the coach (<code>kanban-coach</code>) owns the card; the delivering session names the blocker in the issue body and the handoff.</p>
 <h2 id="claim--four-checks-then-push">Claim — four checks, then push</h2>
 <p>From any checkout, before creating a branch:</p>
 <pre class="bash"><code>gh issue view N --json state,labels,comments,closedByPullRequestsReferences
@@ -247,7 +276,7 @@ git log upstream/main --grep &quot;#N&quot; --oneline</code></pre>
   --body-file -   # Closes #N, What, Why, evidence, Resume, risks</code></pre>
 <ul>
 <li>Non-draft, never a second PR for the same issue, never a push "to see CI".</li>
-<li>One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate; the budget is the PR's full run, the fix run and the merge). Red twice → <code>status:blocked</code> + handoff; stop pushing. preflight dispatches are the compile loop and are not counted.</li>
+<li>One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate; the budget is the PR's full run, the fix run and the merge). Red twice → <code>status:blocked</code>, an owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the compile loop and are not counted.</li>
 <li>Do not merge <code>origin/main</code> on every push. The queue tests the group against current main; merge main only when the PR is conflicted or a required context reds because its base moved — then once.</li>
 <li>Before blaming the PR, check <code>main</code>: if main is red on the same job, this issue is the messenger, not the cause. Record it; do not "fix" someone else's red in this PR. If a required context blocks the merge, the fix is in scope and the issue says so.</li>
 <li><strong>Definition-of-done gate before merge</strong> (above): every scenario in the issue has an evidence row at the PR head, the gate passed at that exact sha, the named tests ran, and every CARRIED-BY-#9 part was re-checked on merged main. A green check is not the DoD.</li>
@@ -269,7 +298,7 @@ git log upstream/main --grep &quot;#N&quot; --oneline</code></pre>
 **State:** HEAD &lt;sha&gt; · PR #&lt;n|none&gt; · CI &lt;conclusion|not-run&gt;
 **Done:** &lt;what is on the branch, with evidence&gt;
 **Next:** &lt;exactly one step&gt;
-**Blocked:** &lt;none | issue # / decision / credential&gt;
+**Blocked:** &lt;none | issue # / decision / credential&gt; · register &lt;row id&gt; owner &lt;owner&gt; review &lt;review_at&gt; | coach card &lt;id&gt;
 **Gate:** `&lt;exact command&gt;` → &lt;exit/result at this sha&gt;</code></pre>
 <p>Never end on a verbal status. A session that dies without a handoff forces the next one to re-derive everything.</p>
 <h2 id="resume--a-previous-sessions-pr">Resume — a previous session's PR</h2>
@@ -292,7 +321,7 @@ gh issue list --state open --label status:claimed
 
 # open unit PRs and the WIP count
 gh pr list --state open --json number,headRefName,title</code></pre>
-<p>Default priority is issue-number order; a dependency blocker always overrides it. Do not claim a <code>status:blocked</code> issue. Blockers are named in the body; when the blocker lands, the owner of that issue flips it to <code>status:ready</code>.</p>
+<p>Default priority is issue-number order; a dependency blocker always overrides it. Do not claim a <code>status:blocked</code> issue. Blockers are named in the body <strong>and in the register</strong> (an owned, dated row); when the blocker lands, the owner of that issue flips it to <code>status:ready</code>.</p>
 <p>⭐ <strong>The programme's live delivery record is #435</strong> (label <code>programme</code>): one generated table of every project — status, tranche, what blocks it, its units — refreshed from this queue by <code>.github/workflows/issue-registry.yml</code>. The same rows download as <code>https://conveyor.nonagentic.ai/design/data/programme.json</code> and <code>…/programme.csv</code>. Status there is the delivery unit rows (<code>development_project</code>), so a row that disagrees with the labels is a recorded fact to reconcile from GitHub, never a second truth to maintain by hand.</p>
 <p>For the whole-queue truth report — ready-with-branch, claimed-without-branch, abandoned-claim, PR-without-<code>Closes</code>, open-issue-with-merged-PR, and the branch-to-issue map — run the <code>/issue-sweep</code> skill. It reports and never edits; the owning session (or an adopter, after the 48 h silence) flips its own labels.</p>
 <h2 id="issue-creation">Issue creation</h2>

@@ -676,7 +676,13 @@ async fn msp_deletes_and_refusals() {
         .invoke_full(
             "registers.create",
             "dev:alice",
-            json!({"project_id": project, "kind": "issue", "title": "Free issue"}),
+            json!({
+                "project_id": project,
+                "kind": "issue",
+                "title": "Free issue",
+                "meta": {"owner": "the test seat"},
+                "review_at": "2026-12-15"
+            }),
             None,
             None,
             None,

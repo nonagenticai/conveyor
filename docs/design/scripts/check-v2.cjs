@@ -39,8 +39,16 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       external = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("requestfailed", (r) => {
-      if (r.failure()?.errorText !== "net::ERR_ABORTED")
-        failed.push(r.url() + ": " + r.failure()?.errorText);
+      if (r.failure()?.errorText === "net::ERR_ABORTED") return;
+      // #1167: the Standards destination asks for the publisher's live record and falls back to
+      // the pack's static global when the fetch fails. Under file:// it always fails; that is the
+      // tested fallback path, not a missing asset.
+      try {
+        if (new URL(r.url()).pathname.endsWith("/data/standards.json")) return;
+      } catch {
+        // An unparseable URL is a real failure; fall through to the report below.
+      }
+      failed.push(r.url() + ": " + r.failure()?.errorText);
     });
     page.on("request", (r) => {
       if (!/^(file:|data:|blob:)/.test(r.url())) external.push(r.url());
@@ -88,6 +96,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
       "documents",
@@ -127,6 +136,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       ["outputs", "Outputs"],
       ["plan", "Plan & WBS"],
       ["validation", "Validation"],
+      ["standards", "Standards"],
       ["procedures", "Procedures"],
       ["execution", "Execution room"],
       ["documents", "Documents"],
@@ -136,6 +146,107 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       await nav(id);
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
       check((await page.locator("#crumb").innerText()) === title, `${id} breadcrumb matches`);
+    }
+
+    // 3a. The Standards destination enumerates the whole record (#1167). The pack's own record is
+    // the source here; the deployed page serves the same schema from the live publisher.
+    await nav("standards");
+    const standardsRecord = await page.evaluate(() => {
+      const record = window.CONVEYOR_STANDARDS || {};
+      const artefacts = Array.isArray(record.artefacts) ? record.artefacts : [];
+      const requiredAbsent = artefacts.find(
+        (artefact) => artefact.mandatory !== false && artefact.status === "absent",
+      );
+      return {
+        total: artefacts.length,
+        mandatory: artefacts.filter((artefact) => artefact.mandatory !== false).length,
+        summary: record.summary || {},
+        required_absent_id: requiredAbsent ? requiredAbsent.id : null,
+      };
+    });
+    check(standardsRecord.total > 0, "the pack publishes a standards record");
+    const standardsRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      standardsRows === standardsRecord.total,
+      `the Standards page lists every artefact (${standardsRows} of ${standardsRecord.total})`,
+    );
+    const standardsText = await content();
+    const stdSummary = standardsRecord.summary;
+    check(
+      standardsText.includes(
+        `${stdSummary.artefacts} · ${stdSummary.evidenced} evidenced · ${stdSummary.partial} partial · ${stdSummary.absent} absent`,
+      ),
+      "the destination's counts equal the record's own summary",
+    );
+    check(
+      standardsText.includes(`${stdSummary.required_evidenced}/${stdSummary.required_due} evidenced`),
+      "the required-due count equals the record's summary",
+    );
+    const optionalChip = await page
+      .locator(".rail-chip", { hasText: "Optional · due" })
+      .first()
+      .innerText();
+    check(
+      optionalChip.includes(`/${stdSummary.optional_due} evidenced`) &&
+        optionalChip.includes(`${stdSummary.optional_absent} absent`),
+      "the optional tier is enumerated, not collapsed to a bare total",
+    );
+
+    // 3b. The filters are deep links and the absent class is findable — the symptom that started
+    // this unit: an absent artefact was only discoverable through a stale static index.
+    await nav("standards/all/absent/all/all");
+    const absentRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      absentRows === stdSummary.absent,
+      `the absent filter lists every absent artefact (${absentRows})`,
+    );
+    if (standardsRecord.required_absent_id) {
+      check(
+        (await page
+          .locator(`#main a[href="docs/standards/${standardsRecord.required_absent_id}.html"]`)
+          .count()) === 1,
+        "the required absence is findable by filter",
+      );
+    }
+    await nav("standards/all/all/scheduled/all");
+    const scheduledRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      scheduledRows === stdSummary.scheduled,
+      `the scheduled filter lists every not-due artefact (${scheduledRows})`,
+    );
+    await nav("standards/all/all/all/optional");
+    const optionalRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      optionalRows === standardsRecord.total - standardsRecord.mandatory,
+      `the optional filter lists every optional artefact (${optionalRows})`,
+    );
+
+    // 3c. One stamp: the summary rail and the destination state the same provenance (#1167 P2.1).
+    // The QA init script above suppresses the snapshot (the fixtures' shape), and the programme
+    // rail renders from the snapshot, so this pair is asserted on a page without that flag.
+    const liveContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const livePage = await liveContext.newPage();
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const railStampCount = await livePage.locator("#main .std-stamp").count();
+      const railStamp = railStampCount
+        ? await livePage.locator("#main .std-stamp").first().innerText()
+        : "";
+      check(railStampCount > 0, "the programme rail carries the record's stamp");
+      check(
+        (await livePage.locator('#main a[href="#standards"]').count()) >= 1,
+        "the standards rail links the full record",
+      );
+      await livePage.goto(`${base}#standards`);
+      await livePage.waitForSelector("#main .std-stamp");
+      const pageStamp = await livePage.locator("#main .std-stamp").first().innerText();
+      check(
+        railStamp.length > 0 && railStamp === pageStamp,
+        "the rail and the destination share one stamp",
+      );
+    } finally {
+      await liveContext.close();
     }
 
     // 4. A design-study hash is a sign-in gate publicly; ?design=1 is the reviewer's mode.
@@ -354,6 +465,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
       "documents",
@@ -424,6 +536,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
       "documents",
@@ -1453,6 +1566,80 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     check(
       unrecorded.includes("notation not recorded") && unrecorded.includes("no document linked"),
       "an unrecorded notation and an unlinked document are said so, never guessed",
+    );
+
+    // 9. The destination prefers the live record (#1167 P4.1). `data/standards.js` is the build's
+    // static copy; `/design/data/standards.json` is the publisher's rolling record. The stub
+    // stands in for the server here (the harness loads file://): a newer record must replace the
+    // static global and re-render. The sections above ran with the fetch failing — that is the
+    // fallback path, and the static record rendered.
+    await page.addInitScript(() => {
+      // This page asks for the fixtures' shape and a stubbed live record; it must not also render
+      // the snapshot's data panel, which would add a table beside the record (#1167).
+      window.CONVEYOR_QA_NO_SNAPSHOT = true;
+      const realFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (String(url).includes("standards.json")) {
+          const live = {
+            schema: "design-standards/v1",
+            generated_at: "2099-01-01T00:00:00Z",
+            git_sha: "probe",
+            summary: {
+              artefacts: 1,
+              mandatory: 1,
+              evidenced: 1,
+              partial: 0,
+              absent: 0,
+              due: 1,
+              required_due: 1,
+              required_evidenced: 1,
+              required_partial: 0,
+              required_absent: 0,
+              optional_due: 0,
+              optional_absent: 0,
+              scheduled: 0,
+              standard_version: 4,
+              scope_through_tranche: 8,
+            },
+            artefacts: [
+              {
+                id: "std-probe-liveness",
+                standard: "MSP",
+                category: "liveness probe",
+                level: "programme",
+                mandatory: true,
+                due_state: "due",
+                status: "evidenced",
+                subject: { title: "probe" },
+                sections: [{ heading: "Provenance", status: "evidenced" }],
+                package_key: "",
+              },
+            ],
+          };
+          return Promise.resolve(
+            new Response(JSON.stringify(live), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+      };
+    });
+    await nav("standards");
+    await page.waitForFunction(
+      () => (document.querySelector("#main")?.innerText || "").includes("liveness probe"),
+      null,
+      { timeout: 5000 },
+    );
+    const freshnessState = await page.evaluate(() => ({
+      stamp: (window.CONVEYOR_STANDARDS || {}).generated_at || "",
+      rows: document.querySelectorAll("#main table.e-table tbody tr").length,
+      hasText: (document.querySelector("#main")?.innerText || "").includes("liveness probe"),
+    }));
+    check(
+      freshnessState.hasText && freshnessState.rows === 1,
+      "a newer live record replaces the static global and re-renders",
     );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));

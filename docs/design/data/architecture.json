@@ -26027,6 +26027,399 @@
     },
     {
       "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+      "artifact_version": 2,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-12-01T18:52:07.532245+00:00",
+      "document_id": "01a232f3-2253-7158-ac85-00b8ab631007",
+      "entries": [
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-01ed-7763-a234-80c809fbdab6",
+          "axis_b": "business_actor",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-34fb-7a56-868a-8f268eeb3901",
+          "position": 0,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "business",
+            "name": "The human approver",
+            "view_object_id": "01a232f1-5cb6-71b4-87e3-355f79cf0ca4"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-0a1f-70ee-8fcc-72e024ea57b7",
+          "axis_b": "business_actor",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-34fc-7f42-aa7c-fe2de7f32bd1",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "business",
+            "name": "The agent",
+            "view_object_id": "01a232f1-6365-7a3c-b85f-9ad0e422db1c"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-1181-7d41-823c-91125e54686a",
+          "axis_b": "business_actor",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-34fd-7c64-863c-5da52838d531",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "business",
+            "name": "The tenant operator",
+            "view_object_id": "01a232f1-6a55-7881-aab3-85511f8d718c"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-1942-70ca-8ac9-00c582dcc9e7",
+          "axis_b": "business_service",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-34fe-7d6b-aa43-5b3424812f7f",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "business",
+            "name": "The control plane",
+            "view_object_id": "01a232f1-71d1-724f-ab1c-7286d579071d"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-2076-76d7-8a5a-bd671a376262",
+          "axis_b": "application_component",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-34ff-7c05-8e11-08b4664f4624",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "The control-plane actions",
+            "view_object_id": "01a232f1-7927-7a21-bd3f-fa1326ce7ef2"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-2785-7aac-9673-bc05cfee9b4c",
+          "axis_b": "application_component",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3500-7b1f-b06a-dcf83c8612db",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "The control-plane store",
+            "view_object_id": "01a232f1-7fa5-7ef3-bfe8-2367269db6c8"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-2ee9-72cf-9958-4ce720789307",
+          "axis_b": "application_component",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3501-7b04-bc21-3495c3cc1cd1",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "The job runner",
+            "view_object_id": "01a232f1-863c-7a52-82c0-0e3c9356ac01"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-35f6-7ac6-b826-77f6f0b1a201",
+          "axis_b": "application_component",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3502-77c4-9d0b-67df8e66856b",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "The channel module",
+            "view_object_id": "01a232f1-8c94-7379-bbf1-a11c890c89b4"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-3e8b-7fce-b412-8f3affb199c7",
+          "axis_b": "application_component",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3503-7426-a18d-1cc030981e72",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "The API and worker",
+            "view_object_id": "01a232f1-9311-74ab-9e95-6c8736baaef9"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-45ec-7683-968e-2278e8ede5f3",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3504-7140-9c22-c830af8ca05f",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Card (claim columns)",
+            "view_object_id": "01a232f1-99a4-7c9f-a953-f16dcdcd18b9"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-4e2d-7c01-a86b-da1d6c6d9778",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3505-71b2-8d92-67caa5f70ef7",
+          "position": 10,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Run",
+            "view_object_id": "01a232f1-9fe8-720f-9c0e-4ec0436031db"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-567b-7b02-8f79-ec6bc779cb12",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3506-7118-ad36-84d5f29b4677",
+          "position": 11,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Approval",
+            "view_object_id": "01a232f1-a6c4-7eae-8eea-e29f4df94867"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-5e10-7853-8968-56428b53caae",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3506-7fa5-96dc-ad3a9f2de56f",
+          "position": 12,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Approval decision",
+            "view_object_id": "01a232f1-ad12-79d8-bd98-bffa35109a8b"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-6542-7fac-9893-5e7f33dbc2d7",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3507-7c8f-87f8-ca87a43996c5",
+          "position": 13,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Andon state",
+            "view_object_id": "01a232f1-b3ee-72e2-ad67-c9fd839d56d6"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-6c82-7c18-9e81-506e9d9cdf61",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3508-7a7f-b742-209710191ce0",
+          "position": 14,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Message",
+            "view_object_id": "01a232f1-bbf2-7b6a-967a-65c183371e59"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-7385-7e6b-b058-4532e035f042",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3509-78d0-acc7-00e5061b495b",
+          "position": 15,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Delivery",
+            "view_object_id": "01a232f1-c310-7b53-a6e3-394f0dc6d711"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-7b26-7faa-aeaa-48f621a6f836",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-350d-7af9-8b66-f62f6eeca40b",
+          "position": 16,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Channel binding",
+            "view_object_id": "01a232f1-cae8-7903-9559-471361806945"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-81e6-7c9e-bcb1-030f70b4fcd7",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3510-748c-b2ef-2991a27b3981",
+          "position": 17,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Channel preference",
+            "view_object_id": "01a232f1-d28a-712f-bad6-99a58a72d7d1"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-89f6-7b78-9fc9-9899c13e760b",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3511-75ef-a8da-b58a2d50a5a1",
+          "position": 18,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Job and schedule",
+            "view_object_id": "01a232f1-da51-78fd-88f7-ab03bf69f83e"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-9285-765e-94c9-678768a50129",
+          "axis_b": "data_object",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3512-7624-a981-d0a15e3497c5",
+          "position": 19,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "application",
+            "name": "Event",
+            "view_object_id": "01a232f1-e25e-7c13-8e49-686f4c221ac5"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232ec-99ea-730c-ab81-8362e49443f7",
+          "axis_b": "technology_service",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3513-7542-bc73-0d47757347e1",
+          "position": 20,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "technology",
+            "name": "Postgres",
+            "view_object_id": "01a232f1-eacc-7787-a33b-e34a76b7b73d"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+          "axis_a": "01a232f1-1585-7477-a997-2908d9a6c1eb",
+          "axis_b": "business_actor",
+          "created_at": "2026-12-01T18:52:09.329068+00:00",
+          "id": "01a232f3-3514-7715-a8cf-d8bfa285c599",
+          "position": 21,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:52:09.329068+00:00",
+          "value": {
+            "layer": "business",
+            "name": "The platform admin",
+            "view_object_id": "01a232f1-f267-7af9-bc1f-f4030f8ec555"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+      "meta": {
+        "artifact_type_key": "solution_concept",
+        "authoring_key": "s06-control-plane-solution_concept-v1",
+        "authoring_source_sha256": "39681567d855f09816eb463427e1349371ca66f5d58dc451c9bfd032ef139534",
+        "building_block": "ArchiMate 3.2",
+        "graph_hash": "bc3ccd09432956c2fcd53d61ef75922c665f76eaea86b314d6dbdb93c7bca182",
+        "metamodel": "ArchiMate 3.2",
+        "model_id": "01a232eb-f662-7e35-b50a-94bdb8c7e50e",
+        "notation": "ArchiMate 3.2",
+        "render_sha256": "355effa22955297582e01d5000b0d75c449ab910727acd50800ab71e1bb54e0c",
+        "renderer_version": "conveyor-render/2",
+        "ruleset": "conveyor-archimate-3.2-v1",
+        "view_id": "01a232f1-560d-70a6-9739-681eeb9b0338",
+        "viewpoint": "Solution Concept"
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+      "purpose": "The control plane at a glance: the actors, the 17 actions, the store, the job runner, the channel module and the API/worker, the rows they own and the database beneath.",
+      "scope": "S06 — Control plane (docs/plans/slices/S06-control-plane.md § 1, § 3, § 5; the record's solution concept row).",
+      "stakeholders": [
+        "SRO",
+        "the control plane's actors",
+        "platform operators"
+      ],
+      "status": "approved",
+      "title": "S06 — Solution concept",
+      "updated_at": "2026-12-01T18:53:54.959796+00:00",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
       "artifact_type_id": null,
       "artifact_version": 1,
       "change_initiative": "",
@@ -27967,10 +28360,10 @@
         "owner": "programme architect (conveyor-e2e)",
         "reviewer": "the Architecture Board (conveyor-architecture-board)"
       },
-      "status": "approved",
+      "status": "superseded",
       "title": "Solution Concept Diagram — S06 Control Plane (Phase A)",
-      "updated_at": "2026-11-29T16:37:07.782839+00:00",
-      "version": 2
+      "updated_at": "2026-12-01T18:52:07.532245+00:00",
+      "version": 3
     },
     {
       "artifact_kind": "diagram",
@@ -53771,10 +54164,10 @@
         "owner": "programme architect (conveyor-e2e)",
         "reviewer": "the Architecture Board (conveyor-architecture-board)"
       },
-      "status": "approved",
+      "status": "superseded",
       "title": "Business Capability Map — S06 Control Plane (Phase B)",
-      "updated_at": "2026-11-29T16:37:20.687827+00:00",
-      "version": 2
+      "updated_at": "2026-12-01T18:53:44.697053+00:00",
+      "version": 3
     },
     {
       "artifact_kind": "diagram",
@@ -63653,6 +64046,207 @@
       "status": "approved",
       "title": "S05 — Business capability map",
       "updated_at": "2026-12-01T17:19:42.047452+00:00",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 2,
+      "change_initiative": "",
+      "contract_id": null,
+      "created_at": "2026-12-01T18:53:44.697053+00:00",
+      "document_id": "01a232f4-9d90-7557-b83a-9a356fa1deb2",
+      "entries": [
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-4f4f-71d4-907a-178cd010cb68",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0d7-7103-84cc-a13fe4ba0e0c",
+          "position": 0,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "The control plane",
+            "view_object_id": "01a232f3-ef25-79f2-b694-58f22a9da9e1"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-5816-7777-8851-420d6fd32f86",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0d9-71e7-a6a7-cb2668fa690b",
+          "position": 1,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Claim and lease",
+            "view_object_id": "01a232f3-f6b5-7aee-856a-f38f8ccd2928"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-5f2e-783b-8af5-a1f86e3ec49c",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0da-7a91-be1c-83d279006279",
+          "position": 2,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Run lifecycle",
+            "view_object_id": "01a232f3-fddf-78fb-ae60-1654d1a16b1e"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-66bd-7130-b0f8-816007c107f5",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0dc-73c0-a04c-60147fd7b2e3",
+          "position": 3,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Dual-control approvals",
+            "view_object_id": "01a232f4-04f0-75ca-aacc-5b025e19a6ab"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-6e42-7726-8583-6b001ee1cc7d",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0de-7089-9327-4f61251aa801",
+          "position": 4,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Andon",
+            "view_object_id": "01a232f4-0cd8-7f8e-8cdf-0328cfca275c"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-75d4-7f2f-a855-74c596f85a63",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0e0-7121-a40a-fbe9a779af6d",
+          "position": 5,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Comms and notifications",
+            "view_object_id": "01a232f4-1688-7288-ace8-4d3e8f2b7aad"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-7cb8-78db-93f1-dd193c006675",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0e1-7b58-91db-80f8ee5ef3b3",
+          "position": 6,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Channel bindings and Telegram",
+            "view_object_id": "01a232f4-1d6d-72a8-be0c-840434b43fe6"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-84ae-7f3e-ac8b-8647a4fb4e72",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0e4-7a79-b284-d53b49a73530",
+          "position": 7,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Control-plane SSE",
+            "view_object_id": "01a232f4-2425-757f-8d8d-0f43a5c34b0d"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-8ba1-7ff9-925b-000169f22052",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0e7-70a0-a272-67593ce9ab12",
+          "position": 8,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Scheduled job kinds",
+            "view_object_id": "01a232f4-2b60-7d57-8481-80b51af2f6a9"
+          },
+          "version": 1
+        },
+        {
+          "artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
+          "axis_a": "01a232f3-93c7-70f1-a0d3-a2f977f55d6c",
+          "axis_b": "capability",
+          "created_at": "2026-12-01T18:53:46.564106+00:00",
+          "id": "01a232f4-b0e8-7a37-b641-688dd24d4274",
+          "position": 9,
+          "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+          "updated_at": "2026-12-01T18:53:46.564106+00:00",
+          "value": {
+            "layer": "strategy",
+            "name": "Human and agent decision identity",
+            "view_object_id": "01a232f4-322b-781a-a420-ef6cae436e47"
+          },
+          "version": 1
+        }
+      ],
+      "id": "01a232f4-a983-770d-80d9-42924a33124b",
+      "meta": {
+        "artifact_type_key": "business_capability_map",
+        "authoring_key": "s06-control-plane-business_capability_map-v1",
+        "authoring_source_sha256": "6d1483cfc2117bbb05c999e9ed0aab5027130313b1f87c766e846e710d0710a4",
+        "building_block": "ArchiMate 3.2",
+        "graph_hash": "0e0c303ef61a8e4fc90a3ddaf46e35026f960785d17bf415acda109d18e92745",
+        "metamodel": "ArchiMate 3.2",
+        "model_id": "01a232f3-432d-773e-a5d7-da015e8853c2",
+        "notation": "ArchiMate 3.2",
+        "render_sha256": "fd2214f908417ea1739efb62275910302e98cad7bb6c5fecfcec6c7ff601eee2",
+        "renderer_version": "conveyor-render/2",
+        "ruleset": "conveyor-archimate-3.2-v1",
+        "view_id": "01a232f3-e768-7e4f-b0f9-cb20b543abb5",
+        "viewpoint": "Capability Map"
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+      "purpose": "The nine capabilities the control-plane slice delivers, composed under the control plane itself.",
+      "scope": "S06 — Control plane (docs/plans/slices/S06-control-plane.md § 5.4–§ 5.6; the record's capability map row).",
+      "stakeholders": [
+        "SRO",
+        "the control plane's actors",
+        "platform operators"
+      ],
+      "status": "approved",
+      "title": "S06 — Business capability map",
+      "updated_at": "2026-12-01T18:53:57.791772+00:00",
       "version": 3
     },
     {
@@ -107685,16 +108279,16 @@
     },
     {
       "from_artifact_id": "01a2282a-d212-7a1a-8238-0e1abe9fb4dd",
-      "id": "01a2282b-afc6-7690-a1fa-003e629f8999",
+      "id": "01a2282b-a4c3-789a-917e-f0766009a86f",
       "kind": "realization",
-      "to_artifact_id": "01a2282b-3780-7e9d-8ad2-cb4a8654ac8a",
+      "to_artifact_id": "01a2282b-0508-7aee-8311-777dc168407d",
       "version": 1
     },
     {
       "from_artifact_id": "01a2282a-d212-7a1a-8238-0e1abe9fb4dd",
-      "id": "01a2282b-a4c3-789a-917e-f0766009a86f",
+      "id": "01a2282b-afc6-7690-a1fa-003e629f8999",
       "kind": "realization",
-      "to_artifact_id": "01a2282b-0508-7aee-8311-777dc168407d",
+      "to_artifact_id": "01a2282b-3780-7e9d-8ad2-cb4a8654ac8a",
       "version": 1
     },
     {
@@ -107790,14 +108384,21 @@
     },
     {
       "from_artifact_id": "01a22871-0608-7823-8d44-c8816cb67efb",
+      "id": "01a22872-015e-75ac-b4fb-02cfa65252ce",
+      "kind": "realization",
+      "to_artifact_id": "01a22871-4f98-7441-ab6c-8f58f32866ec",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22871-0608-7823-8d44-c8816cb67efb",
       "id": "01a22871-f9cf-7f64-8822-2b86d07f4599",
       "kind": "realization",
       "to_artifact_id": "01a22871-2b3d-7c65-a493-1e84f444c8b1",
       "version": 1
     },
     {
-      "from_artifact_id": "01a22871-0608-7823-8d44-c8816cb67efb",
-      "id": "01a22872-015e-75ac-b4fb-02cfa65252ce",
+      "from_artifact_id": "01a22871-2b3d-7c65-a493-1e84f444c8b1",
+      "id": "01a22871-a515-7392-8eb5-6b3f4be46db2",
       "kind": "realization",
       "to_artifact_id": "01a22871-4f98-7441-ab6c-8f58f32866ec",
       "version": 1
@@ -107807,13 +108408,6 @@
       "id": "01a22872-087d-7836-b6b1-d7d1a2a8e288",
       "kind": "realization",
       "to_artifact_id": "01a22871-7151-75e9-97c1-53b777e611d2",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a22871-2b3d-7c65-a493-1e84f444c8b1",
-      "id": "01a22871-a515-7392-8eb5-6b3f4be46db2",
-      "kind": "realization",
-      "to_artifact_id": "01a22871-4f98-7441-ab6c-8f58f32866ec",
       "version": 1
     },
     {
@@ -108063,23 +108657,16 @@
     },
     {
       "from_artifact_id": "01a22c6c-4289-7581-bcad-20931aa2c55e",
-      "id": "01a22c6d-6ebf-7e41-8f82-f10d34a83f2d",
-      "kind": "realization",
-      "to_artifact_id": "01a22c6c-0fd3-7b6c-a556-1dfceed519ac",
-      "version": 1
-    },
-    {
-      "from_artifact_id": "01a22c6c-4289-7581-bcad-20931aa2c55e",
       "id": "01a22c6d-79e9-7a32-be1e-793afdb14863",
       "kind": "realization",
       "to_artifact_id": "01a22c6c-7501-78e5-9da6-73bf01468071",
       "version": 1
     },
     {
-      "from_artifact_id": "01a22c6c-7501-78e5-9da6-73bf01468071",
-      "id": "01a22c6d-8577-7e26-a565-ffed4c412548",
+      "from_artifact_id": "01a22c6c-4289-7581-bcad-20931aa2c55e",
+      "id": "01a22c6d-6ebf-7e41-8f82-f10d34a83f2d",
       "kind": "realization",
-      "to_artifact_id": "01a22c6c-a762-7bbe-90cc-3d0621fb03ee",
+      "to_artifact_id": "01a22c6c-0fd3-7b6c-a556-1dfceed519ac",
       "version": 1
     },
     {
@@ -108087,6 +108674,13 @@
       "id": "01a22c6d-90e8-7f7c-a088-3708dcca2e45",
       "kind": "realization",
       "to_artifact_id": "01a22c6c-4289-7581-bcad-20931aa2c55e",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a22c6c-7501-78e5-9da6-73bf01468071",
+      "id": "01a22c6d-8577-7e26-a565-ffed4c412548",
+      "kind": "realization",
+      "to_artifact_id": "01a22c6c-a762-7bbe-90cc-3d0621fb03ee",
       "version": 1
     },
     {
@@ -108185,6 +108779,13 @@
       "id": "01a2329e-7684-7234-bb18-2cdc8f14a53c",
       "kind": "realization",
       "to_artifact_id": "01a2329e-5f7f-76ed-bfe6-3309f2203bd5",
+      "version": 1
+    },
+    {
+      "from_artifact_id": "01a232f3-2df7-7548-8f41-053f1f072b17",
+      "id": "01a232f4-c1be-7de1-bac7-8ca74ecce604",
+      "kind": "realization",
+      "to_artifact_id": "01a232f4-a983-770d-80d9-42924a33124b",
       "version": 1
     },
     {

@@ -276,8 +276,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "eafb4449d4d2a90b3dc7c2519beeeba5422689e7fa1c5759fa01b70c87dbb9dc",
-      "bytes": 32400,
+      "sha256": "24846749bbca1c6deb6b6c99b322ffa846af2ce27d8056a48d88173ef674000f",
+      "bytes": 32211,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -321,7 +321,7 @@
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "1e7e1ac96bf26f15ad8aaff6af37d6ec0a6b915bdd46a0083a4be47eb21e0f0b",
+      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45",
       "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
@@ -717,7 +717,7 @@
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "1e7e1ac96bf26f15ad8aaff6af37d6ec0a6b915bdd46a0083a4be47eb21e0f0b",
+      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45",
       "bytes": 2391,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
@@ -7350,8 +7350,8 @@
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "6fd80ad6bd66465f8dd442996acaf20e5359f4ad5bbf8fc1a4c56739d94a13af",
-      "bytes": 31030,
+      "sha256": "3137874563d2b79ad65b2494a344cdc28601749192eec93bf02f29d7897a15e5",
+      "bytes": 32501,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {
@@ -7395,8 +7395,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "0ceb0eae4cda8cc746a5bf9156fd71f6fdf74bfdfe8120b4cf54d21df4b10ee3",
-      "bytes": 34452,
+      "sha256": "43b691d66d6cd4c40854fa4655973edde2c8fedeeb281fed4611e4d852868224",
+      "bytes": 34375,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7656,8 +7656,8 @@
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "ab785024433123884295c427ec9e500d27ebcb6594586c178be168e7e8c59553",
-      "bytes": 12457,
+      "sha256": "8a8f42351a95f8b9a9ea58542d7258d252f39570bb9e145526413b59797afea7",
+      "bytes": 12375,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
@@ -7863,8 +7863,8 @@
       "path": "docs/plans/inception/GEMBA-WALK/README.html",
       "source": "docs/plans/inception/GEMBA-WALK/README.md",
       "section": "Plans",
-      "sha256": "8c4816d10cd7a45080e681e7fe1a2967359847932355523793e1396c3b977ae6",
-      "bytes": 3901,
+      "sha256": "62544ed7f1882d1c2f97564c062e7923ef9254fc1f171b995888e803f6c68753",
+      "bytes": 3825,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
     },
     {

@@ -1,0 +1,3 @@
+# S06 — Solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a232f3-2253-7158-ac85-00b8ab631007, graph bc3ccd094329.
