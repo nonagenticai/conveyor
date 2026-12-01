@@ -263,12 +263,30 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0024-gemba-walk-host-and-identity.md"
     },
     {
+      "title": "0025 — Two permanent clients: the operator UI and the game UI",
+      "path": "docs/decisions/0025-two-client-uis.html",
+      "source": "docs/decisions/0025-two-client-uis.md",
+      "section": "Decisions",
+      "sha256": "55906401b359546a4c3834950be2395f6e558962ac61d35c422c020a8f8c9fea",
+      "bytes": 5492,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0025-two-client-uis.md"
+    },
+    {
+      "title": "0026 — The nine-floor renderer: 3D, selected by measurement",
+      "path": "docs/decisions/0026-nine-floor-renderer.html",
+      "source": "docs/decisions/0026-nine-floor-renderer.md",
+      "section": "Decisions",
+      "sha256": "9a24d0b5e9c087d1fe8d10a3794eb0d6368c4322a563f056f86215f9594ae043",
+      "bytes": 5675,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
+    },
+    {
       "title": "The Gemba Walk — world-layer architecture (bevyecs)",
       "path": "docs/design/GEMBA-WALK-ECS.html",
       "source": "docs/design/GEMBA-WALK-ECS.md",
       "section": "Design",
-      "sha256": "1e2d8b46e6f2d0c9e18b96dfe455b91eb7a5d8a0b6066ff424b99a53eb9c3140",
-      "bytes": 23544,
+      "sha256": "2fe6a2c56c02e5d6cf58e9f9ccc6e0b41df99eb64024863c63e109553ab14dec",
+      "bytes": 29153,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-ECS.md"
     },
     {
@@ -276,8 +294,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "24846749bbca1c6deb6b6c99b322ffa846af2ce27d8056a48d88173ef674000f",
-      "bytes": 32211,
+      "sha256": "c156af875789f31c01d8e9c9fac022d0d37b6445aa4660d1c868f208a72be0b4",
+      "bytes": 40339,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -7395,8 +7413,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "43b691d66d6cd4c40854fa4655973edde2c8fedeeb281fed4611e4d852868224",
-      "bytes": 34375,
+      "sha256": "0400e0e7cd4ab7064283ac98b9f7ca806d1e2f90e3ef1b61558f9d0a4399f598",
+      "bytes": 38341,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7773,8 +7791,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/00-project-brief.html",
       "source": "docs/plans/inception/GEMBA-WALK/00-project-brief.md",
       "section": "Plans",
-      "sha256": "fd4469bfe3877c16accacf40ad848414058a988c786d0b03ed1aee25783009f6",
-      "bytes": 8661,
+      "sha256": "43f84e8e7c035816e8d59a2c27230c1bcd7ad497e693f4b4dfb714b5480be814",
+      "bytes": 10589,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/00-project-brief.md"
     },
     {
@@ -7782,8 +7800,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/01-inception-analysis.html",
       "source": "docs/plans/inception/GEMBA-WALK/01-inception-analysis.md",
       "section": "Plans",
-      "sha256": "16acb06bce73b2305395b2e0900337d6c457744b86b69af41cc97e7a47e80faa",
-      "bytes": 7380,
+      "sha256": "cb35dd292edda491effbfa7e35a9585adc71d96ff93b318d4d55a5f2f37ad6ca",
+      "bytes": 8268,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/01-inception-analysis.md"
     },
     {
@@ -7791,8 +7809,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/02-architecture-design.html",
       "source": "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
       "section": "Plans",
-      "sha256": "d0112bec464950f6693f10390555b6c969d7569d8abd563aa586ededb790c465",
-      "bytes": 23150,
+      "sha256": "bf98c0f0d8d1902804afec431dbfe3953319550df83cd425f3a7520822341bd9",
+      "bytes": 26937,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/02-architecture-design.md"
     },
     {
@@ -7800,8 +7818,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/03-artifact-register.html",
       "source": "docs/plans/inception/GEMBA-WALK/03-artifact-register.md",
       "section": "Plans",
-      "sha256": "61602c178d3ddb188a285a0713e177afaeec68c8e067ec4eed3c2567f29cabf7",
-      "bytes": 12770,
+      "sha256": "8bc68ce1824bb3ad5e7f6a41db4e0ff84ca10f9ab417bf06ba7beb8942a7f8f2",
+      "bytes": 14678,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/03-artifact-register.md"
     },
     {
@@ -7809,8 +7827,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/04-msp-profile.html",
       "source": "docs/plans/inception/GEMBA-WALK/04-msp-profile.md",
       "section": "Plans",
-      "sha256": "d47675638fb7ca6bdd9d78bdfbff6af7c5a70a5096fc2ec94e5ebf76d0fef250",
-      "bytes": 14023,
+      "sha256": "3ee4396123b408efe9867ab30efe16bf36fd0c2b7bf08588e3ebfe3ee42230ba",
+      "bytes": 14920,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/04-msp-profile.md"
     },
     {
@@ -7818,8 +7836,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/05-safe-epic.html",
       "source": "docs/plans/inception/GEMBA-WALK/05-safe-epic.md",
       "section": "Plans",
-      "sha256": "304a9c9774edbe3a5f758a688135a8fcb183bc50e287bd55ad9f318f22cd9693",
-      "bytes": 7882,
+      "sha256": "81baa5fb0dcc2d2fc7013fdcba4cd97e53cb62fa461e8f03c7c16051d2f1c473",
+      "bytes": 9139,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/05-safe-epic.md"
     },
     {
@@ -7827,8 +7845,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.html",
       "source": "docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md",
       "section": "Plans",
-      "sha256": "f09fbae11f90313581f52ea9fd895d3e14307a8a44cec83c189f2ae89efc2335",
-      "bytes": 5636,
+      "sha256": "8535be2883f6d1f9cfbbdeb22fbcdfd4618814cfc8065e7e827549bd26597f06",
+      "bytes": 6764,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/06-statement-of-architecture-work.md"
     },
     {
@@ -7836,8 +7854,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.html",
       "source": "docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md",
       "section": "Plans",
-      "sha256": "f517f83a4afe4f72c1a6d731f65df07fcfd5a41fbb81b2e79be6633326a6bf3c",
-      "bytes": 20590,
+      "sha256": "a135e4e5750f61682875e3992a82a9d12730b8eec6f6f55667582ce975f00eab",
+      "bytes": 23131,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/07-governance-and-evidence.md"
     },
     {
@@ -7854,17 +7872,26 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/09-project-baseline.html",
       "source": "docs/plans/inception/GEMBA-WALK/09-project-baseline.md",
       "section": "Plans",
-      "sha256": "d396d3482287cef8c9c5662de919c194f614c5abdf39f1242b376d9c409e1dd4",
-      "bytes": 1768,
+      "sha256": "cbbc4da68fbb110a90f32fe3a3dc86712395de30ac09b4f8c326720c156e614f",
+      "bytes": 1941,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/09-project-baseline.md"
+    },
+    {
+      "title": "GEMBA-WALK — Change request 002: the nine-floor building and the two-client model",
+      "path": "docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.html",
+      "source": "docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md",
+      "section": "Plans",
+      "sha256": "e8164909e90d5ae02c80c4f858c5cab89fb7e55fd9c8b3efcaa6dead3b8d5fff",
+      "bytes": 9713,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md"
     },
     {
       "title": "GEMBA-WALK — inception record",
       "path": "docs/plans/inception/GEMBA-WALK/README.html",
       "source": "docs/plans/inception/GEMBA-WALK/README.md",
       "section": "Plans",
-      "sha256": "62544ed7f1882d1c2f97564c062e7923ef9254fc1f171b995888e803f6c68753",
-      "bytes": 3825,
+      "sha256": "360ff975bacaebdad28ad3a070c5e22d1ee39fbccd4161307177af663b390c32",
+      "bytes": 4656,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
     },
     {
@@ -7872,8 +7899,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/closure-review.html",
       "source": "docs/plans/inception/GEMBA-WALK/closure-review.md",
       "section": "Plans",
-      "sha256": "e80bd0301cf20898d3d26cdcc25da487d68562d185164d280e3027dac764df7f",
-      "bytes": 1970,
+      "sha256": "d5d0c6547810d51b49b5ae353c0fa5bd9d697431569a09513f2aa2d736000253",
+      "bytes": 2179,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/closure-review.md"
     },
     {
@@ -7881,8 +7908,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/statement-of-intent.html",
       "source": "docs/plans/inception/GEMBA-WALK/statement-of-intent.md",
       "section": "Plans",
-      "sha256": "463ea734a8bb988aa46eb943c5bd1a27676e14be7667514f388f3fddb29f3b97",
-      "bytes": 1002,
+      "sha256": "e1b9d4d9a309ca83e5378f04fed8df5708914a799bc07569af16507953385f70",
+      "bytes": 1554,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/statement-of-intent.md"
     },
     {

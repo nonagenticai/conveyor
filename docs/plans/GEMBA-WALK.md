@@ -1,6 +1,6 @@
 ---
 project: GEMBA-WALK
-title: The Gemba Walk — a game-style candidate primary UI
+title: The Gemba Walk — the game UI beside the operator app
 status: approved
 depends_on: [P0, T18, T19]
 spec_sections: ["§10.5", "§10.5.11", "§15.1 D64/D66/D67/D68"]
@@ -13,11 +13,15 @@ parity_ids: []
 
 # GEMBA-WALK — the Gemba Walk client
 
-Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) · ADR:
-`docs/decisions/0021-gemba-walk-client.md` (**Accepted** 2026-11-26 as a delegated rule decision) and
+Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) and
+2026-12-01 (two permanent clients; the nine-floor building) · ADR:
+`docs/decisions/0021-gemba-walk-client.md` (**Accepted** 2026-11-26 as a delegated rule decision),
 `docs/decisions/0024-gemba-walk-host-and-identity.md` (**Accepted** 2026-11-27; supersedes 0021
-decisions 1 and 4 in part) · Change request:
-`docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md` · Spec:
+decisions 1 and 4 in part), `docs/decisions/0025-two-client-uis.md` (**Accepted** 2026-12-01;
+supersedes 0021's primacy clause) and `docs/decisions/0026-nine-floor-renderer.md` (**Proposed**,
+the nine-floor spike) · Change request:
+`docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md` and
+`docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md` · Spec:
 `docs/design/GEMBA-WALK-SPEC.md` · Procedural set: `docs/plans/inception/GEMBA-WALK/` · Baseline
 re-measured at `main@01544010f` on 2026-11-27; the earlier baselines were `d958824f8`, `0d6db794b`,
 `cedd84980` and `e2507c860`.
@@ -31,17 +35,18 @@ publication gate.
 
 ## 1. Objective and gate
 
-Build a second, game-style client of the conveyor at **`https://game.nonagentic.ai/`**, at the host
-root, with **all features and all functionality** — every read and every write through the existing
-registry — and measure it well enough that the owner can decide whether it becomes the primary UI.
-The client has its own public Keycloak client, `conveyor-game`, and the operator origin's `/walk/*`
-redirects to the game host (ADR 0024).
+The conveyor has **two peer UIs** with the same core feature set — every read and every write
+through the existing registry — for different audiences (ADR 0025, owner direction 2026-12-01):
+`apps/web` (Leptos, the operator UI, unchanged) and this game client, built at
+**`https://game.nonagentic.ai/`**, at the host root, as a permanent UI beside it, not a replacement. The client has its own public Keycloak client,
+`conveyor-game`, and the operator origin's `/walk/*` redirects to the game host (ADR 0024).
 
-**Gate (P6):** every §10.5 destination and every retained V1 route has a walk route and a Playwright
-spec asserting empty, error, happy and one refusal or write; every action in the frozen census is
-reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity
-instrument is green with no expired exemption; accessibility and performance budgets are met; the
-owner signs the primacy decision. Until then `apps/web` is normative.
+**Gate (P6 → completeness):** every §10.5 destination and every retained V1 route has a walk route
+and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the
+frozen census is reachable and schema-rendered; the named write flows round-trip with the correct
+headers; the parity instrument is green with no expired exemption; accessibility and performance
+budgets are met; the building map assigns every census route a home room. `apps/web` stays the
+operator UI; no primacy decision and no retirement follow from the gate.
 
 ## 2. Starting state (measured, not assumed)
 
@@ -53,7 +58,7 @@ owner signs the primacy decision. Until then `apps/web` is normative.
 | Serving | the same image serves a static tree and a directory sub-site; the design pack is copied to `/out/site/design`; host dispatch does not exist yet, so a game host would serve the operator app | `crates/api/src/web.rs`, `Dockerfile:79-93` |
 | Hosting | Cloudflare → `cloudflared-apps` → istio gateway → `conveyor-public-vs` → `conveyor:8930`; DNS by the `dns-ensure` CronJob; `game.nonagentic.ai` exists nowhere | gitops-production `clusters/strato/**` |
 | Walk client | **absent**: `apps/walk` carries only `data/world.json`; no index, modules, specs, dev server, workflow or Dockerfile copy | `git ls-files apps/walk` at the branch |
-| The mock | a local single-file artefact only; no auth, no registry, programme state in `localStorage`, embeds a 4.7 MB gzip copy of the design pack | owner's local file; not a repository input |
+| The mock | the nine-floor page at `docs/design/game.html` (replaced 2026-12-01 from the owner's file, sha256 `e21a8b79…e25f8`; live at `conveyor.nonagentic.ai/design/game.html`): a design reference with lifts, roles, andon and the embedded 56-route census. It is not the client, and it no longer carries the retired single-floor page's project-room markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard) — the client still owes those destination features | `docs/design/game.html`, `docs/design/scripts/check-game.cjs` |
 | Governance | ADR 0013/D64 say the app is the UI and reject a second frontend; ADR 0021 supersedes them **in part** for this client | `docs/decisions/0013-real-v2-ui.md`, `docs/SPEC_V2.md` §10.5.10, D64 |
 
 The baseline counts are frozen by W0 into `docs/evidence/walk-census.json`. The gate is compared to
@@ -63,16 +68,20 @@ re-baseline is a signed commit that states what changed.
 ## 3. Scope
 
 **IN** — a static client at `https://game.nonagentic.ai/` (one image, one service, a second host);
-route parity with every `apps/web` path at the host root; the seven wings and the destination rooms;
-the full read and write contract; seats as view presets; the DOM sheet system; the schema-driven
-action sheet; the world port and the engine decision; the parity instrument and its evidence;
-per-destination Playwright specs; accessibility and performance budgets; the host dispatch, the
-`/walk` 308 and the game host's boundary; its own public Keycloak client `conveyor-game`; the live
-sign-in proof; the primacy runbook.
+route parity with every `apps/web` path at the host root; the nine-floor building (Strategic 2/1,
+Tactical 2/1, Operations 2/1, Basements −1/−2/−3), the destination rooms and the Kata tower; stairs
+and lifts; role assumption from the tenant's configuration; the andon cord; the full read and write
+contract; the DOM sheet system; the schema-driven action sheet; the 3D world port and its renderer
+re-decision (ADR 0026); the parity instrument and its evidence; per-destination Playwright specs;
+accessibility and performance budgets; the host dispatch, the `/walk` 308 and the game host's
+boundary; its own public Keycloak client `conveyor-game`; the live sign-in proof; the two-client
+operating model.
 
 **OUT** — any new table, action, event, port or backend read model; a second decision store; a
-replacement for `/design/`; native mobile; chat/audio/video; customer care (D48); SSR; a public
-unauthenticated mode in v1; pixel parity with the mock; deleting `apps/web` before the gate.
+replacement for `/design/`; native mobile; free-form chat/audio/video; customer care (D48); SSR; a
+public unauthenticated mode in v1; pixel parity with the mock; deleting `apps/web` at all (two
+permanent clients); a primacy claim; the backend features the building needs (presence, strategy,
+cluster and hardware reads) until the next-session inventory and their owning slices deliver them.
 
 **"All functionality" is defined as**: every §10.5 destination and every retained V1 route has a
 walk route and a spec; every manifest action is reachable and form-renderable; every destination's
@@ -97,11 +106,12 @@ pre-empted. It is not defined as pixel or copy parity with either existing clien
    entrance. `/walk/*` remains only as the no-host dev/CI shape.
 3. Full functionality through the existing contract; no backend surface.
 4. DOM sheets own all work; the world is navigation and state display only.
-5. Seats are view presets; the manifest and server scopes own authority.
+5. Roles are view presets; the manifest and server scopes own authority.
 6. No fixtures; no client-side programme store; no published snapshot as the app's source.
-7. `WorldView` port; the simulation is `bevy_ecs 0.20.1` in `crates/walk-world` (ADR 0022); the
-   renderer is canvas-2D (ADR 0023, after the P0 spike measured it against WebGL2; WebGL2 remains a
-   candidate behind the port).
+7. `WorldView` port; the simulation is `bevy_ecs 0.20.1` in `crates/walk-world` (ADR 0022). The
+   renderer must be 3D for the nine-floor building; canvas-2D is the retained baseline, WebGL2 the
+   recommended adapter, and the Bevy-render wasm the measured alternative, decided by ADR 0026's
+   nine-floor spike (ADR 0023 is superseded in part).
 8. Host dispatch in `crates/api/src/web.rs` and a router-level gate in `crates/api/src/lib.rs`:
    the game host serves the walk tree, `/config.json` and the API, refuses `/mcp` and `/design`,
    and never serves the operator index; the operator host keeps its behaviour and 308s `/walk/*`.
@@ -112,7 +122,22 @@ pre-empted. It is not defined as pixel or copy parity with either existing clien
 10. Parity is measured by a frozen census and per-destination specs, never by prose.
 11. The game has its own public client `conveyor-game` in the `conveyor` realm (not a new realm);
     the API accepts the two-client `azp` allowlist against the `conveyor` audience, and the live
-    proof is a real `conveyor-e2e` sign-in. `apps/web` remains normative until P6.
+    proof is a real `conveyor-e2e` sign-in. `apps/web` and the walk are permanent peers (ADR 0025).
+12. Two permanent clients, one contract: `apps/web` is the operator UI, the walk is the game UI, for
+    different audiences with the same core feature set. No primacy decision, no freeze, no
+    retirement (ADR 0025; supersedes ADR 0021's primacy clause).
+13. The world is a nine-level building (SPEC §4.1): stairs connect adjacent levels, lifts stop at all
+    nine, and the Kata tower runs from the Tactical 2 Kata Office to the basements.
+14. First/third person is the only camera; there is no building or floor overview mode. The DOM floor
+    directory is the accessible map and a keyboard fast path.
+15. A player assumes a role from the tenant's configuration; the role changes the avatar, the
+    default floor and the HUD emphasis, never a permission.
+16. The andon cord uses the existing `andon.engage` / `andon.release` actions; the release is
+    person-only (`403 person_required`), and the world renders the mirrored state without optimism.
+17. Rooms with no backend read (BMC/OM/GTM on Strategic 2, the cluster on Basement −2, the hardware
+    and OS on Basement −3) are honest not-yet-live gates, never fixtures.
+18. Presence is gated: the building is shared server truth, but other players' avatars render only
+    when a presence stream exists; until then the absence is explicit.
 
 ## 6. The parity model and instrument
 
@@ -188,7 +213,8 @@ successor) once the walk app is on `main`; it needs no server, database or netwo
 | **P3** | Write parity + gates | Every destination's writes go through the action sheet with `If-Match`/`Idempotency-Key`/approval, refusals shown verbatim, no optimistic mutation |
 | **P4** | Retained V1 surfaces | All 56 route patterns have a walk route; the V1 families have reads and their writes; specs |
 | **P5** | Slice-dependent surfaces | Meetings (T19), tools (T13–T15), operations (T7), ADM (T9), knowledge (T17) mirror `apps/web`'s state; S4 audits every gate, and a gate flips to live only when the owning slice does — as a follow-on issue on the sibling that owns the destination, never as an S4 edit |
-| **P6** | Parity gate + primacy runbook | Instrument green; a11y/perf met; owner sign-off; if yes, old-route redirect map, `apps/web` freeze, stabilisation period, retirement; if no, the walk stays an alternative client |
+| **P6** | Completeness gate | Instrument green; a11y/perf met; the building map covers every census route; owner signs the game UI's acceptance; two clients stay live (no primacy, no retirement) |
+| **P7** | The nine-floor building | B1 world (floors, stairs, lifts, per-floor load/unload), B2 roles, B3 the andon cord, B4 the basements, B5 presence (gated), B6 the 3D adapter and its ADR 0026 spike. New issues after P6; the parent + S1–S4 split above is untouched |
 
 **Identity is owned work, not an external prerequisite (2026-11-27).** CR-WALK-001 moves the game
 client `conveyor-game` and the host into the unit: the realm-patch ConfigMap, the manual Job and
@@ -312,6 +338,18 @@ and are part of the parity target: `/feedback` (`feedback.spec.ts`), `/knowledge
 The census is re-frozen to 56 routes / 640 actions; `--gate=P6` still waits on S4's `/boards` and
 `/card/:card_id`.
 
+**Building matrix (2026-12-01).** The nine-floor map in SPEC §4.1 gives every census route a home
+room. These surfaces exist only as rooms and render the honest gate until their backend lands:
+
+| Surface | Home floor | State |
+|---|---|---|
+| Strategy — Business Model Canvas, Operating Model, Go-To-Market | Strategic 2 | absent — no action or plan in-repo; the next-session inventory names the owning slices |
+| Cluster intelligence | Basement −2 | absent — no read in the registry |
+| Hardware and OS intelligence | Basement −3 | absent — no read in the registry |
+| Andon | the Change Management side of every floor | the actions exist (`andon.engage`/`andon.release`); the walk does not use them yet |
+| Role assumption | the HUD and every floor | reads exist (`departments.list`, `positions.*`, `roles.policy_get`); define/hire flows unbuilt |
+| Presence | the building | absent — no stream; the walk renders its own avatar only |
+
 ## 10. Risks
 
 | Risk | Mitigation |
@@ -327,7 +365,11 @@ The census is re-frozen to 56 routes / 640 actions; `--gate=P6` still waits on S
 | Two clients make the coverage record ambiguous | D67 and §10.5.11 keep D65 measuring `apps/web`; the walk has its own record and gate |
 | Scope creep into a second backend | the Do-Not list in the spec; any need for new surface is a stop-and-escalate, not an action |
 | The mock's fixtures or embedded pack leak into the client | explicit Do-Not; no `localStorage` programme state; a test asserts no snapshot URL is fetched by a signed-in walk |
-| Accessibility regresses under a game UI | DOM-only work surfaces; keyboard-only spec; canvas is decorative and duplicated by the map |
+| Accessibility regresses under a game UI | DOM-only work surfaces; keyboard-only spec; canvas is decorative and duplicated by the floor directory |
+| The nine-floor scene exceeds the per-floor entity and render budgets | per-floor load/unload; the nine-floor spike sets the renderer budget in ADR 0026 |
+| The renderer stays a first draft | ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; the recommendation is the WebGL2 adapter |
+| The mock drops project-room features the pack previously demonstrated | recorded in §2 and §9; the client's destinations still owe them through the parity matrix |
+| Presence has no backend | gated absent in §9; the next-session inventory names the required stream |
 
 ## 11. Verification and definition of done
 
@@ -364,11 +406,13 @@ the truth and `apps/web` remains normative.
 
 **Read order** — `CLAUDE.md` → `docs/SPEC.md` → `docs/plans/00-INDEX.md` →
 `docs/plans/03-DELIVERY.md` → `docs/decisions/0021-gemba-walk-client.md` →
-`docs/decisions/0024-gemba-walk-host-and-identity.md` → `docs/plans/inception/GEMBA-WALK/README.md`
-(the MSP/TOGAF/SAFe set) →
-`docs/design/GEMBA-WALK-SPEC.md` → this plan → SPEC_V2 §10.5 (the destination contracts) →
-`apps/web/src/api.rs` and `apps/web/src/auth.rs` (the client contract) → the owning slice's plan
-for the destination.
+`docs/decisions/0024-gemba-walk-host-and-identity.md` →
+`docs/decisions/0025-two-client-uis.md` → `docs/decisions/0026-nine-floor-renderer.md` →
+`docs/plans/inception/GEMBA-WALK/README.md` (the MSP/TOGAF/SAFe set) →
+`docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md` →
+`docs/design/GEMBA-WALK-SPEC.md` (the building map, §4.1) → this plan → SPEC_V2 §10.5 (the
+destination contracts) → `apps/web/src/api.rs` and `apps/web/src/auth.rs` (the client contract) →
+the owning slice's plan for the destination.
 
 **Commands** (available once W2 lands) —
 
@@ -405,13 +449,13 @@ design pack; a public unauthenticated v1; pixel parity with the mock; retiring `
 P6 gate; adding a SPEC_V2 §12 `T##` row. The only seed change is the sanctioned GEMBA-WALK
 registration in the inception unit (#792); no other project's row moves.
 
-## 14. The P6 primacy runbook
+## 14. The two-client operating model
 
-Primacy is the owner's decision, not the delivery team's. This section is what must be true before
-the question is put, and what follows either answer. It was written at S4 (#817); nothing in it
-executes before the owner decides.
+Primacy is withdrawn by the owner's 2026-12-01 direction (ADR 0025): `apps/web` is the operator UI
+and the walk is the game UI, permanently, for different audiences with the same core feature set.
+Nothing in this section freezes or retires either client.
 
-### 14.1 The gate
+### 14.1 The completeness gate
 
 ```bash
 cd apps/walk
@@ -421,9 +465,9 @@ python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P
 ```
 
 Exit 0 requires all of: no absent census row, every registered route verified **by that run's
-report**, every action `schema-rendered`, an empty drift, and no expired exemption. The PR and the
-merge run both execute this step (`.github/workflows/walk.yml`), so a regression fails CI rather
-than a later audit.
+report**, every action `schema-rendered`, an empty drift, and no expired exemption — the game UI's
+completeness gate, not a primacy decision. The PR and the merge run both execute this step
+(`.github/workflows/walk.yml`), so a regression fails CI rather than a later audit.
 
 ### 14.2 The evidence pack
 
@@ -435,31 +479,21 @@ than a later audit.
 | `docs/evidence/walk-perf.md` | shell bytes, frame budget, soak |
 | the deployed full matrix (`e2e/deployed/full-matrix.spec.ts`) | the live host serves every top-level route after a real sign-in |
 
-### 14.3 If the owner says yes
+### 14.3 Each client's own release
 
-1. **Freeze.** Announce the freeze date; `apps/web` becomes read-only for feature work; bug fixes
-   continue on both clients until retirement.
-2. **Redirect map.** The operator host keeps `/walk/*` → `308` to the game host (already live), and
-   every internal link to `apps/web` destinations is repointed to the game host path. The map is a
-   table of `apps/web path → game path`; the walk is served at the root, so the map is the identity
-   on the destination set and a `308` for `/walk/*`.
-3. **Stabilisation.** Four weeks with the walk as the default entry point. Exit criteria: no P1
-   defect open, the P6 gate green on every release, and no fallback use of `apps/web` beyond the
-   documented rollback.
-4. **Retirement.** After stabilisation, `apps/web`'s server-side routes are removed behind a flag,
-   its image stops publishing, and the deployment is deleted. The decision is reversible until the
-   deployment is deleted.
-5. **Rollback.** Re-point the entry URL to `apps/web` and lift the freeze. The walk has no separate
-   data store, so rollback is a routing change, not a migration.
+1. Both clients ship from the same image and the same contract; a contract change updates both.
+2. A new `apps/web` destination gets a walk route, a spec and a home room; the parity matrix is
+   kept current.
+3. The game host's boundary and the operator host's 308 stay as ADR 0024 records.
 
-### 14.4 If the owner says no
+### 14.4 Rollback
 
-The walk remains an alternative client: the gate stays wired in CI, the parity matrix is kept
-current, and the result is recorded with the date and the reason. A later review re-asks the
-question against a fresh gate run; it does not reopen the architecture.
+The walk has no separate data store, so disabling the game host is a routing change, not a
+migration. `apps/web` is untouched by any walk rollback, and the game's rollback never changes the
+operator UI.
 
 ### 14.5 Roles
 
 The **quality-manager** role certifies the gate run and the evidence pack; the **release-manager**
-proves the deployed identity and the live matrix; the **owner** decides. No session records the
-owner's decision on their behalf.
+proves the deployed identity and the live matrix; the **owner** signs the game UI's acceptance. No
+session records the owner's decision on their behalf.

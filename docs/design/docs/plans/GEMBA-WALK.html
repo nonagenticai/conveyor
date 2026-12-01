@@ -24,11 +24,11 @@
       >
     </header>
     <main class="doc-body"><h1 id="gemba-walk--the-gemba-walk-client">GEMBA-WALK — the Gemba Walk client</h1>
-<p>Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) · ADR: <code>docs/decisions/0021-gemba-walk-client.md</code> (<strong>Accepted</strong> 2026-11-26 as a delegated rule decision) and <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> (<strong>Accepted</strong> 2026-11-27; supersedes 0021 decisions 1 and 4 in part) · Change request: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code> · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> · Procedural set: <code>docs/plans/inception/GEMBA-WALK/</code> · Baseline re-measured at <code>main@01544010f</code> on 2026-11-27; the earlier baselines were <code>d958824f8</code>, <code>0d6db794b</code>, <code>cedd84980</code> and <code>e2507c860</code>.</p>
+<p>Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) and 2026-12-01 (two permanent clients; the nine-floor building) · ADR: <code>docs/decisions/0021-gemba-walk-client.md</code> (<strong>Accepted</strong> 2026-11-26 as a delegated rule decision), <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> (<strong>Accepted</strong> 2026-11-27; supersedes 0021 decisions 1 and 4 in part), <code>docs/decisions/0025-two-client-uis.md</code> (<strong>Accepted</strong> 2026-12-01; supersedes 0021's primacy clause) and <code>docs/decisions/0026-nine-floor-renderer.md</code> (<strong>Proposed</strong>, the nine-floor spike) · Change request: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code> and <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> · Procedural set: <code>docs/plans/inception/GEMBA-WALK/</code> · Baseline re-measured at <code>main@01544010f</code> on 2026-11-27; the earlier baselines were <code>d958824f8</code>, <code>0d6db794b</code>, <code>cedd84980</code> and <code>e2507c860</code>.</p>
 <p>This plan is deliberately <strong>not</strong> a SPEC_V2 §12 <code>T##</code> slice. The programme-seed generator parses only <code>docs/plans/slices/S*.md</code> and <code>**(T##)**</code> rows in §12, so a T-row would silently change <code>seed/programme.json</code>; the frozen seed moves only by a reviewed data PR. The walk is registered as a cross-cutting project in <code>docs/plans/00-INDEX.md</code>; the inception unit (#792) publishes the MSP/TOGAF/SAFe set and registers the project, and the build issues G0/S1–S4 are created after the publication gate.</p>
 <h2 id="1-objective-and-gate">1. Objective and gate</h2>
-<p>Build a second, game-style client of the conveyor at <strong><code>https://game.nonagentic.ai/</code></strong>, at the host root, with <strong>all features and all functionality</strong> — every read and every write through the existing registry — and measure it well enough that the owner can decide whether it becomes the primary UI. The client has its own public Keycloak client, <code>conveyor-game</code>, and the operator origin's <code>/walk/*</code> redirects to the game host (ADR 0024).</p>
-<p><strong>Gate (P6):</strong> every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility and performance budgets are met; the owner signs the primacy decision. Until then <code>apps/web</code> is normative.</p>
+<p>The conveyor has <strong>two peer UIs</strong> with the same core feature set — every read and every write through the existing registry — for different audiences (ADR 0025, owner direction 2026-12-01): <code>apps/web</code> (Leptos, the operator UI, unchanged) and this game client, built at <strong><code>https://game.nonagentic.ai/</code></strong>, at the host root, as a permanent UI beside it, not a replacement. The client has its own public Keycloak client, <code>conveyor-game</code>, and the operator origin's <code>/walk/*</code> redirects to the game host (ADR 0024).</p>
+<p><strong>Gate (P6 → completeness):</strong> every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility and performance budgets are met; the building map assigns every census route a home room. <code>apps/web</code> stays the operator UI; no primacy decision and no retirement follow from the gate.</p>
 <h2 id="2-starting-state-measured-not-assumed">2. Starting state (measured, not assumed)</h2>
 <table>
 <thead>
@@ -71,8 +71,8 @@
 </tr>
 <tr>
 <td>The mock</td>
-<td>a local single-file artefact only; no auth, no registry, programme state in <code>localStorage</code>, embeds a 4.7 MB gzip copy of the design pack</td>
-<td>owner's local file; not a repository input</td>
+<td>the nine-floor page at <code>docs/design/game.html</code> (replaced 2026-12-01 from the owner's file, sha256 <code>e21a8b79…e25f8</code>; live at <code>conveyor.nonagentic.ai/design/game.html</code>): a design reference with lifts, roles, andon and the embedded 56-route census. It is not the client, and it no longer carries the retired single-floor page's project-room markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard) — the client still owes those destination features</td>
+<td><code>docs/design/game.html</code>, <code>docs/design/scripts/check-game.cjs</code></td>
 </tr>
 <tr>
 <td>Governance</td>
@@ -83,8 +83,8 @@
 </table>
 <p>The baseline counts are frozen by W0 into <code>docs/evidence/walk-census.json</code>. The gate is compared to that census, not to a live manifest, so a later slice adding actions cannot make it unpassable; a re-baseline is a signed commit that states what changed.</p>
 <h2 id="3-scope">3. Scope</h2>
-<p><strong>IN</strong> — a static client at <code>https://game.nonagentic.ai/</code> (one image, one service, a second host); route parity with every <code>apps/web</code> path at the host root; the seven wings and the destination rooms; the full read and write contract; seats as view presets; the DOM sheet system; the schema-driven action sheet; the world port and the engine decision; the parity instrument and its evidence; per-destination Playwright specs; accessibility and performance budgets; the host dispatch, the <code>/walk</code> 308 and the game host's boundary; its own public Keycloak client <code>conveyor-game</code>; the live sign-in proof; the primacy runbook.</p>
-<p><strong>OUT</strong> — any new table, action, event, port or backend read model; a second decision store; a replacement for <code>/design/</code>; native mobile; chat/audio/video; customer care (D48); SSR; a public unauthenticated mode in v1; pixel parity with the mock; deleting <code>apps/web</code> before the gate.</p>
+<p><strong>IN</strong> — a static client at <code>https://game.nonagentic.ai/</code> (one image, one service, a second host); route parity with every <code>apps/web</code> path at the host root; the nine-floor building (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3), the destination rooms and the Kata tower; stairs and lifts; role assumption from the tenant's configuration; the andon cord; the full read and write contract; the DOM sheet system; the schema-driven action sheet; the 3D world port and its renderer re-decision (ADR 0026); the parity instrument and its evidence; per-destination Playwright specs; accessibility and performance budgets; the host dispatch, the <code>/walk</code> 308 and the game host's boundary; its own public Keycloak client <code>conveyor-game</code>; the live sign-in proof; the two-client operating model.</p>
+<p><strong>OUT</strong> — any new table, action, event, port or backend read model; a second decision store; a replacement for <code>/design/</code>; native mobile; free-form chat/audio/video; customer care (D48); SSR; a public unauthenticated mode in v1; pixel parity with the mock; deleting <code>apps/web</code> at all (two permanent clients); a primacy claim; the backend features the building needs (presence, strategy, cluster and hardware reads) until the next-session inventory and their owning slices deliver them.</p>
 <p><strong>"All functionality" is defined as</strong>: every §10.5 destination and every retained V1 route has a walk route and a spec; every manifest action is reachable and form-renderable; every destination's primary write flow is exercised end to end; every gate the server enforces is surfaced, never pre-empted. It is not defined as pixel or copy parity with either existing client.</p>
 <h2 id="4-relationship-to-the-programme">4. Relationship to the programme</h2>
 <ul>
@@ -98,13 +98,20 @@
 <li>Route parity by construction: the walk path <strong>is</strong> the app path on the game host; <code>/</code> is the entrance. <code>/walk/*</code> remains only as the no-host dev/CI shape.</li>
 <li>Full functionality through the existing contract; no backend surface.</li>
 <li>DOM sheets own all work; the world is navigation and state display only.</li>
-<li>Seats are view presets; the manifest and server scopes own authority.</li>
+<li>Roles are view presets; the manifest and server scopes own authority.</li>
 <li>No fixtures; no client-side programme store; no published snapshot as the app's source.</li>
-<li><code>WorldView</code> port; the simulation is <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022); the renderer is canvas-2D (ADR 0023, after the P0 spike measured it against WebGL2; WebGL2 remains a candidate behind the port).</li>
+<li><code>WorldView</code> port; the simulation is <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022). The renderer must be 3D for the nine-floor building; canvas-2D is the retained baseline, WebGL2 the recommended adapter, and the Bevy-render wasm the measured alternative, decided by ADR 0026's nine-floor spike (ADR 0023 is superseded in part).</li>
 <li>Host dispatch in <code>crates/api/src/web.rs</code> and a router-level gate in <code>crates/api/src/lib.rs</code>: the game host serves the walk tree, <code>/config.json</code> and the API, refuses <code>/mcp</code> and <code>/design</code>, and never serves the operator index; the operator host keeps its behaviour and 308s <code>/walk/*</code>. Rust tests cover the matrix; the redirect target is <code>CONVEYOR_GAME_PUBLIC_URL</code>, never the request <code>Host</code>.</li>
 <li>Schema-driven action sheet so no action is unreachable; unsupported schema falls back to a labelled JSON editor.</li>
 <li>Parity is measured by a frozen census and per-destination specs, never by prose.</li>
-<li>The game has its own public client <code>conveyor-game</code> in the <code>conveyor</code> realm (not a new realm); the API accepts the two-client <code>azp</code> allowlist against the <code>conveyor</code> audience, and the live proof is a real <code>conveyor-e2e</code> sign-in. <code>apps/web</code> remains normative until P6.</li>
+<li>The game has its own public client <code>conveyor-game</code> in the <code>conveyor</code> realm (not a new realm); the API accepts the two-client <code>azp</code> allowlist against the <code>conveyor</code> audience, and the live proof is a real <code>conveyor-e2e</code> sign-in. <code>apps/web</code> and the walk are permanent peers (ADR 0025).</li>
+<li>Two permanent clients, one contract: <code>apps/web</code> is the operator UI, the walk is the game UI, for different audiences with the same core feature set. No primacy decision, no freeze, no retirement (ADR 0025; supersedes ADR 0021's primacy clause).</li>
+<li>The world is a nine-level building (SPEC §4.1): stairs connect adjacent levels, lifts stop at all nine, and the Kata tower runs from the Tactical 2 Kata Office to the basements.</li>
+<li>First/third person is the only camera; there is no building or floor overview mode. The DOM floor directory is the accessible map and a keyboard fast path.</li>
+<li>A player assumes a role from the tenant's configuration; the role changes the avatar, the default floor and the HUD emphasis, never a permission.</li>
+<li>The andon cord uses the existing <code>andon.engage</code> / <code>andon.release</code> actions; the release is person-only (<code>403 person_required</code>), and the world renders the mirrored state without optimism.</li>
+<li>Rooms with no backend read (BMC/OM/GTM on Strategic 2, the cluster on Basement −2, the hardware and OS on Basement −3) are honest not-yet-live gates, never fixtures.</li>
+<li>Presence is gated: the building is shared server truth, but other players' avatars render only when a presence stream exists; until then the absence is explicit.</li>
 </ol>
 <h2 id="6-the-parity-model-and-instrument">6. The parity model and instrument</h2>
 <p><code>scripts/build-walk-coverage.py</code> (W0) is the only measure of walk parity. It must be able to run in CI with no server and no database.</p>
@@ -203,8 +210,13 @@
 </tr>
 <tr>
 <td><strong>P6</strong></td>
-<td>Parity gate + primacy runbook</td>
-<td>Instrument green; a11y/perf met; owner sign-off; if yes, old-route redirect map, <code>apps/web</code> freeze, stabilisation period, retirement; if no, the walk stays an alternative client</td>
+<td>Completeness gate</td>
+<td>Instrument green; a11y/perf met; the building map covers every census route; owner signs the game UI's acceptance; two clients stay live (no primacy, no retirement)</td>
+</tr>
+<tr>
+<td><strong>P7</strong></td>
+<td>The nine-floor building</td>
+<td>B1 world (floors, stairs, lifts, per-floor load/unload), B2 roles, B3 the andon cord, B4 the basements, B5 presence (gated), B6 the 3D adapter and its ADR 0026 spike. New issues after P6; the parent + S1–S4 split above is untouched</td>
 </tr>
 </tbody>
 </table>
@@ -395,6 +407,48 @@
 </tbody>
 </table>
 <p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census is re-frozen to 56 routes / 640 actions; <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
+<p><strong>Building matrix (2026-12-01).</strong> The nine-floor map in SPEC §4.1 gives every census route a home room. These surfaces exist only as rooms and render the honest gate until their backend lands:</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Home floor</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy — Business Model Canvas, Operating Model, Go-To-Market</td>
+<td>Strategic 2</td>
+<td>absent — no action or plan in-repo; the next-session inventory names the owning slices</td>
+</tr>
+<tr>
+<td>Cluster intelligence</td>
+<td>Basement −2</td>
+<td>absent — no read in the registry</td>
+</tr>
+<tr>
+<td>Hardware and OS intelligence</td>
+<td>Basement −3</td>
+<td>absent — no read in the registry</td>
+</tr>
+<tr>
+<td>Andon</td>
+<td>the Change Management side of every floor</td>
+<td>the actions exist (<code>andon.engage</code>/<code>andon.release</code>); the walk does not use them yet</td>
+</tr>
+<tr>
+<td>Role assumption</td>
+<td>the HUD and every floor</td>
+<td>reads exist (<code>departments.list</code>, <code>positions.*</code>, <code>roles.policy_get</code>); define/hire flows unbuilt</td>
+</tr>
+<tr>
+<td>Presence</td>
+<td>the building</td>
+<td>absent — no stream; the walk renders its own avatar only</td>
+</tr>
+</tbody>
+</table>
 <h2 id="10-risks">10. Risks</h2>
 <table>
 <thead>
@@ -450,7 +504,23 @@
 </tr>
 <tr>
 <td>Accessibility regresses under a game UI</td>
-<td>DOM-only work surfaces; keyboard-only spec; canvas is decorative and duplicated by the map</td>
+<td>DOM-only work surfaces; keyboard-only spec; canvas is decorative and duplicated by the floor directory</td>
+</tr>
+<tr>
+<td>The nine-floor scene exceeds the per-floor entity and render budgets</td>
+<td>per-floor load/unload; the nine-floor spike sets the renderer budget in ADR 0026</td>
+</tr>
+<tr>
+<td>The renderer stays a first draft</td>
+<td>ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; the recommendation is the WebGL2 adapter</td>
+</tr>
+<tr>
+<td>The mock drops project-room features the pack previously demonstrated</td>
+<td>recorded in §2 and §9; the client's destinations still owe them through the parity matrix</td>
+</tr>
+<tr>
+<td>Presence has no backend</td>
+<td>gated absent in §9; the next-session inventory names the required stream</td>
 </tr>
 </tbody>
 </table>
@@ -465,7 +535,7 @@
 <p><strong>Docs</strong> — <code>python3 docs/design/scripts/build-docs.py</code> and <code>node docs/design/scripts/check-docs.cjs</code> pass whenever a Markdown file changes.</p>
 <p><strong>DoD for the project</strong> — the P6 gate, not "the UI looks finished". Until P6 the plan's matrix is the truth and <code>apps/web</code> remains normative.</p>
 <h2 id="12-session-guide">12. Session guide</h2>
-<p><strong>Read order</strong> — <code>CLAUDE.md</code> → <code>docs/SPEC.md</code> → <code>docs/plans/00-INDEX.md</code> → <code>docs/plans/03-DELIVERY.md</code> → <code>docs/decisions/0021-gemba-walk-client.md</code> → <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> → <code>docs/plans/inception/GEMBA-WALK/README.md</code> (the MSP/TOGAF/SAFe set) → <code>docs/design/GEMBA-WALK-SPEC.md</code> → this plan → SPEC_V2 §10.5 (the destination contracts) → <code>apps/web/src/api.rs</code> and <code>apps/web/src/auth.rs</code> (the client contract) → the owning slice's plan for the destination.</p>
+<p><strong>Read order</strong> — <code>CLAUDE.md</code> → <code>docs/SPEC.md</code> → <code>docs/plans/00-INDEX.md</code> → <code>docs/plans/03-DELIVERY.md</code> → <code>docs/decisions/0021-gemba-walk-client.md</code> → <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> → <code>docs/decisions/0025-two-client-uis.md</code> → <code>docs/decisions/0026-nine-floor-renderer.md</code> → <code>docs/plans/inception/GEMBA-WALK/README.md</code> (the MSP/TOGAF/SAFe set) → <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> → <code>docs/design/GEMBA-WALK-SPEC.md</code> (the building map, §4.1) → this plan → SPEC_V2 §10.5 (the destination contracts) → <code>apps/web/src/api.rs</code> and <code>apps/web/src/auth.rs</code> (the client contract) → the owning slice's plan for the destination.</p>
 <p><strong>Commands</strong> (available once W2 lands) —</p>
 <pre><code>node apps/walk/dev-server.mjs                       # :8932, proxies /api to :8930
 npx playwright test -c apps/walk/playwright.config.ts
@@ -485,14 +555,14 @@ python3 docs/design/scripts/build-docs.py &amp;&amp; node docs/design/scripts/ch
 </ul>
 <h2 id="13-non-goals">13. Non-goals</h2>
 <p>A second backend or decision store; SSR; a native mobile app; chat/AV; customer care; replacing the design pack; a public unauthenticated v1; pixel parity with the mock; retiring <code>apps/web</code> before the P6 gate; adding a SPEC_V2 §12 <code>T##</code> row. The only seed change is the sanctioned GEMBA-WALK registration in the inception unit (#792); no other project's row moves.</p>
-<h2 id="14-the-p6-primacy-runbook">14. The P6 primacy runbook</h2>
-<p>Primacy is the owner's decision, not the delivery team's. This section is what must be true before the question is put, and what follows either answer. It was written at S4 (#817); nothing in it executes before the owner decides.</p>
-<h3 id="141-the-gate">14.1 The gate</h3>
+<h2 id="14-the-two-client-operating-model">14. The two-client operating model</h2>
+<p>Primacy is withdrawn by the owner's 2026-12-01 direction (ADR 0025): <code>apps/web</code> is the operator UI and the walk is the game UI, permanently, for different audiences with the same core feature set. Nothing in this section freezes or retires either client.</p>
+<h3 id="141-the-completeness-gate">14.1 The completeness gate</h3>
 <pre class="bash"><code>cd apps/walk
 npx playwright test                      # the suite writes test-results/walk-report.json
 python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
   --report test-results/walk-report.json</code></pre>
-<p>Exit 0 requires all of: no absent census row, every registered route verified <strong>by that run's report</strong>, every action <code>schema-rendered</code>, an empty drift, and no expired exemption. The PR and the merge run both execute this step (<code>.github/workflows/walk.yml</code>), so a regression fails CI rather than a later audit.</p>
+<p>Exit 0 requires all of: no absent census row, every registered route verified <strong>by that run's report</strong>, every action <code>schema-rendered</code>, an empty drift, and no expired exemption — the game UI's completeness gate, not a primacy decision. The PR and the merge run both execute this step (<code>.github/workflows/walk.yml</code>), so a regression fails CI rather than a later audit.</p>
 <h3 id="142-the-evidence-pack">14.2 The evidence pack</h3>
 <table>
 <thead>
@@ -524,18 +594,16 @@ python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P
 </tr>
 </tbody>
 </table>
-<h3 id="143-if-the-owner-says-yes">14.3 If the owner says yes</h3>
+<h3 id="143-each-clients-own-release">14.3 Each client's own release</h3>
 <ol type="1">
-<li><strong>Freeze.</strong> Announce the freeze date; <code>apps/web</code> becomes read-only for feature work; bug fixes continue on both clients until retirement.</li>
-<li><strong>Redirect map.</strong> The operator host keeps <code>/walk/*</code> → <code>308</code> to the game host (already live), and every internal link to <code>apps/web</code> destinations is repointed to the game host path. The map is a table of <code>apps/web path → game path</code>; the walk is served at the root, so the map is the identity on the destination set and a <code>308</code> for <code>/walk/*</code>.</li>
-<li><strong>Stabilisation.</strong> Four weeks with the walk as the default entry point. Exit criteria: no P1 defect open, the P6 gate green on every release, and no fallback use of <code>apps/web</code> beyond the documented rollback.</li>
-<li><strong>Retirement.</strong> After stabilisation, <code>apps/web</code>'s server-side routes are removed behind a flag, its image stops publishing, and the deployment is deleted. The decision is reversible until the deployment is deleted.</li>
-<li><strong>Rollback.</strong> Re-point the entry URL to <code>apps/web</code> and lift the freeze. The walk has no separate data store, so rollback is a routing change, not a migration.</li>
+<li>Both clients ship from the same image and the same contract; a contract change updates both.</li>
+<li>A new <code>apps/web</code> destination gets a walk route, a spec and a home room; the parity matrix is kept current.</li>
+<li>The game host's boundary and the operator host's 308 stay as ADR 0024 records.</li>
 </ol>
-<h3 id="144-if-the-owner-says-no">14.4 If the owner says no</h3>
-<p>The walk remains an alternative client: the gate stays wired in CI, the parity matrix is kept current, and the result is recorded with the date and the reason. A later review re-asks the question against a fresh gate run; it does not reopen the architecture.</p>
+<h3 id="144-rollback">14.4 Rollback</h3>
+<p>The walk has no separate data store, so disabling the game host is a routing change, not a migration. <code>apps/web</code> is untouched by any walk rollback, and the game's rollback never changes the operator UI.</p>
 <h3 id="145-roles">14.5 Roles</h3>
-<p>The <strong>quality-manager</strong> role certifies the gate run and the evidence pack; the <strong>release-manager</strong> proves the deployed identity and the live matrix; the <strong>owner</strong> decides. No session records the owner's decision on their behalf.</p>
+<p>The <strong>quality-manager</strong> role certifies the gate run and the evidence pack; the <strong>release-manager</strong> proves the deployed identity and the live matrix; the <strong>owner</strong> signs the game UI's acceptance. No session records the owner's decision on their behalf.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/plans/GEMBA-WALK.md</code> at build time.</span>

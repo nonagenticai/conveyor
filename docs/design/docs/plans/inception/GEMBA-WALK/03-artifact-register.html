@@ -27,6 +27,9 @@
 <blockquote>
 <p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> The host and the game's public client change the solution concept, the requirements catalog and the technology view; those typed rows supersede to <strong>version 2</strong> (the live rows are v1; no v2 was recorded for the world layer, so the new instances supersede v1 directly), and the GW-A2/A5/A6 documents move to version 2. The data entity catalog is unchanged: no new entity is introduced.</p>
 </blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> Two permanent UIs and the nine-floor, 3D building change the solution concept, the requirements catalog and the technology view again; GW-A2/A5/A6/A7 move to <strong>version 3</strong>, and the typed rows supersede their current versions at the next publish (<code>architecture.artifacts_supersede</code>). The requirements add R20–R23; the solution concept carries the nine-floor building; the technology standards carry the 3D adapter and ADR 0026. The data entity catalog is unchanged: the building and the roles add no table.</p>
+</blockquote>
 <p>The typed catalogue of the GEMBA-WALK set. Each row carries the T9 standard's common metadata: title, status, version, owner, reviewer, review date, purpose, stakeholders, scope, related project and its published document. Links use <code>derivation | realization | reuse | dependency</code>.</p>
 <h2 id="document-catalogue">Document catalogue</h2>
 <table>
@@ -75,7 +78,7 @@
 <td>architecture-design</td>
 <td>A–F / PSA+HLD</td>
 <td>draft</td>
-<td>2</td>
+<td>3</td>
 <td>programme-architect</td>
 <td>Architecture Board</td>
 <td>2026-12-03</td>
@@ -111,7 +114,7 @@
 <td>statement-of-architecture-work</td>
 <td>A / PSA</td>
 <td>draft</td>
-<td>2</td>
+<td>3</td>
 <td>programme-architect</td>
 <td>SRO</td>
 <td>2026-12-03</td>
@@ -123,7 +126,7 @@
 <td>project-wbs</td>
 <td>E–F / HLD</td>
 <td>draft</td>
-<td>2</td>
+<td>3</td>
 <td>programme-manager</td>
 <td>SRO</td>
 <td>2026-12-03</td>
@@ -135,7 +138,7 @@
 <td>catalog</td>
 <td>A–F / PSA+HLD</td>
 <td>draft</td>
-<td>2</td>
+<td>3</td>
 <td>programme-architect</td>
 <td>Architecture Board</td>
 <td>2026-12-03</td>
@@ -441,6 +444,39 @@
 </tbody>
 </table>
 <p><code>GEMBA-WALK-ECS.md</code> is published as its own <code>architecture-artifact</code> <strong>document</strong> (read back 2026-11-27: <code>01a21afb-16c3-7140-81e4-93ef872ea6fb</code>, category <code>architecture-artifact</code>, v1, published 2026-11-27T03:09:57Z, project <code>01a21af4-…</code>), linked by the rows' document reference to the architecture design rather than by a typed artefact row of its own.</p>
+<h3 id="v3-rows--the-nine-floor-building-cr-walk-002-adr-00250026-2026-12-01">v3 rows — the nine-floor building (CR-WALK-002, ADR 0025/0026, 2026-12-01)</h3>
+<p>Four rows move because the client, the world and the renderer change again; the new row supersedes the current version rather than editing it. To execute at the next publish.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>v3 change</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td>adds R20 (the nine-level building, home rooms, stairs and lifts), R21 (role assumption as a preset), R22 (the andon cord), R23 (3D renderer, ADR 0026)</td>
+<td><code>02-architecture-design.md</code> A2; ADR 0025/0026</td>
+</tr>
+<tr>
+<td><code>solution_concept</code></td>
+<td>the world is the nine-floor building with the Kata tower; the shell carries role assumption and the floor directory</td>
+<td><code>02-architecture-design.md</code> A5; SPEC §4.1</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td>the wings map to floors; the fixed core roles and the tenant-defined roles replace the seat presets</td>
+<td><code>02-architecture-design.md</code> B1/B2</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td><code>bevy_ecs</code> simulation unchanged; the 3D adapter selected by ADR 0026 (canvas-2D baseline, WebGL2 recommended, Bevy-render measured); no new backend</td>
+<td><code>GEMBA-WALK-ECS.md</code> §13; ADR 0026</td>
+</tr>
+</tbody>
+</table>
 <h2 id="contract-kinds">Contract kinds</h2>
 <table>
 <thead>
@@ -457,7 +493,7 @@
 <td><code>statement_of_architecture_work</code></td>
 <td>A</td>
 <td>Assignment, scope, responsibilities, acceptance</td>
-<td><strong>live</strong> v2, <code>01a21bf7-f6f5-7a41-a88e-12389b89b42d</code>, approved 2026-11-27 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (gate <code>01a21bf8-0bd5-779e-9a2d-9824bb1e2b41</code>)</td>
+<td><strong>live</strong> v2, <code>01a21bf7-f6f5-7a41-a88e-12389b89b42d</code>, approved 2026-11-27 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (gate <code>01a21bf8-0bd5-779e-9a2d-9824bb1e2b41</code>); v3 drafted 2026-12-01 (CR-WALK-002) and re-opens the gate</td>
 <td><code>06-statement-of-architecture-work.md</code></td>
 </tr>
 <tr>
@@ -569,6 +605,8 @@
 <li>SoAW: <code>06-statement-of-architecture-work.md</code></li>
 <li>Standard: <code>seed/output-standard.json</code> templates <code>artifact-standard</code>, <code>architecture-artifact</code></li>
 <li>Spec: <code>docs/SPEC_V2.md</code> §8.1, §8.2, D62/D63</li>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>Change request: <code>10-change-request-002-nine-floor-building.md</code></li>
 </ul>
 </main>
     <footer class="doc-footer">

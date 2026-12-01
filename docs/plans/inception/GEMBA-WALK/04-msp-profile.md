@@ -17,43 +17,49 @@ review_date: 2026-12-03
 > updated: R-WALK-4 (external redirect) is closed, and R-WALK-6..9 carry the host and identity
 > risks.
 
+> **Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).** The owner has fixed **two permanent UIs**
+> for different audiences with the same core feature set; there is no primacy decision. The game is
+> a nine-floor, 3D, multi-player building with role assumption and the andon cord. B-WALK-1's
+> observable outcome becomes two live clients rather than a promotion, and the cost line gains P7.
+
 ## 1. Business case addendum
 
-**Why now.** The conveyor has one operator UI, a Leptos console, and one local mock of a different
-interaction model. The owner is considering the walk as the primary UI, but the mock has no auth,
-no registry and no live rows: it cannot be measured, and it cannot be promoted. The programme also
-cannot answer a basic architectural question — is the action contract genuinely UI-independent? — by
-assertion. A second client built on the same contract answers it, and the parity instrument makes
-the answer falsifiable.
+**Why now.** The conveyor has one operator UI, a Leptos console, and a design mock of a different
+interaction model. The owner has fixed a second, permanent UI for a different audience: a
+nine-floor, 3D, multi-player building in which a player assumes a role, works through the same
+records and can pull the andon cord. The mock has no auth, no registry and no live rows, so it
+cannot demonstrate the product; the programme also cannot answer a basic architectural question —
+is the action contract genuinely UI-independent? — by assertion. A second client built on the same
+contract answers both, and the completeness instrument makes the answer falsifiable.
 
 **Options.**
 
 | Option | What it buys | What it costs |
 |---|---|---|
-| Do nothing — the mock stays local | a design reference | no evidence, no live client, the primacy question stays open |
-| Promote the mock | speed | no auth, no registry, fixtures — the coverage record would lie; rejected by ADR 0013/D64 |
-| A game mode inside `apps/web` | one bundle | a frame loop (and possibly a WASM engine) in the operator bundle; one release cadence for two surfaces; the engine spike unmeasurable |
-| **A separate client at `game.nonagentic.ai` (GEMBA-WALK)** | a real, measurable second client with its own product URL and identity client; a reversible primacy path | a second shell, auth flow and browser suite; the parity instrument and specs are the control |
+| Do nothing — the mock stays a pack page | a design reference | no evidence, no live client, no second audience served |
+| Ship the mock | speed | no auth, no registry, fixtures — the coverage record would lie; rejected by ADR 0013/D64 |
+| A game mode inside `apps/web` | one bundle | a frame loop and a 3D renderer in the operator bundle; one release cadence for two surfaces; the engine spike unmeasurable |
+| **A separate client at `game.nonagentic.ai` (GEMBA-WALK)** | a real, measurable second UI with its own product URL and identity client; two audiences served | a second shell, auth flow and browser suite; the completeness instrument and specs are the control |
 
 **Cost and effort.** One static tree, one router registry, one sheet/action-sheet system, one
-world port and canvas baseline, one Playwright suite, one instrument, one public Keycloak client
-and one host route on the existing service. The work is staged P0–P6
-and split across five build issues; no new backend, table, action or port. The recurring cost is
-the maintenance of two clients, owned by the same contract and the same registry.
+world port, a 3D adapter and its canvas baseline, one Playwright suite, one instrument, one public
+Keycloak client and one host route on the existing service, then the P7 building (floors, roles,
+andon, basements, presence gated). The work is staged P0–P7 and split across the approved build
+issues; no new backend, table, action or port. The recurring cost is the maintenance of two
+clients, owned by the same contract and the same registry.
 
 **Investment appraisal.** The benefit is measured by the decision-task instrument in §2, not by the
 capability's existence. The case is accepted provisionally: the baseline is `unmeasured` until the
-P0 spike measures the same scripted task in `apps/web`; the P6 review decides whether the
-instrument shows a real improvement. An unmeasured baseline is reported `unmeasured`, never zero.
-No token-spend KPI is used (owner decision 2026-11-25).
+P0 spike measures the same scripted task in `apps/web`. An unmeasured baseline is reported
+`unmeasured`, never zero. No token-spend KPI is used (owner decision 2026-11-25).
 
 ## 2. Benefit profile B-WALK-1
 
 | Group | Fields |
 |---|---|
-| Identification and purpose | **reference** B-WALK-1 · **description** Faster, contract-faithful governance tasks in the operator surface · **category** operational · **objectives** G1 every operator task is reachable in the walk; G2 the action contract is proven UI-independent · **observable outcome** a seat completes the named decision tasks (find the item, read its evidence, record the decision) in the walk in the same or less time than in `apps/web`, with the same refusals, and the owner can choose either client without a backend change |
-| Performance | **KPIs** scripted-task completion time for the five named decision flows; actions reachable and schema-rendered (census); destinations with a green spec; first-contentful paint and interaction latency per destination · **baseline** `unmeasured — the same scripted tasks have not been timed in apps/web; the P0 spike measures them before P1` · **target** fixed at the first measured cycle; the P6 gate requires no regression and the owner's primacy decision weighs the delta · **measurement method** the Playwright task harness times the same scripted flow against both clients and records the trace of action invocations; the instrument reads the census, not a live manifest · **financial value** not expressed; the cost side is the maintenance of two clients |
-| Cost | the GEMBA-WALK build (P0–P6) and the business change: seats learn a second surface, the delivery team maintains two clients, the team operates one more public client and host route |
+| Identification and purpose | **reference** B-WALK-1 · **description** Faster, contract-faithful governance tasks in the game UI · **category** operational · **objectives** G1 every operator task is reachable in the game; G2 the action contract is proven UI-independent · **observable outcome** a player completes the named decision tasks (find the item, read its evidence, record the decision) in the game in the same or less time than in `apps/web`, with the same refusals, and both clients stay live without a backend change |
+| Performance | **KPIs** scripted-task completion time for the five named decision flows; actions reachable and schema-rendered (census); destinations with a green spec; first-contentful paint and interaction latency per destination · **baseline** `unmeasured — the same scripted tasks have not been timed in apps/web; the P0 spike measures them before P1` · **target** fixed at the first measured cycle; the completeness gate requires no regression · **measurement method** the Playwright task harness times the same scripted flow against both clients and records the trace of action invocations; the instrument reads the census, not a live manifest · **financial value** not expressed; the cost side is the maintenance of two clients |
+| Cost | the GEMBA-WALK build (P0–P7) and the business change: users learn a second surface, the delivery team maintains two clients, the team operates one more public client and host route |
 | Conditions | **capabilities required** the action registry and `actions.describe`, the PKCE identity flow, the read routes, SSE, the Playwright harness; **outcomes that must already exist** `apps/web` as the normative client, the design pack's serving model, the frozen census; **changes to operating practice** the owner and seats evaluate a task in both clients before primacy; a contract change is tested in both |
 | Uncertainty and dependencies | **risks** R-WALK-1 parity theatre, R-WALK-2 maintenance cost, R-WALK-3 engine budgets, R-WALK-6 host boundary, R-WALK-7 `azp` allowlist, R-WALK-8 client drift, R-WALK-9 DNS/tunnel; **dependencies outside the programme** none — the game client and host are delivered in the unit |
 | Responsibility and attribution | **who realizes it** the programme architect and the delivery sessions; **benefit owner** BCM; **operational area** programme governance and operator tooling — the areas whose tasks are measured |
@@ -62,9 +68,9 @@ No token-spend KPI is used (owner decision 2026-11-25).
 
 | Field | Value |
 |---|---|
-| output_ref | GEMBA-WALK — the game client at `game.nonagentic.ai` and its parity instrument |
+| output_ref | GEMBA-WALK — the game client at `game.nonagentic.ai`, its nine-floor world and its completeness instrument |
 | capability_ref | any operator task is reachable through a second, contract-faithful client |
-| operational_outcome | O-WALK-1 the primary UI can change without a backend change; governance tasks complete in the walk with the same gates |
+| operational_outcome | O-WALK-1 two UIs serve different audiences over one contract; governance tasks complete in the game with the same gates |
 | benefit | B-WALK-1; disbenefit D-WALK-1 (two clients to maintain) |
 | strategic_objective | a contract-faithful, replaceable operator experience |
 
@@ -80,7 +86,7 @@ failure.
 | Field | Value |
 |---|---|
 | Cause | a client that looks finished while destinations or actions are omitted; prose credit |
-| Event | the walk is promoted while the census still has `absent` rows or unreachable actions |
+| Event | the game is accepted while the census still has `absent` rows or unreachable actions |
 | Effect | B-WALK-1 is not realized; the owner decides on appearance, not evidence |
 | Owner | programme architect (design), BCM (benefit) |
 | Appetite | low; the P6 gate is the control |
@@ -103,13 +109,13 @@ failure.
 
 | Field | Value |
 |---|---|
-| Cause | Bevy's WASM bundle and startup, WebGL requirements, limited text/table widgets |
+| Cause | the 3D renderer's bundle, startup, WebGL requirements and nine-floor scene cost |
 | Event | the candidate misses the budgets and the spike chooses it anyway |
 | Effect | the client is slower or less accessible than the baseline |
 | Owner | programme architect, platform lead |
 | Appetite | low; the canvas baseline stays |
-| Mitigation | the P0 spike measures canvas vs Bevy; ADR 0022 records the winner and budgets; the `WorldView` port keeps the baseline |
-| Review date | 2026-12-03 (ADR 0022) |
+| Mitigation | the nine-floor spike measures canvas-2D vs WebGL2 vs Bevy-render; ADR 0026 records the winner and budgets; the `WorldView` port keeps the baseline |
+| Review date | the P7 spike (ADR 0026) |
 
 ### R-WALK-6 — the game host leaks an operator surface
 
@@ -163,11 +169,12 @@ failure.
 
 | Stakeholder | Concerns / sensitivities | Importance | Influence | Interest | Exposure | Support | Engagement target |
 |---|---|---|---|---|---|---|---|
-| Owner / sponsoring group | the walk may become primary; the parity claim is measurable and reversible | high | high | high | high | support | P6 decision; reviews the instrument |
-| Product owner seat | board and delivery tasks are complete and fast | high | high | high | medium | support | Portfolio/plan wing; write flows |
-| Programme office seat | programme, tranche, benefits and ADM tasks are visible | high | high | high | medium | support | Programme/design wings |
-| Tenant owner seat | approvals, members and settings are governed; destructive actions refuse | high | high | high | high | support | approvals/settings; refusal tests |
-| Reviewer seat | read-only evidence and decisions are legible | medium | medium | high | low | support | read parity; no write affordance |
+| Owner / sponsoring group | both UIs stay live; the game's coverage is measurable | high | high | high | high | support | signs the game's acceptance; reviews the instrument |
+| Product owner role | board and delivery tasks are complete and fast | high | high | high | medium | support | Portfolio/plan wing; write flows |
+| Programme office role | programme, tranche, benefits and ADM tasks are visible | high | high | high | medium | support | Programme/design wings |
+| Tenant owner role | approvals, members and settings are governed; destructive actions refuse | high | high | high | high | support | approvals/settings; refusal tests |
+| Reviewer role | read-only evidence and decisions are legible | medium | medium | high | low | support | read parity; no write affordance |
+| Kanban Coach and Kata roles | flow interruptions are inspected, and Kata improvements are commissioned | medium | high | high | medium | support | the andon cord; the Kata tower and basements |
 | Architecture Board | the walk fits the blueprint and its contract | high | high | medium | medium | support | SoAW, artefact set, compliance review |
 | Platform / security | same origin, host boundary, the game client, no secret leakage | high | high | high | high | support | host matrix, client read-back, auth tests |
 | Identity operator (owner/platform) | the conveyor realm stays the single identity boundary; the game client is git-managed and read back | high | high | high | high | support | realm patch, Job, admin-API read-back |
@@ -178,20 +185,20 @@ failure.
 
 GEMBA-WALK is a **cross-cutting programme unit under tranche 0** (the `CROSS_CUTTING` convention
 used by P0, PLATFORM and DESIGN-PUBLISH), not a new tranche. Its entry is the accepted ADR 0021 and
-the published inception set; its exit is the P6 parity gate and the closure review, not a tranche
-review. The P6 decision is the owner's primacy decision; a re-baseline of the census is a signed
-commit that states what changed, and a scope change is a change request (§7).
+ADR 0025 and the published inception set; its exit is the completeness gate, the P7 building gates
+and the closure review, not a tranche review. The acceptance is the owner's; a re-baseline of the
+census is a signed commit that states what changed, and a scope change is a change request (§7).
 
 ## 7. Transition and measurement
 
 The old practice is `apps/web` only; the baseline is measured while it is still the only live
 client (the P0 spike times the five named decision flows in `apps/web`, and records the census).
-GEMBA-WALK enacts the new practice: the walk reaches parity, the seats use it for the named flows,
-and the same scripted tasks are timed in both clients. Post-transition the BCM measures the five
-flows and the census, reports the delta against the `apps/web` baseline, and keeps measuring until
-the realization plan names who continues after programme closure. The BCM is the benefit owner; the
-programme manager is accountable for the instrument's operation. Primacy does not retire
-`apps/web`: retirement is a separate decision after a stabilisation period.
+GEMBA-WALK enacts the new practice: the game reaches completeness, its audience uses it for the
+named flows, and the same scripted tasks are timed in both clients. Post-transition the BCM
+measures the five flows and the census, reports the delta against the `apps/web` baseline, and keeps
+measuring until the realization plan names who continues after programme closure. The BCM is the
+benefit owner; the programme manager is accountable for the instrument's operation. The two clients
+remain peers: neither is retired by this transition.
 
 ## 8. Links
 
@@ -202,4 +209,6 @@ programme manager is accountable for the instrument's operation. Primacy does no
 - Seed: `seed/programme-definition.json` (the benefit profile and the cross-cutting project)
 - Spec: `docs/SPEC_V2.md` §8.3, §10.5.11, D67/D68
 - ADR 0024: `docs/decisions/0024-gemba-walk-host-and-identity.md`
-- Change request: `08-change-request-001-host-and-identity.md`
+- ADR 0025: `docs/decisions/0025-two-client-uis.md` · ADR 0026: `docs/decisions/0026-nine-floor-renderer.md`
+- Change requests: `08-change-request-001-host-and-identity.md`,
+  `10-change-request-002-nine-floor-building.md`

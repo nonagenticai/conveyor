@@ -25,23 +25,25 @@
     </header>
     <main class="doc-body"><h1 id="gemba-walk--statement-of-intent">GEMBA-WALK — Statement of intent</h1>
 <h2 id="intended-use">Intended use</h2>
-<p>The Gemba Walk is a secondary, game-style client of the conveyor, served at <a href="https://game.nonagentic.ai/">https://game.nonagentic.ai/</a> with its own <code>conveyor-game</code> Keycloak client. It reads and writes the same records as the operator console; it is not a second backend or a decision store.</p>
+<p>The Gemba Walk is the conveyor's game UI — a permanent second UI beside the Leptos operator app, for a different audience and with the same core feature set (ADR 0025). It is served at <a href="https://game.nonagentic.ai/">https://game.nonagentic.ai/</a> with its own <code>conveyor-game</code> Keycloak client, and its world is a nine-level building with role assumption and the andon cord. It reads and writes the same records as the operator console; it is not a second backend or a decision store.</p>
 <h2 id="ownership">Ownership</h2>
-<p>The GEMBA-WALK programme project owns the walk. <code>apps/web</code> remains normative.</p>
+<p>The GEMBA-WALK programme project owns the game UI. <code>apps/web</code> and the walk are peer clients over one contract; neither is retired.</p>
 <h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
 <ul>
-<li>56/56 census routes reachable.</li>
-<li>The P6 gate green.</li>
+<li>Every census route has a walk route and a home room on the nine-floor map.</li>
+<li>The completeness gate green.</li>
 <li>The soak within 1.5× the warm baseline (measured 1.059× over 702 visits).</li>
 <li>The accessibility budgets met.</li>
 <li>Sign-in through <code>conveyor-game</code>, proving the live path.</li>
+<li>The P7 building gates: the nine-floor walk, the lift ride, role assumption, the andon cord, and ADR 0026's measured renderer selection.</li>
 </ul>
 <h2 id="links">Links</h2>
 <ul>
-<li>Issue: #817</li>
+<li>Issue: #817; #1193 (CR-WALK-002)</li>
 <li>Plan: <code>docs/plans/GEMBA-WALK.md</code></li>
 <li>Register: GW-A8 and GW-A9 in <code>03-artifact-register.md</code></li>
 <li>Evidence: <code>docs/evidence/walk-gate-audit.md</code>, <code>docs/evidence/walk-a11y.md</code>, <code>docs/evidence/walk-perf.md</code></li>
+<li>ADR: <code>docs/decisions/0025-two-client-uis.md</code>; <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
 </ul>
 </main>
     <footer class="doc-footer">
