@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S15",
+  "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+  "order": 7,
+  "sources": [
+    "docs/plans/slices/S15-capability-knowledge-memory.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 3 D20, § 6, § 8 S15"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}
