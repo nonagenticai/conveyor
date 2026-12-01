@@ -471,7 +471,7 @@ jobs:
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
       # Public images, named once. A literal `name:tag` in a `docker` line trips the estate's
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
-      PG_IMAGE: postgres:18
+      PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
