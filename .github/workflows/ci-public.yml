@@ -578,6 +578,26 @@ jobs:
           BASE="$(git merge-base HEAD refs/remotes/base/main)"
           python3 scripts/check-evidence-ratchet.py --base "$BASE"
 
+  # The data-architecture drift gate (#1147). It runs on every PR and merge group, including
+  # docs-only and generated-only changes — a schema-affecting change is exactly when it must
+  # speak — and the required `checks` context below fails when it fails. `design-pack` is not a
+  # required context, so this job is the enforcement.
+  delivery-governance:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the data-architecture drift gate
+        run: |
+          set -euo pipefail
+          python3 scripts/check-data-architecture.py --self-test
+          python3 scripts/check-data-architecture.py --check
+
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many
   # shards exist.
@@ -586,7 +606,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the shards by design and passes.
   checks:
-    needs: [classify, checks-shard, evidence-ratchet]
+    needs: [classify, checks-shard, evidence-ratchet, delivery-governance]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -599,6 +619,7 @@ jobs:
         env:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
+          GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           CHECKS_SKIP: ${{ needs.classify.outputs.checks_skip }}
@@ -609,6 +630,12 @@ jobs:
           # change is docs/data-only, and that is exactly when the ratchet must speak.
           if [ "${RATCHET_RESULT}" != "success" ]; then
             echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The data-architecture gate is read before the docs-only short-circuit for the same
+          # reason: the catalogue is docs/data, and a docs-only change must still be checked.
+          if [ "${GOVERNANCE_RESULT}" != "success" ]; then
+            echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
