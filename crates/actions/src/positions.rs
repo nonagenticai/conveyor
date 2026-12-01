@@ -612,6 +612,16 @@ async fn positions_delegate(
     if authority_class.is_empty() {
         return Err(invalid("authority_class", "required", "must not be empty"));
     }
+    if ctx.actor_id != from_user_id {
+        return Err(ActionError::new(
+            403,
+            "not_seat_holder",
+            format!(
+                "seat {} is held by {from_user_id}; a delegation is the holder's act",
+                seat.id
+            ),
+        ));
+    }
     let row = store::positions::position_delegation_create_tx(
         &mut *tx,
         ctx.tenant,
@@ -646,9 +656,23 @@ async fn positions_revoke_delegation(
     ctx: HandlerCtx,
     input: RevokeDelegationIn,
 ) -> Result<DelegationOut, ActionError> {
+    let action = "positions.revoke_delegation";
+    let delegation = store::positions::position_delegation_get_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| position_error(error, action))?;
+    if ctx.actor_id != delegation.from_user_id {
+        return Err(ActionError::new(
+            403,
+            "not_seat_holder",
+            format!(
+                "delegation {} belongs to {}; only the delegating holder may revoke it",
+                delegation.id, delegation.from_user_id
+            ),
+        ));
+    }
     let row = store::positions::position_delegation_revoke_tx(&mut *tx, ctx.tenant, input.id)
         .await
-        .map_err(|error| position_error(error, "positions.revoke_delegation"))?;
+        .map_err(|error| position_error(error, action))?;
     Ok(delegation_view(&row))
 }
 

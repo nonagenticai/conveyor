@@ -510,6 +510,42 @@ async fn refuse(fx: &Fixture, action: &str, input: Value) -> conveyor_actions::A
     .unwrap_or_else(|| panic!("{action} was expected to refuse"))
 }
 
+/// One call on a chosen lane and actor, without the 200 assertion.
+async fn refuse_as(
+    fx: &Fixture,
+    authority: conveyor_actions::Authority,
+    actor_id: Uuid,
+    action: &str,
+    input: Value,
+) -> conveyor_actions::ActionError {
+    conveyor_actions::invoke(
+        &fx.pg.runtime,
+        conveyor_actions::registry(),
+        fx.seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: "user".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority,
+            request_id: Some(format!("rid-refuse-lane-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .err()
+    .unwrap_or_else(|| panic!("{action} was expected to refuse on the chosen lane"))
+}
+
 /// Create a seat and move it to `active` — the state the resolver reads.
 async fn create_active(fx: &Fixture, input: Value) -> Uuid {
     let id = create(fx, input).await;
@@ -1080,6 +1116,128 @@ async fn a_closed_ancestor_does_not_hold_the_class() {
     )
     .await;
     assert_eq!(refused.code, "no_authority_in_chain");
+}
+
+/// A seat's holder is a principal, human or agent (§4.7): every lane resolves the seat.
+#[tokio::test]
+async fn a_non_session_lane_resolves_the_seat() {
+    let fx = fixture().await;
+    let seat = seat(&fx, "tenant", None, None, true, None).await;
+    authority_row(&fx, seat, "positions.create", "write", false).await;
+
+    let refused = refuse_as(
+        &fx,
+        conveyor_actions::Authority::Internal,
+        fx.seeded.user_id,
+        "positions.create",
+        json!({
+            "chain": "change", "scope_kind": "tenant", "title": "Internal lane",
+            "parent_position_id": seat
+        }),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "authority_withheld");
+}
+
+/// An explicit withhold beats a live delegation for the same class, as the decision read says.
+#[tokio::test]
+async fn a_withhold_beats_a_delegation_at_escalation() {
+    let fx = fixture().await;
+    let root = seat(&fx, "tenant", None, None, true, None).await;
+    let leaf = seat(&fx, "project", Some(fx.project), Some(root), true, None).await;
+    authority_row(&fx, root, "projects.baseline", "approve", false).await;
+    let to_user = support::reviewer_id(&fx.pg).await;
+    let now = chrono::Utc::now();
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the delegation fixture");
+    position_delegation_create_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewDelegation {
+            position_id: root,
+            from_user_id: fx.seeded.user_id,
+            to_user_id: to_user,
+            authority_class: "approve".to_owned(),
+            starts_at: now - chrono::Duration::minutes(1),
+            ends_at: now + chrono::Duration::hours(1),
+        },
+    )
+    .await
+    .expect("the live delegation");
+    tx.commit().await.expect("commit");
+
+    let refused = refuse(
+        &fx,
+        "positions.escalate_for",
+        json!({"position_id": leaf, "decision_class": "approve"}),
+    )
+    .await;
+    assert_eq!(refused.code, "no_authority_in_chain");
+}
+
+/// A delegation is the holder's act: another principal cannot mint or revoke one.
+#[tokio::test]
+async fn a_delegation_is_only_the_holders_act() {
+    let fx = fixture().await;
+    let holder = support::reviewer_id(&fx.pg).await;
+    let seat = seat_held(&fx, holder, "tenant", None).await;
+    let now = chrono::Utc::now();
+
+    let refused = refuse(
+        &fx,
+        "positions.delegate",
+        json!({
+            "position_id": seat, "to_user_id": fx.seeded.user_id, "authority_class": "write",
+            "starts_at": now - chrono::Duration::seconds(60),
+            "ends_at": now + chrono::Duration::hours(1)
+        }),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "not_seat_holder");
+
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the delegation fixture");
+    let delegation = position_delegation_create_tx(
+        &mut tx,
+        fx.seeded.tenant,
+        &NewDelegation {
+            position_id: seat,
+            from_user_id: holder,
+            to_user_id: fx.seeded.user_id,
+            authority_class: "write".to_owned(),
+            starts_at: now - chrono::Duration::minutes(1),
+            ends_at: now + chrono::Duration::hours(1),
+        },
+    )
+    .await
+    .expect("the holder's delegation");
+    tx.commit().await.expect("commit");
+
+    let refused = refuse(
+        &fx,
+        "positions.revoke_delegation",
+        json!({"id": delegation.id}),
+    )
+    .await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "not_seat_holder");
+}
+
+/// A holder with several active seats and no target scope takes the existing path.
+#[tokio::test]
+async fn an_ambiguous_seat_set_takes_the_existing_path() {
+    let fx = fixture().await;
+    let tenant_seat = seat(&fx, "tenant", None, None, true, None).await;
+    let _project_seat = seat(&fx, "project", Some(fx.project), None, true, None).await;
+    authority_row(&fx, tenant_seat, "positions.list", "read", false).await;
+
+    call(&fx, "positions.list", json!({}))
+        .await
+        .expect("two active seats and no target scope resolve no seat");
 }
 
 /// A live delegation makes the seat eligible for the delegate, and its withhold binds.

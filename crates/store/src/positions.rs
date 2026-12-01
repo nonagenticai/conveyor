@@ -842,10 +842,13 @@ pub async fn position_escalate_tx(
             "SELECT EXISTS (SELECT 1 FROM position_authority
                              WHERE tenant_id = $1 AND position_id = $2
                                AND decision_class = $3 AND allowed)
-                 OR EXISTS (SELECT 1 FROM position_delegation
-                             WHERE tenant_id = $1 AND position_id = $2
-                               AND authority_class = $3 AND revoked_at IS NULL
-                               AND starts_at <= now() AND ends_at > now())",
+                 OR (NOT EXISTS (SELECT 1 FROM position_authority
+                                  WHERE tenant_id = $1 AND position_id = $2
+                                    AND decision_class = $3)
+                     AND EXISTS (SELECT 1 FROM position_delegation
+                                  WHERE tenant_id = $1 AND position_id = $2
+                                    AND authority_class = $3 AND revoked_at IS NULL
+                                    AND starts_at <= now() AND ends_at > now()))",
         )
         .bind(tenant.as_uuid())
         .bind(ancestor_id)
@@ -936,6 +939,24 @@ pub async fn position_authority_revoke_tx(
     .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Read one delegation by id, revoked or not. The wire's revoke check needs the row's
+/// `from_user_id` before it may end it; a delegation is the holder's act, never an admin's.
+pub async fn position_delegation_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<DelegationRow, PositionStoreError> {
+    let sql = format!(
+        "SELECT {DELEGATION_COLUMNS} FROM position_delegation WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("delegation"))
 }
 
 /// Revoke one delegation. `revoked_at` is set once; a replay returns the same row.

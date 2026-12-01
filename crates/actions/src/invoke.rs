@@ -1163,12 +1163,11 @@ pub async fn precheck(
 
     // T20 U2 (#1136, SPEC_V2 §4.7): the caller's active seat refines the authority the scope
     // check just granted. A position grant may withhold what the meta-role allows; it may never
-    // add what the meta-role or the compiled scope withholds — those checks stay the floor. Only
-    // the human session lane resolves a seat: a machine principal is governed by its channel and
-    // its run binding, and a caller with no active seat takes exactly the existing path (P1.4).
-    if matches!(request.authority, Authority::Role) {
-        enforce_seat_authority(pool, tenant, request, &spec).await?;
-    }
+    // add what the meta-role or the compiled scope withholds — those checks stay the floor. The
+    // step runs on every lane: a seat's holder is a principal, human or agent (§4.7), so a
+    // channel or run-bound caller that holds a seat is refined by it too. A caller with no active
+    // seat takes exactly the existing path (P1.4).
+    enforce_seat_authority(pool, tenant, request, &spec).await?;
 
     // #526: the run-level inference pre-call gate. A capturing action buys a billable model call,
     // so the run it belongs to must admit it before the handler or the destination is reached.
@@ -1337,7 +1336,9 @@ fn target_scope_of(input: &Value) -> Option<store::positions::ChartScope> {
 /// `403 authority_withheld`; a vacant seat is `409 position_vacant`; a seat job whose meta-role
 /// does not allow the action is `403 job_authority_forbidden`. No active seat means no new
 /// refusal at all — the regression pin P1.4 — and the scope check in [`precheck`] stays the
-/// floor, so a grant can never add beyond the compiled role.
+/// floor, so a grant can never add beyond the compiled role. The step runs for every lane: a
+/// seat's holder is a principal, human or agent (§4.7), and a machine caller that holds a seat
+/// is refined by it as well.
 async fn enforce_seat_authority(
     pool: &PgPool,
     tenant: TenantId,
