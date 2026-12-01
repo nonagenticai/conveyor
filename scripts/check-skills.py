@@ -54,18 +54,35 @@ IGNORED_ACTIONS = {
 }
 
 # Known, tracked gaps. Each entry must name the unit that closes it; a gap without a removal
-# plan is not a baseline, it is a hole.
-KNOWN_GAPS: dict[str, dict[str, str]] = {
-    "pmo-lead": {
-        "registers.create": "#1090 U3",
-        "registers.update": "#1090 U3",
-        "registers.get": "#1090 U3",
-        "registers.list": "#1090 U3",
-    },
-}
+# plan is not a baseline, it is a hole. Empty since #1157 closed pmo-lead's register gap.
+KNOWN_GAPS: dict[str, dict[str, str]] = {}
 
 # The architecture skills must name the artefacts the ADM gate now refuses to pass without.
 CONTENT_RULES: dict[str, tuple[str, ...]] = {
+    # The blocker register (#1157): the PMO names every register action it uses, and the three
+    # delivery skills carry the owned-row protocol (a blocker becomes an owned, dated register
+    # row or coach card; one bounded check of at most 10 min; no watch loops).
+    "pmo-lead": (
+        "registers.create",
+        "registers.update",
+        "registers.get",
+        "registers.list",
+        "review_at",
+    ),
+    "issue-deliver": (
+        "register",
+        "review_at",
+        "10 min",
+    ),
+    "issue-sweep": (
+        "register",
+        "review_at",
+    ),
+    "kanban-coach": (
+        "register",
+        "review_at",
+        "10 min",
+    ),
     "programme-architect": (
         "TOGAF",
         "data_entity_catalog",
