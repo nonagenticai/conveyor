@@ -296,6 +296,162 @@ async fn a_risk_without_any_owner_is_refused() {
     assert!(detail.contains("owner"), "{body}");
 }
 
+/// P1.1 (#1157) — an open issue with neither an owner nor a review date is refused, the refusal
+/// names both gaps, and no row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_open_issue_without_owner_or_review_is_refused() {
+    // Keep the Pg and Seeded handles alive: a bare `_` drops them at once, and the server then
+    // has no database to write the programme to (the 500 these tests carried).
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Ownerless issue programme").await;
+
+    let (status, body) = running
+        .invoke(
+            "registers.create",
+            TOKEN,
+            json!({
+                "programme_id": programme,
+                "kind": "issue",
+                "title": "The ownerless issue",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["errors"][0]["code"], "issue_incomplete", "{body}");
+    let detail = text(&body["errors"][0], "detail");
+    assert!(detail.contains("owner_job_id or meta.owner"), "{body}");
+    assert!(detail.contains("review_at"), "{body}");
+
+    let (status, listed) = running
+        .invoke(
+            "registers.list",
+            TOKEN,
+            json!({"programme_id": programme}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    assert!(
+        output(&listed)["items"]
+            .as_array()
+            .is_some_and(Vec::is_empty),
+        "a refused issue left a row: {listed}"
+    );
+}
+
+/// P1.2 (#1157) — an open issue owned by a named role and carrying a review date is accepted,
+/// and the row reads back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_open_issue_with_a_named_role_and_review_is_accepted() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Owned issue programme").await;
+
+    let (status, body) = running
+        .invoke(
+            "registers.create",
+            TOKEN,
+            json!({
+                "programme_id": programme,
+                "kind": "issue",
+                "title": "The owned issue",
+                "meta": {"owner": "the programme office"},
+                "review_at": "2026-12-15",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+
+    let (status, read) = running
+        .invoke("registers.get", TOKEN, json!({"id": id}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(text(output(&read), "kind"), "issue");
+}
+
+/// P1.3/P1.4 (#1157) — a terminal issue needs no owner, closing an open one is always possible,
+/// and reopening without an owner is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_terminal_issue_needs_no_owner_and_reopening_requires_one() {
+    let (_pg, running, _seeded) = fixture().await;
+    let programme = create_programme(&running, "Terminal issue programme").await;
+
+    // A row created terminal is a closure record, not work: no owner, no review date.
+    let (status, closed) = running
+        .invoke(
+            "registers.create",
+            TOKEN,
+            json!({
+                "programme_id": programme,
+                "kind": "issue",
+                "title": "A retrospective exception",
+                "status": "accepted",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{closed}");
+    let closed_id = text(output(&closed), "id");
+
+    // Reopening it without an owner is exactly the write the rule exists to refuse.
+    let (status, refused) = running
+        .invoke(
+            "registers.update",
+            TOKEN,
+            json!({"id": closed_id, "status": "open"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "issue_incomplete",
+        "{refused}"
+    );
+
+    // An owned open issue can always be closed, without naming an owner again.
+    let (status, open) = running
+        .invoke(
+            "registers.create",
+            TOKEN,
+            json!({
+                "programme_id": programme,
+                "kind": "issue",
+                "title": "The resolvable issue",
+                "meta": {"owner": "the programme office"},
+                "review_at": "2026-12-15",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{open}");
+    let open_id = text(output(&open), "id");
+    let (status, closed_now) = running
+        .invoke(
+            "registers.update",
+            TOKEN,
+            json!({"id": open_id, "status": "closed"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{closed_now}");
+}
+
 /// P3 — both parents at once is refused; a project's read does not return programme rows.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_register_row_has_exactly_one_parent() {
@@ -460,6 +616,8 @@ async fn a_register_list_filters_by_kind() {
                 "kind": "issue",
                 "code": "I-01",
                 "title": "The vendor's sandbox is unavailable",
+                "meta": {"owner": "the programme office"},
+                "review_at": "2026-12-15",
             }),
             None,
             None,
