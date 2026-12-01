@@ -529,6 +529,18 @@ jobs:
         if: matrix.shard == 1
         run: cargo test --doc --locked
 
+      # ⛔ TEMPORARY (conveyor#1099) — REMOVED IN THE NEXT COMMIT. The served-spec lock must be
+      # regenerated from this branch's binary, and this repository compiles no Rust on a
+      # developer host. Print it here (the workspace is already built) so the follow-up commit
+      # can carry the bytes; the `image` job's `--check-lock` becomes the real gate again as
+      # soon as this step is gone.
+      - name: print the regenerated served-spec lock (TEMPORARY)
+        if: matrix.shard == 1
+        run: |
+          set -euo pipefail
+          cargo run -q -p conveyor-server --bin conveyor -- --print-openapi --write-lock
+          base64 -w0 served-spec.lock.json | fold -w 3000 | sed 's/^/LOCKB64:/'
+
       - name: cargo audit 0.22.2 (pinned, sha256-verified)
         if: matrix.shard == 1
         run: |
