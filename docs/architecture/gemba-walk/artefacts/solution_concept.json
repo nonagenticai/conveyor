@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "gemba-walk-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "GEMBA-WALK — Solution concept",
+  "purpose": "The walk client and its contract at a glance: the seats, the shell, the action sheet, the world port and the game host.",
+  "scope": "GEMBA-WALK § A5 and § D1 (docs/plans/inception/GEMBA-WALK/02-architecture-design.md).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "Architecture Board",
+    "platform / security"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# sys-canvas on GEMBA-WALK — Solution concept
+
+Action `view_objects.create`.

@@ -1,0 +1,3 @@
+# Validate GEMBA-WALK — Business capability map (B / HLD)
+
+Action `models.validate` for model 01a231d5-640b-7a09-a309-5e46f1b90b6c.

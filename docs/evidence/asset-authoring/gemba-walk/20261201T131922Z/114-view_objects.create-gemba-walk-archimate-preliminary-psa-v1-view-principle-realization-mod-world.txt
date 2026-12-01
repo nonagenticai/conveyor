@@ -1,0 +1,3 @@
+# mod-world on GEMBA-WALK — Principle realization
+
+Action `view_objects.create`.

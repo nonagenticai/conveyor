@@ -1,0 +1,840 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "preliminary",
+  "plateau": "psa",
+  "authoring_key": "gemba-walk-archimate-preliminary-psa-v1",
+  "title": "GEMBA-WALK — Principles (Preliminary / PSA)",
+  "description": "P1–P10 derive from DR1/DR2, G1/G2 and O1–O3, and show in the ten C2 modules and the world's two technology elements. Source: docs/plans/inception/GEMBA-WALK/02-architecture-design.md §A1, §A4, §C2, §D1.",
+  "elements": [
+    {
+      "key": "dr1",
+      "kind": "driver",
+      "name": "The only spatial interface is a local mock",
+      "documentation": "A local single-file artefact with no auth, registry or live rows. (§A4 DR1)"
+    },
+    {
+      "key": "dr2",
+      "kind": "driver",
+      "name": "The owner is considering the walk as the primary UI",
+      "documentation": "The decision needs evidence, not a demo. (§A4 DR2)"
+    },
+    {
+      "key": "g1",
+      "kind": "goal",
+      "name": "Every operator task is reachable in the walk",
+      "documentation": "Through the existing contract. (§A4 G1)"
+    },
+    {
+      "key": "g2",
+      "kind": "goal",
+      "name": "The contract's UI-independence is proven",
+      "documentation": "By a second client, not asserted. (§A4 G2)"
+    },
+    {
+      "key": "o1",
+      "kind": "outcome",
+      "name": "The P6 gate passes",
+      "documentation": "Routes, actions, named flows and the accessibility/performance budgets. (§A4 O1)"
+    },
+    {
+      "key": "o2",
+      "kind": "outcome",
+      "name": "A contract change that breaks one client is caught",
+      "documentation": "By the parity instrument or a per-destination spec. (§A4 O2)"
+    },
+    {
+      "key": "o3",
+      "kind": "outcome",
+      "name": "The walk can be retired or promoted without a backend change",
+      "documentation": "The client stays additive. (§A4 O3)"
+    },
+    {
+      "key": "p1",
+      "kind": "principle",
+      "name": "P1 The contract is the product",
+      "documentation": "The walk exists to prove the action contract is UI-independent; every read and write is the existing route or action."
+    },
+    {
+      "key": "p2",
+      "kind": "principle",
+      "name": "P2 One backend, one decision store",
+      "documentation": "A second store or backend makes the record ambiguous: no new table, action, event, port or read model."
+    },
+    {
+      "key": "p3",
+      "kind": "principle",
+      "name": "P3 The sheets own the work",
+      "documentation": "A canvas cannot carry tables, long text or audit-quality forms; every record, form and decision is a DOM sheet."
+    },
+    {
+      "key": "p4",
+      "kind": "principle",
+      "name": "P4 The world never gates a capability",
+      "documentation": "Every room, record and action has a deep link and a keyboard path; the world is navigation and state display."
+    },
+    {
+      "key": "p5",
+      "kind": "principle",
+      "name": "P5 Seats are presets, not privileges",
+      "documentation": "Authority lives in the manifest, scopes and server refusals; a seat changes the landing and emphasis only."
+    },
+    {
+      "key": "p6",
+      "kind": "principle",
+      "name": "P6 No fixtures, no client store",
+      "documentation": "The client renders real rows or the honest gate; a snapshot is never the app's source."
+    },
+    {
+      "key": "p7",
+      "kind": "principle",
+      "name": "P7 Parity is measured",
+      "documentation": "The frozen census and the per-destination specs are the only credit; prose cannot prove a UI."
+    },
+    {
+      "key": "p8",
+      "kind": "principle",
+      "name": "P8 Same identity, same origin",
+      "documentation": "Auth-code + PKCE, token in memory, tenant header and no localStorage token: one identity path."
+    },
+    {
+      "key": "p9",
+      "kind": "principle",
+      "name": "P9 The renderer is replaceable",
+      "documentation": "The simulation is bevy_ecs behind WorldView; canvas-2D is selected with WebGL2 measured behind the port."
+    },
+    {
+      "key": "p10",
+      "kind": "principle",
+      "name": "P10 The walk is reversible",
+      "documentation": "Primacy must not be a one-way door: an additive surface, a redirect map and a later apps/web decision."
+    },
+    {
+      "key": "mod-auth",
+      "kind": "application_component",
+      "name": "Authentication (src/auth)",
+      "documentation": "PKCE, token in memory, dev cookie and tenant header. (§C2)"
+    },
+    {
+      "key": "mod-api",
+      "kind": "application_component",
+      "name": "API client (src/api)",
+      "documentation": "Manifest, actions.describe, invocation envelope and RFC 9457 problems. (§C2)"
+    },
+    {
+      "key": "mod-sse",
+      "kind": "application_component",
+      "name": "SSE client (src/sse)",
+      "documentation": "The fetch stream, Last-Event-ID and resync. (§C2)"
+    },
+    {
+      "key": "mod-forms",
+      "kind": "application_component",
+      "name": "Forms (src/forms)",
+      "documentation": "Schema to form, with a labelled JSON fallback. (§C2)"
+    },
+    {
+      "key": "mod-router",
+      "kind": "application_component",
+      "name": "Router registry (src/router/registry)",
+      "documentation": "Route rows and composition; the walk path equals the app path. (§C2)"
+    },
+    {
+      "key": "mod-shell",
+      "kind": "application_component",
+      "name": "Shell (src/shell)",
+      "documentation": "Seats, HUD, palette, map and the sheet host. (§C2)"
+    },
+    {
+      "key": "mod-world",
+      "kind": "application_component",
+      "name": "World (src/world)",
+      "documentation": "The WorldView port; the canvas baseline and the Bevy candidate. (§C2)"
+    },
+    {
+      "key": "mod-state",
+      "kind": "application_component",
+      "name": "View state (src/state)",
+      "documentation": "View state only; no programme store. (§C2)"
+    },
+    {
+      "key": "mod-a11y",
+      "kind": "application_component",
+      "name": "Accessibility (src/a11y)",
+      "documentation": "Focus, keyboard and contrast. (§C2)"
+    },
+    {
+      "key": "mod-destinations",
+      "kind": "application_component",
+      "name": "Destination modules (src/destinations)",
+      "documentation": "One module per destination. (§C2)"
+    },
+    {
+      "key": "tech-bevy",
+      "kind": "artifact",
+      "name": "bevy_ecs 0.20.1 (wasm32)",
+      "documentation": "The simulation behind WorldView. (§D1, ADR 0022)"
+    },
+    {
+      "key": "tech-canvas",
+      "kind": "system_software",
+      "name": "canvas-2D projection",
+      "documentation": "Selected by ADR 0023; WebGL2 remains behind the port. (§D1)"
+    }
+  ],
+  "relationships": [
+    {
+      "key": "r01",
+      "kind": "influence",
+      "source": "dr1",
+      "target": "g1"
+    },
+    {
+      "key": "r02",
+      "kind": "influence",
+      "source": "dr2",
+      "target": "g2"
+    },
+    {
+      "key": "r03",
+      "kind": "composition",
+      "source": "g1",
+      "target": "o1"
+    },
+    {
+      "key": "r04",
+      "kind": "composition",
+      "source": "g2",
+      "target": "o2"
+    },
+    {
+      "key": "r05",
+      "kind": "composition",
+      "source": "g1",
+      "target": "o3"
+    },
+    {
+      "key": "r06",
+      "kind": "realization",
+      "source": "p1",
+      "target": "o1"
+    },
+    {
+      "key": "r07",
+      "kind": "realization",
+      "source": "p2",
+      "target": "o2"
+    },
+    {
+      "key": "r08",
+      "kind": "realization",
+      "source": "p3",
+      "target": "o1"
+    },
+    {
+      "key": "r09",
+      "kind": "realization",
+      "source": "p4",
+      "target": "o1"
+    },
+    {
+      "key": "r10",
+      "kind": "realization",
+      "source": "p5",
+      "target": "o2"
+    },
+    {
+      "key": "r11",
+      "kind": "realization",
+      "source": "p6",
+      "target": "o2"
+    },
+    {
+      "key": "r12",
+      "kind": "realization",
+      "source": "p7",
+      "target": "o2"
+    },
+    {
+      "key": "r13",
+      "kind": "realization",
+      "source": "p8",
+      "target": "o2"
+    },
+    {
+      "key": "r14",
+      "kind": "realization",
+      "source": "p9",
+      "target": "o3"
+    },
+    {
+      "key": "r15",
+      "kind": "realization",
+      "source": "p10",
+      "target": "o3"
+    },
+    {
+      "key": "r16",
+      "kind": "realization",
+      "source": "p1",
+      "target": "mod-api"
+    },
+    {
+      "key": "r17",
+      "kind": "realization",
+      "source": "p1",
+      "target": "mod-destinations"
+    },
+    {
+      "key": "r18",
+      "kind": "realization",
+      "source": "p2",
+      "target": "mod-state"
+    },
+    {
+      "key": "r19",
+      "kind": "realization",
+      "source": "p2",
+      "target": "mod-api"
+    },
+    {
+      "key": "r20",
+      "kind": "realization",
+      "source": "p3",
+      "target": "mod-shell"
+    },
+    {
+      "key": "r21",
+      "kind": "realization",
+      "source": "p3",
+      "target": "mod-forms"
+    },
+    {
+      "key": "r22",
+      "kind": "realization",
+      "source": "p4",
+      "target": "mod-world"
+    },
+    {
+      "key": "r23",
+      "kind": "realization",
+      "source": "p4",
+      "target": "mod-a11y"
+    },
+    {
+      "key": "r24",
+      "kind": "realization",
+      "source": "p5",
+      "target": "mod-shell"
+    },
+    {
+      "key": "r25",
+      "kind": "realization",
+      "source": "p6",
+      "target": "mod-state"
+    },
+    {
+      "key": "r26",
+      "kind": "realization",
+      "source": "p7",
+      "target": "mod-destinations"
+    },
+    {
+      "key": "r27",
+      "kind": "realization",
+      "source": "p7",
+      "target": "mod-router"
+    },
+    {
+      "key": "r28",
+      "kind": "realization",
+      "source": "p8",
+      "target": "mod-auth"
+    },
+    {
+      "key": "r29",
+      "kind": "realization",
+      "source": "p9",
+      "target": "mod-world"
+    },
+    {
+      "key": "r30",
+      "kind": "realization",
+      "source": "p9",
+      "target": "tech-canvas"
+    },
+    {
+      "key": "r31",
+      "kind": "realization",
+      "source": "p9",
+      "target": "tech-bevy"
+    },
+    {
+      "key": "r32",
+      "kind": "realization",
+      "source": "p10",
+      "target": "mod-router"
+    },
+    {
+      "key": "r33",
+      "kind": "realization",
+      "source": "p10",
+      "target": "mod-world"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-principle-derivation",
+      "artifact_type_key": "principle_derivation",
+      "kind": "archimate_view",
+      "name": "GEMBA-WALK — Principle derivation",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "dr1",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "dr2",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "g1",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "g2",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "o1",
+          "bounds": {
+            "x": 40,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "o2",
+          "bounds": {
+            "x": 300,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "o3",
+          "bounds": {
+            "x": 560,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "p1",
+          "bounds": {
+            "x": 820,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "p2",
+          "bounds": {
+            "x": 40,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "p3",
+          "bounds": {
+            "x": 300,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "p4",
+          "bounds": {
+            "x": 560,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "p5",
+          "bounds": {
+            "x": 820,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "p6",
+          "bounds": {
+            "x": 40,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "p7",
+          "bounds": {
+            "x": 300,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "p8",
+          "bounds": {
+            "x": 560,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "p9",
+          "bounds": {
+            "x": 820,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "p10",
+          "bounds": {
+            "x": 40,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        }
+      ],
+      "connections": [
+        "r01",
+        "r02",
+        "r03",
+        "r04",
+        "r05",
+        "r06",
+        "r07",
+        "r08",
+        "r09",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ]
+    },
+    {
+      "key": "view-principle-realization",
+      "artifact_type_key": "principle_realization",
+      "kind": "archimate_view",
+      "name": "GEMBA-WALK — Principle realization",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "p1",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "p2",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "p3",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "p4",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "p5",
+          "bounds": {
+            "x": 40,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "p6",
+          "bounds": {
+            "x": 300,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "p7",
+          "bounds": {
+            "x": 560,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "p8",
+          "bounds": {
+            "x": 820,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "p9",
+          "bounds": {
+            "x": 40,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "p10",
+          "bounds": {
+            "x": 300,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "mod-auth",
+          "bounds": {
+            "x": 560,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "mod-api",
+          "bounds": {
+            "x": 820,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "mod-sse",
+          "bounds": {
+            "x": 40,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "mod-forms",
+          "bounds": {
+            "x": 300,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "mod-router",
+          "bounds": {
+            "x": 560,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "mod-shell",
+          "bounds": {
+            "x": 820,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "mod-world",
+          "bounds": {
+            "x": 40,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "mod-state",
+          "bounds": {
+            "x": 300,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "mod-a11y",
+          "bounds": {
+            "x": 560,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "mod-destinations",
+          "bounds": {
+            "x": 820,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "tech-bevy",
+          "bounds": {
+            "x": 40,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "tech-canvas",
+          "bounds": {
+            "x": 300,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        }
+      ],
+      "connections": [
+        "r16",
+        "r17",
+        "r18",
+        "r19",
+        "r20",
+        "r21",
+        "r22",
+        "r23",
+        "r24",
+        "r25",
+        "r26",
+        "r27",
+        "r28",
+        "r29",
+        "r30",
+        "r31",
+        "r32",
+        "r33"
+      ]
+    }
+  ]
+}
