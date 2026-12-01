@@ -1,0 +1,3 @@
+# Verify render PLATFORM — Solution concept
+
+Action `models.render` as the verification probe.

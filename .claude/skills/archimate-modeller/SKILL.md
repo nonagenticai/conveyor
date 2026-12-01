@@ -103,7 +103,7 @@ unless the adopted profile names another subject:
 
 | Diagram key | Viewpoint |
 |---|---|
-| `principle_derivation`, `principle_realization` | Motivation |
+| `principle_derivation`, `principle_realization` | Motivation — derivation draws `driver → goal → outcome → principle`; realization draws `principle → requirement → what realizes it`, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
@@ -117,11 +117,14 @@ unless the adopted profile names another subject:
 `business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
 subject; hand those keys to their skills rather than drawing them here.
 
+`benefits_diagram` draws `driver → goal → outcome` (the measure an `assessment`); `project_context_diagram`
+draws the `work_package` and `deliverable`s against the organisations, systems and technology they
+touch (`composition` in the Implementation layer; `triggering` inbound, `serving`/`flow` outward).
+
 ### Deferred
 
-The other 31 of the registry's 61 concepts are out: the physical layer, collaborations, product,
-contract, representation, meaning, value, implementation_event, plateau and junctions. Add one
-only as a profile data change, never as a free text kind.
+The other 31 of the registry's 61 concepts are out; add one only as a profile data change, never
+as a free text kind.
 
 ## Procedure
 
@@ -139,12 +142,11 @@ only as a profile data change, never as a free text kind.
    and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
    only. Name each element by its business name; put the long description in `documentation`;
    link a principle/requirement through `meta.governed_asset_id`.
-4. **Create the view.** `model_views.create` with `kind="archimate_view"`,
-   `meta.viewpoint` and `meta.metamodel`. `model_views.generate` lays out every element and is
-   only for an all-elements overview; a viewpoint diagram places its subset with
-   `view_objects.create` (`{view_id, element_id, bounds, position, label}`) and draws the
-   relationships among them with `view_connections.create` (`{view_id, relationship_id,
-   source_object_id, target_object_id, bendpoints}`).
+4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and
+   `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint
+   places its subset with `view_objects.create` (`{view_id, element_id, bounds, position,
+   label}`) and draws their relationships with `view_connections.create` (`{view_id,
+   relationship_id, source_object_id, target_object_id, bendpoints}`).
 5. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
    timeout, a newer hash, or any finding whose severity is `error`. Do not publish around a
@@ -173,6 +175,10 @@ only as a profile data change, never as a free text kind.
     standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
     diagram and never forge a human actor.
 
+**Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one
+binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with
+`scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
+
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
 new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,
 document and artefact edits carry `If-Match`; a `412` means re-read and retry once, never overwrite.
@@ -185,9 +191,8 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 
 | Output | Where |
 |---|---|
-| Model and revision | `models.create`/`publish`; read back with `models.get` |
+| Model, revision and validation | `models.create`/`publish`; `models.validate` → `models.get.latest_validation_run` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
-| Validation | `models.validate` → `models.get.latest_validation_run` |
 | Document | `documents.create` — the byte-backed attachment; it is not published (text bodies only) |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
@@ -215,8 +220,7 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 
 | When | Hand to |
 |---|---|
-| The artefact is software structure or behaviour (use case, class, component, sequence) | `uml-modeller` |
-| The artefact is a process flow or an SOP | `bpmn-modeller` |
+| The artefact is software structure/behaviour, or a process flow/SOP | `uml-modeller` / `bpmn-modeller` |
 | The artefact is a catalog or matrix | `standards-author` |
 | The phase's mandatory set, the contract or the compliance review is the question | `programme-architect` |
 | The diagram's content is a delivery-level design option | `solution-architect` |

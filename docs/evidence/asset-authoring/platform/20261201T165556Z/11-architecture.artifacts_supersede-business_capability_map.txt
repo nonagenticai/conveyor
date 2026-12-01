@@ -1,0 +1,3 @@
+# Supersede PLATFORM — Business capability map
+
+Action `architecture.artifacts_supersede` at If-Match 3.

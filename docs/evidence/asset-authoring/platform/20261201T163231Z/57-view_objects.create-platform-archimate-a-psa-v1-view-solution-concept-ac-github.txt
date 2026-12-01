@@ -1,0 +1,3 @@
+# ac-github on PLATFORM — Solution concept
+
+Action `view_objects.create`.

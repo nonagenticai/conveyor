@@ -1,0 +1,3 @@
+# o1 on GEMBA-WALK — Principle derivation
+
+Action `view_objects.create`.

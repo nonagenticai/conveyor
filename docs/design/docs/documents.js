@@ -7197,8 +7197,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "db22ef7a56d7818b4ff8a8a6311395d8f6344955929b8e11df5199a51acb0287",
-      "bytes": 15935,
+      "sha256": "e8653c8969a25c636452a5a94bf10796d40dfc35fc28d8632148c3c377149312",
+      "bytes": 15992,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -7386,8 +7386,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/07-BDD-DELIVERY.html",
       "source": "docs/plans/07-BDD-DELIVERY.md",
       "section": "Plans",
-      "sha256": "0f356cd319cbe561a4fab81b0f4b0c5dcf92c6cf32c5c20db4c1e7c2d267f3b2",
-      "bytes": 14993,
+      "sha256": "626c1921b12f104219ec2a8b8b6303c46a1696d237beb0dfaeb3a307cc187604",
+      "bytes": 16441,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/07-BDD-DELIVERY.md"
     },
     {

@@ -1,0 +1,3 @@
+# Validate PLATFORM — Business capability map (B / HLD)
+
+Action `models.validate` for model 01a23276-95f1-7b45-b94d-a44841b44e5a.

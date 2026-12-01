@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="bdd-delivery-at-the-work-package--the-standard-the-app-the-public-record-and-the-skills">BDD delivery at the work package — the standard, the app, the public record and the skills</h1>
-<p><strong>Status:</strong> card level delivered; phase 2 open. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are merged. The owner's 2026-11-30 review found F8–F13 unbuilt — the live public record carries no readiness, the console shows a summary line, the rework register carries no artefacts, runs and steps carry no scenario keys, both demo UIs render nothing, and this plan's status was wrong. Phase 2 is units A–E below, issues #1096–#1099 and nonagentic_homepage#156. <strong>Programme project:</strong> <code>SPEC-V2</code> (the V2 operating model). This is a cross-cutting plan, not a §12 slice.</p>
+<p><strong>Status:</strong> delivered. D0–D4 (#933–#937), F6 (#1047), F7 (#1073) and phase 2's units A–E (#1096→#1100, #1097→#1124, #1098→#1131, #1099→#1134, nonagentic_homepage#156→#157) are merged, and the deployed record was measured on 2026-12-01 (see Phase 3's acceptance). The owner's 2026-11-30 review found F8–F13 unbuilt; phase 2 closed them. The owner's 2026-12-01 review then found one residual defect — the work-package page borrowing a same-rule register package of another subject — carried by #1160. <strong>Programme project:</strong> <code>SPEC-V2</code> (the V2 operating model). This is a cross-cutting plan, not a §12 slice.</p>
 <h2 id="why">Why</h2>
 <p>The owner directed on 2026-11-28 that BDD user stories, Gherkin acceptance criteria, an INVEST Definition of Ready and an acceptance-criteria-based Definition of Done are the standard at the work package and lower levels, in the conveyor's own development process, in the conveyor application, in the skills every Claude session loads, and on the public progress record.</p>
 <p>PR #923 (issue #920) and PR #929 (issue #928) delivered the first half: the v4 standards catalogue, the INVEST/DoD issue contract and the evidence ratchet. This plan covers what that lane did not do or did incorrectly. It does not redo the catalogue, the ratchet or the 222-document backfill.</p>
@@ -217,13 +217,13 @@
 <td>C</td>
 <td>#1098</td>
 <td><code>issue/1098-rework-artefacts</code></td>
-<td>in flight (this unit)</td>
+<td>merged (#1131, <code>66b9479f5</code>)</td>
 </tr>
 <tr>
 <td>D</td>
 <td>#1099</td>
-<td>—</td>
-<td>ready</td>
+<td><code>issue/1099-scenario-keys</code></td>
+<td>merged (#1134, <code>6043705ba</code>)</td>
 </tr>
 <tr>
 <td>E</td>
@@ -249,29 +249,36 @@
 <td>U1</td>
 <td>#1127</td>
 <td>a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded</td>
-<td>PR #1128</td>
+<td>merged (#1128, <code>241b1e676</code>)</td>
 </tr>
 <tr>
 <td>U2</td>
 <td>#1098</td>
 <td>the live publish: every package carries the four artefacts, and the pack carries <code>work.progress</code></td>
-<td>this unit</td>
+<td>merged (#1131, <code>66b9479f5</code>)</td>
 </tr>
 <tr>
 <td>U3</td>
 <td>#1099</td>
 <td>runs and steps carry the scenario keys they execute and verify</td>
-<td>ready</td>
+<td>merged (#1134, <code>6043705ba</code>)</td>
 </tr>
 <tr>
 <td>U4</td>
 <td>#1129</td>
 <td>both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban</td>
-<td>ready</td>
+<td>merged (#1146, <code>934628f27</code>)</td>
 </tr>
 </tbody>
 </table>
-<p>The deployed design pack is the acceptance for U2–U4: the live <code>delivery.js</code> must carry <code>projectRows</code>, <code>rework.json</code> the artefacts and <code>snapshot.js</code> the <code>work.progress</code> counts. A merge is not that proof; the image roll is.</p>
+<p><strong>Live acceptance, measured 2026-12-01</strong> against the deployed snapshot (<code>git_sha 9c3298876</code>, <code>deployed_at 2026-12-01T12:34Z</code>):</p>
+<ul>
+<li><code>#portfolio</code>: <code>52 projects · 12 in flight · 40 completed · 0/4 work packages</code>, equal to the served <code>work.progress.portfolio</code> (done 0 / total 4).</li>
+<li>A project page: the Work package Gantt (<code>0/4 done</code>) beside the project Kanban; the work-package page renders its register package's story, <code>@verify</code> scenarios, six INVEST rows and per-scenario DoD; <code>#delivery/1099</code> renders the unit's story, ten scenarios, INVEST rows and evidenced DoD.</li>
+<li>The game (<code>design/game.html</code>, and <code>nonagentic.ai/game</code> redirecting to it): the Project room shows the derived roll-up, the Work package Gantt, the BDD evidence and the Kanban; the card detail carries the full <code>Work package spec · SPEC_V2 §5.8</code>.</li>
+<li>Live <code>work.runs</code> carry <code>scenario_keys</code> and <code>work_package_spec_version</code> (empty until a spec-bound run).</li>
+</ul>
+<p><strong>Residual, recorded not invented:</strong> <code>#1160</code> fixes the work-package resolver matching a register package by rule rather than by the materialiser's key (observed live: the <code>[programme]</code> card rendering the GEMBA-WALK package). Two external observations stay open: the issues registry's file fallback (<code>source: file, stale: true</code>, #1145) and <code>delivery.json</code>'s zero unit rows (no <code>development_project</code> rows are published; the unit page states it honestly). The deployed design pack was the acceptance for U1–U4: a merge is not that proof; the image roll is.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/plans/07-BDD-DELIVERY.md</code> at build time.</span>

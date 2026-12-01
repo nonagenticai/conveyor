@@ -1,0 +1,448 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PLATFORM",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "platform-archimate-e-hld-v1",
+  "title": "PLATFORM — Benefits and project context (E / HLD)",
+  "description": "The goals and outcomes the platform serves, and the work package against the organisations, systems and technology it touches. Source: docs/plans/development-process-speed.md and the record's benefits and project context rows.",
+  "elements": [
+    {
+      "key": "stk-board",
+      "kind": "stakeholder",
+      "name": "The programme board",
+      "documentation": "The standing platform unit's sponsoring group."
+    },
+    {
+      "key": "drv-rework",
+      "kind": "driver",
+      "name": "Rework in the delivery system",
+      "documentation": "A 40-run snapshot measured 25 cancelled and 13 failed runs; repeated validation and queue cost are the driver."
+    },
+    {
+      "key": "goal-kpi",
+      "kind": "goal",
+      "name": "Deliver programmes at quality with the least rework (G1)",
+      "documentation": "The programme KPI; measure: rework packages per accepted deliverable."
+    },
+    {
+      "key": "goal-decisions",
+      "kind": "goal",
+      "name": "Every choice has a decision row",
+      "documentation": "The decision ladder; measure: approval decisions per run."
+    },
+    {
+      "key": "goal-tooling",
+      "kind": "goal",
+      "name": "Every service a job uses is a toolkit",
+      "documentation": "The tool estate; measure: tool_call rows per cycle."
+    },
+    {
+      "key": "goal-record",
+      "kind": "goal",
+      "name": "The record agrees with itself",
+      "documentation": "One record: seed, coverage and the checklist agree; measure: open register findings."
+    },
+    {
+      "key": "out-least-rework",
+      "kind": "outcome",
+      "name": "Least rework per accepted deliverable",
+      "documentation": "The G1 outcome: fewer rework packages per accepted deliverable."
+    },
+    {
+      "key": "out-auditable",
+      "kind": "outcome",
+      "name": "Auditable decisions (B1)",
+      "documentation": "Every choice recorded as a decision row."
+    },
+    {
+      "key": "out-less-bespoke",
+      "kind": "outcome",
+      "name": "Less bespoke tooling (B2)",
+      "documentation": "Every service a job uses is a toolkit."
+    },
+    {
+      "key": "out-one-record",
+      "kind": "outcome",
+      "name": "The record agrees with itself (B6)",
+      "documentation": "Seed, coverage and the checklist agree."
+    },
+    {
+      "key": "asm-measure",
+      "kind": "assessment",
+      "name": "Rework packages per accepted deliverable",
+      "documentation": "The G1 measure from the programme record."
+    },
+    {
+      "key": "wp-platform",
+      "kind": "work_package",
+      "name": "The platform work package",
+      "documentation": "CI, runners and platform: the sanctioned build, release, store and observe paths."
+    },
+    {
+      "key": "wp-build",
+      "kind": "work_package",
+      "name": "Build and verify work package",
+      "documentation": "The sanctioned compile and test path."
+    },
+    {
+      "key": "wp-release",
+      "kind": "work_package",
+      "name": "Release work package",
+      "documentation": "The one registry and the Flux deploy path."
+    },
+    {
+      "key": "wp-store",
+      "kind": "work_package",
+      "name": "Store and recover work package",
+      "documentation": "The rows, bytes and images, and the restore path."
+    },
+    {
+      "key": "wp-observe",
+      "kind": "work_package",
+      "name": "Observe work package",
+      "documentation": "The public-window probes and the estate health signals."
+    },
+    {
+      "key": "del-estate",
+      "kind": "deliverable",
+      "name": "The estate deliverable",
+      "documentation": "The nodes, registry and data services the work changes."
+    },
+    {
+      "key": "del-observability",
+      "kind": "deliverable",
+      "name": "The observability deliverable",
+      "documentation": "The probes and health signals the programme consumes."
+    },
+    {
+      "key": "ba-tenants",
+      "kind": "business_actor",
+      "name": "The tenants",
+      "documentation": "nonagentic, AHTAPol and w2v, each a separate tenant."
+    },
+    {
+      "key": "ba-github",
+      "kind": "business_actor",
+      "name": "GitHub",
+      "documentation": "The repository, the issues, the PRs and the hosted preflight."
+    },
+    {
+      "key": "ts-cloudflare",
+      "kind": "technology_service",
+      "name": "Cloudflare",
+      "documentation": "The public window: tunnels to the istio ingress."
+    },
+    {
+      "key": "ts-tailnet",
+      "kind": "technology_service",
+      "name": "The tailnet",
+      "documentation": "The private transport between the boxes and the cluster."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "e-i1",
+      "kind": "influence",
+      "source": "drv-rework",
+      "target": "goal-kpi"
+    },
+    {
+      "key": "e-i2",
+      "kind": "influence",
+      "source": "stk-board",
+      "target": "goal-record"
+    },
+    {
+      "key": "e-i3",
+      "kind": "influence",
+      "source": "asm-measure",
+      "target": "goal-kpi"
+    },
+    {
+      "key": "e-i4",
+      "kind": "influence",
+      "source": "goal-tooling",
+      "target": "goal-kpi"
+    },
+    {
+      "key": "e-i5",
+      "kind": "influence",
+      "source": "goal-record",
+      "target": "goal-decisions"
+    },
+    {
+      "key": "e-r1",
+      "kind": "realization",
+      "source": "out-least-rework",
+      "target": "goal-kpi"
+    },
+    {
+      "key": "e-r2",
+      "kind": "realization",
+      "source": "out-auditable",
+      "target": "goal-decisions"
+    },
+    {
+      "key": "e-r3",
+      "kind": "realization",
+      "source": "out-less-bespoke",
+      "target": "goal-tooling"
+    },
+    {
+      "key": "e-r4",
+      "kind": "realization",
+      "source": "out-one-record",
+      "target": "goal-record"
+    },
+    {
+      "key": "e-c1",
+      "kind": "composition",
+      "source": "wp-platform",
+      "target": "wp-build"
+    },
+    {
+      "key": "e-c2",
+      "kind": "composition",
+      "source": "wp-platform",
+      "target": "wp-release"
+    },
+    {
+      "key": "e-c3",
+      "kind": "composition",
+      "source": "wp-platform",
+      "target": "wp-store"
+    },
+    {
+      "key": "e-c4",
+      "kind": "composition",
+      "source": "wp-platform",
+      "target": "wp-observe"
+    },
+    {
+      "key": "e-r5",
+      "kind": "realization",
+      "source": "wp-build",
+      "target": "del-estate"
+    },
+    {
+      "key": "e-r6",
+      "kind": "realization",
+      "source": "wp-release",
+      "target": "del-estate"
+    },
+    {
+      "key": "e-r7",
+      "kind": "realization",
+      "source": "wp-store",
+      "target": "del-estate"
+    },
+    {
+      "key": "e-r8",
+      "kind": "realization",
+      "source": "wp-observe",
+      "target": "del-observability"
+    },
+    {
+      "key": "e-t1",
+      "kind": "triggering",
+      "source": "ba-tenants",
+      "target": "wp-platform"
+    },
+    {
+      "key": "e-s1",
+      "kind": "serving",
+      "source": "wp-platform",
+      "target": "ba-tenants"
+    },
+    {
+      "key": "e-s2",
+      "kind": "serving",
+      "source": "del-estate",
+      "target": "ts-cloudflare"
+    },
+    {
+      "key": "e-s3",
+      "kind": "serving",
+      "source": "del-estate",
+      "target": "ts-tailnet"
+    },
+    {
+      "key": "e-f1",
+      "kind": "flow",
+      "source": "wp-platform",
+      "target": "ba-github"
+    },
+    {
+      "key": "e-f2",
+      "kind": "flow",
+      "source": "ba-github",
+      "target": "wp-platform"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "PLATFORM — Benefits diagram",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stk-board",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "drv-rework",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "goal-kpi",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "goal-decisions",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "goal-tooling",
+          "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "goal-record",
+          "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "asm-measure",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "out-least-rework",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "out-auditable",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "out-less-bespoke",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "out-one-record",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 10
+        }
+      ],
+      "connections": [
+        "e-i1",
+        "e-i2",
+        "e-i3",
+        "e-i4",
+        "e-i5",
+        "e-r1",
+        "e-r2",
+        "e-r3",
+        "e-r4"
+      ]
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "PLATFORM — Project context diagram",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "wp-platform",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "wp-build",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "wp-release",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "wp-store",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "wp-observe",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "del-estate",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "del-observability",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ba-tenants",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ba-github",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "ts-cloudflare",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "ts-tailnet",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        }
+      ],
+      "connections": [
+        "e-c1",
+        "e-c2",
+        "e-c3",
+        "e-c4",
+        "e-r5",
+        "e-r6",
+        "e-r7",
+        "e-r8",
+        "e-t1",
+        "e-s1",
+        "e-s2",
+        "e-s3",
+        "e-f1",
+        "e-f2"
+      ]
+    }
+  ]
+}
