@@ -377,6 +377,17 @@ function selfTest() {
     path.join(e2eData, "snapshot.js"),
     'window.CONVEYOR_SNAPSHOT = {"generated_at":"2026-11-28T00:00:00Z"};',
   );
+  // #1167: the index is part of the pack the check accepts — its counts, date and live view.
+  const e2eIndexDir = path.join(e2e, "docs", "standards");
+  fs.mkdirSync(e2eIndexDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(e2eIndexDir, "index.html"),
+    '<!doctype html><h1>Standards artefact index</h1><p class="std-summary" ' +
+      'data-artefacts="1" data-evidenced="0" data-partial="0" data-absent="1" ' +
+      'data-scheduled="0" data-optional-due="0" data-optional-absent="0">This is a static ' +
+      'snapshot generated at 2026-11-29; the live record is ' +
+      '<a href="../../studio.html#standards">the Standards destination</a>.</p>',
+  );
   const runPack = () => {
     const { spawnSync } = require("node:child_process");
     return spawnSync(
@@ -491,6 +502,37 @@ function main() {
   const stamp = stampFindings(record, outputStandard.value, snapshot.value);
   for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
   errors.push(...stamp.errors);
+  // #1167: the static index is an archive, and it must say so — its generation date, the studio's
+  // live Standards destination, and the counts that let a reader tell an evidenced record from a
+  // partial one. The data attributes are the contract; the prose beside them is for the reader.
+  const indexPath = path.join(root, "docs/standards/index.html");
+  if (!fs.existsSync(indexPath)) {
+    errors.push("the artefact index is absent at docs/standards/index.html");
+  } else {
+    const index = fs.readFileSync(indexPath, "utf8");
+    const recorded = record.summary || {};
+    const want = {
+      artefacts: recorded.artefacts,
+      evidenced: recorded.evidenced,
+      partial: recorded.partial,
+      absent: recorded.absent,
+      scheduled: recorded.scheduled,
+      optional_due: recorded.optional_due,
+      optional_absent: recorded.optional_absent,
+    };
+    for (const [key, value] of Object.entries(want)) {
+      const attr = key.replace(/_/g, "-");
+      const match = index.match(new RegExp(`data-${attr}="(\\d+)"`));
+      if (!match) errors.push(`the index carries no data-${attr}`);
+      else if (value != null && Number(match[1]) !== Number(value))
+        errors.push(`the index says data-${attr}=${match[1]}, the record says ${value}`);
+    }
+    if (!index.includes("studio.html#standards"))
+      errors.push("the index does not link the live Standards destination");
+    const when = String(record.generated_at || "").slice(0, 10);
+    if (when && !index.includes(when))
+      errors.push(`the index does not state its generation date ${when}`);
+  }
   if (errors.length) {
     for (const error of errors) console.log(`check-standards: ERROR: ${error}`);
     return 1;
