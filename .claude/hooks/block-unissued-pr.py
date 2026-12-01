@@ -8,7 +8,14 @@ the queue could not see the work.
 
 DENIED in this repo:
   * a head branch that does not match `issue/<n>-<slug>`,
-  * a body with no `Closes`/`Fixes`/`Resolves #<n>`.
+  * a body with no `Closes`/`Fixes`/`Resolves #<n>`,
+  * a fifth open `issue/*` PR while four are already open — the admission cap (#1111); the issue
+    carrying the `programme` label is exempt, because the tranche chain is one ordered programme.
+
+The cap comes from the owner's control-3 plan ~/.claude/plans/the-reason-i-m-building-polished-karp.md
+§Operating model row 4. Measured 2026-11-30 at main@4188579ef: 8 open `issue/*` PRs. It reads
+GitHub at create time and FAILS OPEN: an unreadable count or label allows, because a wrong deny
+blocks PR creation for every session in this repo.
 
 ALLOWED: everything else, including PRs in other repos (`-R`), and `--body-file -` (stdin), which
 this hook cannot read without consuming it — fail open, and the protocol still requires the line.
@@ -32,6 +39,8 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#\d+\b")
+# The admission cap (#1111): four open issue PRs is the queue; the fifth create waits.
+ADMISSION_CAP = 4
 
 
 def allow() -> NoReturn:
@@ -184,6 +193,58 @@ def _pr_create(tokens: list[str]) -> bool:
     return len(rest) >= 2 and rest[0] == "pr" and rest[1] == "create"
 
 
+def open_issue_pr_heads() -> list[str] | None:
+    """This repo's open `issue/*` heads, or None when GitHub cannot be read (fail open)."""
+    try:
+        out = subprocess.run(
+            [
+                "gh", "pr", "list", "-R", REPO, "--state", "open", "--limit", "100",
+                "--json", "headRefName",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    try:
+        rows = json.loads(out.stdout or "[]")
+    except ValueError:
+        return None
+    if not isinstance(rows, list):
+        return None
+    heads = [r.get("headRefName") for r in rows if isinstance(r, dict)]
+    return [h for h in heads if isinstance(h, str) and h.startswith("issue/")]
+
+
+def programme_issue(number: int) -> bool | None:
+    """True when the issue carries `programme` — the tranche chain is one ordered programme and
+    is exempt from the admission cap. False when it does not; None when it cannot be read."""
+    try:
+        out = subprocess.run(
+            ["gh", "issue", "view", str(number), "-R", REPO, "--json", "labels"],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    try:
+        payload = json.loads(out.stdout or "{}")
+    except ValueError:
+        return None
+    labels = payload.get("labels") if isinstance(payload, dict) else None
+    if not isinstance(labels, list):
+        return None
+    return any(isinstance(lab, dict) and lab.get("name") == "programme" for lab in labels)
+
+
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). Pure enough to test; no stdin, no process exit."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -288,6 +349,24 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "finish line.\n"
                 "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one."
             )
+
+        # The admission cap (#1111): four open issue PRs is the queue. An unreadable count or
+        # label allows — a wrong deny blocks PR creation for every session in this repo.
+        heads = open_issue_pr_heads()
+        if heads is not None and len(heads) >= ADMISSION_CAP:
+            closes = CLOSES_RE.search(body or "")
+            match = re.search(r"#(\d+)", closes.group(0)) if closes else None
+            exempt = programme_issue(int(match.group(1))) if match else None
+            if exempt is False:
+                named = ", ".join(heads[:8])
+                return False, (
+                    f"PR denied by the admission cap: {len(heads)} open issue PRs "
+                    f"(cap {ADMISSION_CAP}) — {named}.\n"
+                    "Merge one before opening another; branches may be prepared. The tranche "
+                    "chain (an issue carrying the `programme` label) is exempt.\n"
+                    "Source: ~/.claude/plans/the-reason-i-m-building-polished-karp.md "
+                    "§Operating model row 4."
+                )
         return True, "issue PR with a closing reference"
     return True, "no gh pr create found"
 

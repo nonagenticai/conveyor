@@ -453,28 +453,47 @@ if (failures.length === 0) ok("no email, credential, IP or home path in any file
 
 const issuesPath = path.join(dataDir, "issues.json");
 if (fs.existsSync(issuesPath)) {
-  // SPEC_V2 §5.8 (D69): a unit row publishes the fixed-vocabulary readiness summary. The shape
-  // is exact so the public view never has to guess at a key or a type; the body/author ban above
-  // is unchanged.
-  const READINESS_KEYS = ["schema", "story", "parts", "scenarios", "verified", "dor", "dod"];
-  const DOR_KEYS = ["independent", "negotiable", "valuable", "estimable", "small", "testable"];
-  const DOD_KEYS = ["rows", "evidenced"];
+  // SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts — the story, the Gherkin
+  // scenarios, the six INVEST rows and the DoD rows. The shape is exact so the public view never
+  // has to guess at a key or a type; the body/author ban above is unchanged.
+  const READINESS_KEYS = ["schema", "story", "scenarios", "invest", "dod"];
+  const SCENARIO_KEYS = ["key", "name", "part", "given", "when", "then"];
+  const INVEST_KEYS = ["criterion", "evidence", "met"];
+  const DOD_KEYS = ["scenario", "evidence", "evidenced"];
+  const INVEST_CRITERIA = [
+    "Independent",
+    "Negotiable",
+    "Valuable",
+    "Estimable",
+    "Small",
+    "Testable",
+  ];
   const isObject = (value) =>
     !!value && typeof value === "object" && !Array.isArray(value);
   const exactKeys = (value, expected) =>
     isObject(value) &&
     Object.keys(value).sort().join(",") === [...expected].sort().join(",");
+  const stringList = (value) =>
+    Array.isArray(value) && value.every((item) => typeof item === "string");
+  const detailText = (value, out) => {
+    if (typeof value === "string") out.push(value);
+    else if (Array.isArray(value)) value.forEach((item) => detailText(item, out));
+    else if (isObject(value)) Object.values(value).forEach((item) => detailText(item, out));
+    return out;
+  };
+  // The previous fixed-vocabulary summary, still valid for a row the automated refresh has not
+  // rewritten yet. Both shapes are checked exactly; the view accepts either and never guesses.
+  const SUMMARY_KEYS = ["schema", "story", "parts", "scenarios", "verified", "dor", "dod"];
+  const DOR_KEYS = ["independent", "negotiable", "valuable", "estimable", "small", "testable"];
+  const DOD_COUNT_KEYS = ["rows", "evidenced"];
   const countOk = (value) => Number.isInteger(value) && value >= 0;
-  const readinessProblems = (readiness) => {
-    if (!exactKeys(readiness, READINESS_KEYS)) {
+  const summaryProblems = (readiness) => {
+    if (!exactKeys(readiness, SUMMARY_KEYS)) {
       return [
-        `readiness key set is ${isObject(readiness) ? Object.keys(readiness).sort().join(",") || "(none)" : typeof readiness}, expected ${READINESS_KEYS.join(",")}`,
+        `readiness key set is ${isObject(readiness) ? Object.keys(readiness).sort().join(",") || "(none)" : typeof readiness}, expected ${SUMMARY_KEYS.join(",")}`,
       ];
     }
     const problems = [];
-    if (readiness.schema !== "unit-readiness/v1") {
-      problems.push("readiness.schema is not unit-readiness/v1");
-    }
     if (typeof readiness.story !== "boolean") {
       problems.push("readiness.story is not a boolean");
     }
@@ -484,9 +503,7 @@ if (fs.existsSync(issuesPath)) {
       }
     }
     if (!exactKeys(readiness.dor, DOR_KEYS)) {
-      problems.push(
-        `readiness.dor key set is ${isObject(readiness.dor) ? Object.keys(readiness.dor).sort().join(",") || "(none)" : typeof readiness.dor}, expected ${DOR_KEYS.join(",")}`,
-      );
+      problems.push("readiness.dor key set is not the six criteria");
     } else {
       for (const key of DOR_KEYS) {
         if (typeof readiness.dor[key] !== "boolean") {
@@ -494,18 +511,92 @@ if (fs.existsSync(issuesPath)) {
         }
       }
     }
-    if (!exactKeys(readiness.dod, DOD_KEYS)) {
-      problems.push(
-        `readiness.dod key set is ${isObject(readiness.dod) ? Object.keys(readiness.dod).sort().join(",") || "(none)" : typeof readiness.dod}, expected ${DOD_KEYS.join(",")}`,
-      );
+    if (!exactKeys(readiness.dod, DOD_COUNT_KEYS)) {
+      problems.push("readiness.dod key set is not rows,evidenced");
     } else {
-      for (const key of DOD_KEYS) {
+      for (const key of DOD_COUNT_KEYS) {
         if (!countOk(readiness.dod[key])) {
           problems.push(`readiness.dod.${key} is not a non-negative integer`);
         }
       }
     }
     return problems;
+  };
+  const detailProblems = (readiness) => {
+    if (!exactKeys(readiness, READINESS_KEYS)) {
+      return [
+        `readiness key set is ${isObject(readiness) ? Object.keys(readiness).sort().join(",") || "(none)" : typeof readiness}, expected ${READINESS_KEYS.join(",")}`,
+      ];
+    }
+    const problems = [];
+    if (typeof readiness.story !== "string") {
+      problems.push("readiness.story is not a string");
+    }
+    if (!Array.isArray(readiness.scenarios)) {
+      problems.push("readiness.scenarios is not an array");
+    } else {
+      readiness.scenarios.forEach((scenario, index) => {
+        const at = `readiness.scenarios[${index}]`;
+        if (!exactKeys(scenario, SCENARIO_KEYS)) {
+          problems.push(`${at} key set is not ${SCENARIO_KEYS.join(",")}`);
+          return;
+        }
+        for (const key of ["key", "name", "part"]) {
+          if (typeof scenario[key] !== "string") problems.push(`${at}.${key} is not a string`);
+        }
+        for (const key of ["given", "when", "then"]) {
+          if (!stringList(scenario[key])) problems.push(`${at}.${key} is not a string list`);
+        }
+      });
+    }
+    if (!Array.isArray(readiness.invest) || readiness.invest.length !== 6) {
+      problems.push("readiness.invest is not the six INVEST rows");
+    } else {
+      readiness.invest.forEach((row, index) => {
+        const at = `readiness.invest[${index}]`;
+        if (!exactKeys(row, INVEST_KEYS)) {
+          problems.push(`${at} key set is not ${INVEST_KEYS.join(",")}`);
+          return;
+        }
+        if (row.criterion !== INVEST_CRITERIA[index]) {
+          problems.push(`${at}.criterion is not ${INVEST_CRITERIA[index]}`);
+        }
+        if (typeof row.evidence !== "string") problems.push(`${at}.evidence is not a string`);
+        if (typeof row.met !== "boolean") problems.push(`${at}.met is not a boolean`);
+      });
+    }
+    if (!Array.isArray(readiness.dod)) {
+      problems.push("readiness.dod is not an array");
+    } else {
+      readiness.dod.forEach((row, index) => {
+        const at = `readiness.dod[${index}]`;
+        if (!exactKeys(row, DOD_KEYS)) {
+          problems.push(`${at} key set is not ${DOD_KEYS.join(",")}`);
+          return;
+        }
+        for (const key of ["scenario", "evidence"]) {
+          if (typeof row[key] !== "string") problems.push(`${at}.${key} is not a string`);
+        }
+        if (typeof row.evidenced !== "boolean") problems.push(`${at}.evidenced is not a boolean`);
+      });
+    }
+    // The same redaction the title carries: a home path, an email, a credential or an IP shape
+    // must not ride in the artefacts either.
+    for (const text of detailText(readiness, [])) {
+      if (EMAIL.test(text) || TOKEN.test(text) || IP.test(text) || HOME_PATH.test(text)) {
+        problems.push("a readiness string is not redacted");
+        break;
+      }
+    }
+    return problems;
+  };
+  const readinessProblems = (readiness) => {
+    if (!isObject(readiness)) return ["readiness is not an object"];
+    if (readiness.schema === "unit-readiness-detail/v1") return detailProblems(readiness);
+    if (readiness.schema === "unit-readiness/v1") return summaryProblems(readiness);
+    return [
+      `readiness.schema is ${readiness.schema === undefined ? "absent" : String(readiness.schema)}`,
+    ];
   };
   let issues;
   try {

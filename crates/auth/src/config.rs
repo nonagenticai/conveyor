@@ -36,6 +36,10 @@ pub struct AuthConfig {
     /// (`conveyor-game`), accepted as a second `azp` alongside `oidc_client_id`.
     /// Unset means the API trusts only the operator client.
     pub oidc_game_client_id: Option<String>,
+    /// `CONVEYOR_APPROVER_OIDC_CLIENT_ID` — the machine client an agent uses to mint the
+    /// designated approver's user token (`conveyor-agent-approver`), accepted as a third `azp`.
+    /// Unset means the approver path falls back to the operator client (#1117).
+    pub oidc_approver_client_id: Option<String>,
     /// `CONVEYOR_OIDC_JWKS_URL`; defaults to `<issuer>/protocol/openid-connect/certs`
     /// (Keycloak's shape).
     pub oidc_jwks_url: Option<String>,
@@ -50,6 +54,7 @@ impl AuthConfig {
             oidc_audience: DEFAULT_AUDIENCE.to_owned(),
             oidc_client_id: DEFAULT_AUDIENCE.to_owned(),
             oidc_game_client_id: None,
+            oidc_approver_client_id: None,
             oidc_jwks_url: None,
         }
     }
@@ -70,14 +75,30 @@ impl AuthConfig {
         // No default: the game client is a second, explicit first-party id. Defaulting it
         // from the audience would widen the azp allowlist silently.
         let oidc_game_client_id = get("CONVEYOR_GAME_OIDC_CLIENT_ID");
+        // No default either: the approver client is an explicit machine client (#1117).
+        let oidc_approver_client_id = get("CONVEYOR_APPROVER_OIDC_CLIENT_ID");
         Ok(Self {
             dev_auth,
             oidc_issuer: get("CONVEYOR_OIDC_ISSUER"),
             oidc_audience,
             oidc_client_id,
             oidc_game_client_id,
+            oidc_approver_client_id,
             oidc_jwks_url: get("CONVEYOR_OIDC_JWKS_URL"),
         })
+    }
+
+    /// The `azp` allowlist: the operator client, and the game and approver clients when set.
+    /// A token from any other realm client is refused.
+    pub fn azp_client_ids(&self) -> std::collections::BTreeSet<String> {
+        let mut ids = std::collections::BTreeSet::from([self.oidc_client_id.clone()]);
+        if let Some(game) = &self.oidc_game_client_id {
+            ids.insert(game.clone());
+        }
+        if let Some(approver) = &self.oidc_approver_client_id {
+            ids.insert(approver.clone());
+        }
+        ids
     }
 
     /// The cross-field rules, applied when a process starts serving (not by `migrate`, which
@@ -142,12 +163,13 @@ impl fmt::Display for AuthConfig {
         // Never prints a secret: there is none here, but the shape stays greppable.
         write!(
             f,
-            "AuthConfig {{ dev_auth: {}, issuer: {:?}, audience: {:?}, client_id: {:?}, game_client_id: {:?} }}",
+            "AuthConfig {{ dev_auth: {}, issuer: {:?}, audience: {:?}, client_id: {:?}, game_client_id: {:?}, approver_client_id: {:?} }}",
             self.dev_auth,
             self.oidc_issuer,
             self.oidc_audience,
             self.oidc_client_id,
-            self.oidc_game_client_id
+            self.oidc_game_client_id,
+            self.oidc_approver_client_id
         )
     }
 }
@@ -205,6 +227,32 @@ mod tests {
             cfg(&[("CONVEYOR_GAME_OIDC_CLIENT_ID", "  ")])
                 .unwrap()
                 .oidc_game_client_id
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn the_approver_client_is_explicit_and_joins_the_azp_allowlist() {
+        assert!(cfg(&[]).unwrap().oidc_approver_client_id.is_none());
+        let c = cfg(&[(
+            "CONVEYOR_APPROVER_OIDC_CLIENT_ID",
+            "conveyor-agent-approver",
+        )])
+        .unwrap();
+        assert_eq!(
+            c.oidc_approver_client_id.as_deref(),
+            Some("conveyor-agent-approver")
+        );
+        let ids: Vec<String> = c.azp_client_ids().into_iter().collect();
+        assert_eq!(
+            ids,
+            vec!["conveyor".to_owned(), "conveyor-agent-approver".to_owned()]
+        );
+        // Empty counts as unset.
+        assert!(
+            cfg(&[("CONVEYOR_APPROVER_OIDC_CLIENT_ID", "  ")])
+                .unwrap()
+                .oidc_approver_client_id
                 .is_none()
         );
     }

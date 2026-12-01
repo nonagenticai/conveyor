@@ -1,0 +1,38 @@
+{
+  "schema": "unit-readiness-detail/v1",
+  "story": "",
+  "scenarios": [],
+  "invest": [
+    {
+      "criterion": "Independent",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Negotiable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Valuable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Estimable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Small",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Testable",
+      "evidence": "",
+      "met": false
+    }
+  ],
+  "dod": []
+}

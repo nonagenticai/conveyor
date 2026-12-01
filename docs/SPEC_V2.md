@@ -620,6 +620,11 @@ Definition of Done. The rule is the same for every project type, it is the unit 
 buildout (`docs/plans/03-DELIVERY.md`), and the application carries it as rows — not as prose, and not as a second
 workflow.
 
+**Owner direction, 2026-11-30.** The execution binding below is row-level — a run records the scenarios it executes
+and each step/attempt records the scenarios it verifies — and the public record publishes the work package's typed
+artefacts, not only a readiness summary. The record still never publishes a raw issue body, an author or a private
+reference.
+
 **Scope.** A **work package** is a card of the `delivery` card type (the marker the board already carries), or a card
 that a `wbs_node(kind='work_package')` links to. A meeting card (D66), a coach card and a system card are cards but not
 work packages; the standard does not apply to them. Every work package and every run and step/attempt that executes it
@@ -629,8 +634,12 @@ weakened.
 **One spec per work package.** `work_package_spec` is the single home: `(card_id, story_persona, story_action,
 story_benefit, feature, definition_of_ready, version)`. A WBS work-package node resolves its spec through `card_id`; a
 procedure's `definition_of_ready`/`definition_of_done`/`acceptance_criteria` is the template, and the card's spec is the
-instance. Runs and steps reference the scenario keys they execute or verify; a second copy of the story or the
-scenarios on the WBS node, the run or the step is not a second home.
+instance. A run records the scenario keys it executes in `run.scenario_keys` — a creation snapshot — and pins the spec
+version it started from in `run.work_package_spec_version`. Every `run_step` row, which is one attempt, records in
+`run_step.scenario_keys` the keys it verifies. Every recorded key must resolve to a scenario in the work package's
+parsed spec; a step's keys must be a subset of its run's plan; a key that names no scenario is refused
+`422 work_package_scenario_unknown`. A second copy of the story or the scenarios on the WBS node, the run or the step
+is not a second home.
 
 **The user story.** Exactly one per work package: `As a <role>, I want <capability>, so that <value>`. All three
 clauses are non-blank; the role is a live actor (a job binding, a human seat or an external party), and the value is
@@ -660,15 +669,16 @@ criterion carries the issue's own evidence, not the template's restatement:
 A missing criterion is not "negotiable": it is not ready. The action refuses with `422 work_package_dor_unmet`.
 
 **The acceptance-based Definition of Done.** The DoD is derived, never authored: one row per scenario. A scenario is
-done only when the approved `card_done` gate's `meta.evidence[]` names its key and a run or step of that card; a card
-cannot enter a `done` list while any scenario is unverified (`422 work_package_evidence_unmet`). A waiver is an
-approval with a recorded reason; it is counted in the override metric and never edits a scenario. A step that verifies
-nothing is not evidence.
+done only when the approved `card_done` gate's `meta.evidence[]` names its key and a run or step of that card; when the
+evidence names a step, that step's `scenario_keys` carry the scenario, and an attempt is the step row itself (its
+`attempt` value), never a position. A card cannot enter a `done` list while any scenario is unverified (`422
+work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
+never edits a scenario. A step that verifies nothing is not evidence.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
-`work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet` and
-`work_package_evidence_unmet`.
+`work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
+`work_package_scenario_unknown` and `work_package_evidence_unmet`.
 
 **Read and write surface.** `cards.spec_get` returns the spec with the parsed scenarios and the computed DoD;
 `cards.spec_put` writes it with the card's ETag/If-Match. `cards.get` carries the same read model. A scenario key is
@@ -681,11 +691,13 @@ a DoD table with one row per scenario. `board.py --contract/--dor` is the claim 
 story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
 package for the application.
 
-**The public record.** The public progress record publishes a fixed-vocabulary readiness summary per unit — the story
-boolean, the part and scenario counts, the six DoR booleans and the DoD rows evidenced — and never an issue body. The
-standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`, `definition-of-ready`,
-`definition-of-done`) are the project-level documents; this section is the work-package-level rule that gives them
-their meaning.
+**The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
+server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
+and the DoD rows with their evidence state. Each scenario keeps its Given/When/Then and its tag as typed fields. The
+record never publishes a raw issue body, an author or a private reference, and a field the parser cannot read is
+withheld, never guessed. The standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`,
+`definition-of-ready`, `definition-of-done`) are the project-level documents; this section is the work-package-level
+rule that gives them their meaning.
 
 **Non-goals.** No second workflow engine, no prose DoD, no scenario runner inside the conveyor, and no second store for
 the story or the scenarios. Execution is by the project's runner — the media CDP runner for browser flows, the
@@ -1536,8 +1548,10 @@ Until T7 lands that mechanism, `ops.host_*` operations do not exist and a proced
 **The real UI is the app.** Every V2 destination is a route in `apps/web` — one Leptos CSR/WASM
 application served by the same binary on the same port (8930). The design pack in `docs/design/`
 remains two things and only two: the **public programme site** served at `/design/` from the same
-image, and the **reviewed design reference** whose pages (`studio.html`, `v2.js`) are evidence of
-intent. A page in the pack is never the implementation of a destination, and no production screen
+image, and the **reviewed design reference** whose pages (`studio.html`, `v2.js`, `game.html`) are
+evidence of intent. `game.html` is the seeded mock game, the design-reference demo of the §10.5.11
+Walk client; it reads no API and renders no live row. A page in the pack is never the implementation
+of a destination, and no production screen
 renders a fixture row (D64). The V1 routes stand (Today, boards, cockpit, runs, approvals,
 procedures, requirements, models, evals, usage, settings, search, copilot, platform); V2 adds the
 destinations below and rehomes the operator navigation around them.
@@ -1651,14 +1665,28 @@ record is the programme's measure of the real routes; the PR's `web.yml` is the 
 
 The work model is drawn at four levels from one read model: **L1** the portfolio Gantt of
 programmes and standalone change initiatives, **L2** a programme's projects grouped by tranche with
-the benefit and capability rails, **L3** a project's kanban of work packages and loose cards, and
-**L4** a work package's own board (`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. A bar is **actuals** —
+the benefit and capability rails, **L3** a project's Gantt of its root work packages beside its
+kanban of work packages and loose cards, and **L4** a work package's own board
+(`/projects/:project_id/wp/:card_id`), with its §5.8 story, Gherkin scenarios, INVEST rows and derived DoD. L4 also renders the work package's **architecture artefacts** by type: a package whose `artefact` is a standard diagram key names its type card, a diagram artefact is drawn from its own entries with the type, phase, plateau and recorded viewpoint in its caption, and the Artefact repository counts the standard's diagram types (with the untyped count) and names the three notations — ArchiMate 3.2, UML 2.5.1 and BPMN 2.0. An unrecorded notation or an unlinked document is stated as unrecorded, never guessed. A bar is **actuals** —
 first observed card or run activity to completion, or to the snapshot time while in flight — and a
 planned window is a dashed track only when the project records both dates; a row with no dated
 activity says so. Spend is the ledger's tokens plus the pinned commercial price; an unpriced row
 renders `—*` with its count, never `$0`. The public boundary is the tenant portfolio; the app shows
 the signed-in tenant's rows. The read model is the same derived `work`/`measure`/programme sections
 the public site publishes, exposed through the owning slices' read actions.
+
+Progress is **derived, never authored**. The snapshot publishes `work.progress`: one entry per
+portfolio, programme, tranche, project and card, each carrying integer `done`/`total`/`state`
+counts, `execution` counts (`queued`, `running`, `succeeded`, `failed`, `cancelled`),
+`scenarios.evidenced`/`scenarios.total`, and `unproven`/`inconsistent` counts. A project counts its
+**root** work packages only, so a parent and its children are never both counted; the tranche,
+programme and portfolio sum the projects beneath them. A leaf is done when its lane is done **and**
+its §5.8 DoD is fully evidenced; a done lane whose DoD is not evidenced is `done_unproven` and a
+done parent with an unfinished child is `inconsistent` — neither is counted done. Runs are
+execution evidence, never completion: a succeeded run closes nothing. A level with no root work
+package carries `state: "empty"` and renders as "no work packages", never as 0% or 100%. The
+studio, the mock game and every later client read these counts; a client that predates the field
+may compute a child-aware fallback, but no client authors a percentage.
 
 #### 10.5.10 What is not claimed
 
@@ -2093,7 +2121,7 @@ decision forum.
 | **D66** | **Meetings are the decision forum** | Much of the organisation's high-level work — programme management, architecture, analysis, project management — is done in meetings between positions from different departments, and those meetings make the decisions. V2 models a meeting as a **card** (never a fifth unit and never a chat) whose agenda items resolve existing `approval` rows; `meeting_type` policy rows declare `agenda_sources[]`, required cross-department participation, quorum, the decision rule (`unanimous \| majority \| chair`), the evidence minimum, the decision window and the closed outcome set (`decision \| commitment \| action \| information \| deferred`); participants are `job_binding`s or humans with a typed position per item; each qualifying seat writes one `approval_decision` row (`via='meeting'`) on the linked approval, the item outcome derives from those rows by the type's rule, and the stricter of the meeting's rule and the approval's policy wins. Commitments become dependency edges or cards; actions become cards; minutes are a chaired `governed_asset(kind='minutes')` drafted from the rows. **The owner, and any human, holds a seat like any other** — invited, briefed, able to raise items, state positions, attach conditions, make a commitment for their seat, delegate it and record dissent, live in the meeting room or asynchronously from the web UI, Telegram or the agent front end over MCP. The LLM drafts agendas, pre-read packs and minutes; it never selects, decides, infers a position or marks attendance. Meetings are metered in participant-hours as a third D52 source, and a forum that produces no decision over a cycle is retired (owner, 2026-11-22) |
 | **D67** | **The Gemba Walk is a candidate primary client** | The owner directs (2026-11-26) that a separate, game-style client may become the primary UI. It is built at `/walk/` from the same image and origin, with **all features and all functionality** — every read and every write through the existing action registry, no new table, action, event or port, and no fixture data. It is not a §10.5 destination and does not change the V2 coverage record (D65). `apps/web` remains normative until a measured parity gate — every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip; accessibility and performance budgets are met — and the owner selects it. Primacy is then a runbook step with an old-route redirect map and a freeze/retirement path for `apps/web`; the surface is additive and the decision reverses without data loss until the app is deleted. **Supersedes in part** ADR 0013 decision 1 and D64 for this client only; the single action registry, the single decision store and the no-fixture rule are unchanged (owner, 2026-11-26) |
 | **D68** | **The Gemba Walk has its own host and its own public client** | The owner directs (2026-11-27) that the game is a secondary UI that may become primary and must have its own Keycloak setup and `https://game.nonagentic.ai`. The walk is served at the game host's root (`/portfolio`, `/board/:id`), from the same image and service as the API, so the API is same-origin and no CORS is added; the operator origin's `/walk/*` returns a 308 to the game host. The game host is a router-level boundary: it serves only the walk tree, `/config.json` and the API, and refuses the operator surfaces (`/mcp`, `/design`, the operator index). A dedicated **public client `conveyor-game`** lives in the existing `conveyor` realm (not a new realm: that would duplicate users and break single sign-on), with PKCE S256, redirect `https://game.nonagentic.ai/*`, its web origin and the `conveyor` audience mapper; the API accepts an `azp` allowlist of exactly `{conveyor-web, conveyor-game}` while the configured audience remains `conveyor`. Production sign-in is part of the delivery and is proven with a real `conveyor-e2e` sign-in, not deferred. **Supersedes D67 in part** (the `/walk/` sub-site and the same-client default) and ADR 0021 decisions 1 and 4 in part; the parity goal, the action registry, the data model, the no-fixture rule and the P6 primacy decision are unchanged (owner, 2026-11-27; ADR 0024; change request CR-WALK-001) |
-| **D69** | **The delivery-item standard** | Every work package, and every run and step/attempt below it, carries a BDD user story (`As a …, I want …, so that …`), Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready with six evidenced criteria, and an acceptance-criteria-based Definition of Done derived from the `card_done` gate's evidence. `work_package_spec` is the single home on the card; `cards.spec_get\|spec_put` read and write it; the DoR is refused at run start and the DoD at the `done` list, with typed 422 codes. The buildout's unit-issue contract is the same standard, and the public record publishes fixed-vocabulary readiness counts, never bodies. A meeting, coach or system card is not a work package and is outside the rule; a card type may add criteria, never remove one (owner, 2026-11-28) |
+| **D69** | **The delivery-item standard** | Every work package, and every run and step/attempt below it, carries a BDD user story (`As a …, I want …, so that …`), Gherkin acceptance criteria with a `@verify` per scenario, an INVEST Definition of Ready with six evidenced criteria, and an acceptance-criteria-based Definition of Done derived from the `card_done` gate's evidence. `work_package_spec` is the single home on the card; `cards.spec_get\|spec_put` read and write it; the DoR is refused at run start and the DoD at the `done` list, with typed 422 codes. The buildout's unit-issue contract is the same standard, and the public record publishes each unit's typed delivery artefacts — the story, the Gherkin scenarios, the INVEST rows and the DoD rows — never an issue body, an author or a private reference (owner, 2026-11-28; amended 2026-11-30). A meeting, coach or system card is not a work package and is outside the rule; a card type may add criteria, never remove one (owner, 2026-11-28) |
 
 | **D70** | **One position graph, two chains** | A `position` is a seat with one command parent, in one of two chains: the **line** chain (tenant → department → job, permanent) or the **change** chain (portfolio → programme → project → work package, temporary). A parent must be in the same chain at the same or a broader scope (`422 position_scope_violation`), and a loop is `422 position_cycle`. A seat names its holder, so a decision records the seat and not only the user (owner, 2026-11-30) |
 | **D71** | **The four org charts are projections, not four structures** | The whole-organisation, programme, project and work-package charts are one read of one graph filtered at its scope, with the line seats holding a RACI letter over the scope overlaid. There is one route with a scope switcher, and no chart is authored, so no chart can disagree with another (owner, 2026-11-30) |

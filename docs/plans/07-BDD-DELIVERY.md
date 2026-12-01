@@ -1,7 +1,10 @@
 # BDD delivery at the work package — the standard, the app, the public record and the skills
 
-**Status:** delivered. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are merged; this plan is the
-record of the audit and the queue it produced.
+**Status:** card level delivered; phase 2 open. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are
+merged. The owner's 2026-11-30 review found F8–F13 unbuilt — the live public record carries no
+readiness, the console shows a summary line, the rework register carries no artefacts, runs and
+steps carry no scenario keys, both demo UIs render nothing, and this plan's status was wrong.
+Phase 2 is units A–E below, issues #1096–#1099 and nonagentic_homepage#156.
 **Programme project:** `SPEC-V2` (the V2 operating model). This is a cross-cutting plan, not a §12
 slice.
 
@@ -70,14 +73,52 @@ deployment-gated live certificate ran on the F6 model at #1064.
 Delivery categories now cite §5.8 in the seed, the committed record and the 204 published pages;
 `templates/evidence` keeps §8.5 (it is a trace-chain document, not one of the four).
 
+**F8 — the live public record carries no readiness.** The server's live registry builds rows from
+GitHub and never derives the summary; only the committed file has it. Measured 2026-11-30:
+`curl https://conveyor.nonagentic.ai/design/data/issues.json` → 488 rows, 0 with `.readiness`
+(`crates/api/src/issues.rs:379-423`). The console therefore shows "—" for every unit.
+
+**F9 — the console shows one summary line, not the artefacts.** `docs/design/v2.js:755-779`
+renders a Summary row; the owner's 2026-11-30 direction publishes the story, scenarios, INVEST
+rows and DoD rows.
+
+**F10 — the rework register carries no artefacts.** Its 389 packages have `dod` but no
+story/scenarios/INVEST, and `docs/design/delivery.js:reworkPackagePanel` renders no spec.
+
+**F11 — runs and steps carry no scenario keys.** `run_step` has `attempt` and no scenario column
+(`migrations/0015_s11_procedure.sql:52-74`); `verified_dod_tx` matches a free-text scenario name
+plus a run/step id of the card. §5.8's "runs and steps reference the scenario keys" is unmet.
+
+**F12 — both demo UIs render nothing.** The design console has no BDD renderer or data; the game's
+card (`demo/Conveyor-Gemba-Walk.html`, `makeCard` ~992, detail ~1207) carries `acceptance`/`checks`
+only.
+
+**F13 — this plan's status was wrong.** It said delivered while F8–F12 were unbuilt. The global
+rule and the `bdd-delivery` skill exist; the three workflow skills quote the contract but do not
+name the skill.
+
+## Phase 2 — units (owner direction 2026-11-30)
+
+| Unit | Issue | Scope |
+|---|---|---|
+| A | conveyor#1096 | §5.8 run/attempt binding and public artefacts; re-pin; this plan corrected; the three skills name `bdd-delivery` |
+| B | conveyor#1097 | the Python detail parser, the Rust live registry, the console unit panel; live probe |
+| C | conveyor#1098 | the rework projection, the register regeneration, the package panel, the materialiser's `spec_put` |
+| D | conveyor#1099 | the migration, the action validation, step-scoped DoD evidence, the run screens |
+| E | nonagentic_homepage#156 | the game's work-package spec panel and the two refusals |
+
+Order: A → B → C → D in the conveyor; E in a parallel homepage session. One branch and one PR per
+unit; the issues carry the story, Gherkin, INVEST and DoD.
+
 ## The standard
 
 `docs/SPEC_V2.md` §5.8 (D69) is the normative text. In short:
 
 1. **Scope** — a work package is a card of the `delivery` card type, or a card linked from a
    `wbs_node(kind='work_package')`; meeting/coach/system cards are outside it.
-2. **One spec** — `work_package_spec` on the card; the WBS node resolves through `card_id`; runs
-   and steps reference scenario keys.
+2. **One spec** — `work_package_spec` on the card; the WBS node resolves through `card_id`; a run
+   records its scenario plan and spec version, each step/attempt the keys it verifies; an unknown
+   key is refused `work_package_scenario_unknown`.
 3. **Story** — one per work package, `As a <role>, I want <capability>, so that <value>`.
 4. **Gherkin** — `Feature`/`Scenario`/`Given`/`When`/`Then`, a `@verify=<id>` tag per scenario (a
    tag has no spaces; the id names the test or the issue's `Verify:` line), `Scenario Outline`
@@ -85,11 +126,13 @@ Delivery categories now cite §5.8 in the seed, the committed record and the 204
 5. **INVEST DoR** — six criteria, each with the work package's own evidence; a run start refuses
    an absent or not-ready spec.
 6. **Acceptance DoD** — derived, one row per scenario; the `card_done` gate's evidence must name
-   every scenario key and a run/step of the card; a waiver is recorded, never an edit.
+   every scenario key and a run/step of the card, and a step must carry the key it is cited for;
+   a waiver is recorded, never an edit.
 7. **Gate order** — DoR at run start → work → DoD at done; domain validator, typed 422, DB CHECK.
 8. **Issue contract** — the buildout's instance: one `## User story`, Gherkin per part with a
    `Verify:`, six INVEST rows with evidence, one DoD row per scenario.
-9. **Public readiness** — fixed-vocabulary booleans/counts per unit; never a body.
+9. **Public record** — each unit's typed artefacts (story, scenarios with Given/When/Then and
+   `@verify`, INVEST rows, DoD rows), served live; never a raw body, author or private reference.
 10. **Non-goals** — no second workflow engine, no prose DoD, no in-conveyor scenario runner, no
     second store.
 
@@ -158,6 +201,12 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 - D3: preflight; the web Playwright suite.
 - D4: `scripts/fetch-issues.sh`; `check-data.cjs`; `check-v2.cjs`; `build-docs.py --check`;
   `generate-standards.py --check`; `publish-standards.sh --check`.
+- Phase 2: A — the §5.8 greps, the `SPEC_V2_SHA256` comparison, the plan grep and the three-skill
+  grep; B — the parser fixture, the Rust↔Python parity test, the API tests, `check-v2`/`check-data`
+  and the live probe; C — the audit self-test, the register-wide field check,
+  `design-pack.sh --data`, `check-delivery` and the materialiser self-test; D — the action tests,
+  the web e2e and `gate-affected`; E — the source greps, `cmp`, the live `curl` and the browser
+  probe.
 
 ## Execution record
 
@@ -170,4 +219,24 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 | D4 | #937 | #979 | merged (`9d2ce21fb`) |
 | F6 | #1047 | #1054 | merged (`08d4ab18e`) |
 | F6 live | #1064 | #1067 | merged (`8efc189ba`) |
-| F7 | #1073 | this unit | in flight |
+| F7 | #1073 | #1075 | merged (`70de53553`) |
+| A | #1096 | `issue/1096-spec-run-attempt-record` | merged (#1100, `c061019d8`) |
+| B | #1097 | `issue/1097-record-unit-artefacts` | merged (#1124, `35af45c76`) |
+| C | #1098 | `issue/1098-rework-artefacts` | in flight (this unit) |
+| D | #1099 | — | ready |
+| E | homepage#156 | — | merged (#157); superseded by #1116, the game now lives in the design pack |
+
+## Phase 3 — the finish line (owner direction 2026-11-30, fourth round)
+
+The remaining work after C, with the same standard: one issue, one branch, one PR.
+
+| Unit | Issue | Scope | State |
+|---|---|---|---|
+| U1 | #1127 | a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded | PR #1128 |
+| U2 | #1098 | the live publish: every package carries the four artefacts, and the pack carries `work.progress` | this unit |
+| U3 | #1099 | runs and steps carry the scenario keys they execute and verify | ready |
+| U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | ready |
+
+The deployed design pack is the acceptance for U2–U4: the live `delivery.js` must carry
+`projectRows`, `rework.json` the artefacts and `snapshot.js` the `work.progress` counts. A merge is
+not that proof; the image roll is.

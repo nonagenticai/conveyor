@@ -138,6 +138,31 @@ const LIVE_ADM = (() => {
       meta: {},
       version: 1,
     },
+    // #1106: a live diagram artefact with entries, no recorded notation and no linked document.
+    {
+      id: "art-live-3",
+      project_id: "p-s02",
+      artifact_type_id: "at-live-3",
+      phase_code: "E",
+      plateau: "hld",
+      artifact_kind: "diagram",
+      title: "Live benefits diagram",
+      status: "draft",
+      artifact_version: 1,
+      author_id: "u-1",
+      reviewer_id: null,
+      reviewed_at: null,
+      change_initiative: "",
+      purpose: "the benefit routes",
+      stakeholders: [],
+      scope: "tenant",
+      document_id: null,
+      contract_id: null,
+      supersedes_id: null,
+      superseded_by_id: null,
+      meta: {},
+      version: 1,
+    },
   ];
   return {
     profile: {
@@ -173,6 +198,16 @@ const LIVE_ADM = (() => {
         mandatory: true,
         position: 2,
       },
+      {
+        id: "at-live-3",
+        key: "benefits_diagram",
+        name: "Benefits Diagram",
+        artifact_kind: "diagram",
+        phase_code: "E",
+        plateau: "hld",
+        mandatory: true,
+        position: 3,
+      },
     ],
     artifacts,
     entries: {
@@ -194,6 +229,26 @@ const LIVE_ADM = (() => {
           axis_a: "SVC-01",
           axis_b: "",
           value: "Release management",
+          position: 1,
+          version: 1,
+        },
+      ],
+      "art-live-3": [
+        {
+          id: "e-live-3",
+          artifact_id: "art-live-3",
+          axis_a: "Output",
+          axis_b: "the delivered capability",
+          value: { note: "one output per transition" },
+          position: 0,
+          version: 1,
+        },
+        {
+          id: "e-live-4",
+          artifact_id: "art-live-3",
+          axis_a: "Benefit",
+          axis_b: "the measured improvement",
+          value: { note: "the benefit profile owns the baseline" },
           position: 1,
           version: 1,
         },
@@ -1363,6 +1418,18 @@ const SNAPSHOT = {
         mandatory: true,
         position: 2,
       },
+      // #1106: a standard diagram type, so an unrecorded diagram has a type card and a
+      // rework package's `artefact` key resolves against the standard.
+      {
+        id: "at-pub-3",
+        key: "benefits_diagram",
+        name: "Benefits Diagram",
+        artifact_kind: "diagram",
+        phase_code: "E",
+        plateau: "hld",
+        mandatory: true,
+        position: 3,
+      },
     ],
     artifacts: [
       {
@@ -1420,6 +1487,46 @@ const SNAPSHOT = {
             axis_a: "SVC-01",
             axis_b: "",
             value: "Release management",
+            position: 1,
+            version: 1,
+          },
+        ],
+      },
+      // #1106: a diagram with entries, no recorded notation (meta `{}`) and no linked document.
+      {
+        id: "art-pub-3",
+        project_id: "p-p0",
+        artifact_type_id: "at-pub-3",
+        phase_code: "E",
+        plateau: "hld",
+        artifact_kind: "diagram",
+        title: "Published benefits diagram",
+        status: "draft",
+        artifact_version: 1,
+        change_initiative: "",
+        purpose: "the benefit routes",
+        stakeholders: [],
+        scope: "tenant",
+        document_id: null,
+        contract_id: null,
+        meta: {},
+        version: 1,
+        entries: [
+          {
+            id: "e-pub-3",
+            artifact_id: "art-pub-3",
+            axis_a: "Output",
+            axis_b: "the delivered capability",
+            value: { note: "one output per transition" },
+            position: 0,
+            version: 1,
+          },
+          {
+            id: "e-pub-4",
+            artifact_id: "art-pub-3",
+            axis_a: "Benefit",
+            axis_b: "the measured improvement",
+            value: { note: "the benefit profile owns the baseline" },
             position: 1,
             version: 1,
           },
@@ -1723,7 +1830,9 @@ const SNAPSHOT = {
         title: "Publish the tranche-4 delivery contract",
         apply_to: "DLV",
         owner_project: "T9",
-        artefact: "architecture contract",
+        // The rework register's own display form (hyphenated), not the standard's canonical
+        // key: the page must resolve what the published register actually writes.
+        artefact: "benefits-diagram",
         scope: "tranche 4",
         depends_on: [],
         subjects: [
@@ -1739,6 +1848,34 @@ const SNAPSHOT = {
         dod: [{ item: "the tranche-4 delivery contract is published", met: false }],
         acceptance_command:
           "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
+        // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
+        story: {
+          persona: "T9",
+          action: "remedy contract_missing for tranche 4",
+          benefit: "the next audit reports no contract_missing gap",
+        },
+        feature:
+          "Feature: Publish the tranche-4 delivery contract\n\n  @verify=contract_missing:tranche-4.1\n  Scenario: the tranche-4 delivery contract is published\n    Given the package covering tranche 4\n    When the remedy is applied\n    Then the contract is published\n",
+        scenarios: [
+          {
+            key: "contract_missing:tranche-4.1",
+            name: "the tranche-4 delivery contract is published",
+            given: ["the package covering tranche 4"],
+            when: ["the remedy is applied"],
+            then: ["the contract is published"],
+          },
+        ],
+        definition_of_ready: [
+          { criterion: "Independent", evidence: "no declared dependency", met: true },
+          { criterion: "Negotiable", evidence: "outcome fixed", met: true },
+          { criterion: "Valuable", evidence: "closes a P0 gap for tranche 4", met: true },
+          { criterion: "Estimable", evidence: "audit", met: true },
+          { criterion: "Small", evidence: "1 subject(s) in one package", met: true },
+          { criterion: "Testable", evidence: "each scenario carries @verify", met: true },
+        ],
+        definition_of_done: [
+          { scenario: "contract_missing:tranche-4.1", evidence: "", met: false },
+        ],
       },
       {
         key: "wbs_absent:tranche-4",
@@ -1749,6 +1886,8 @@ const SNAPSHOT = {
         status: "open",
         title: "Publish the tranche-4 WBS",
         apply_to: "DLV",
+        // #1106: a non-diagram artefact key, so the package page says no diagram is produced.
+        artefact: "user-stories",
         evidence: { path: "docs/design/data/msp.json" },
       },
       {
@@ -3806,6 +3945,48 @@ function readBody(req, done) {
         /python3 scripts\/audit-programme-conformance\.py --snapshot docs\/design\/data --report/,
         "the verify command is shown",
       );
+      // #1098 P3.1: the panel renders the package's four §5.8 artefacts.
+      assert.match(
+        reworkPackageText,
+        /As T9, I want remedy contract_missing for tranche 4/,
+        "the package's user story is shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /@verify=contract_missing:tranche-4\.1/,
+        "the scenario carries its @verify key",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Ready · INVEST/i,
+        "the six INVEST rows are shown",
+      );
+      assert.match(
+        reworkPackageText,
+        /Definition of Done · per scenario/i,
+        "the per-scenario DoD table is shown",
+      );
+      // #1106: the package's artefact resolves through the standard — a diagram key shows its
+      // type card; a non-diagram key says honestly that no diagram artefact is produced.
+      assert.match(reworkPackageText, /Benefits Diagram/, "a diagram package names its type card");
+      assert.equal(
+        await page.locator("#main .rework-package .diagram-type-card").count(),
+        1,
+        "the diagram package draws exactly one type card",
+      );
+      const noDiagram = await page.evaluate(() => {
+        const standard = ((window.CONVEYOR_SNAPSHOT || {}).architecture || {}).standard || [];
+        return window.CONVEYOR_DELIVERY.reworkPackagePanel(
+          {
+            key: "fixture:user-stories",
+            artefact: "user-stories",
+            title: "A package with a non-diagram artefact",
+          },
+          standard,
+        );
+      });
+      assert.match(noDiagram, /produces no diagram artefact/, "a non-diagram package says so");
+      assert.doesNotMatch(noDiagram, /diagram-type-card/, "no type card is drawn for it");
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);
@@ -4214,6 +4395,28 @@ function readBody(req, done) {
         await page.locator("#main").innerText(),
         /One record per fact/,
         "the published artefact's entries render",
+      );
+      // #1106: a published diagram is drawn from its entries; its unrecorded notation and
+      // unlinked document are stated, never guessed.
+      await page.click('[data-v2="adm-artifact"][data-id="art-pub-3"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+      );
+      const snapshotDiagram = await page.locator("#main").innerText();
+      assert.match(
+        snapshotDiagram,
+        /notation not recorded/,
+        "an unrecorded notation is said so on the published capability",
+      );
+      assert.match(
+        snapshotDiagram,
+        /no document linked/,
+        "an unlinked document is said so on the published capability",
+      );
+      assert.equal(
+        await page.locator("#main svg.diagram-view").count(),
+        1,
+        "the published diagram is drawn from its entries",
       );
       assert.equal(
         snapshotState.requests.length,
@@ -5397,6 +5600,20 @@ function readBody(req, done) {
           (row) => row.path === "/api/actions/architecture.artifacts_links/invocations",
         ),
         "selecting an artefact reads its links",
+      );
+      // #1106: the live inspector draws a diagram from its entries and states an unrecorded
+      // notation and an unlinked document honestly.
+      await page.click('[data-v2="adm-artifact"][data-id="art-live-3"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("no document linked"),
+      );
+      const liveDiagram = await page.locator("#main").innerText();
+      assert.match(liveDiagram, /notation not recorded/, "the live unrecorded notation is said so");
+      assert.match(liveDiagram, /no document linked/, "the live unlinked document is said so");
+      assert.equal(
+        await page.locator("#main svg.diagram-view").count(),
+        1,
+        "the live diagram is drawn from its entries",
       );
       assert.match(
         await page.locator("#main").innerText(),

@@ -1,0 +1,98 @@
+{
+  "schema": "unit-readiness-detail/v1",
+  "story": "As a fixture author, I want a synthetic unit body, so that the detail parser has a known answer.",
+  "scenarios": [
+    {
+      "key": "P1.1",
+      "name": "the first scenario",
+      "part": "P1",
+      "given": [
+        "a synthetic body"
+      ],
+      "when": [
+        "the parser runs"
+      ],
+      "then": [
+        "the story is read",
+        "the steps are grouped"
+      ]
+    },
+    {
+      "key": "P2.1",
+      "name": "the second scenario",
+      "part": "P2",
+      "given": [
+        "a second part"
+      ],
+      "when": [
+        "the parser runs"
+      ],
+      "then": [
+        "two scenarios are read"
+      ]
+    },
+    {
+      "key": "P2.2",
+      "name": "the third scenario",
+      "part": "P2",
+      "given": [
+        "a third criterion"
+      ],
+      "when": [
+        "the parser runs"
+      ],
+      "then": [
+        "the DoD has three rows"
+      ]
+    }
+  ],
+  "invest": [
+    {
+      "criterion": "Independent",
+      "evidence": "the fixture names its own file.",
+      "met": true
+    },
+    {
+      "criterion": "Negotiable",
+      "evidence": "the outcome is fixed; the wording is settled here.",
+      "met": true
+    },
+    {
+      "criterion": "Valuable",
+      "evidence": "the fixture exercises the parser.",
+      "met": true
+    },
+    {
+      "criterion": "Estimable",
+      "evidence": "the baseline is this file.",
+      "met": true
+    },
+    {
+      "criterion": "Small",
+      "evidence": "one fixture.",
+      "met": true
+    },
+    {
+      "criterion": "Testable",
+      "evidence": "every scenario carries a key.",
+      "met": true
+    }
+  ],
+  "dod": [
+    {
+      "scenario": "P1.1",
+      "evidence": "read at the fixture",
+      "evidenced": true
+    },
+    {
+      "scenario": "P2.1",
+      "evidence": "read at the fixture",
+      "evidenced": true
+    },
+    {
+      "scenario": "P2.2",
+      "evidence": "to fill",
+      "evidenced": false
+    }
+  ]
+}
