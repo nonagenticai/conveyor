@@ -2315,11 +2315,11 @@
         "migrations/0119_organisation_position.sql",
         "migrations/0121_organisation_raci.sql"
       ],
-      "gap": "table collaboration_request, table message_thread, action positions.chain, action positions.escalate_for, action positions.delegate, action positions.revoke_delegation",
+      "gap": "table collaboration_request, table message_thread, action collaboration.request, action collaboration.answer, action collaboration.list, action messages.open_thread",
       "key": "T20",
       "measured": {
         "actions": [
-          10,
+          18,
           28
         ],
         "modules": [

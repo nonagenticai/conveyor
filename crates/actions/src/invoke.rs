@@ -1337,7 +1337,7 @@ async fn enforce_seat_authority(
     pool: &PgPool,
     tenant: TenantId,
     request: &InvokeRequest,
-    spec: &crate::spec::ActionSpec,
+    spec: &crate::resolve::ResolvedAction,
 ) -> Result<(), ActionError> {
     let decision_class = spec.effect.as_str();
     let scope = target_scope_of(&request.input);

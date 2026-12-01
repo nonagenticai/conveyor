@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-01",
-    "git_sha": "83651b3795efb3ebe21eadbad10f0a69b44a1c56",
+    "git_sha": "18e829940",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 650,
-    "attrs": 622,
+    "actions": 658,
+    "attrs": 630,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "0faa5c624445e3d6508e3b819cd802e51652752d8effdb092dd9d469c257caa2",
-    "actions_json_sha256": "d8f546acfda31a8012a3e09eb3829060e9b1010808f7f2615ad91068414386a8",
+    "actions_sha256": "4553408b9e2b72272f2c331d6937e1ac89b03c01a3f434294313eb40977b0809",
+    "actions_json_sha256": "e04a86ae18449303bd34f4cec70c43682c2f2e41dded38c97be474813538eb88",
     "scope_map_entries": 76
   },
   "routes": [
@@ -1394,6 +1394,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.grant",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.resolve",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.revoke",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -6667,6 +6727,21 @@
       "status": "absent"
     },
     {
+      "name": "positions.chain",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "positions.chart",
       "source": "attr",
       "kind": "internal",
@@ -6712,6 +6787,36 @@
       "status": "absent"
     },
     {
+      "name": "positions.delegate",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "positions.escalate_for",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "positions.get",
       "source": "attr",
       "kind": "internal",
@@ -6737,6 +6842,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "positions.revoke_delegation",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"

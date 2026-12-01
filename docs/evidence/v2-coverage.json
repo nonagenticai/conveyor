@@ -14,9 +14,9 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 68,
+    "exists": 69,
     "extend": 2,
-    "new": 6
+    "new": 5
   },
   "rows": [
     {
@@ -480,7 +480,7 @@
       "concept": "positions",
       "verdict": "exists",
       "evidence": [
-        "actions: positions.* found (positions.chart, positions.close, positions.create…)"
+        "actions: positions.* found (positions.chain, positions.chart, positions.close…)"
       ]
     },
     {
@@ -488,9 +488,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "authority",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: authority.* absent"
+        "actions: authority.* found (authority.grant, authority.list, authority.resolve…)"
       ]
     },
     {
