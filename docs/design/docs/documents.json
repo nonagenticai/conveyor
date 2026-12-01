@@ -231,8 +231,8 @@
       "path": "docs/decisions/0021-gemba-walk-client.html",
       "source": "docs/decisions/0021-gemba-walk-client.md",
       "section": "Decisions",
-      "sha256": "c30853b78d156c18fa7e8fddce8b2d490ea328987f6682d3f6d0049536a472dc",
-      "bytes": 9152,
+      "sha256": "ce2d08b204c03e9af22b2bb9d027e8be4a924c0c48647f6f25f317793ed8f51a",
+      "bytes": 9613,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0021-gemba-walk-client.md"
     },
     {
@@ -249,8 +249,8 @@
       "path": "docs/decisions/0023-gemba-walk-renderer.html",
       "source": "docs/decisions/0023-gemba-walk-renderer.md",
       "section": "Decisions",
-      "sha256": "da36c6feaf4c3aa9c7081a63fb780a94c30ac566d6df1c3d40d3d863914a524b",
-      "bytes": 5062,
+      "sha256": "b9310d2c7b9b5dbb6becca153c60a0721b66fecdd0df878c7b05beda37dad7f5",
+      "bytes": 5409,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0023-gemba-walk-renderer.md"
     },
     {
@@ -294,8 +294,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "c156af875789f31c01d8e9c9fac022d0d37b6445aa4660d1c868f208a72be0b4",
-      "bytes": 40339,
+      "sha256": "55ec8e45e7d1be87e4da101eda7cc859947cdf997fad213c148220fe6d4d93cc",
+      "bytes": 40558,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {

@@ -128,7 +128,7 @@
 <tbody>
 <tr>
 <td>Portfolio &amp; plan</td>
-<td><code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/decisions</code>, <code>/runs</code>, <code>/runs/:run_id</code>, <code>/meetings</code>, <code>/meetings/:id</code>, <code>/</code> (Today)</td>
+<td><code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/decisions</code>, <code>/runs</code>, <code>/runs/:run_id</code>, <code>/meetings</code>, <code>/meetings/:id</code></td>
 <td>portfolio read models, <code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>meetings.*</code>, <code>approvals.*</code>, <code>runs.*</code>, <code>metrics.programme</code></td>
 <td><code>programmes.*</code>, <code>benefits.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.take</code>, <code>registers.*</code>, <code>meetings.*</code>, <code>approvals.decide</code>, <code>runs.cancel</code></td>
 <td><code>portfolio</code>, <code>programme</code>, <code>plan</code>, <code>validation</code>, <code>execution</code>, <code>meetings</code>, <code>run-queue</code>, <code>run-detail</code></td>
@@ -184,6 +184,7 @@
 </tr>
 </tbody>
 </table>
+<p><code>/</code> is the entrance and lobby on Operations 1 (§4.1); its first sheet is Today, so the wing table does not list it as a second home. The wing table is the route-family list — the home room of every route is the §4.1 placement.</p>
 <p>The table is the map, not a substitute for §10.5's contracts: the read/write families, states and refusals are §10.5.2's and the owning slice's. A destination whose slice is not built renders the same <strong>not yet live</strong> gate as <code>apps/web</code>, naming the missing action or slice, and keeps its route.</p>
 <p><strong>Routing rules</strong></p>
 <ul>
