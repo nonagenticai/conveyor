@@ -1296,6 +1296,23 @@ const SNAPSHOT = {
         rule: "contract_missing",
         severity: "P0",
       },
+      // #1160: a card whose rework_key names no published package but whose rule does. The
+      // resolver must not borrow the same-rule package (another subject), and that package must
+      // stay named as not yet materialised.
+      {
+        id: "99999999-9999-7999-8999-999999999999",
+        board_id: "44444444-4444-7444-8444-444444444444",
+        list_id: "55555555-5555-7555-8555-555555555551",
+        card_type_id: "ct-delivery",
+        name: "Wrong-subject rework card",
+        parent_card_id: null,
+        created_at: "2026-11-17T00:00:00Z",
+        list_changed_at: "2026-11-17T00:00:00Z",
+        archived_at: null,
+        rework_key: "wbs_absent:tranche-9",
+        rule: "wbs_absent",
+        severity: "P1",
+      },
       // #528: an archived root card — a closed project's completed work stays visible.
       {
         id: "bbbbbbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb",
@@ -3970,6 +3987,16 @@ function readBody(req, done) {
         /not yet materialised/,
         "a register package with no card is not materialised",
       );
+      // #1160: the wrong-subject card carries the same rule as an unmaterialised package; the
+      // package must stay named, not be counted as materialised by a card of another subject.
+      assert.equal(
+        await page
+          .locator("#main .kanban-col.kanban-rework .kanban-card.not-materialised")
+          .filter({ hasText: "Publish the tranche-4 WBS" })
+          .count(),
+        1,
+        "an unmaterialised package stays named when only a same-rule card exists",
+      );
       const planLane = await page.locator("#main .kanban-col.kanban-plan").innerText();
       assert.match(planLane, /Deliver the pack/, "the Plan lane carries the WBS work package");
       // #528: L3's generated standards rail — the project's phase artefact and its package.
@@ -4095,6 +4122,24 @@ function readBody(req, done) {
       });
       assert.match(noDiagram, /produces no diagram artefact/, "a non-diagram package says so");
       assert.doesNotMatch(noDiagram, /diagram-type-card/, "no type card is drawn for it");
+      // #1160: a card whose rework_key names no published package never borrows a same-rule
+      // package — the page renders no register panel and no other subject's words.
+      await page.goto(
+        `http://127.0.0.1:${snapshotServer.port}/studio.html#projects/22222222-2222-7222-8222-222222222222/wp/99999999-9999-7999-8999-999999999999`,
+      );
+      await page.waitForSelector(".page");
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.locator("#main .exec.rework-package").count(),
+        0,
+        "a card whose rework_key names no package renders no register package",
+      );
+      const wrongSubjectText = await page.locator("#main").innerText();
+      assert.doesNotMatch(
+        wrongSubjectText,
+        /Publish the tranche-4 WBS/,
+        "another subject's package title is never shown",
+      );
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(150);

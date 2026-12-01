@@ -1522,15 +1522,15 @@ window.CONVEYOR_DELIVERY = (function () {
     const packages = list((rework || {}).packages).filter((row) =>
       appliesTo(row, projectId, ref.key),
     );
-    // A card and a register package match on the card's `rework_key` (the package key) or its rule.
+    // #1160: a card and a register package match on the key alone — the materialiser writes
+    // `meta.rework_key = package.key` (`scripts/materialise-rework.py`). Rule equality is not a
+    // match: one rule spans subjects, so it would count a card of another subject as this
+    // package's materialisation and hide the package from the "not yet materialised" lane.
     const cardKeys = new Set();
     all.forEach((card) => {
       if (card.rework_key) cardKeys.add(card.rework_key);
-      if (card.rule) cardKeys.add(card.rule);
     });
-    const unmatchedRework = packages.filter(
-      (row) => !cardKeys.has(row.key) && !cardKeys.has(row.rule),
-    );
+    const unmatchedRework = packages.filter((row) => !cardKeys.has(row.key));
     return {
       projectId,
       boards,
@@ -1786,14 +1786,13 @@ window.CONVEYOR_DELIVERY = (function () {
       .filter((lane) => boardIds.has(lane.board_id))
       .sort(byPosition);
     const packages = list((rework || {}).packages);
-    const pkg = parent
-      ? packages.find(
-          (row) =>
-            (parent.rework_key &&
-              (row.key === parent.rework_key || row.rule === parent.rework_key)) ||
-            (parent.rule && row.rule === parent.rule),
-        ) || null
-      : null;
+    // #1160: resolve the register package on the key the materialiser writes
+    // (`meta.rework_key = package.key`). A rule match alone would render another subject's
+    // package (its story, scenarios, INVEST rows and DoD) on this card's page.
+    const pkg =
+      parent && parent.rework_key
+        ? packages.find((row) => row.key === parent.rework_key) || null
+        : null;
     return {
       projectId,
       parent,
