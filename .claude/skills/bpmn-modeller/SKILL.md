@@ -130,6 +130,10 @@ start event or no step is refused by the ingest, not repaired by you.
    point the new draft at the new document, and hand it to the distinct approver. Every update
    carries `If-Match`; a `412` means re-read and retry once.
 
+**Register unit.** A process-flow key is one row of the project's register unit: author its binding
+under `docs/architecture/<project>/` and drive the set with
+`python3 scripts/model-artefacts.py --check --plan --apply --verify --project <KEY>`.
+
 ## Record
 
 | Output | Where |

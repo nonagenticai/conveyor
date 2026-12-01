@@ -1,0 +1,381 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "gemba-walk-archimate-b-hld-v1",
+  "title": "GEMBA-WALK — Business capability map (B / HLD)",
+  "description": "The seven wings and the retained V1 surface, the outcomes they realise and the resources that serve them. Source: docs/plans/inception/GEMBA-WALK/02-architecture-design.md §B1 and §A4.",
+  "elements": [
+    {
+      "key": "cap-portfolio",
+      "kind": "capability",
+      "name": "Portfolio and plan",
+      "documentation": "Portfolio, programme and plan/board; the delivery seat's landing. (§B1)"
+    },
+    {
+      "key": "cap-organisation",
+      "kind": "capability",
+      "name": "Organisation",
+      "documentation": "Organisation, jobs, agents, tools and project types. (§B1)"
+    },
+    {
+      "key": "cap-procedures",
+      "kind": "capability",
+      "name": "Procedures and authoring",
+      "documentation": "Procedures, processes, map and authoring, behind the publish gates. (§B1)"
+    },
+    {
+      "key": "cap-govern",
+      "kind": "capability",
+      "name": "Govern and design",
+      "documentation": "Decisions, approvals, ADM, architecture, requirements, models and copilot. (§B1)"
+    },
+    {
+      "key": "cap-knowledge",
+      "kind": "capability",
+      "name": "Knowledge and memory",
+      "documentation": "Knowledge and search, under tenancy. (§B1)"
+    },
+    {
+      "key": "cap-measure",
+      "kind": "capability",
+      "name": "Measure and improve",
+      "documentation": "Improve, evals, benchmarks, usage, prompt audit and metering. (§B1)"
+    },
+    {
+      "key": "cap-operations",
+      "kind": "capability",
+      "name": "Operations and utilities",
+      "documentation": "Operations, platform, settings and tools; destructive actions confirm. (§B1)"
+    },
+    {
+      "key": "cap-retained",
+      "kind": "capability",
+      "name": "Retained V1 surfaces",
+      "documentation": "Today, boards, cards, runs, approvals, requirements, models, processes, usage, settings and copilot at their app routes. (§B1)"
+    },
+    {
+      "key": "out-reach",
+      "kind": "outcome",
+      "name": "Every operator task is reachable in the walk",
+      "documentation": "Every §10.5 destination and every retained V1 route. (§A4 G1)"
+    },
+    {
+      "key": "out-independence",
+      "kind": "outcome",
+      "name": "The action contract's UI-independence is proven",
+      "documentation": "By the per-destination specs and the parity instrument. (§A4 G2)"
+    },
+    {
+      "key": "out-reversible",
+      "kind": "outcome",
+      "name": "The walk can be retired or promoted without a backend change",
+      "documentation": "Additive surface and a redirect map. (§A4 O3)"
+    },
+    {
+      "key": "res-contract",
+      "kind": "resource",
+      "name": "Action registry and manifest",
+      "documentation": "The 640 actions and their schemas. (§A5, §C1)"
+    },
+    {
+      "key": "res-census",
+      "kind": "resource",
+      "name": "Frozen route census and per-destination specs",
+      "documentation": "The P6 parity instrument's baseline. (§A5, plan §6)"
+    },
+    {
+      "key": "res-walk",
+      "kind": "resource",
+      "name": "The walk client (apps/walk)",
+      "documentation": "The second client itself. (§A5)"
+    }
+  ],
+  "relationships": [
+    {
+      "key": "r01",
+      "kind": "realization",
+      "source": "cap-portfolio",
+      "target": "out-reach"
+    },
+    {
+      "key": "r02",
+      "kind": "realization",
+      "source": "cap-organisation",
+      "target": "out-reach"
+    },
+    {
+      "key": "r03",
+      "kind": "realization",
+      "source": "cap-procedures",
+      "target": "out-reach"
+    },
+    {
+      "key": "r04",
+      "kind": "realization",
+      "source": "cap-govern",
+      "target": "out-independence"
+    },
+    {
+      "key": "r05",
+      "kind": "realization",
+      "source": "cap-knowledge",
+      "target": "out-independence"
+    },
+    {
+      "key": "r06",
+      "kind": "realization",
+      "source": "cap-measure",
+      "target": "out-independence"
+    },
+    {
+      "key": "r07",
+      "kind": "realization",
+      "source": "cap-operations",
+      "target": "out-reversible"
+    },
+    {
+      "key": "r08",
+      "kind": "realization",
+      "source": "cap-retained",
+      "target": "out-reversible"
+    },
+    {
+      "key": "r09",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-portfolio"
+    },
+    {
+      "key": "r10",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-organisation"
+    },
+    {
+      "key": "r11",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-procedures"
+    },
+    {
+      "key": "r12",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-govern"
+    },
+    {
+      "key": "r13",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-knowledge"
+    },
+    {
+      "key": "r14",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-measure"
+    },
+    {
+      "key": "r15",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-operations"
+    },
+    {
+      "key": "r16",
+      "kind": "serving",
+      "source": "res-contract",
+      "target": "cap-retained"
+    },
+    {
+      "key": "r17",
+      "kind": "serving",
+      "source": "res-census",
+      "target": "cap-measure"
+    },
+    {
+      "key": "r18",
+      "kind": "serving",
+      "source": "res-walk",
+      "target": "cap-retained"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "GEMBA-WALK — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-portfolio",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-organisation",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-procedures",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-govern",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-knowledge",
+          "bounds": {
+            "x": 40,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-measure",
+          "bounds": {
+            "x": 300,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-operations",
+          "bounds": {
+            "x": 560,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-retained",
+          "bounds": {
+            "x": 820,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "out-reach",
+          "bounds": {
+            "x": 40,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "out-independence",
+          "bounds": {
+            "x": 300,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "out-reversible",
+          "bounds": {
+            "x": 560,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "res-contract",
+          "bounds": {
+            "x": 820,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "res-census",
+          "bounds": {
+            "x": 40,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "res-walk",
+          "bounds": {
+            "x": 300,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        }
+      ],
+      "connections": [
+        "r01",
+        "r02",
+        "r03",
+        "r04",
+        "r05",
+        "r06",
+        "r07",
+        "r08",
+        "r09",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r16",
+        "r17",
+        "r18"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,684 @@
+{
+  "gemba-walk-archimate-preliminary-psa-v1": {
+    "view-principle-derivation": {
+      "view_id": "01a231c7-0cc9-7ac7-80aa-4a026d80f30c",
+      "placement_sha": "eb6b0e11177bb0514cbb85d0a5c7647abec29451a4d3659f3aabe9155db27831",
+      "objects": {
+        "dr1": {
+          "object_id": "01a231c7-1bd6-75f4-8d0e-f38706090c87",
+          "version": 1
+        },
+        "dr2": {
+          "object_id": "01a231c7-2d38-774b-8d61-4530218c7f30",
+          "version": 1
+        },
+        "g1": {
+          "object_id": "01a231c7-3d7b-73a4-8a53-1c16d3e1c327",
+          "version": 1
+        },
+        "g2": {
+          "object_id": "01a231c7-4f39-75f9-97cc-2a0f2a23a91a",
+          "version": 1
+        },
+        "o1": {
+          "object_id": "01a231c7-6098-7073-8f4c-eae0ff186c3a",
+          "version": 1
+        },
+        "o2": {
+          "object_id": "01a231c7-6f81-7df5-a2a1-a4cf5fc02821",
+          "version": 1
+        },
+        "o3": {
+          "object_id": "01a231c7-8183-7058-aee6-953bde0109d5",
+          "version": 1
+        },
+        "p1": {
+          "object_id": "01a231c7-94a1-7cf4-8492-976d3e27749d",
+          "version": 1
+        },
+        "p2": {
+          "object_id": "01a231c7-ad3a-7d9c-8c2f-a29ae812dfe2",
+          "version": 1
+        },
+        "p3": {
+          "object_id": "01a231c7-bd14-7636-8ed6-414792899256",
+          "version": 1
+        },
+        "p4": {
+          "object_id": "01a231c7-cbc1-764e-9731-e3e224d5feb1",
+          "version": 1
+        },
+        "p5": {
+          "object_id": "01a231c7-dc94-7cdc-906c-49b72f19552a",
+          "version": 1
+        },
+        "p6": {
+          "object_id": "01a231c7-ec13-7636-af9f-bc214408a346",
+          "version": 1
+        },
+        "p7": {
+          "object_id": "01a231c7-fc60-75d8-afe5-5bd759907ac9",
+          "version": 1
+        },
+        "p8": {
+          "object_id": "01a231c8-0be6-7169-9756-2475d798bdbb",
+          "version": 1
+        },
+        "p9": {
+          "object_id": "01a231c8-1d7a-72e4-9d6c-b7481242d564",
+          "version": 1
+        },
+        "p10": {
+          "object_id": "01a231c8-2d0e-7f09-aa3b-1572c22ec773",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r01": {
+          "connection_id": "01a231c8-3c0c-76b8-83e3-e67d59bd78d5",
+          "version": 1
+        },
+        "r02": {
+          "connection_id": "01a231c8-4bef-7e9a-9f0e-002ea62e7b36",
+          "version": 1
+        },
+        "r03": {
+          "connection_id": "01a231c8-5b0a-7f2e-b096-6ac6b5014436",
+          "version": 1
+        },
+        "r04": {
+          "connection_id": "01a231c8-6a88-7bea-a68a-cc7e87aa66cc",
+          "version": 1
+        },
+        "r05": {
+          "connection_id": "01a231c8-79b4-7e4a-ac64-b0a1089a1fff",
+          "version": 1
+        },
+        "r06": {
+          "connection_id": "01a231c8-89f8-7151-9b27-fcb0cbce0ea8",
+          "version": 1
+        },
+        "r07": {
+          "connection_id": "01a231c8-9950-703b-99bb-f07037759796",
+          "version": 1
+        },
+        "r08": {
+          "connection_id": "01a231c8-b3d9-7aa4-bf26-2f6bdf25ea09",
+          "version": 1
+        },
+        "r09": {
+          "connection_id": "01a231c8-d7ac-752c-925f-84505bb2226f",
+          "version": 1
+        },
+        "r10": {
+          "connection_id": "01a231c9-15f6-7575-847a-4dbe4dd98e44",
+          "version": 1
+        },
+        "r11": {
+          "connection_id": "01a231c9-2670-7939-bae1-3f0d027af9cb",
+          "version": 1
+        },
+        "r12": {
+          "connection_id": "01a231c9-3713-7837-8516-f72879bc937b",
+          "version": 1
+        },
+        "r13": {
+          "connection_id": "01a231c9-4729-7974-96a5-b54c3f7df6cf",
+          "version": 1
+        },
+        "r14": {
+          "connection_id": "01a231c9-582a-72f7-ba08-17b682384a78",
+          "version": 1
+        },
+        "r15": {
+          "connection_id": "01a231c9-6837-78d5-a2e6-2a622d3be640",
+          "version": 1
+        }
+      }
+    },
+    "view-principle-realization": {
+      "view_id": "01a231c9-7849-7388-9858-d4461dd599d9",
+      "placement_sha": "2e6bc31c95df5b854444cdc36856535e7508579770a47a77db49f4eb66618522",
+      "objects": {
+        "p1": {
+          "object_id": "01a231c9-883b-7f87-9346-0cdb71c6b689",
+          "version": 1
+        },
+        "p2": {
+          "object_id": "01a231c9-9731-704f-8ad5-69b65644f098",
+          "version": 1
+        },
+        "p3": {
+          "object_id": "01a231c9-a7a1-7207-962a-2e9cb99e4166",
+          "version": 1
+        },
+        "p4": {
+          "object_id": "01a231c9-b75f-710b-a285-5641c455398a",
+          "version": 1
+        },
+        "p5": {
+          "object_id": "01a231c9-c701-7216-9c6a-388bc318c8a4",
+          "version": 1
+        },
+        "p6": {
+          "object_id": "01a231c9-d6e1-71b9-8aee-aa2e7c157208",
+          "version": 1
+        },
+        "p7": {
+          "object_id": "01a231c9-e84b-7e7a-bdee-1dc3cadf96ee",
+          "version": 1
+        },
+        "p8": {
+          "object_id": "01a231c9-f848-7549-b800-c6c91a340622",
+          "version": 1
+        },
+        "p9": {
+          "object_id": "01a231ca-0a1d-79b5-8fcb-e816fba98b00",
+          "version": 1
+        },
+        "p10": {
+          "object_id": "01a231ca-19d6-7f45-9d9e-cc5baf3e957d",
+          "version": 1
+        },
+        "mod-auth": {
+          "object_id": "01a231ca-2b4a-7272-8cc3-629f8c6012ea",
+          "version": 1
+        },
+        "mod-api": {
+          "object_id": "01a231ca-3a95-7ff9-b790-3b5736e87d61",
+          "version": 1
+        },
+        "mod-sse": {
+          "object_id": "01a231ca-4a83-7bfb-89d6-30a55fcef983",
+          "version": 1
+        },
+        "mod-forms": {
+          "object_id": "01a231ca-5a6e-75bf-8f35-76a4f4918966",
+          "version": 1
+        },
+        "mod-router": {
+          "object_id": "01a231ca-6a6a-78b8-be6e-cd4d101d808c",
+          "version": 1
+        },
+        "mod-shell": {
+          "object_id": "01a231ca-7995-7bfc-b9da-9490140abba0",
+          "version": 1
+        },
+        "mod-world": {
+          "object_id": "01a231ca-883d-7045-b9ca-9cc48ebac3d1",
+          "version": 1
+        },
+        "mod-state": {
+          "object_id": "01a231ca-9920-7186-a9e9-397b4faea143",
+          "version": 1
+        },
+        "mod-a11y": {
+          "object_id": "01a231ca-a934-784d-8e0d-7d63c8d5f7bc",
+          "version": 1
+        },
+        "mod-destinations": {
+          "object_id": "01a231ca-b9ae-70d3-8dac-7cb6fc94af06",
+          "version": 1
+        },
+        "tech-bevy": {
+          "object_id": "01a231ca-c955-7387-b4d3-b78fb8176771",
+          "version": 1
+        },
+        "tech-canvas": {
+          "object_id": "01a231ca-db6a-7afe-ad3b-e86c67b8dcc4",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r16": {
+          "connection_id": "01a231ca-eb6e-7440-af88-b17dd4bb6547",
+          "version": 1
+        },
+        "r17": {
+          "connection_id": "01a231ca-fcd4-7c7f-90d9-90e5e9a7bd98",
+          "version": 1
+        },
+        "r18": {
+          "connection_id": "01a231cb-0dda-70da-8200-c6dc75282240",
+          "version": 1
+        },
+        "r19": {
+          "connection_id": "01a231cb-1e61-7f76-a1c4-595437e17a77",
+          "version": 1
+        },
+        "r20": {
+          "connection_id": "01a231cb-2f7d-725b-91e3-ff902cd1506e",
+          "version": 1
+        },
+        "r21": {
+          "connection_id": "01a231cb-40f6-71c0-94a4-d25afd2c3c7d",
+          "version": 1
+        },
+        "r22": {
+          "connection_id": "01a231cb-51af-7242-9bed-3c186449dde4",
+          "version": 1
+        },
+        "r23": {
+          "connection_id": "01a231cb-616b-7da2-85cf-63b8c4b9921a",
+          "version": 1
+        },
+        "r24": {
+          "connection_id": "01a231cb-7141-7fb5-84f5-d86fc8300a36",
+          "version": 1
+        },
+        "r25": {
+          "connection_id": "01a231cb-8628-7a78-b910-29b912de3b93",
+          "version": 1
+        },
+        "r26": {
+          "connection_id": "01a231cb-95dc-7ae4-b34b-2f425c43d3aa",
+          "version": 1
+        },
+        "r27": {
+          "connection_id": "01a231cb-a820-7e9f-b68f-7ae1d2f9b06f",
+          "version": 1
+        },
+        "r28": {
+          "connection_id": "01a231cb-b8e9-716b-8bac-117074ac234c",
+          "version": 1
+        },
+        "r29": {
+          "connection_id": "01a231cb-ca8f-7e69-b6c4-2988ab9f42b3",
+          "version": 1
+        },
+        "r30": {
+          "connection_id": "01a231cb-dae5-7814-a073-9fcd2329d9e9",
+          "version": 1
+        },
+        "r31": {
+          "connection_id": "01a231cb-ec58-71b8-bfc2-cff0241c00bc",
+          "version": 1
+        },
+        "r32": {
+          "connection_id": "01a231cb-fc73-7157-a58e-d72bcf6a4ff4",
+          "version": 1
+        },
+        "r33": {
+          "connection_id": "01a231cc-0c7c-74b7-822a-f44e5f669d5d",
+          "version": 1
+        }
+      }
+    }
+  },
+  "gemba-walk-archimate-a-psa-v1": {
+    "view-solution-concept": {
+      "view_id": "01a231d0-bb71-7200-bc19-114ef861e1e4",
+      "placement_sha": "159f18bce07302a894a7c0c32c98eed2923deb54a301babf460aa20954fc579f",
+      "objects": {
+        "ba-owner": {
+          "object_id": "01a231d0-cadc-7299-aa40-74e9749418e1",
+          "version": 1
+        },
+        "br-product-owner": {
+          "object_id": "01a231d0-dad5-7fe8-9c40-91f97415dada",
+          "version": 1
+        },
+        "br-programme": {
+          "object_id": "01a231d0-ea0e-7d1c-b672-5dc955774e6a",
+          "version": 1
+        },
+        "br-tenant-owner": {
+          "object_id": "01a231d0-f978-7b10-9f52-a39541da655a",
+          "version": 1
+        },
+        "br-reviewer": {
+          "object_id": "01a231d1-08ec-70d0-a4a1-d40f350c4d8e",
+          "version": 1
+        },
+        "bs-walk": {
+          "object_id": "01a231d1-194b-772f-aed2-66821a703905",
+          "version": 1
+        },
+        "bs-contract": {
+          "object_id": "01a231d1-28b7-7160-bf03-bfc611cc2aaf",
+          "version": 1
+        },
+        "ac-shell": {
+          "object_id": "01a231d1-3820-7bbc-8c38-794bc1ca044b",
+          "version": 1
+        },
+        "ac-router": {
+          "object_id": "01a231d1-4746-775d-86ab-9c42bce3de15",
+          "version": 1
+        },
+        "ac-destinations": {
+          "object_id": "01a231d1-5794-713f-a656-7a35c16bed77",
+          "version": 1
+        },
+        "ac-sheets": {
+          "object_id": "01a231d1-65ef-73c5-af1e-b2e928f2b8aa",
+          "version": 1
+        },
+        "ac-actionsheet": {
+          "object_id": "01a231d1-75d0-7d68-a476-a89b326c99d0",
+          "version": 1
+        },
+        "ac-api": {
+          "object_id": "01a231d1-85a3-785c-bcce-afd4ed4e658e",
+          "version": 1
+        },
+        "ac-sse": {
+          "object_id": "01a231d1-946e-768c-bdfe-b80923fbb525",
+          "version": 1
+        },
+        "ac-auth": {
+          "object_id": "01a231d1-a2e0-7433-b560-41e81e9cd291",
+          "version": 1
+        },
+        "ac-world": {
+          "object_id": "01a231d1-b19b-7dc2-9fb5-36f3f332ca7a",
+          "version": 1
+        },
+        "as-actions": {
+          "object_id": "01a231d1-c077-7ce9-80ac-ce047782bade",
+          "version": 1
+        },
+        "as-reads": {
+          "object_id": "01a231d1-d81d-7a27-b663-2f87522e822b",
+          "version": 1
+        },
+        "as-events": {
+          "object_id": "01a231d1-f89f-7ade-ad5e-83f161575088",
+          "version": 1
+        },
+        "ai-http": {
+          "object_id": "01a231d2-37e8-79b0-bdff-7f90a6f9ca1c",
+          "version": 1
+        },
+        "ai-oidc": {
+          "object_id": "01a231d2-47b4-7f14-aeba-8a0c4f880027",
+          "version": 1
+        },
+        "do-manifest": {
+          "object_id": "01a231d2-57ee-7a5e-aeb4-37ad3b0398cc",
+          "version": 1
+        },
+        "do-readmodel": {
+          "object_id": "01a231d2-677a-732b-8cca-cff366aedfdd",
+          "version": 1
+        },
+        "do-route": {
+          "object_id": "01a231d2-78e3-7df6-8286-10e1b941d126",
+          "version": 1
+        },
+        "ts-conveyor": {
+          "object_id": "01a231d2-8878-7376-aa4f-fcb5331e3b86",
+          "version": 1
+        },
+        "ts-keycloak": {
+          "object_id": "01a231d2-9739-76cb-b3b0-bb8beff90aa0",
+          "version": 1
+        },
+        "sys-canvas": {
+          "object_id": "01a231d2-a62b-77d6-b738-1dc3a1028973",
+          "version": 1
+        },
+        "art-bevy": {
+          "object_id": "01a231d2-b5d9-752b-a6f8-f88b7dd04b0b",
+          "version": 1
+        },
+        "node-game": {
+          "object_id": "01a231d2-c4d1-73f5-9607-1c25d264d112",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r01": {
+          "connection_id": "01a231d2-d5e9-7498-90e3-ff09c42111a9",
+          "version": 1
+        },
+        "r02": {
+          "connection_id": "01a231d2-e733-7d7e-a78c-0ac050ae284b",
+          "version": 1
+        },
+        "r03": {
+          "connection_id": "01a231d2-f8d8-7aca-a249-80e8ec04efa1",
+          "version": 1
+        },
+        "r04": {
+          "connection_id": "01a231d3-09b7-7977-b724-8d0f879ebe2f",
+          "version": 1
+        },
+        "r05": {
+          "connection_id": "01a231d3-19ec-75f2-add0-0c6921ece8ac",
+          "version": 1
+        },
+        "r06": {
+          "connection_id": "01a231d3-2b5f-7f4a-88d3-4650c7166d0a",
+          "version": 1
+        },
+        "r07": {
+          "connection_id": "01a231d3-3b05-7ae3-9272-12b5e56d50d1",
+          "version": 1
+        },
+        "r08": {
+          "connection_id": "01a231d3-4c36-7877-b9a9-be41ccbc1138",
+          "version": 1
+        },
+        "r09": {
+          "connection_id": "01a231d3-5d4d-7698-98dd-3c20b7bf0ceb",
+          "version": 1
+        },
+        "r10": {
+          "connection_id": "01a231d3-6f72-71de-9c6f-2b4034d3fb40",
+          "version": 1
+        },
+        "r11": {
+          "connection_id": "01a231d3-80ae-7630-8766-8a6a57c6e1b1",
+          "version": 1
+        },
+        "r12": {
+          "connection_id": "01a231d3-90e0-7d7e-bbb6-f77d3929c2fd",
+          "version": 1
+        },
+        "r13": {
+          "connection_id": "01a231d3-a04b-7438-8b8e-338e65b28752",
+          "version": 1
+        },
+        "r14": {
+          "connection_id": "01a231d3-af62-71dc-b789-3bb93b249494",
+          "version": 1
+        },
+        "r15": {
+          "connection_id": "01a231d3-c57e-7c47-9154-0272f175d1cb",
+          "version": 1
+        },
+        "r16": {
+          "connection_id": "01a231d3-d613-7db0-bfe6-e5d5736b400c",
+          "version": 1
+        },
+        "r17": {
+          "connection_id": "01a231d3-e5f6-7700-84b5-0f65e44c7472",
+          "version": 1
+        },
+        "r18": {
+          "connection_id": "01a231d3-f6b0-712e-8eb1-bc39f4da964d",
+          "version": 1
+        },
+        "r19": {
+          "connection_id": "01a231d4-0724-74d7-8591-2d8317f52969",
+          "version": 1
+        },
+        "r20": {
+          "connection_id": "01a231d4-1767-7639-b7d7-97c4036e5742",
+          "version": 1
+        },
+        "r21": {
+          "connection_id": "01a231d4-27a8-7b50-b73b-baceef076a15",
+          "version": 1
+        },
+        "r22": {
+          "connection_id": "01a231d4-38d5-7a62-b058-c306148c9815",
+          "version": 1
+        },
+        "r23": {
+          "connection_id": "01a231d4-4942-716a-b4e4-7e0046b76dd6",
+          "version": 1
+        },
+        "r24": {
+          "connection_id": "01a231d4-5b61-7ccb-bf2b-44d51fa36fc2",
+          "version": 1
+        },
+        "r25": {
+          "connection_id": "01a231d4-6cfc-7afb-943d-0db0783aaa1f",
+          "version": 1
+        },
+        "r26": {
+          "connection_id": "01a231d4-7d25-7a70-b8fa-ad03ade34847",
+          "version": 1
+        },
+        "r27": {
+          "connection_id": "01a231d4-8e0b-7716-805b-d6dc150be89e",
+          "version": 1
+        },
+        "r28": {
+          "connection_id": "01a231d4-9e9d-7919-bb25-86646a294330",
+          "version": 1
+        }
+      }
+    }
+  },
+  "gemba-walk-archimate-b-hld-v1": {
+    "view-capability-map": {
+      "view_id": "01a231d7-c1c8-77cc-b405-810d6c470866",
+      "placement_sha": "f33b57b690a545ed7ed8d00006cc67d5444a51143c2ac61f3dc40ea85b915ed4",
+      "objects": {
+        "cap-portfolio": {
+          "object_id": "01a231d7-d111-727f-8982-5ceff5795c7a",
+          "version": 1
+        },
+        "cap-organisation": {
+          "object_id": "01a231d7-e111-7de9-9ca1-119ade323e14",
+          "version": 1
+        },
+        "cap-procedures": {
+          "object_id": "01a231d7-eff5-7683-92ad-08c66a8b05f3",
+          "version": 1
+        },
+        "cap-govern": {
+          "object_id": "01a231d7-fe80-7711-8bd5-d110b62e8bc1",
+          "version": 1
+        },
+        "cap-knowledge": {
+          "object_id": "01a231d8-0e02-7cba-9447-9b8a1b1c7aaf",
+          "version": 1
+        },
+        "cap-measure": {
+          "object_id": "01a231d8-1ede-7520-bf5f-e30384bf9c4c",
+          "version": 1
+        },
+        "cap-operations": {
+          "object_id": "01a231d8-2ee8-7533-a399-6118f17031e8",
+          "version": 1
+        },
+        "cap-retained": {
+          "object_id": "01a231d8-3e65-7f58-8c54-965b5f1df1cf",
+          "version": 1
+        },
+        "out-reach": {
+          "object_id": "01a231d8-4e91-75c1-aac4-0f1484bfefc2",
+          "version": 1
+        },
+        "out-independence": {
+          "object_id": "01a231d8-5ed6-7eac-a500-d173ef593261",
+          "version": 1
+        },
+        "out-reversible": {
+          "object_id": "01a231d8-6f5b-78fe-9350-871800812316",
+          "version": 1
+        },
+        "res-contract": {
+          "object_id": "01a231d8-7eec-715d-a8c8-b0868c157f2b",
+          "version": 1
+        },
+        "res-census": {
+          "object_id": "01a231d8-8ef8-7f97-8e40-c961d24a3920",
+          "version": 1
+        },
+        "res-walk": {
+          "object_id": "01a231d8-9f6a-7ce4-8738-d884299a1977",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r01": {
+          "connection_id": "01a231d8-b097-7360-acad-f8deea30b9b6",
+          "version": 1
+        },
+        "r02": {
+          "connection_id": "01a231d8-c127-7377-afae-69a445b50f45",
+          "version": 1
+        },
+        "r03": {
+          "connection_id": "01a231d8-d22f-7d3a-a329-96a7b645b387",
+          "version": 1
+        },
+        "r04": {
+          "connection_id": "01a231d8-e2b2-7f85-aeb0-b8c6176b667c",
+          "version": 1
+        },
+        "r05": {
+          "connection_id": "01a231d8-f358-78bb-b138-bb0b796244d3",
+          "version": 1
+        },
+        "r06": {
+          "connection_id": "01a231d9-05a6-7dde-a41f-010038722f30",
+          "version": 1
+        },
+        "r07": {
+          "connection_id": "01a231d9-15f1-7707-9d2c-63081614ac88",
+          "version": 1
+        },
+        "r08": {
+          "connection_id": "01a231d9-2539-7d6a-a357-56849629fb4f",
+          "version": 1
+        },
+        "r09": {
+          "connection_id": "01a231d9-367b-7674-8fb9-7c26c6d7e33a",
+          "version": 1
+        },
+        "r10": {
+          "connection_id": "01a231d9-4698-797f-83b0-62e6cfd5a599",
+          "version": 1
+        },
+        "r11": {
+          "connection_id": "01a231d9-561c-7168-b5a0-ccc64cecbe2c",
+          "version": 1
+        },
+        "r12": {
+          "connection_id": "01a231d9-6672-73bf-aff6-f39c3ee50157",
+          "version": 1
+        },
+        "r13": {
+          "connection_id": "01a231d9-768f-719f-9e7f-f8451cfe8669",
+          "version": 1
+        },
+        "r14": {
+          "connection_id": "01a231d9-86c7-72bb-beb3-1da81a7a5c96",
+          "version": 1
+        },
+        "r15": {
+          "connection_id": "01a231d9-97bf-7178-9477-20a7e274aeb2",
+          "version": 1
+        },
+        "r16": {
+          "connection_id": "01a231d9-a983-7b59-b503-ffff2e86e635",
+          "version": 1
+        },
+        "r17": {
+          "connection_id": "01a231d9-bacb-75c8-8621-fe1378288cfe",
+          "version": 1
+        },
+        "r18": {
+          "connection_id": "01a231d9-cb1b-7371-80a0-d6e4c47c8074",
+          "version": 1
+        }
+      }
+    }
+  }
+}

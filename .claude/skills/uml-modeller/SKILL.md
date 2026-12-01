@@ -159,6 +159,9 @@ refused, not renamed into one of the five.
     artefact to the tenant's `conveyor-approver` seat under its published standing delegation
     (`--actor-id` on the operator CLI); never approve your own diagram.
 
+**Register unit.** Author a project's key set under `docs/architecture/<project>/` and drive it
+with `python3 scripts/model-artefacts.py --check --plan --apply --verify --project <KEY>`.
+
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, edit the
 new draft, hand it back. Model, view, element, document and artefact edits carry `If-Match`; a
 `412` means re-read and retry once.

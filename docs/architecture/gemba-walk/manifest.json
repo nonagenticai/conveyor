@@ -1,0 +1,31 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+  "order": 2,
+  "sources": [
+    "docs/plans/inception/GEMBA-WALK/02-architecture-design.md",
+    "docs/plans/inception/GEMBA-WALK/03-artifact-register.md",
+    "docs/plans/GEMBA-WALK.md",
+    "docs/design/GEMBA-WALK-SPEC.md",
+    "docs/design/GEMBA-WALK-ECS.md"
+  ],
+  "models": [
+    {
+      "path": "models/preliminary_psa.archimate.json"
+    },
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/principle_derivation.json",
+    "artefacts/principle_realization.json",
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}
