@@ -276,8 +276,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "24846749bbca1c6deb6b6c99b322ffa846af2ce27d8056a48d88173ef674000f",
-      "bytes": 32211,
+      "sha256": "eafb4449d4d2a90b3dc7c2519beeeba5422689e7fa1c5759fa01b70c87dbb9dc",
+      "bytes": 32400,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -7395,8 +7395,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "43b691d66d6cd4c40854fa4655973edde2c8fedeeb281fed4611e4d852868224",
-      "bytes": 34375,
+      "sha256": "0ceb0eae4cda8cc746a5bf9156fd71f6fdf74bfdfe8120b4cf54d21df4b10ee3",
+      "bytes": 34452,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7656,8 +7656,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "8a8f42351a95f8b9a9ea58542d7258d252f39570bb9e145526413b59797afea7",
-      "bytes": 12375,
+      "sha256": "ab785024433123884295c427ec9e500d27ebcb6594586c178be168e7e8c59553",
+      "bytes": 12457,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
@@ -7863,8 +7863,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/README.html",
       "source": "docs/plans/inception/GEMBA-WALK/README.md",
       "section": "Plans",
-      "sha256": "62544ed7f1882d1c2f97564c062e7923ef9254fc1f171b995888e803f6c68753",
-      "bytes": 3825,
+      "sha256": "8c4816d10cd7a45080e681e7fe1a2967359847932355523793e1396c3b977ae6",
+      "bytes": 3901,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
     },
     {
