@@ -249,11 +249,9 @@ async fn the_progress_rolls_up_from_root_work_packages() {
             seeded.project,
             card,
             if index < 2 { "succeeded" } else { "queued" },
-            if index < 2 {
-                &[FIRST_KEY, SECOND_KEY]
-            } else {
-                &[]
-            },
+            // Every run plans the whole spec: the third root carries the plan with no evidence
+            // yet, and this test later completes it by citing that evidence against its run.
+            &[FIRST_KEY, SECOND_KEY],
         )
         .await;
         spec(&db.super_pool, seeded.tenant, card).await;
