@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "ce3fcddddb13f689bb7242a141071c48f95bbdc628f73ff4e58a9b206325dbbd",
+    "GET /api/actions": "f38e73ecbd965c0f7df86e44142adc2e18e06682b7b2769ac0bbf12c711b80c0",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -529,6 +529,10 @@
     "POST /api/actions/publish.start/invocations": "b700da2c80bb3cd31e7bb463f93456b3b3a60d86ce5fec95378f8a2738b6bea0",
     "POST /api/actions/publish.status/invocations": "a3d4fd1049fa4767b7296bce342dbba760f1a2a1b7226951cb3c251fc9dbda78",
     "POST /api/actions/quality.score/invocations": "a39b2b7ac6ab2d092c84fb4bba6fa66db7b4e60263d82beaa29963e95148cfaf",
+    "POST /api/actions/raci.assign/invocations": "c5fdf2c16f7517aa1864c8c5a7ac8536db7cfa16e846c19106f2bd680f8c9ee7",
+    "POST /api/actions/raci.list/invocations": "a55fca585e3fb8f2ca4551f8a763154fad606b049c413e7dd790fb0db618dca8",
+    "POST /api/actions/raci.matrix/invocations": "00a51ad50ac1993c9a979610dde4699229ad6be3858008fc5d3a211da7acadbf",
+    "POST /api/actions/raci.revoke/invocations": "0bf9e9e45423a2261543088892ee986aff2b2ff339cc2ded33109f530bc0c38a",
     "POST /api/actions/refinements.list/invocations": "89e3e2f2cefb8196c853522c911a87e8bc57ee18e315bf5213eff361e31bf78e",
     "POST /api/actions/refinements.publish/invocations": "030f8981514060e7f79b6aab7fe781d5f28a594c13d58ee0dcd7cb900ad69032",
     "POST /api/actions/registers.create/invocations": "87c8259cfd04fa47dd85ced1c0ae2626586b9b130dd09073d0e1e771c1418571",

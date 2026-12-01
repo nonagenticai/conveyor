@@ -498,6 +498,10 @@ mod tests {
                 // authority and delegation rows, and the one `chain_of_command` ancestry view
                 // (0119_organisation_position.sql, renumbered above #1103's 0118 at the merge).
                 (119, "organisation position".to_owned()),
+                // #1141 (T20 U3, SPEC_V2 §4.7 D72): the RACI assignment surface — the per-subject
+                // letters over the position graph, the exactly-one-accountable partial index and
+                // the tenant-isolation policy (0120_organisation_raci.sql).
+                (120, "organisation raci".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
