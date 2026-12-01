@@ -11,11 +11,13 @@
 # ⛔ Every job is gated on `!github.event.repository.private` so this file can land while the repo
 # is still private (jobs report "skipped", never red) and activate with zero edits at the flip.
 #
-# Runner choice is load-bearing, not a preference: all ARC runner groups have
-# allows_public_repositories:false, and they must stay that way — a fork PR can edit `runs-on`, so
-# any self-hosted runner open to this repo is arbitrary untrusted code inside the estate network.
-# GitHub-hosted standard runners are free and unlimited on public repos (measured: 4 vCPU, 86 GB
-# free on /, zero queue wait on 2026-11-12).
+# Runner choice is load-bearing, not a preference. The estate's ARC groups are not a safe default
+# for untrusted code: a fork PR can edit `runs-on`, so routing it to a self-hosted runner would put
+# arbitrary untrusted code inside the estate network. The `arc-trusted` group is the one group that
+# allows public repositories; this file may use it only behind an inline `runs-on` guard that keeps
+# every pull request whose head is a fork on GitHub-hosted runners (see `checks-shard`). Any new
+# self-hosted routing here must carry the same guard. GitHub-hosted standard runners are free and
+# unlimited on public repos (measured: 4 vCPU, 86 GB free on /, zero queue wait on 2026-11-12).
 name: ci
 
 on:
