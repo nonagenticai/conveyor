@@ -7386,8 +7386,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/07-BDD-DELIVERY.html",
       "source": "docs/plans/07-BDD-DELIVERY.md",
       "section": "Plans",
-      "sha256": "1183a050bf3c555e65e810f2cfe090412a0ad408f18b7d5137053c72d3c3d793",
-      "bytes": 17173,
+      "sha256": "7324c3395a06f3c1c7fc449da6b95d548b1ed395b0974eb22eba88fdc73a20bc",
+      "bytes": 17163,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/07-BDD-DELIVERY.md"
     },
     {

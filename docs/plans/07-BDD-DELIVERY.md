@@ -254,10 +254,10 @@ The remaining work after C, with the same standard: one issue, one branch, one P
 - Live `work.runs` carry `scenario_keys` and `work_package_spec_version` (empty until a spec-bound
   run).
 
-**Residual — closed by the fourth round.** `#1160` fixed the work-package resolver matching a
-register package by rule rather than by the materialiser's key (observed live: the `[programme]`
-card rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in
-`check-console`. `#1191` closed the remaining gap at the card level: the snapshot publishes each
+**Residual — the fourth round.** `#1160` fixed the work-package resolver matching a register
+package by rule rather than by the materialiser's key (observed live: the `[programme]` card
+rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in
+`check-console`. `#1191` closes the remaining gap at the card level: the snapshot publishes each
 card's `work_package_spec` read (`work.cards[].spec` — story, parsed scenarios, INVEST rows and
 derived DoD), the studio's L4 page renders it, and the four PLATFORM work packages carry live
 specs. One observation stays open and belongs to another lane: `delivery.json`'s zero unit rows
