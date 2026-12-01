@@ -55,6 +55,12 @@ async fn handler(State(stub): State<Stub>, request: Request) -> Response {
             "number": 7,
             "html_url": "https://example.test/o/r/pull/7"
         }),
+        ("GET", "/repos/o/r/pulls") => json!([{
+            "number": 7,
+            "html_url": "https://example.test/o/r/pull/7",
+            "body": "- snapshot payload: `abc`",
+            "head": {"ref": "publish/design-7"}
+        }]),
         _ => {
             return (
                 axum::http::StatusCode::NOT_FOUND,
@@ -147,4 +153,38 @@ async fn the_publish_transport_speaks_the_git_data_api() {
     assert_eq!(tree_body["base_tree"], "base-tree");
     assert_eq!(tree_body["tree"][0]["path"], "design/new.html");
     assert_eq!(tree_body["tree"][0]["sha"], "new-blob");
+}
+
+/// #1158: the publish's adoption check reads the open pulls and their adoption key (the body's
+/// snapshot sha) plus the head ref, so an adopted PR still reports its branch.
+#[tokio::test]
+async fn the_open_pulls_carry_the_adoption_key() {
+    let stub = Stub::default();
+    let app = Router::new().fallback(handler).with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let github = GitHub::with_api("test-token", &format!("http://{addr}")).expect("client");
+    let repo = RepoRef {
+        owner: "o".to_owned(),
+        name: "r".to_owned(),
+    };
+    let pulls = github.list_pulls(&repo).await.expect("pulls");
+    assert_eq!(pulls.len(), 1);
+    assert_eq!(pulls[0].number, 7);
+    assert_eq!(pulls[0].head.ref_name, "publish/design-7");
+    assert!(
+        pulls[0]
+            .body
+            .as_deref()
+            .expect("a body")
+            .contains("snapshot payload: `abc`")
+    );
+    let recorded = stub.recorded.lock().expect("recorded").clone();
+    assert_eq!(recorded[0].0, "GET /repos/o/r/pulls");
 }
