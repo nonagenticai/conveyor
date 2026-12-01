@@ -1640,18 +1640,13 @@
         "count": 1,
         "rule": "dependency_untyped",
         "severity": "P2"
-      },
-      {
-        "count": 1,
-        "rule": "seed_live_drift",
-        "severity": "P2"
       }
     ],
     "counts": {
-      "P2": 2
+      "P2": 1
     },
     "source": "docs/evidence/conformance-gap-register.json",
-    "total": 2
+    "total": 1
   },
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "projects": [
