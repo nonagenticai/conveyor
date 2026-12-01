@@ -11,13 +11,13 @@
 # ⛔ Every job is gated on `!github.event.repository.private` so this file can land while the repo
 # is still private (jobs report "skipped", never red) and activate with zero edits at the flip.
 #
-# Runner choice is load-bearing, not a preference. The estate's ARC groups are not a safe default
-# for untrusted code: a fork PR can edit `runs-on`, so routing it to a self-hosted runner would put
-# arbitrary untrusted code inside the estate network. The `arc-trusted` group is the one group that
-# allows public repositories; this file may use it only behind an inline `runs-on` guard that keeps
-# every pull request whose head is a fork on GitHub-hosted runners (see `checks-shard`). Any new
-# self-hosted routing here must carry the same guard. GitHub-hosted standard runners are free and
-# unlimited on public repos (measured: 4 vCPU, 86 GB free on /, zero queue wait on 2026-11-12).
+# Runner choice is load-bearing, not a preference: a fork PR can edit `runs-on`, so a self-hosted
+# runner open to this public repository would be arbitrary untrusted code inside the estate
+# network. Every job here runs on GitHub-hosted standard runners — free and unlimited on public
+# repos (measured: 4 vCPU, 86 GB free on /, zero queue wait on 2026-11-12). The 2026-11-30
+# experiment that routed the Rust shards to the estate pool was reverted 2026-12-01 on
+# measurement: the single estate runner was 1.8x slower per shard and queued concurrent jobs
+# 5-17 min, while GitHub-hosted starts were at most 50 s (#1152).
 name: ci
 
 on:
@@ -64,11 +64,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      checks: read
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
-      checks_skip: ${{ steps.tree.outputs.checks_skip }}
+      image_needed: ${{ steps.classify.outputs.image_needed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -85,8 +84,13 @@ jobs:
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
-          echo "docs_only=false" >> "$GITHUB_OUTPUT"
-          echo "generated_only=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "docs_only=false"
+            echo "generated_only=false"
+            # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
+            # whose paths touch nothing packaging-related may skip it on a pull request.
+            echo "image_needed=true"
+          } >> "$GITHUB_OUTPUT"
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -102,6 +106,18 @@ jobs:
           if [ -z "$changed" ]; then
             exit 0
           fi
+          # The image build costs ~20 min cold and is now the PR's long pole; it runs on a PR
+          # only when a packaging path changed. The queue and main behave as before.
+          image_needed=false
+          while IFS= read -r path; do
+            if [ -z "$path" ]; then
+              continue
+            fi
+            case "$path" in
+              Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs) image_needed=true ;;
+            esac
+          done <<< "$changed"
+          echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
           generated_only=true
           while IFS= read -r path; do
             if [ -z "$path" ]; then
@@ -142,52 +158,86 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # #22: a merge-group entry whose tree is exactly the PR head's tree has already run the
-      # suite on those bytes. Skip the shards, keep the required `checks` context green, and
-      # fail open on every doubt. A push to main never takes this path (the event gate below),
-      # so the image that deploys is always built.
-      - id: tree
-        name: the merge group's tree equals the tested PR head
-        if: ${{ github.event_name == 'merge_group' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          HEAD_REF: ${{ github.event.merge_group.head_ref }}
-          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+  # THE PR GATE (#1152). Every static proof that used to sit inside the Rust suite's shard 1,
+  # without `cargo nextest`: the full suite runs exactly once per change — in the merge queue
+  # (the authoritative pre-merge gate) and on a push to main (the deploy gate) — and never on a
+  # pull request. The repo contract already expects this split: `scripts/ci/gate-affected.sh` is
+  # green locally before a PR opens (docs/plans/03-DELIVERY.md § CI budget).
+  checks-fast:
+    needs: classify
+    # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
+    # a push to main always runs the gates, because it builds the image that carries the data.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
-          echo "checks_skip=false" >> "$GITHUB_OUTPUT"
-          pr="$(printf '%s' "$HEAD_REF" | sed -n 's|^\(refs/heads/\)\{0,1\}gh-readonly-queue/.*/pr-\([0-9][0-9]*\)-.*$|\2|p')"
-          if [ -z "$pr" ]; then
-            echo "no PR number in ${HEAD_REF}; running the full suite"
-            exit 0
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
           fi
-          pr_head="$(gh api "repos/${REPO}/pulls/${pr}" --jq .head.sha 2>/dev/null || true)"
-          if [ -z "$pr_head" ]; then
-            echo "cannot read PR ${pr}'s head; running the full suite"
-            exit 0
-          fi
-          if ! git fetch --no-tags origin "pull/${pr}/head" >/dev/null 2>&1; then
-            echo "cannot fetch pull/${pr}/head; running the full suite"
-            exit 0
-          fi
-          pr_tree="$(git rev-parse 'FETCH_HEAD^{tree}')"
-          mq_tree="$(git rev-parse "${MQ_HEAD}^{tree}")"
-          if [ "$pr_tree" != "$mq_tree" ]; then
-            echo "trees differ (${pr_tree} vs ${mq_tree}); running the full suite"
-            exit 0
-          fi
-          # The queue admits a PR only after its required checks pass; re-read them live so a
-          # stale or re-run verdict is not trusted.
-          green="$(gh api "repos/${REPO}/commits/${pr_head}/check-runs?per_page=100&filter=latest" --jq '
-            [.check_runs[] | select(.name == "checks" or .name == "image" or .name == "service-image"
-                                    or .name == "no-private-refs" or .name == "secret-scan")]
-            | (length == 5) and all(.conclusion == "success")' 2>/dev/null || true)"
-          if [ "$green" != "true" ]; then
-            echo "the PR head's required checks are not all green (${green:-unreadable}); running the full suite"
-            exit 0
-          fi
-          echo "checks_skip=true" >> "$GITHUB_OUTPUT"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      # No containers on the fast path: it keeps the PR gate quick and independent of Docker Hub.
+      # The doctests need the Postgres/Redis the shard starts, so they run there.
+      - name: board contract fixtures
+        run: bash scripts/ci/tests/board.sh
+
+      - name: issue content contract fixtures
+        run: bash scripts/ci/tests/issue_dor.sh
+
+      - name: release fetches retry (self-test + scan + 618 proof)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/check-release-fetch.py --self-test
+          python3 scripts/ci/check-release-fetch.py
+          bash scripts/ci/tests/release_fetch_retry.sh
+
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+      # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
+      # binary three times so a transient fetch cannot red the required context; a genuine
+      # advisory finding fails all three attempts and still fails the job.
+      - name: cargo audit 0.22.2 (pinned, sha256-verified; three attempts)
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/audit.tgz" \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.22.2/cargo-audit-x86_64-unknown-linux-musl-v0.22.2.tgz"
+          echo "7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP"
+          for attempt in 1 2 3; do
+            if "$RUNNER_TEMP/cargo-audit-x86_64-unknown-linux-musl-v0.22.2/cargo-audit" audit; then
+              exit 0
+            fi
+            echo "::warning::cargo audit attempt ${attempt} failed (the advisory-DB fetch flakes, #1139); retrying"
+            sleep 15
+          done
+          echo "::error::cargo audit failed three times"
+          exit 1
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
 
   # DCO 1.1. Every contributor commit in the PR carries a `Signed-off-by:` trailer; GitHub's own
   # merge commit is not a contributor commit (`--no-merges`). A failure names each offending sha.
@@ -386,41 +436,34 @@ jobs:
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
     needs: classify
-    # The suite skips on a generated-only PR or queue entry; it still runs on a push to main,
-    # because the Dockerfile bakes the design data and the seed into the image that is built there.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.checks_skip != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
-    # THE ESTATE POOL AUGMENTS THE FREE GITHUB-HOSTED RUNNERS; IT NEVER REPLACES THEM
-    # (#1122, corrected 2026-12-01). Shard 1 stays on ubuntu-latest and shard 2 runs on the
-    # estate's one-big-build pool (arc-rust-xl: a 96Gi work volume, one job at a time; runner
-    # group arc-trusted, the only group that allows public repositories). Both shards then run
-    # in PARALLEL across the two pools, so each trusted run spends ONE of the org's 20
-    # concurrent GitHub-hosted jobs instead of two. Measured 2026-11-30: a GitHub-hosted shard is
-    # ~19 min with rust-cache; the estate shard is ~23 min warm and ~64 min cold (this
-    # workspace's cold build exceeds 48Gi — arc-large evicted it at 20, 28 and 48Gi). Routing
-    # BOTH shards to arc-rust-xl made a run ~6x slower (two jobs serialized on maxRunners 1).
-    # A pull_request from a FORK keeps BOTH shards on ubuntu-latest: fork code never executes on
-    # the self-hosted pool.
-    runs-on: >-
-      ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-rust-xl' || 'ubuntu-latest' }}
+    # THE AUTHORITATIVE SUITE (#1152). It runs when a change is about to land or has landed:
+    # `merge_group` (the queue's pre-merge verdict), `push` to main (the deploy gate) and a
+    # manual dispatch. A `pull_request` runs `checks-fast` only — the full suite is proven once
+    # per change, not twice. The suite skipped on a generated-only queue entry; it still runs on
+    # a push to main, because the Dockerfile bakes the design data and the seed into the image
+    # that is built there.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && github.event_name != 'pull_request' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
+    # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
+    # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
+    # were at most 50 s.
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
-    # WALL CLOCK, which caching alone does not. Each shard is one job; shard 2 is the one the
-    # estate pool carries (see runs-on above), so a trusted run uses one runner per pool.
-    # fmt, clippy, doctests, the audit and the contract fixtures stay on shard 1 — `nextest`
-    # cannot partition doctests, and running them on both would run them twice.
+    # WALL CLOCK, which caching alone does not. Both shards run on GitHub-hosted runners in
+    # parallel, and both compile the whole workspace — the wall clock is the slower shard, not
+    # the sum. The static checks (fmt, clippy, doctests, the audit, the contract fixtures) live
+    # in `checks-fast`.
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # Sized to the runner that carries the shard. The estate runner's container is capped at
-      # 16Gi, and four concurrent rustc processes on this workspace OOM-killed a shard's runner
-      # on the first routed run (2026-11-30), so the estate shard gets two jobs; nextest gets the
-      # same cap because four suites each holding a Postgres is a second memory peak. A
-      # GitHub-hosted shard has no such cap and keeps the default (4, matching its 4 CPUs).
-      CARGO_BUILD_JOBS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
-      NEXTEST_TEST_THREADS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
+      # Four jobs and four test threads match the four CPUs of a GitHub-hosted runner, and are
+      # the config the suite has been measured at.
+      CARGO_BUILD_JOBS: "4"
+      NEXTEST_TEST_THREADS: "4"
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one,
@@ -438,15 +481,6 @@ jobs:
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
-          # GitHub-hosted images ship rustup; the estate's ARC runner image does not (#1122).
-          # Bootstrap only when missing, and export the cargo bin dir so every later step sees the
-          # toolchain. `rustup show` then installs the channel rust-toolchain.toml pins.
-          if ! command -v rustup >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-              | sh -s -- -y --default-toolchain none --profile minimal --no-modify-path
-            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-            export PATH="$HOME/.cargo/bin:$PATH"
-          fi
           rustup show
           rustc --version
           want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
@@ -519,36 +553,6 @@ jobs:
       - name: disk headroom
         run: df -h /
 
-      # Fixtures only: no network, no git, no clock. The live board check is board.yml, hourly.
-      - name: board contract fixtures
-        if: matrix.shard == 1
-        run: bash scripts/ci/tests/board.sh
-
-      # The same no-network rule for the issue content contract (#780 P2); the live half is the
-      # `issue-dor` workflow's run on the issue itself.
-      - name: issue content contract fixtures
-        if: matrix.shard == 1
-        run: bash scripts/ci/tests/issue_dor.sh
-
-      # A transient GitHub 618 must not red this required context. The checker proves every
-      # release download carries the retry set; the loopback proof shows the set retries the
-      # exact 618 observed on main (run 46510454989). Sub-second; shard 1 only.
-      - name: release fetches retry (self-test + scan + 618 proof)
-        if: matrix.shard == 1
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/check-release-fetch.py --self-test
-          python3 scripts/ci/check-release-fetch.py
-          bash scripts/ci/tests/release_fetch_retry.sh
-
-      - name: cargo fmt
-        if: matrix.shard == 1
-        run: cargo fmt --all -- --check
-
-      - name: cargo clippy
-        if: matrix.shard == 1
-        run: cargo clippy --all-targets --locked -- -D warnings
-
       - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 2)
         env:
           # Through the environment, not interpolated into the script: `run:` text built from an
@@ -567,19 +571,10 @@ jobs:
             --partition "count:${SHARD}/2"
 
       # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
+      # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
       - name: cargo test --doc
         if: matrix.shard == 1
         run: cargo test --doc --locked
-
-      - name: cargo audit 0.22.2 (pinned, sha256-verified)
-        if: matrix.shard == 1
-        run: |
-          set -euo pipefail
-          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/audit.tgz" \
-            "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.22.2/cargo-audit-x86_64-unknown-linux-musl-v0.22.2.tgz"
-          echo "7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP"
-          "$RUNNER_TEMP/cargo-audit-x86_64-unknown-linux-musl-v0.22.2/cargo-audit" audit
 
   # The evidence ratchet (#928). Deliberately NOT in design-pack: design-pack is not a required
   # context (the ruleset names checks, image, no-private-refs, secret-scan, service-image), so a
@@ -610,14 +605,14 @@ jobs:
           python3 scripts/check-evidence-ratchet.py --base "$BASE"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
-  # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many
-  # shards exist.
+  # verdict for the fast gate, every shard and the evidence ratchet, so the ruleset never has to
+  # know how many shards exist or which event runs what.
   #
-  # `always()` so a failed shard still produces a red `checks` rather than a missing context —
+  # `always()` so a failed job still produces a red `checks` rather than a missing context —
   # the file's own classify comment records what a MISSING required context costs (every queued
-  # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the shards by design and passes.
+  # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-shard, evidence-ratchet]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -626,13 +621,13 @@ jobs:
       # The timing step reads this run's own created_at/run_started_at (#17 P4).
       actions: read
     steps:
-      - name: every shard passed
+      - name: the gates for this event passed
         env:
+          FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
-          CHECKS_SKIP: ${{ needs.classify.outputs.checks_skip }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -650,15 +645,25 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${CHECKS_SKIP}" = "true" ]; then
-            echo "the merge group's tree equals the tested PR head; the code gates were skipped by classify"
+          if [ "${FAST_RESULT}" != "success" ]; then
+            echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
+            exit 1
+          fi
+          # On a pull request the shards do not run by design (#1152): the fast gate is the PR
+          # verdict, and the queue runs the full suite on the same change before it can merge.
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on a PR; expected skipped"
+              exit 1
+            fi
+            echo "pull request: the fast gate passed; the suite runs in the queue"
             exit 0
           fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
             exit 1
           fi
-          echo "every shard passed"
+          echo "every gate for ${EVENT_NAME} passed"
 
       # #17 P4: the queue wait and the wall clock are READ from this run's own record and
       # written to the job summary — never inferred from `gh run list`'s rounded fields. The
@@ -699,9 +704,12 @@ jobs:
   # On main it also pushes to ghcr.io with the automatic token — no stored credential.
   # The cluster consumes `latest` through Flux (gitops-production ImagePolicy `conveyor`), which is
   # how the archetype's promote step behaved; `sha-*` tags are the immutable record for rollback.
+  # A `pull_request` builds only when classify says a packaging path changed (#1152): the build is
+  # ~20 min cold and would otherwise be the PR's long pole, while the compile it re-proves is
+  # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
