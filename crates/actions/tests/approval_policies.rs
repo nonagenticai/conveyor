@@ -3,9 +3,9 @@
 //!
 //! `approval` is DATA: nothing in the code waives an approval for a particular action name, so a
 //! tenant that sets nothing keeps the behaviour it had, and a tenant that sets something can be
-//! shown exactly what it set. `self_approval` is the opposite — §5.4 / P4 make the requester's
-//! exclusion an invariant, so `allowed` cannot be stored and a historical `allowed` row
-//! authorises nothing (ledger v1-w4b-4).
+//! shown exactly what it set. `self_approval` is the requester's exclusion under §5.4/P4; since
+//! D77 a tenant with exactly one active human member may record `allowed` on a governance gate,
+//! while every other tenant still refuses it and a historical row authorises nothing there.
 
 mod support;
 
@@ -658,8 +658,9 @@ async fn seed_historical_allow(pg: &support::Pg, tenant: TenantId, action: &str)
     tx.commit().await.expect("commit the historical policy");
 }
 
-/// P2.3 (ledger v1-w4b-4) — `self_approval = allowed` is unstorable, while a historical row
-/// still reads: old data must not break the reader, but it must never be writable again.
+/// D77 — the waiver is admissible only for a governance gate. A destructive action keeps
+/// §11.4's floor, so `allowed` is refused there; a historical row still reads and the strict
+/// rule still answers in a tenant with more than one human.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn allowed_self_approval_cannot_be_stored() {
     let pg = support::Pg::fresh().await;
@@ -677,14 +678,14 @@ async fn allowed_self_approval_cannot_be_stored() {
         ),
     )
     .await
-    .expect_err("§5.4 is an invariant, so `allowed` cannot be stored");
+    .expect_err("a destructive action keeps §11.4's floor, so `allowed` cannot be stored");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.errors.len(), 1, "{:?}", refused.errors);
     assert_eq!(refused.errors[0].field, "self_approval");
     assert_eq!(refused.errors[0].code, "invalid_value");
     assert!(
-        refused.errors[0].detail.contains("5.4"),
-        "the refusal must name SPEC_V2 §5.4: {}",
+        refused.errors[0].detail.contains("governance gate"),
+        "the refusal must name the waivable gate class: {}",
         refused.errors[0].detail
     );
 
@@ -951,4 +952,94 @@ async fn policies_are_tenant_scoped() {
     .expect_err("a neighbour's waiver must not admit this call");
     assert_eq!(refused.status, 403, "{}", refused.detail);
     assert_eq!(refused.code, "approval_required");
+}
+
+/// Prune the tenant to one human member, keeping `keep`. The seed provisions the reviewer and the
+/// second reviewer; D77's waiver requires exactly one.
+async fn only_human(pg: &support::Pg, tenant: TenantId, keep: Uuid) {
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(tenant.as_uuid())
+        .bind(keep)
+        .execute(&pg.super_pool)
+        .await
+        .expect("prune the tenant to one human member");
+}
+
+/// D77 — a tenant with exactly one active human member records the waiver on a governance gate;
+/// a second principal makes the stored row read `forbidden` and refuses a new one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_sole_holder_waiver_round_trip() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    only_human(&pg, seeded.tenant, seeded.user_id).await;
+
+    let set = |action: &str| {
+        request_as(
+            seeded.user_id,
+            "approval_policies.set",
+            json!({"action": action, "approval": "required", "self_approval": "allowed"}),
+            None,
+        )
+    };
+    // SW1: the project gate.
+    invoke(&pg.runtime, registry(), seeded.tenant, set("charter"))
+        .await
+        .expect("a one-human tenant records the waiver on a project gate");
+    // SW4: every waivable class — the development review gate (no registry action of its own),
+    // the merge gate and the publication gate.
+    for gate in [
+        "development_projects.review",
+        "development_projects.merge_gate",
+        "tool_authoring.publish",
+    ] {
+        invoke(&pg.runtime, registry(), seeded.tenant, set(gate))
+            .await
+            .unwrap_or_else(|error| panic!("{gate} must be waivable: {}", error.detail));
+    }
+
+    let got = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request_as(
+            seeded.user_id,
+            "approval_policies.get",
+            json!({"action": "charter"}),
+            None,
+        ),
+    )
+    .await
+    .expect("read the recorded waiver");
+    assert_eq!(got.body["output"]["self_approval"], json!("allowed"));
+
+    // SW2: a second human joins. The stored row reads `forbidden` and the waiver is unsettable.
+    let reviewer = support::reviewer_id(&pg).await;
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(reviewer)
+    .execute(&pg.super_pool)
+    .await
+    .expect("re-add the second human");
+    let got = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request_as(
+            seeded.user_id,
+            "approval_policies.get",
+            json!({"action": "charter"}),
+            None,
+        ),
+    )
+    .await
+    .expect("read the deactivated waiver");
+    assert_eq!(got.body["output"]["self_approval"], json!("forbidden"));
+    let refused = invoke(&pg.runtime, registry(), seeded.tenant, set("charter"))
+        .await
+        .expect_err("two humans cannot record the waiver");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.errors[0].field, "self_approval");
 }
