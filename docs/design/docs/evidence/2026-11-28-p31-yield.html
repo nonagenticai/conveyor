@@ -497,6 +497,97 @@
 <li>The 300 s CONTRACT §17 story from the 2026-11-28 measurement no longer holds: <code>BASELINE_TIMEOUT_MS</code> is 1_200_000 since the owner's 2026-11-29 ruling, and this run's calls all completed inside 186 s. No bound change is needed.</li>
 <li>Next: a clean re-run at a stable revision (the deployment rolled to <code>6043705ba</code> at 08:12Z, after this run closed). If the six produce and the gate reaches six graded, start the pair. If the six still refuse without a roll, the producer's wait budget needs its own unit: refund the attempt a wait spent so a case is waited for up to its own 1200 s call bound. The empty no-attempt <code>detail</code> remains a separate observability gap — the note is logged, never stored.</li>
 </ul>
+<h2 id="the-stable-revision-re-run--the-gate-fails-again-2026-12-01-08180904z">The stable-revision re-run — the gate fails again (2026-12-01 08:18–09:04Z)</h2>
+<p>A second direct arm started at a stable revision (<code>6043705ba</code>, pods of 08:12Z) and still crossed a pod roll (<code>811337c0</code> at 09:03Z), reproducing the gate failure:</p>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>revision window</th>
+<th>resolved</th>
+<th>unresolved</th>
+<th>apply_failed</th>
+<th>no_attempt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a230ae-db3b-7783-bd8f-27f9f3a66189</code></td>
+<td><code>6043705ba</code> → <code>811337c0</code></td>
+<td>3</td>
+<td>1</td>
+<td>4</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p><code>n_graded = 4</code> again. The four <code>no_attempt</code> are <code>14500</code>, <code>13158</code>, <code>13112</code>, <code>11490</code>: each <code>detail {}</code>, <code>attempts</code> 2–3. The worker log records the last one at 09:04:24 with the same note: <code>agent.run: idempotency-conflict: a request with this Idempotency-Key is still running (still held after 3 attempts)</code>; the earlier notes were in the pods the roll replaced. The four <code>apply_failed</code> are the #908 shape — two malformed hunks (<code>13512</code>, <code>11163</code>) and two no-apply (<code>13401</code>, <code>11451</code>).</p>
+<h3 id="per-case-3">Per case</h3>
+<table>
+<thead>
+<tr>
+<th>instance</th>
+<th>direct arm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>django__django-10880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11149</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11163</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-11451</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-11490</code></td>
+<td><code>no_attempt</code> (2 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-11848</code></td>
+<td><code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-11880</code></td>
+<td><code>resolved</code></td>
+</tr>
+<tr>
+<td><code>django__django-13112</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13158</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+<tr>
+<td><code>django__django-13401</code></td>
+<td><code>apply_failed</code> (no apply command succeeded)</td>
+</tr>
+<tr>
+<td><code>django__django-13512</code></td>
+<td><code>apply_failed</code> (malformed hunk)</td>
+</tr>
+<tr>
+<td><code>django__django-14500</code></td>
+<td><code>no_attempt</code> (3 attempts, detail <code>{}</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conclusion-of-the-two-runs">Conclusion of the two runs</h3>
+<p>Two runs, both 4 graded. The 12-case subset cannot reach the issue's 6-graded gate while (a) a deploy roll's leaked claims exhaust the producer's attempt budget and (b) the <code>apply_failed</code> shape removes produced patches.</p>
+<ul>
+<li>(a) is <strong>#1151</strong> (PR #1154): the in-flight wait now returns the attempt it spent, so the case is waited for up to its own 1200 s call bound instead of being written <code>no_attempt</code> after three waits. The fix must merge and deploy before #12 re-runs.</li>
+<li>(b) is #908's residual class (two malformed hunks, two no-apply) and is outside #1151.</li>
+<li>The empty no-attempt <code>detail</code> is still an observability gap: the note is logged, never stored.</li>
+</ul>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/2026-11-28-p31-yield.md</code> at build time.</span>
