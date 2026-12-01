@@ -4626,6 +4626,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("positions.get", json!({}), None),
         expecting(plain("positions.list", json!({}), None), 200),
         plain("positions.chart", json!({}), None),
+        // ── T20 U2 (#1136): the seat authority and the computed escalation ───────────────
+        // The four writes are sampled at the validation boundary; the four reads are the
+        // tenant's own rows, so an empty filter lists them and needs no seed.
+        plain("positions.chain", json!({}), None),
+        plain("positions.escalate_for", json!({}), None),
+        plain("positions.delegate", json!({}), None),
+        plain("positions.revoke_delegation", json!({}), None),
+        plain("authority.grant", json!({}), None),
+        expecting(plain("authority.list", json!({}), None), 200),
+        plain("authority.resolve", json!({}), None),
+        plain("authority.revoke", json!({}), None),
         // ── T20 U3 (#1141): the RACI assignment surface ──────────────────────────────────
         // The two writes are sampled at the validation boundary — the empty body is a 422 on
         // both transports; the two reads take no filter and list the tenant's rows.
