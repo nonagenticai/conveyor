@@ -29,6 +29,7 @@
 //! call per issue. The queue is one GraphQL call per [`TTL`].
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -229,6 +230,148 @@ async fn refresh(state: &AppState, previous: Option<&Cached>) -> Cached {
     }
 }
 
+const PAGE_BATCH: usize = 8;
+
+fn issue_url(base: &str, page: usize) -> String {
+    format!("{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page={page}")
+}
+
+fn pull_url(base: &str, page: usize) -> String {
+    format!(
+        "{base}/repos/{OWNER}/{REPO}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
+    )
+}
+
+async fn fetch_issue_page(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    page: usize,
+    calls: &AtomicUsize,
+) -> Result<Vec<Value>, String> {
+    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
+        return Err(format!("issues truncated at {MAX_CALLS} calls"));
+    }
+    let response = client
+        .get(issue_url(base, page))
+        .bearer_auth(token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header(header::USER_AGENT, "conveyor")
+        .send()
+        .await
+        .map_err(|error| format!("issues page {page}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("issues page {page}: {}", response.status()));
+    }
+    response
+        .json()
+        .await
+        .map_err(|error| format!("issues page {page}: {error}"))
+}
+
+async fn fetch_pull_page(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    page: usize,
+    calls: &AtomicUsize,
+) -> Result<Vec<Value>, String> {
+    if calls.fetch_add(1, Ordering::Relaxed) >= MAX_CALLS {
+        return Err(format!("pulls truncated at {MAX_CALLS} calls"));
+    }
+    let response = client
+        .get(pull_url(base, page))
+        .bearer_auth(token)
+        .header(header::ACCEPT, "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header(header::USER_AGENT, "conveyor")
+        .send()
+        .await
+        .map_err(|error| format!("pulls page {page}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("pulls page {page}: {}", response.status()));
+    }
+    response
+        .json()
+        .await
+        .map_err(|error| format!("pulls page {page}: {error}"))
+}
+
+/// The issue pages after the ETag page, fetched in concurrent batches of [`PAGE_BATCH`]. A short
+/// page anywhere in a batch ends the sweep — GitHub's last page is the only short one.
+async fn issue_rest(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    start: usize,
+    calls: Arc<AtomicUsize>,
+    first_full: bool,
+) -> Result<Vec<Value>, String> {
+    if !first_full {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<Value> = Vec::new();
+    let mut page = start;
+    loop {
+        let mut set = tokio::task::JoinSet::new();
+        for p in page..page + PAGE_BATCH {
+            let client = client.clone();
+            let base = base.to_owned();
+            let token = token.to_owned();
+            let calls = Arc::clone(&calls);
+            set.spawn(async move { fetch_issue_page(&client, &base, &token, p, &calls).await });
+        }
+        let mut done = false;
+        while let Some(result) = set.join_next().await {
+            let batch = result.map_err(|error| format!("issues page: {error}"))??;
+            if batch.len() < PER_PAGE {
+                done = true;
+            }
+            out.extend(batch);
+        }
+        if done {
+            break;
+        }
+        page += PAGE_BATCH;
+    }
+    Ok(out)
+}
+
+/// The whole pull list, fetched in concurrent batches from page 1.
+async fn pulls_all(
+    client: &reqwest::Client,
+    base: &str,
+    token: &str,
+    calls: Arc<AtomicUsize>,
+) -> Result<Vec<Value>, String> {
+    let mut out: Vec<Value> = Vec::new();
+    let mut page = 1usize;
+    loop {
+        let mut set = tokio::task::JoinSet::new();
+        for p in page..page + PAGE_BATCH {
+            let client = client.clone();
+            let base = base.to_owned();
+            let token = token.to_owned();
+            let calls = Arc::clone(&calls);
+            set.spawn(async move { fetch_pull_page(&client, &base, &token, p, &calls).await });
+        }
+        let mut done = false;
+        while let Some(result) = set.join_next().await {
+            let batch = result.map_err(|error| format!("pulls page: {error}"))??;
+            if batch.len() < PER_PAGE {
+                done = true;
+            }
+            out.extend(batch);
+        }
+        if done {
+            break;
+        }
+        page += PAGE_BATCH;
+    }
+    Ok(out)
+}
+
 async fn fetch_github(
     state: &AppState,
     token: &str,
@@ -238,7 +381,7 @@ async fn fetch_github(
         return Err("no HTTP client".to_owned());
     };
     let base = state.config.github_api_base.trim_end_matches('/');
-    let calls = std::sync::atomic::AtomicUsize::new(0);
+    let calls = Arc::new(AtomicUsize::new(0));
 
     // The issues list, newest first. Page 1 alone carries the ETag fast path: an unchanged
     // registry is one request, and the pull sweep never starts (#1135).
@@ -257,7 +400,7 @@ async fn fetch_github(
         .send()
         .await
         .map_err(|error| format!("issues page 1: {error}"))?;
-    calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    calls.fetch_add(1, Ordering::Relaxed);
     if response.status() == StatusCode::NOT_MODIFIED {
         let Some(previous) = previous else {
             return Err("github answered 304 with no cached snapshot".to_owned());
@@ -288,74 +431,15 @@ async fn fetch_github(
     // concurrently is what cuts the cold refresh from ~27 s to the slower of the two sweeps.
     // One shared budget keeps the total at MAX_CALLS; exceeding it is an error, never a short map.
     let (issue_rest, pulls) = tokio::join!(
-        async {
-            let mut rest: Vec<Value> = Vec::new();
-            let mut page = 2usize;
-            let mut full = first_count == PER_PAGE;
-            while full {
-                if calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= MAX_CALLS {
-                    return Err(format!("issues truncated at {MAX_CALLS} calls"));
-                }
-                let url = format!(
-                    "{base}/repos/{OWNER}/{REPO}/issues?state=all&per_page={PER_PAGE}&page={page}"
-                );
-                let response = client
-                    .get(url)
-                    .bearer_auth(token)
-                    .header(header::ACCEPT, "application/vnd.github+json")
-                    .header("X-GitHub-Api-Version", "2022-11-28")
-                    .header(header::USER_AGENT, "conveyor")
-                    .send()
-                    .await
-                    .map_err(|error| format!("issues page {page}: {error}"))?;
-                if !response.status().is_success() {
-                    return Err(format!("issues page {page}: {}", response.status()));
-                }
-                let batch: Vec<Value> = response
-                    .json()
-                    .await
-                    .map_err(|error| format!("issues page {page}: {error}"))?;
-                full = batch.len() == PER_PAGE;
-                rest.extend(batch);
-                page += 1;
-            }
-            Ok::<Vec<Value>, String>(rest)
-        },
-        async {
-            let mut pulls: Vec<Value> = Vec::new();
-            let mut page = 1usize;
-            loop {
-                if calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= MAX_CALLS {
-                    return Err(format!("pulls truncated at {MAX_CALLS} calls"));
-                }
-                let url = format!(
-                    "{base}/repos/{OWNER}/{REPO}/pulls?state=all&per_page={PER_PAGE}&sort=updated&direction=desc&page={page}"
-                );
-                let response = client
-                    .get(url)
-                    .bearer_auth(token)
-                    .header(header::ACCEPT, "application/vnd.github+json")
-                    .header("X-GitHub-Api-Version", "2022-11-28")
-                    .header(header::USER_AGENT, "conveyor")
-                    .send()
-                    .await
-                    .map_err(|error| format!("pulls page {page}: {error}"))?;
-                if !response.status().is_success() {
-                    return Err(format!("pulls page {page}: {}", response.status()));
-                }
-                let batch: Vec<Value> = response
-                    .json()
-                    .await
-                    .map_err(|error| format!("pulls page {page}: {error}"))?;
-                let count = batch.len();
-                pulls.extend(batch);
-                if count < PER_PAGE {
-                    break;
-                }
-                page += 1;
-            }
-            Ok::<Vec<Value>, String>(pulls)
-        }
+        issue_rest(
+            client,
+            base,
+            token,
+            2,
+            Arc::clone(&calls),
+            first_count == PER_PAGE,
+        ),
+        pulls_all(client, base, token, Arc::clone(&calls)),
     );
     issues.extend(issue_rest?);
     let pulls = pulls?;
