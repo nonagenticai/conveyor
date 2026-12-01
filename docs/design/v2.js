@@ -730,6 +730,9 @@ window.installV2 = function (api, enterprise) {
         cards,
         runs,
         project_activity: consoleActivity(projects, boards, cards, runs),
+        // The console reads the loaded live snapshot’s derived progress; it never computes a
+        // second progress model. Without a snapshot the field is null and the fallback applies.
+        progress: live && live.work ? live.work.progress : null,
       },
       measure: {},
       msp: cs.msp
@@ -878,7 +881,25 @@ window.installV2 = function (api, enterprise) {
     const candidate = selected ? D.programmeRows(data.programme, index, selected, data.msp) : null;
     // An id that names no programme falls back to the portfolio rather than an empty drill.
     const view = candidate && candidate.programme ? candidate : null;
-    const l1 = view ? null : D.portfolioRows(data.programme, index, Number.isFinite(clock) ? clock : Date.now(), data.msp);
+    // The snapshot’s derived progress (conveyor#1112/#1129): the L1 summary reads its portfolio
+    // total and each programme row carries its entry. A client that predates the field falls back
+    // to the summed rows; no client authors a percentage.
+    const progress = data.work ? data.work.progress : null;
+    const l1 = view
+      ? null
+      : D.portfolioRows(
+          data.programme,
+          index,
+          Number.isFinite(clock) ? clock : Date.now(),
+          data.msp,
+          progress,
+        );
+    const portfolio = progress ? progress.portfolio : null;
+    const portfolioTotal = portfolio
+      ? portfolio.state === "empty" || !portfolio.total
+        ? "no work packages"
+        : `${portfolio.done}/${portfolio.total} work packages`
+      : null;
     const rows = view
       ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
       : [...l1.programmes, ...l1.standalone];
@@ -916,7 +937,7 @@ window.installV2 = function (api, enterprise) {
             projects.length
           }</b> ${projects.length === 1 ? "project" : "projects"}</span><span><b>${projectFlight}</b> in flight</span><span><b>${
             projects.length - projectFlight
-          }</b> completed</span>`
+          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}`
     }<span>${E(spend)}</span></div>`;
     // L1's scorecard sits above the Gantt: the audit's standards record plus the delivery count.
     // A programme view carries the same record in its rails instead.
