@@ -1,0 +1,21 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "artifact_type_key": "business_use_case",
+  "authoring_key": "t19f-business_use_case-v1",
+  "model": "models/b_hld.uml.json",
+  "view": "view-use-case",
+  "title": "T19F — Business use-case diagram",
+  "purpose": "Who uses the decision forum and to what goal: the seats, the sitting, the policy version and the cadence forum.",
+  "scope": "T19F § HLD / business use case; T19's meeting lifecycle and T19F's bindings.",
+  "stakeholders": ["Board chair", "Board members", "Programme manager", "SRO / sponsoring group"],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use Case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    { "to": "solution_concept", "kind": "derivation" }
+  ]
+}

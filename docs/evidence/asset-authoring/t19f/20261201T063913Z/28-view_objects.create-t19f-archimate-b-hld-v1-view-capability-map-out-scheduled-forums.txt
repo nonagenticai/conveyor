@@ -1,0 +1,3 @@
+# out-scheduled-forums on T19F — Business capability map
+
+Action `view_objects.create`.

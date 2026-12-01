@@ -1,0 +1,3 @@
+# T19F — Business use-case diagram
+
+Action `architecture.artifacts_create` for type business_use_case at b/hld. Model 01a23057-adfb-762b-9efa-40154bba447f, view 01a23059-324a-7a9f-8685-45bb1b335ce1, graph 150a32c1c0b6.
