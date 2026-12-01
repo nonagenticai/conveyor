@@ -176,7 +176,7 @@ as a free text kind.
     diagram and never forge a human actor.
 
 **Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one
-binding per key; aliases only — a `.internal` name reds `no-private-refs`) and drive it with
+binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with
 `scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
