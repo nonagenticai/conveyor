@@ -2509,6 +2509,11 @@ window.CONVEYOR_OUTPUT_STANDARD = {
             "match": {
               "project_id": "$subject_id"
             }
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
           }
         ],
         "Decision": [
@@ -5512,7 +5517,7 @@ window.CONVEYOR_OUTPUT_STANDARD = {
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "user-stories",
       "sources": {
         "Personas": [
@@ -5601,7 +5606,7 @@ window.CONVEYOR_OUTPUT_STANDARD = {
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "acceptance-criteria",
       "sources": {
         "Scenarios": [
@@ -5661,13 +5666,21 @@ window.CONVEYOR_OUTPUT_STANDARD = {
         ],
         "Waivers": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
+            "kind": "computed",
+            "name": "waiver_status"
+          },
+          {
+            "kind": "rows",
+            "file": "architecture.json",
+            "pointer": "/waivers",
             "match": {
-              "category": "acceptance-criteria",
-              "scope": "subject"
+              "project_id": "$subject_id"
             }
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "No waiver is recorded for this project: its compliance position is carried by the findings and the decision, and a waiver would be the programme's forbidden disposition (ADR 0012)."
           }
         ]
       },
@@ -5692,7 +5705,7 @@ window.CONVEYOR_OUTPUT_STANDARD = {
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "definition-of-ready",
       "sources": {
         "Independent": [
@@ -5802,7 +5815,7 @@ window.CONVEYOR_OUTPUT_STANDARD = {
       "level": "project",
       "subject_kind": "project",
       "mandatory": true,
-      "spec": "§8.5",
+      "spec": "§5.8",
       "document_category": "definition-of-done",
       "sources": {
         "Acceptance criteria": [

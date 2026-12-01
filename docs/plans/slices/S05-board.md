@@ -170,7 +170,7 @@ test -z "$(psql "$DATABASE_URL" -tAc "select tablename from pg_tables where sche
 | b | one winner | two clients move one card with the same `If-Match`: one 200, one **412 with the current representation**; `version` +1 |
 | c | 1k load | `GET /api/boards/{id}/cards?limit=200` p95 **≤ 120 ms** at 20 rps; 1,000 cards in 5 pages **≤ 500 ms**, no sort in Rust |
 | d | webhook shape | `{event,data,prevData,user}` exactly; `event` is the register type (`card.moved`), `data.list_id` the new lane and `prevData.list_id` the old. Planka's `cardUpdate`/`listId` spelling is a deferred cutover adapter (S14), not the emitter's vocabulary |
-| e | SSE | a second client on `board:{id}` gets `card.moved` **≤ 200 ms** after the mover's 200, live and on replay |
+| e | SSE | a second client on `board:{id}` gets `card.moved` **live** — proven structurally by the `stream.live` control frame, which the server emits only after its replay loop exits, so the doorbell is then the only delivery source — and on replay; the delivery is **≤ 5 s** of its event row as a sanity ceiling, with the measured value printed — the 200 ms observation of 2026-11-15 is recorded, not gated (owner ruling 2026-11-29, #1008) |
 | f | no second store | `\dt` shows one `comment`, one `board_membership`; no `card_membership`, no `attachment` |
 
 ## 8. Traps

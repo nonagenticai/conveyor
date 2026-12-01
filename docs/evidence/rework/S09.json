@@ -12,7 +12,7 @@
     {
       "check": "project_baseline",
       "description": "the scope baseline is approved; the close gate reads the approved row",
-      "detail": "baseline 01a219da-1919-75c5-97c0-6c9e766306df approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "detail": "baseline 01a223f2-df5b-746a-b513-f32d84c6fba4 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
       "id": "S09-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a219d9-f671-708a-b28f-063e7e79e6ec approved by board decision 01a219d9-f717-73ba-9c86-18adeeecd4ef about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a223f2-74eb-7be6-9482-fc9b7a210c68 approved by board decision 01a223f2-7be5-77a4-a4d6-b98249a0e001 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "id": "S09-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a219da-2fcd-78b3-9d0b-4159efee9baa (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a223f3-489c-7ee9-9453-0240acde63fa (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "S09-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a21a0c-a5cb-7976-82a9-2328b3f6bb31 decided by a distinct approver",
+      "detail": "latest closure gate 01a223f4-6472-7567-b28e-3bf40a4d6025 decided by a distinct approver",
       "id": "S09-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -106,7 +106,7 @@
     {
       "check": "lessons",
       "description": "the tranche retro produced at least one lesson",
-      "detail": "lesson 01a216d0-e31c-7ac3-a21c-9336873a946e carries a statement and evidence from the tranche-4 retro",
+      "detail": "lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro",
       "id": "S09-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-11-26T22:49:35.141380+00:00",
+  "generated_at": "2026-11-28T21:44:34.685619+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
   "project": "S09",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T22:48:49.950980+00:00",
-    "git_sha": "18276de5e8ad4d19fa4c783109dbada1aa107be9",
-    "path": "retained-snapshot/18276de5e8ad4d19fa4c783109dbada1aa107be9"
+    "generated_at": "2026-11-28T21:38:27.723616+00:00",
+    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
   },
   "verdict": "green",
   "warnings": []

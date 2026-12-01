@@ -41,11 +41,11 @@
         <div><dt>SPEC</dt><dd>§8.3</dd></div>
         <div><dt>Gate</dt><dd>not recorded</dd></div>
         <div><dt>Package</dt><dd><code>std-msp-programme-strategies-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-28T17:09:25.880434+00:00 · 9485d08c3a4e</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-30T16:06:23.579829+00:00 · b84e4ea26f91</dd></div>
       </dl>
       <h2>Information strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-source">Source: <code>artefacts.json#/documents</code> — 421 row(s)</p>
+<p class="std-source">Source: <code>artefacts.json#/documents</code> — 1445 row(s)</p>
 <ul>
 <li>The programme site is live</li>
 <li>Vision and mandate</li>
@@ -56,57 +56,57 @@
 <li>Reuse map</li>
 <li>Project brief template</li>
 <li>Architecture and analysis pack — current state, options, risks</li>
+<li>Project Brief — SPEC-V2 (retrospective, 2026-11-26)</li>
 <li>T12 — One organisation loop</li>
 <li>T15 — Tool authoring and BYO</li>
-<li>T17 — Tenant asset authoring</li>
 </ul><h2>Risk strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 33 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 154 row(s)</p>
 <ul>
+<li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>A projection reads a second source and the four surfaces drift apart <span class="std-state">open</span></li>
 <li>An approved imported action is executable by a tenant that should not see it <span class="std-state">open</span></li>
-<li>A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review <span class="std-state">open</span></li>
-<li>A gate can still be self-approved if the approver identity is reused <span class="std-state">open</span></li>
-<li>An in-place baseline edit would erase the agreed scope <span class="std-state">open</span></li>
-<li>The rework could drift into new scope <span class="std-state">open</span></li>
-<li>The retrospective record cannot replay each PM run <span class="std-state">open</span></li>
-<li>The T13 catalogue actions and published toolkits are unbuilt: eleven of the design&#x27;s twelve catalogue actions and both toolkits are absent <span class="std-state">open</span></li>
-<li>Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile <span class="std-state">open</span></li>
-<li>The governed call path&#x27;s guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced <span class="std-state">open</span></li>
-<li>The approved destructive execution path is not proved — only its refusal is <span class="std-state">open</span></li>
-<li>The storage round trip falls back to the in-memory store, so live MinIO stays unproved <span class="std-state">open</span></li>
+<li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
+<li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
+<li>The seven gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul><h2>Issue strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 30 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 132 row(s)</p>
 <ul>
+<li>No open issue is recorded at project level <span class="std-state">closed</span></li>
+<li>Planka&#x27;s database cannot evidence usage: four boards and five test cards <span class="std-state">open</span></li>
+<li>The execution census covers three days, so it cannot answer quarterly use <span class="std-state">open</span></li>
+<li>No issue row recorded at project level <span class="std-state">closed</span></li>
+<li>No open issue against this project&#x27;s acceptance; delivery tracked by #2 <span class="std-state">closed</span></li>
 <li>Out-of-sequence closure accepted as a retrospective exception (S03) <span class="std-state">accepted</span></li>
 <li>The parity contract does not yet name S04&#x27;s actions <span class="std-state">open</span></li>
 <li>The pre-rework receipt was red on the delivery contract and the artefact set <span class="std-state">open</span></li>
 <li>Out-of-sequence closure accepted as a retrospective exception (S05) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S06b) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S06c) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S06d) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S07) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S08) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S09) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S10) <span class="std-state">accepted</span></li>
-<li>Out-of-sequence closure accepted as a retrospective exception (S11) <span class="std-state">accepted</span></li>
+<li>The close preceded tranche 4&#x27;s authorisation by three days and rests only on an accepted P0 exception <span class="std-state">open</span></li>
+<li>The Planka fork is absent, so the per-event envelope and List.type transitions stay unverified <span class="std-state">open</span></li>
+<li>The record claims built but carries no Phase-G compliance review or acceptance run <span class="std-state">open</span></li>
 </ul><h2>Monitoring strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-source">Source: <code>msp.json#/cadences</code> — 25 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/cadences</code> — 57 row(s)</p>
 <ul>
 <li>01a1ff21-7354-7777-996b-4c8cb12f25e9 <span class="std-state">materialised</span></li>
 <li>01a1ff74-9819-72dc-a1f2-e102c73e9672 <span class="std-state">materialised</span></li>
+<li>01a22b54-cec0-7c47-811d-cb3bef2c4455 <span class="std-state">planned</span></li>
+<li>01a22b97-16da-7c3e-a1c5-a61f3d37996f <span class="std-state">planned</span></li>
+<li>01a22c6a-0576-7ac4-8806-e7d038095ba3 <span class="std-state">planned</span></li>
+<li>01a22d25-7650-7db0-b050-ff358e7eab89 <span class="std-state">planned</span></li>
 <li>01a2004a-87d8-77e9-b06a-171361548e38 <span class="std-state">materialised</span></li>
 <li>01a20280-ef3f-7aac-8fad-3840a7995847 <span class="std-state">materialised</span></li>
 <li>01a202a1-f4ee-7acc-8e57-50ac6f0417fd <span class="std-state">materialised</span></li>
 <li>01a22213-f19a-784a-a2da-7aad4577ddda <span class="std-state">materialised</span></li>
-<li>01a210c9-0d47-7473-8339-7ea7648e59e9 <span class="std-state">awaiting_approval</span></li>
-<li>01a1ff21-33f0-7e5a-bafc-b09b6fc73c13 <span class="std-state">awaiting_approval</span></li>
-<li>01a1ff73-df1f-78c5-8793-101de5a3dd60 <span class="std-state">awaiting_approval</span></li>
-<li>01a2004a-51f4-7482-b5f8-455a4bd371b5 <span class="std-state">awaiting_approval</span></li>
-<li>01a20280-a739-7bb9-823f-232f34b32aaa <span class="std-state">awaiting_approval</span></li>
-<li>01a202a1-dbb9-7e49-b64a-cf97c3fab095 <span class="std-state">awaiting_approval</span></li>
+<li>01a22860-62f6-7bae-b832-3e772f6e575b <span class="std-state">planned</span></li>
+<li>01a22792-6752-7757-800e-3f4a35c95177 <span class="std-state">materialised</span></li>
 </ul><h2>Communications strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
 <p class="std-source">Source: <code>msp.json#/stakeholder_profiles</code> — 6 row(s)</p>
@@ -119,7 +119,7 @@
 <li>The tenant&#x27;s jobs (the organisation)</li>
 </ul><h2>Quality strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
-<p class="std-source">Source: <code>work.json#/approvals</code> — 200 row(s)</p>
+<p class="std-source">Source: <code>work.json#/approvals</code> — 790 row(s)</p>
 <ul>
 <li>01a1f7fc-d2ec-7137-b28e-12217dd7618d <span class="std-state">approved</span></li>
 <li>01a1fbb1-43b4-7c55-ae77-493c426731fa <span class="std-state">approved</span></li>
@@ -134,26 +134,26 @@
 <li>01a1ff31-4403-7988-a64b-796300ce7102 <span class="std-state">approved</span></li>
 <li>01a1ff31-7348-7c52-b06f-e57cf09796e9 <span class="std-state">approved</span></li>
 </ul>
-<p class="std-source">Source: <code>architecture.json#/compliance_reviews</code> — 32 row(s)</p>
+<p class="std-source">Source: <code>architecture.json#/compliance_reviews</code> — 74 row(s)</p>
 <ul>
-<li>01a2222d-92b1-79f6-8bda-562ea44260e7</li>
-<li>01a22226-5d88-734b-8f8a-4b4a91d097f8</li>
-<li>01a22221-301c-73a8-a3f4-7b0db1beb62c</li>
-<li>01a2221c-78ad-75bf-8fb7-69678a50f6b8</li>
-<li>01a22212-348f-7e7f-b8b0-8c04b537cec0</li>
-<li>01a22212-2ca1-7e78-ac7d-a5f686e285a7</li>
-<li>01a22212-253a-7fe8-92de-897d7da4b689</li>
-<li>01a22212-1d23-7719-a54c-be3269d39f1f</li>
-<li>01a21d2c-c669-79fa-9fe8-4721bbca9f45</li>
-<li>01a210be-4ded-728e-96ba-d4805b5f9b29</li>
-<li>01a210be-3a02-75f3-b39d-5309d7a2cd92</li>
-<li>01a20ceb-66b2-75a4-ac9f-6ceae8ab187d</li>
+<li>01a22d2c-11cc-71a4-81a3-c7544eb59121</li>
+<li>01a22c71-361f-7f6e-84b6-6956c609bf6e</li>
+<li>01a22bb2-f8c5-70d8-8bcd-a550fecaab08</li>
+<li>01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc</li>
+<li>01a22b9d-79cd-7b3b-9e46-152b689160bd</li>
+<li>01a22b69-1223-749e-80d1-cf16176f2cb6</li>
+<li>01a22b5c-66cd-7d6c-a741-e4f9339e9778</li>
+<li>01a22b3e-1d4a-76c7-82ad-50aa57b6d3d3</li>
+<li>01a22b30-cf89-7a71-95c0-617d3cae2afe</li>
+<li>01a22b26-7378-7328-81cf-de2f8c8a629f</li>
+<li>01a22942-8b1e-716b-87f1-5eb8830dd84f</li>
+<li>01a22939-a6bd-7ead-bcad-ff1cad4e15ae</li>
 </ul><h2>Resource strategy</h2>
 <p class="std-intent">The record the section derives from, or an explicit absence.</p>
 <p class="std-source">Source: <code>programme.json#/projects</code> — 52 row(s)</p>
 <ul>
 <li>Publish the SPEC_V2 studio design pack, live <span class="std-state">closed</span></li>
-<li>The Gemba Walk — a separate game-style client <span class="std-state">active</span></li>
+<li>The Gemba Walk — a separate game-style client <span class="std-state">closed</span></li>
 <li>Programme definition — vision, blueprint, plan and project briefs <span class="std-state">closed</span></li>
 <li>CI, runners and platform <span class="std-state">active</span></li>
 <li>Usage inventory → parity/parity.yaml <span class="std-state">closed</span></li>
@@ -161,7 +161,7 @@
 <li>Skeleton — workspace, tenancy, auth, jobs, SSE <span class="std-state">closed</span></li>
 <li>Domain and schema — aggregates, state machines, baseline domain migration <span class="std-state">closed</span></li>
 <li>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest <span class="std-state">closed</span></li>
-<li>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE <span class="std-state">closed</span></li>
+<li>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE <span class="std-state">active</span></li>
 <li>Control plane — claims, runs, approvals, andon, comms and notifications <span class="std-state">active</span></li>
 <li>mcp_server signed channel — both directions <span class="std-state">archived</span></li>
 </ul>

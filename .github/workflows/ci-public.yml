@@ -47,9 +47,9 @@ jobs:
   # missing and the PR unmergeable. An empty or unreadable diff is not a docs-only licence —
   # it runs the full suite.
   #
-  # `generated_only` is the automation fast path: a change whose every path is the generated set
-  # (`seed/programme.json`, `docs/design/data/**`, `docs/design/docs/**` — the `issue-registry.yml`
-  # dirty gate) skips the Rust suite and the image builds on a PR and on the queue. It NEVER skips
+  # `generated_only` is the generated-data fast path: a change whose every path is the generated
+  # set (`seed/programme.json`, `docs/design/data/**`, `docs/design/docs/**`) skips the Rust suite
+  # and the image builds on a PR and on the queue. It NEVER skips
   # on a push to main: the Dockerfile bakes `docs/design/**` into the server image and
   # `seed/programme.json` is compiled in (`crates/store/src/seed_programme.rs`), so main must build
   # and publish the image that carries them. The 8 service images carry neither, so
@@ -260,7 +260,7 @@ jobs:
           set -euo pipefail
           version=1.10.1
           sha=c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
-          curl -fsSL -o "$RUNNER_TEMP/betterleaks.tgz" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/betterleaks.tgz" \
             "https://github.com/betterleaks/betterleaks/releases/download/v${version}/betterleaks_${version}_linux_x64.tar.gz"
           echo "${sha}  $RUNNER_TEMP/betterleaks.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/betterleaks.tgz" -C "$RUNNER_TEMP" betterleaks
@@ -292,6 +292,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
+      # so a missed mirror fails here — in the required lint context — instead of consuming a
+      # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
+      # `registry.len()` literal. The self-test replays both reds as fixtures.
+      - name: registry invariants (a new action must touch its mirrors)
+        run: |
+          python3 scripts/check-registry-invariants.py --self-test
+          python3 scripts/check-registry-invariants.py
+
       - name: actionlint (pinned release tarball, checksum verified)
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -300,7 +309,7 @@ jobs:
           set -euo pipefail
           tmp="$(mktemp -d)"
           url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 --max-time 60 "$url" -o "$tmp/actionlint.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 60 "$url" -o "$tmp/actionlint.tar.gz"
           echo "${ACTIONLINT_SHA256}  $tmp/actionlint.tar.gz" | sha256sum -c -
           tar -xzf "$tmp/actionlint.tar.gz" -C "$tmp" actionlint
           "$tmp/actionlint" -color
@@ -349,41 +358,14 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
+      # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
+      # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
+      # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
+      # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
       - name: the pack's data and claims
-        run: |
-          python3 scripts/build-coverage.py --check
-          python3 scripts/build-v2-coverage.py --check
-          python3 scripts/audit-programme-conformance.py --self-test
-          python3 scripts/audit-programme-conformance.py --check-standard
-          python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out "$RUNNER_TEMP/conformance"
-          python3 scripts/check-output-standard.py --self-test
-          python3 scripts/check-output-standard.py
-          python3 scripts/generate-standards.py --self-test
-          python3 scripts/generate-standards.py --check --snapshot docs/design/data
-          docs/design/scripts/publish-standards.sh --check
-          bash scripts/ci/tests/standards_pack.sh
-          bash scripts/ci/tests/publish_audit.sh
-          bash scripts/ci/tests/build_docs_preserve.sh
-          bash scripts/ci/tests/walk_coverage.sh
-          python3 scripts/ci/board.py --self-test
-          python3 scripts/proof/collect_units.py --self-test
-          node docs/design/scripts/check-coverage.cjs --self-test
-          node docs/design/scripts/check-data.cjs
-          node docs/design/scripts/check-delivery.cjs
-          node docs/design/scripts/check-standards.cjs --self-test
-          node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design
-          node docs/design/scripts/check-outputs.cjs --self-test
-          node docs/design/scripts/check-outputs.cjs
-          node docs/design/scripts/check-docs.cjs
-          python3 docs/design/scripts/build-docs.py --check
+        run: bash scripts/ci/design-pack.sh --data
       - name: the pack's surfaces
-        run: |
-          node docs/design/scripts/check-console.cjs
-          node docs/design/scripts/check-v2.cjs
-          node docs/design/scripts/check-studio.cjs
-          node docs/design/scripts/check-learning.cjs
-          node docs/design/scripts/check-workbench.cjs
-          node docs/design/scripts/check-architecture.cjs
+        run: bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
@@ -405,10 +387,23 @@ jobs:
     # The suite skips on a generated-only PR or queue entry; it still runs on a push to main,
     # because the Dockerfile bakes the design data and the seed into the image that is built there.
     if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.checks_skip != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
-    runs-on: ubuntu-latest
+    # THE ESTATE POOL AUGMENTS THE FREE GITHUB-HOSTED RUNNERS; IT NEVER REPLACES THEM
+    # (#1122, corrected 2026-12-01). Shard 1 stays on ubuntu-latest and shard 2 runs on the
+    # estate's one-big-build pool (arc-rust-xl: a 96Gi work volume, one job at a time; runner
+    # group arc-trusted, the only group that allows public repositories). Both shards then run
+    # in PARALLEL across the two pools, so each trusted run spends ONE of the org's 20
+    # concurrent GitHub-hosted jobs instead of two. Measured 2026-11-30: a GitHub-hosted shard is
+    # ~19 min with rust-cache; the estate shard is ~23 min warm and ~64 min cold (this
+    # workspace's cold build exceeds 48Gi — arc-large evicted it at 20, 28 and 48Gi). Routing
+    # BOTH shards to arc-rust-xl made a run ~6x slower (two jobs serialized on maxRunners 1).
+    # A pull_request from a FORK keeps BOTH shards on ubuntu-latest: fork code never executes on
+    # the self-hosted pool.
+    runs-on: >-
+      ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-rust-xl' || 'ubuntu-latest' }}
     timeout-minutes: 120
-    # TWO SHARDS, because the suite was 729 s of a 917 s job and a public repo's GitHub-hosted
-    # runner is free: splitting the tests shortens the WALL CLOCK, which caching alone does not.
+    # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
+    # WALL CLOCK, which caching alone does not. Each shard is one job; shard 2 is the one the
+    # estate pool carries (see runs-on above), so a trusted run uses one runner per pool.
     # fmt, clippy, doctests, the audit and the contract fixtures stay on shard 1 — `nextest`
     # cannot partition doctests, and running them on both would run them twice.
     strategy:
@@ -417,6 +412,13 @@ jobs:
         shard: [1, 2]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # Sized to the runner that carries the shard. The estate runner's container is capped at
+      # 16Gi, and four concurrent rustc processes on this workspace OOM-killed a shard's runner
+      # on the first routed run (2026-11-30), so the estate shard gets two jobs; nextest gets the
+      # same cap because four suites each holding a Postgres is a second memory peak. A
+      # GitHub-hosted shard has no such cap and keeps the default (4, matching its 4 CPUs).
+      CARGO_BUILD_JOBS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
+      NEXTEST_TEST_THREADS: ${{ (matrix.shard == 2 && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && '2' || '4' }}
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one,
@@ -434,6 +436,15 @@ jobs:
       - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
         run: |
           set -euo pipefail
+          # GitHub-hosted images ship rustup; the estate's ARC runner image does not (#1122).
+          # Bootstrap only when missing, and export the cargo bin dir so every later step sees the
+          # toolchain. `rustup show` then installs the channel rust-toolchain.toml pins.
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --default-toolchain none --profile minimal --no-modify-path
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
           rustup show
           rustc --version
           want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
@@ -517,6 +528,17 @@ jobs:
         if: matrix.shard == 1
         run: bash scripts/ci/tests/issue_dor.sh
 
+      # A transient GitHub 618 must not red this required context. The checker proves every
+      # release download carries the retry set; the loopback proof shows the set retries the
+      # exact 618 observed on main (run 46510454989). Sub-second; shard 1 only.
+      - name: release fetches retry (self-test + scan + 618 proof)
+        if: matrix.shard == 1
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/check-release-fetch.py --self-test
+          python3 scripts/ci/check-release-fetch.py
+          bash scripts/ci/tests/release_fetch_retry.sh
+
       - name: cargo fmt
         if: matrix.shard == 1
         run: cargo fmt --all -- --check
@@ -533,7 +555,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/nextest.tgz" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
@@ -551,7 +573,7 @@ jobs:
         if: matrix.shard == 1
         run: |
           set -euo pipefail
-          curl -fsSL -o "$RUNNER_TEMP/audit.tgz" \
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/audit.tgz" \
             "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.22.2/cargo-audit-x86_64-unknown-linux-musl-v0.22.2.tgz"
           echo "7fb9497f8594b389e5fce5ef9b92db08432996895b2e0c5a0167a69ed445c428  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP"
@@ -580,7 +602,10 @@ jobs:
           # The base repository's main, never the fork's: a fork PR's `origin` is the fork.
           git fetch --no-tags "https://github.com/${GITHUB_REPOSITORY}.git" \
             main:refs/remotes/base/main
-          python3 scripts/check-evidence-ratchet.py --base base/main
+          # The base is where this branch diverged from main, not main's moving tip: a branch cut
+          # before main resolved rows must not be charged with main's later progress.
+          BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          python3 scripts/check-evidence-ratchet.py --base "$BASE"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for every shard and the evidence ratchet, so the ruleset never has to know how many

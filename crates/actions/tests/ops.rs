@@ -777,10 +777,54 @@ async fn the_tenant_policy_sets_the_quorum() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_four_write_verbs_are_callable_and_read_back() {
     let _env = env_lock().await;
-    let (pg, running, seeded, _board, _lane) = fixture().await;
+    let (pg, running, seeded, board, _lane) = fixture().await;
     let (base, patches) = stub_api().await;
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "test-token");
+
+    // T7 (#958): the cluster writes are toolkit operations. The operator path is `tools.call`
+    // under a run's binding — the binding supplies the namespace, so a caller cannot name one —
+    // and the broker forwards the verb's own approval to the destination's gate.
+    let (status, body) = running
+        .invoke("toolkits.publish", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the embedded toolkits: {body}");
+    let board_id = Uuid::parse_str(&board).expect("board id");
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("a scoped write");
+    let project_id: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM board WHERE id = $1 AND tenant_id = $2")
+            .bind(board_id)
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the fixture board's project");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the run");
+    tx.commit().await.expect("commit the run");
+    let (status, body) = running
+        .invoke(
+            "tool_bindings.create",
+            TOKEN,
+            json!({
+                "run_id": run_id,
+                "toolkit_key": "ops",
+                "effect_ceiling": "destructive",
+                "namespace": "conveyor",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bind the ops toolkit: {body}");
 
     let cases = [
         (
@@ -803,8 +847,16 @@ async fn the_four_write_verbs_are_callable_and_read_back() {
         ),
     ];
     for (action, input, check) in cases {
+        let gate =
+            support::approved_gate(&pg, seeded.tenant, &running, TOKEN, action, &input).await;
         let (status, body) = running
-            .invoke_gated(&pg, seeded.tenant, action, TOKEN, input, None)
+            .invoke_approved_keyed(
+                "tools.call",
+                TOKEN,
+                json!({"run_id": run_id, "tool": action, "input": input}),
+                &format!("four-verbs:{action}"),
+                gate,
+            )
             .await;
         assert_eq!(status, 200, "{action}: {body}");
         let checks = output(&body)["checks"]

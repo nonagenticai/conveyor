@@ -24,3 +24,6 @@ scripts/private_refs.py:->                             # the rule table in the d
 scripts/fixtures/private-refs.json:"input"             # the shared fixture names the patterns it proves
 crates/pack/src/snapshot.rs:regex::Regex::new          # the renderer's redaction rules, not a reference
 crates/pack/src/snapshot.rs:"(hp1|hp2|mf1|worker3|mini1|mini2)" => # the renderer's replacement table
+crates/api/tests/issues.rs:strato-vps                  # U1's redaction proof: the test asserts this is scrubbed
+crates/api/tests/issues.rs:nonagenticai/gitops-production  # U1's redaction proof: the org link is stripped
+scripts/walk-local.sh:host\.docker\.internal               # the Docker host-gateway alias, not estate infrastructure

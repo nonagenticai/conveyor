@@ -1,6 +1,393 @@
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/rework-project.py --project T19 --content docs/evidence/rework/tranche-4/rework-content-T19.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/rework-project.py --project T19 --content docs/evidence/rework/tranche-4/rework-content-T19.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd
 
-  01 projects.reopen ok
+  01 projects.programme_meta ok
+  02 projects.reopen ok
+  03 projects.charter ok
+  04 approvals.decide ok
+  closure outputs: already ['closure-review']
+  SoAW: already live
+  05 documents.compose ok
+  06 documents.publish ok
+  07 architecture.artifacts_supersede ok
+  08 architecture.artifacts_update ok
+  09 architecture.artifacts_approve ok
+  artefact: T19 — Stakeholder map re-versioned, bound and documented
+  10 documents.compose ok
+  11 documents.publish ok
+  12 architecture.artifacts_supersede ok
+  13 architecture.artifacts_update ok
+  14 architecture.artifacts_approve ok
+  artefact: T19 — Drivers, goals and objectives re-versioned, bound and documented
+  15 documents.compose ok
+  16 documents.publish ok
+  17 architecture.artifacts_supersede ok
+  18 architecture.artifacts_update ok
+  19 architecture.artifacts_approve ok
+  artefact: T19 — Requirements catalog re-versioned, bound and documented
+  20 documents.compose ok
+  21 documents.publish ok
+  22 architecture.artifacts_supersede ok
+  23 architecture.artifacts_update ok
+  24 architecture.artifacts_approve ok
+  artefact: T19 — Solution concept re-versioned, bound and documented
+  25 documents.compose ok
+  26 documents.publish ok
+  27 architecture.artifacts_supersede ok
+  28 architecture.artifacts_update ok
+  29 architecture.artifacts_approve ok
+  artefact: T19 — Business capability map re-versioned, bound and documented
+  30 documents.compose ok
+  31 documents.publish ok
+  32 architecture.artifacts_supersede ok
+  33 architecture.artifacts_update ok
+  34 architecture.artifacts_approve ok
+  artefact: T19 — Data entity catalog re-versioned, bound and documented
+  35 documents.compose ok
+  36 documents.publish ok
+  37 architecture.artifacts_supersede ok
+  38 architecture.artifacts_update ok
+  39 architecture.artifacts_approve ok
+  artefact: T19 — Technology standards re-versioned, bound and documented
+  40 architecture.artifacts_link ok
+  41 architecture.artifacts_link ok
+  42 architecture.artifacts_link ok
+  43 architecture.artifacts_link ok
+  44 architecture.artifacts_link ok
+  45 architecture.artifacts_link ok
+  46 architecture.artifacts_link ok
+  47 architecture.artifacts_link ok
+  48 architecture.artifacts_link ok
+  document architecture-artifact: already present and published
+  49 documents.compose ok
+  50 documents.publish ok
+  document user-stories: published
+  51 documents.compose ok
+  52 documents.publish ok
+  document acceptance-criteria: published
+  53 documents.compose ok
+  54 documents.publish ok
+  document definition-of-ready: published
+  55 documents.compose ok
+  56 documents.publish ok
+  document definition-of-done: published
+  document inception-analysis: already present and published
+  57 documents.compose ok
+  58 documents.publish ok
+  document architecture-analysis: published
+  document architecture-design: already present and published
+  59 documents.compose ok
+  60 documents.publish ok
+  document statement-of-architecture-work: published
+  61 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  62 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  63 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  64 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  65 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  66 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  67 architecture.artifacts_link ok
+  artefact: carried the superseded row's links onto the repair
+  68 architecture.contracts_supersede ok
+  69 architecture.contracts_request ok
+  70 architecture.board_decide ok
+  71 architecture.contracts_approve ok
+  delivery contract: revised to carry the authored body
+  72 registers.create ok
+  73 registers.create ok
+  74 registers.create ok
+  75 registers.create ok
+  76 registers.create ok
+  77 registers.create ok
+  78 registers.create ok
+  79 registers.create ok
+  80 registers.create ok
+  81 registers.create ok
+  82 registers.create ok
+  83 registers.create ok
+  benefit transitions: none in the content
+  84 projects.baseline ok
+  85 projects.baseline ok
+  86 approvals.decide ok
+  87 projects.baseline ok
+  88 approvals.decide ok
+  89 documents.compose ok
+  90 documents.publish ok
+  91 documents.publish ok
+  92 documents.update ok
+  93 documents.publish ok
+  project-brief output: body corrected and republished
+  94 documents.publish ok
+  95 documents.update ok
+  96 documents.publish ok
+  evidence output: body corrected and republished
+  97 architecture.reviews_record ok
+  98 wbs.update ok
+  99 cadences.credit_demo ok
+  100 approvals.decide ok
+  101 changes.request ok
+  102 registers.update ok
+  103 approvals.decide ok
+  record fixes: none in the content
+  104 approvals.request ok
+  105 approvals.decide ok
+  106 cards.comment ok
+  107 cards.move ok
+  108 cards.move ok
+  card cleared: std-togaf-phase-e-t19-e:T19
+  109 approvals.request ok
+  110 approvals.decide ok
+  111 cards.comment ok
+  112 cards.move ok
+  113 cards.move ok
+  card cleared: std-togaf-phase-g-t19-g:T19
+  114 approvals.request ok
+  115 approvals.decide ok
+  116 cards.comment ok
+  117 cards.move ok
+  118 cards.move ok
+  card cleared: std-togaf-phase-h-t19-h:T19
+  119 approvals.request ok
+  120 approvals.decide ok
+  121 cards.comment ok
+  122 cards.move ok
+  123 cards.move ok
+  card cleared: std-togaf-compliance-review-t19:T19
+  124 approvals.request ok
+  125 approvals.decide ok
+  126 cards.comment ok
+  127 cards.move ok
+  128 cards.move ok
+  card cleared: std-togaf-phase-b-t19-b:T19
+  129 approvals.request ok
+  130 approvals.decide ok
+  131 cards.comment ok
+  132 cards.move ok
+  133 cards.move ok
+  card cleared: std-togaf-phase-c-t19-c:T19
+  134 approvals.request ok
+  135 approvals.decide ok
+  136 cards.comment ok
+  137 cards.move ok
+  138 cards.move ok
+  card cleared: std-togaf-phase-d-t19-d:T19
+  139 approvals.request ok
+  140 approvals.decide ok
+  141 cards.comment ok
+  142 cards.move ok
+  143 cards.move ok
+  card cleared: std-togaf-phase-f-t19-f:T19
+  card discharge: 8 card(s) cleared of 458 open package(s)
+  144 projects.close_request ok
+  145 approvals.decide ok
+  146 approvals.request ok
+  147 approvals.decide ok
+
+rework: projects.close refused at act 148: error: projects.close refused (409): project T19 cannot close until its mandatory artefacts exist (missing: project-registers, project-wbs)
+FAILED: projects.close: transport exited 1
+
+[exit 1]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T19 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-vqiwnj8_/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-vqiwnj8_/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T19-bodies --local-bin /tmp/t14-live/bin.sh
+
+{
+  "schema": "artefact-publication/v1",
+  "applied": [
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "change-control",
+      "document_id": "01a2240b-de49-7155-b214-f1f82279c743",
+      "natural_key": "artefact:T19:change-control:7b3fa1cd9a197c8d",
+      "body_sha256": "7b3fa1cd9a197c8db3e39abd530cb4c32505d538e75eccf9725c5dce589ef47a"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "compliance-review",
+      "document_id": "01a2240b-ef6a-7128-9247-2f320701092b",
+      "natural_key": "artefact:T19:compliance-review:ce840660d18c97a4",
+      "body_sha256": "ce840660d18c97a419127ead55437773272505d77a61e1f66e66b1ada2ca85a4"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "delivery-contract",
+      "document_id": "01a2240c-018a-73ba-8f17-74d800c5bd61",
+      "natural_key": "artefact:T19:delivery-contract:56b4d6ef6991a396",
+      "body_sha256": "56b4d6ef6991a396dcb75a29236bf49de8da4ccc97389e97c92d38bb142f1ffc"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "project-baseline",
+      "document_id": "01a2240c-1276-779f-a692-3e8a2075f52f",
+      "natural_key": "artefact:T19:project-baseline:8281fa9654b1bf21",
+      "body_sha256": "8281fa9654b1bf21395ed168fc14796b37be82e0fe01dc5617bee1613e738663"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "project-registers",
+      "document_id": "01a2240c-24d9-7320-93a1-cf13dbfc509d",
+      "natural_key": "artefact:T19:project-registers:02db5fef1db6548f",
+      "body_sha256": "02db5fef1db6548ffd2a0f4a7f333015b31c70c1d191c8a3c82107f9562d9a7e"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "project-wbs",
+      "document_id": "01a2240c-3550-7005-bb7f-652f2bab28a2",
+      "natural_key": "artefact:T19:project-wbs:f42de98931fb7080",
+      "body_sha256": "f42de98931fb7080378316aed1a5929b13065bc293d9f6fd64bd8815d178e0e5"
+    }
+  ],
+  "skipped": [
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "architecture-artifact",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "architecture-design",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "closure-review",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "inception-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "project-brief",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "statement-of-architecture-work",
+      "mandatory": true,
+      "trigger": null,
+      "state": "stale"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "user-stories",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "statement-of-intent",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Intended use' has a source that resolves to zero rows"
+      }
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "waiver",
+      "mandatory": false,
+      "trigger": null,
+      "state": "due",
+      "refusal": {
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
+      }
+    }
+  ],
+  "counts": {
+    "due": 8,
+    "present": 0,
+    "missing-edge": 0,
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
+  }
+}
+
+
+[exit 1]
+
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/rework-project.py --project T19 --content docs/evidence/rework/tranche-4/rework-content-T19.json --tranche-label tranche 4 --demo-cadence 01a202a1-f4ee-7acc-8e57-50ac6f0417fd
+
+  reopen: not needed
   charter: already approved
   closure outputs: already ['closure-review']
   SoAW: already live
@@ -11,6 +398,7 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   artefact: T19 — Business capability map already present
   artefact: T19 — Data entity catalog already present
   artefact: T19 — Technology standards already present
+  01 architecture.artifacts_link ok
   02 architecture.artifacts_link ok
   03 architecture.artifacts_link ok
   04 architecture.artifacts_link ok
@@ -19,8 +407,15 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   07 architecture.artifacts_link ok
   08 architecture.artifacts_link ok
   09 architecture.artifacts_link ok
-  10 architecture.artifacts_link ok
   document architecture-artifact: already present and published
+  document user-stories: already present and published
+  document acceptance-criteria: already present and published
+  document definition-of-ready: already present and published
+  document definition-of-done: already present and published
+  document inception-analysis: already present and published
+  document architecture-analysis: already present and published
+  document architecture-design: already present and published
+  document statement-of-architecture-work: already present and published
   delivery contract: already live
   register risk: The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven already present
   register risk: A meeting_position row could be read as a decision, creating the second decision store R-12 forbids already present
@@ -42,23 +437,21 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
   project-brief output: current
   evidence output: current
   Phase-G review: already recorded
-  11 cadences.credit_demo ok
+  10 cadences.credit_demo ok
   baseline approval: none pending
   change control: 1 change row(s) present
   record fixes: none in the content
   card discharge: no open rework card owned by the project
-  12 projects.close_request ok
-  13 approvals.decide ok
-  14 approvals.request ok
-  15 approvals.decide ok
-  16 projects.close ok
+  closure gate: already approved
+  destructive gate: already approved
+  11 projects.close ok
   closed T19: 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1
-T19: 16 acts recorded
+T19: 11 acts recorded
 
 
 [exit 0]
 
-$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/scripts/publish-artefact-bodies.py --apply --project T19 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-c_1hptuk/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-c_1hptuk/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-526-r3-merge/docs/evidence/rework/batch/tranche-4/T19-bodies --local-bin /tmp/conv526-t14-bin-20261126
+$ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/scripts/publish-artefact-bodies.py --apply --project T19 --snapshot /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-nlq60nxo/data --outputs-dir /var/folders/by/s966gs5542x02b2s1cnjvf300000gn/T/rework-T19-snap-nlq60nxo/docs --bodies-out /Users/georgedekker/Movies/nonagenticai/conveyor/.worktrees/issue-854/docs/evidence/rework/batch/tranche-4/T19-bodies --local-bin /tmp/t14-live/bin.sh
 
 {
   "schema": "artefact-publication/v1",
@@ -67,10 +460,29 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
     {
       "project_key": "T19",
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "acceptance-criteria",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "architecture-analysis",
+      "mandatory": false,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
       "category": "architecture-artifact",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -78,7 +490,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "architecture-design",
       "mandatory": false,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -94,7 +507,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "closure-review",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -103,6 +517,24 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "mandatory": true,
       "trigger": null,
       "state": "present"
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "definition-of-done",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
+    },
+    {
+      "project_key": "T19",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "category": "definition-of-ready",
+      "mandatory": true,
+      "trigger": null,
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -118,7 +550,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "inception-analysis",
       "mandatory": false,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -134,7 +567,8 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "project-brief",
       "mandatory": true,
       "trigger": null,
-      "state": "stale"
+      "state": "authored",
+      "authored": true
     },
     {
       "project_key": "T19",
@@ -158,22 +592,19 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "category": "statement-of-architecture-work",
       "mandatory": true,
       "trigger": null,
-      "state": "present"
-    }
-  ],
-  "refused": [
+      "state": "stale"
+    },
     {
       "project_key": "T19",
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
-      "category": "architecture-analysis",
-      "mandatory": false,
+      "category": "user-stories",
+      "mandatory": true,
       "trigger": null,
-      "state": "due",
-      "refusal": {
-        "code": "EMPTY_POINTER",
-        "message": "required heading 'Current state' has a source that resolves to zero rows"
-      }
-    },
+      "state": "authored",
+      "authored": true
+    }
+  ],
+  "refused": [
     {
       "project_key": "T19",
       "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
@@ -194,17 +625,18 @@ $ /opt/Homebrew/bin/python3 /Users/georgedekker/Movies/nonagenticai/conveyor/.wo
       "trigger": null,
       "state": "due",
       "refusal": {
-        "code": "NO_EVIDENCE",
-        "message": "no required heading resolves to a non-zero fact; headings alone are not evidence"
+        "code": "EMPTY_POINTER",
+        "message": "required heading 'Deviation' has a source that resolves to zero rows"
       }
     }
   ],
   "counts": {
-    "due": 3,
-    "present": 7,
+    "due": 2,
+    "present": 6,
     "missing-edge": 0,
-    "stale": 5,
-    "ambiguous": 0
+    "stale": 1,
+    "ambiguous": 0,
+    "authored": 10
   }
 }
 

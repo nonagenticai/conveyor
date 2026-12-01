@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — T19F Decision-Forum Governance (retrospective, 2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="e18a26ab2b20af9fcbba8e637b5e4b70649645282f7f043a844e3405a6fb99b6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e18a26ab2b20af9fcbba8e637b5e4b70649645282f7f043a844e3405a6fb99b6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>User stories — T19F Decision-Forum Governance (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>The programme owner who needs the tranche's record to be true before the review; the delivery team that maintains the member; and the reviewer who reads the receipt rather than the prose.</p>
+<h2>Stories</h2>
+<ul>
+<li>As the programme owner, I want Decision-forum governance — versioned policy, bound board sittings and cadence materialisation, so that the member's contribution is a recorded, receipted fact.</li>
+<li>As the delivery team, I want the member's architecture, delivery and acceptance records to agree with the live record, so that a later change starts from a true baseline.</li>
+<li>As the reviewer, I want every claim in this set backed by a manifest check and a receipt row, so that <code>continue</code> is decided on evidence.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>The scenarios are the manifest's checks: the project row, the charter and baseline, the contract and its Phase-G review, the closure gate, the PI set, the WSJF, the demo credit, the lesson, the product findings, the artefact standard and the rework resolution.</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/rework-content-check.py --project T19F --content docs/evidence/rework/tranche-6/rework-content-T19F.json --snapshot /tmp/conv-deliver/tr6-pre2/data</code>, then the factory and <code>python3 scripts/verify-project.py --project T19F --snapshot /tmp/conv-deliver/tr6-post/data</code>; the receipt's rows are the result.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

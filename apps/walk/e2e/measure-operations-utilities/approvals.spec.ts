@@ -21,7 +21,7 @@ function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
 }
 
-test("without approvals.list the screen is the plan gate naming it", async ({ page }) => {
+test("without approvals.list the request still renders and the read is named", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
@@ -29,7 +29,8 @@ test("without approvals.list the screen is the plan gate naming it", async ({ pa
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
   await page.goto("/approvals");
-  await expect(page.getByRole("heading", { name: "Approvals is planned" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request an approval" })).toBeVisible();
   await expect(page.getByText(/approvals\.list is not in this role's manifest/)).toBeVisible();
 });
 

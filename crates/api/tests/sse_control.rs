@@ -68,6 +68,11 @@ impl Sse {
             if let Some(index) = self.buffer.find("\n\n") {
                 let block: String = self.buffer.drain(..index + 2).collect();
                 if let Some(frame) = parse_block(&block) {
+                    // `stream.live` is a control frame, not an event (#1008): it announces the
+                    // replay/live boundary and must never be counted as a delivered event.
+                    if frame.event == "stream.live" {
+                        continue;
+                    }
                     return Some(frame);
                 }
                 continue;

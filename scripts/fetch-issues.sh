@@ -29,13 +29,18 @@ mkdir -p "$(dirname "$out")"
 
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
+# Every issue, not the newest page: the design pack's coverage record and the linked-issues view
+# name old closed units (S02's #2 among them), and a 500-row page silently dropped them once the
+# repository passed 500 issues — measured 2026-11-30, when the live publish reddened
+# `check-coverage.cjs --self-test` with "S02 unit #2 is not in issues.json".
 gh issue list \
   --state all \
-  --limit 500 \
+  --limit 2000 \
   --json number,title,state,labels,url,updatedAt,body \
   > "$tmp"
 
 python3 - "$tmp" "$out" "$root" <<'PY'
+import datetime
 import json
 import os
 import re
@@ -65,6 +70,17 @@ def clean(text):
     return redact(IPV6ish.sub("[redacted-ip]", text))
 
 
+def clean_detail(value):
+    """Every published string passes the same redaction as a title, at any depth."""
+    if isinstance(value, str):
+        return clean(value)
+    if isinstance(value, list):
+        return [clean_detail(item) for item in value]
+    if isinstance(value, dict):
+        return {key: clean_detail(item) for key, item in value.items()}
+    return value
+
+
 rows = []
 for issue in json.load(open(src, encoding="utf-8")):
     labels = [
@@ -79,15 +95,24 @@ for issue in json.load(open(src, encoding="utf-8")):
         "updatedAt": issue.get("updatedAt"),
         "labels": labels,
     }
-    # SPEC_V2 §5.8 (D69): a unit row publishes the fixed-vocabulary readiness summary. The body
-    # it is derived from stays in this process; `readiness_summary` returns counts only.
+    # SPEC_V2 §5.8 (D69): a unit row publishes its four typed artefacts — the story, the Gherkin
+    # scenarios with @verify, the six INVEST rows and the DoD rows — derived by the one parser
+    # the live registry also ports. The raw body, its author and the identity-bearing fields never
+    # enter the row, and every published string passes the title's redaction.
     if any(label["name"] == "unit" for label in labels):
-        row["readiness"] = issue_contract.readiness_summary(issue.get("body") or "")
+        row["readiness"] = clean_detail(
+            issue_contract.readiness_detail(issue.get("body") or "")
+        )
     rows.append(row)
 
 registry = {
     "schema": "issue-registry/v1",
-    "provenance": {"tenant": tenant, "source": "github:nonagenticai/conveyor"},
+    "provenance": {
+        "tenant": tenant,
+        "source": "github:nonagenticai/conveyor",
+        # #992: the registry says when it was fetched, so a stale snapshot is visible as one.
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    },
     "issues": rows,
 }
 

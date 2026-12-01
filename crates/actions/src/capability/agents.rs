@@ -7,9 +7,7 @@
 //! are not resolved here: an unregistered action is a readiness blocker (step 12), not a write
 //! refusal, so a capability may name `agent.run` before S13 registers it.
 
-use conveyor_domain::capability::{
-    AgentConfig, CapabilityStatus, MAX_TIMEOUT_SECS, validate_agent_config,
-};
+use conveyor_domain::capability::{AgentConfig, CapabilityStatus, validate_agent_config};
 use conveyor_store as store;
 use conveyor_store::capability::{AgentPatch, NewAgent};
 use sqlx::PgConnection;
@@ -57,7 +55,9 @@ async fn capability_agents_create(
     let params = input.params.unwrap_or_else(|| serde_json::json!({}));
     let allowed_actions = input.allowed_actions.unwrap_or_default();
     let max_iterations = input.max_iterations.unwrap_or(DEFAULT_ITERATIONS);
-    let timeout_secs = input.timeout_secs.unwrap_or(MAX_TIMEOUT_SECS);
+    // The ceiling is `MAX_TIMEOUT_SECS` (1200 s since 2026-11-29); the DEFAULT a new agent gets stays
+    // at 300 s, so raising the bound does not silently lengthen every new agent.
+    let timeout_secs = input.timeout_secs.unwrap_or(300);
     validate_agent_config(&AgentConfig {
         model_ref: &input.model_ref,
         prompt_ref: input.prompt_ref.as_deref(),

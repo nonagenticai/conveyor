@@ -65,6 +65,12 @@ pub enum WorkflowStoreError {
         /// The serialised length the caller supplied.
         bytes: usize,
     },
+    /// A step named a §5.8 scenario key its run's plan does not carry (conveyor#1099).
+    #[error("step scenario key {key:?} is outside the run's plan")]
+    ScenarioKeyOutsidePlan {
+        /// The refused key.
+        key: String,
+    },
     /// A unique constraint refused the row (SQLSTATE 23505).
     #[error("a conflicting workflow row already exists ({constraint})")]
     Conflict {

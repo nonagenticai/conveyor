@@ -58,6 +58,17 @@ export async function render(ctx) {
 /** @param {any} ctx @param {string} id */
 async function detail(ctx, id) {
   const section = el("section", { class: "destination" });
+  // #1049: the detail read is gated like its list; an ungranted models.get is named, not issued.
+  if (!ctx.hasAction("models.get")) {
+    section.append(
+      el("p", { class: "eyebrow" }, el("a", { href: "/design/models", text: "← All models" })),
+      el("div", { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "models.get is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Model" };
+  }
   try {
     const result = await ctx.api.invoke("models.get", { id });
     const model = result.output ?? {};
@@ -71,10 +82,18 @@ async function detail(ctx, id) {
       });
     if (ctx.hasAction("models.update")) actions.append(open("models.update", "Edit", { id }, model.version, `Edit ${text(model, "title")}`));
     if (ctx.hasAction("models.validate")) actions.append(open("models.validate", "Validate", { id }));
-    if (ctx.hasAction("models.publish")) actions.append(open("models.publish", "Publish", { id }));
-    if (ctx.hasAction("model_views.generate")) actions.append(open("model_views.generate", "Generate a view", { model_id: id }));
+    // #1049: publish carries the model version the handler requires as If-Match.
+    if (ctx.hasAction("models.publish")) actions.append(open("models.publish", "Publish", { id }, model.version));
+    // #1049: a failed views read is shown, not "nothing to show".
+    let viewsError = null;
     const views = ctx.hasAction("model_views.list")
-      ? await ctx.api.invoke("model_views.list", { model_id: id, page: { limit: 50 } }).then((r) => rows(r.output)).catch(() => [])
+      ? await ctx.api
+          .invoke("model_views.list", { model_id: id, limit: 50 })
+          .then((r) => rows(r.output))
+          .catch((error) => {
+            viewsError = error;
+            return [];
+          })
       : [];
     section.append(
       el("p", { class: "eyebrow" }, el("a", { href: "/design/models", text: "← All models" })),
@@ -89,8 +108,35 @@ async function detail(ctx, id) {
       ),
       actions,
     );
-    if (views.length > 0) {
-      section.append(table("Views", ["Name", "Kind", "Status"], views.map((view) => [text(view, "name"), text(view, "kind"), text(view, "status")]), "models-views"));
+    if (viewsError) {
+      section.append(el("p", { class: "problem", text: "The views read failed; no view is shown." }));
+    } else if (views.length > 0) {
+      const generatable = ctx.hasAction("model_views.generate");
+      const labels = generatable ? ["Name", "Kind", "Status", "Actions"] : ["Name", "Kind", "Status"];
+      const bodyRows = views.map((view) => {
+        /** @type {(string|Node)[]} */
+        const cells = [text(view, "name"), text(view, "kind"), text(view, "status")];
+        if (generatable) {
+          cells.push(
+            el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Generate",
+              // #1049: the action needs the view's id and version; the old control sent a
+              // model_id and no If-Match, so it could only 422 or 412.
+              onClick: () =>
+                ctx.shell.openAction("model_views.generate", {
+                  title: `Generate ${text(view, "name")}`,
+                  initial: { view_id: view.id },
+                  ifMatch: view.version,
+                  onDone: () => detail(ctx, id),
+                }),
+            }),
+          );
+        }
+        return cells;
+      });
+      section.append(table("Views", labels, bodyRows, "models-views"));
     }
     return { element: section, title: text(model, "title") };
   } catch (error) {
@@ -120,7 +166,7 @@ async function list(ctx) {
     actions.replaceChildren();
     body.replaceChildren();
     try {
-      const models = await ctx.api.invoke("models.list", { page: { limit: 100 } }).then((r) => rows(r.output));
+      const models = await ctx.api.invoke("models.list", { limit: 100 }).then((r) => rows(r.output));
       if (ctx.hasAction("models.create")) actions.append(el("button", { class: "button primary", type: "button", text: "New model", onClick: () => ctx.shell.openAction("models.create", { title: "New model", onDone: load }) }));
       if (ctx.hasAction("models.import_xmi")) actions.append(el("button", { class: "button", type: "button", text: "Import XMI", onClick: () => ctx.shell.openAction("models.import_xmi", { title: "Import XMI", onDone: load }) }));
       status.textContent = models.length === 0 ? "" : `${models.length} model${models.length === 1 ? "" : "s"}`;

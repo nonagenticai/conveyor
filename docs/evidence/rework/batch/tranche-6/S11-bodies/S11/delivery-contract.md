@@ -11,7 +11,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a22110-33b2-718d-8253-3ad6bd4e4f50",
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
       "field": "commitments",
       "kind": "contract_field",
       "title": "commitments: S11 delivers executable documentation on a card: a versioned process of ordered steps, each naming a registry action and a resolved input template, each judged against a versioned SOP, executed as a run with one immutable run_step per attempt, with gates, retry, continue and cancel. The project also records what it does not deliver \u2014 the default procedure seed, the plan's \u00a77 live two-process rehearsal and the S15 executor-scoping arm \u2014 as deferred or open items.",
@@ -28,8 +28,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a22110-3443-744b-b8b9-97e93d4ea6b3",
-      "approved_at": "2026-11-28T07:30:39.949554+00:00",
+      "approval_id": "01a2286d-6644-7a3c-90d6-4e9085415995",
+      "approved_at": "2026-11-29T17:49:50.010349+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_at": "2026-11-27",
@@ -40,19 +40,19 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/S11.toml \u2014 17 checks over the project row, the scope baseline, the charter, the closure outputs, the delivery contract, the Phase-G review, the closure gate, the waivers, the PI cadence, the PI plan, the PI objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
         "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The 2026-11-09 build carried no contemporaneous contract, so the commitments are read from the plan, the migrations and the suites at the 2026-11-27 snapshot and are not presented as a 2026-11-09 agreement."
       },
-      "created_at": "2026-11-28T07:30:39.663675+00:00",
-      "id": "01a22110-33b2-718d-8253-3ad6bd4e4f50",
+      "created_at": "2026-11-29T17:49:46.044706+00:00",
+      "id": "01a2286d-5ec4-760d-8820-487fef3e84af",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
       "phase_code": "f",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery Contract \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:39.949554+00:00",
+      "updated_at": "2026-11-29T17:49:50.010349+00:00",
       "version": 2
     }
   ],
@@ -71,7 +71,7 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "contract_id": "01a22110-33b2-718d-8253-3ad6bd4e4f50",
+      "contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
       "field": "compliance",
       "kind": "contract_field",
       "title": "compliance: Compliance is evidenced by the suites in crates/actions/tests (procedures.rs, process_start.rs, process_step.rs, process_cancel.rs and process_maps.rs), the resolver and SOP unit tests in crates/domain/src/template.rs and crates/domain/src/procedure.rs, and migrations 0015 through 0035. The receipt docs/evidence/rework/S11.json at the pinned snapshot is red on 14 of 19 checks because the lifecycle set did not exist; after this pack is published the factory re-runs the 17-check manifest in acceptance/programme/S11.toml. The retrospective Phase-G review reads the same evidence and records the level compliant for the record set, with the deferred items carried as open rather than as passes.",
@@ -88,8 +88,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a22110-3443-744b-b8b9-97e93d4ea6b3",
-      "approved_at": "2026-11-28T07:30:39.949554+00:00",
+      "approval_id": "01a2286d-6644-7a3c-90d6-4e9085415995",
+      "approved_at": "2026-11-29T17:49:50.010349+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_at": "2026-11-27",
@@ -100,19 +100,19 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/S11.toml \u2014 17 checks over the project row, the scope baseline, the charter, the closure outputs, the delivery contract, the Phase-G review, the closure gate, the waivers, the PI cadence, the PI plan, the PI objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
         "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The 2026-11-09 build carried no contemporaneous contract, so the commitments are read from the plan, the migrations and the suites at the 2026-11-27 snapshot and are not presented as a 2026-11-09 agreement."
       },
-      "created_at": "2026-11-28T07:30:39.663675+00:00",
-      "id": "01a22110-33b2-718d-8253-3ad6bd4e4f50",
+      "created_at": "2026-11-29T17:49:46.044706+00:00",
+      "id": "01a2286d-5ec4-760d-8820-487fef3e84af",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
       "phase_code": "f",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery Contract \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:39.949554+00:00",
+      "updated_at": "2026-11-29T17:49:50.010349+00:00",
       "version": 2
     }
   ],
@@ -130,13 +130,13 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approved_at": "2026-11-28T07:30:39.949554+00:00",
+      "approved_at": "2026-11-29T17:49:50.010349+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
-      "id": "01a22110-3443-744b-b8b9-97e93d4ea6b3",
+      "id": "01a2286d-6644-7a3c-90d6-4e9085415995",
       "kind": "contract_approval",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "approved",
-      "title": "approval 01a22110-3443-744b-b8b9-97e93d4ea6b3 \u2014 approved"
+      "title": "approval 01a2286d-6644-7a3c-90d6-4e9085415995 \u2014 approved"
     }
   ],
   "source": "computed:contract_approval"
@@ -149,8 +149,8 @@ The record the section derives from, or an explicit absence.
   "count": 1,
   "rows": [
     {
-      "approval_id": "01a22110-3443-744b-b8b9-97e93d4ea6b3",
-      "approved_at": "2026-11-28T07:30:39.949554+00:00",
+      "approval_id": "01a2286d-6644-7a3c-90d6-4e9085415995",
+      "approved_at": "2026-11-29T17:49:50.010349+00:00",
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "body": {
         "acceptance_at": "2026-11-27",
@@ -161,19 +161,19 @@ The record the section derives from, or an explicit absence.
         "manifest": "acceptance/programme/S11.toml \u2014 17 checks over the project row, the scope baseline, the charter, the closure outputs, the delivery contract, the Phase-G review, the closure gate, the waivers, the PI cadence, the PI plan, the PI objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
         "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The 2026-11-09 build carried no contemporaneous contract, so the commitments are read from the plan, the migrations and the suites at the 2026-11-27 snapshot and are not presented as a 2026-11-09 agreement."
       },
-      "created_at": "2026-11-28T07:30:39.663675+00:00",
-      "id": "01a22110-33b2-718d-8253-3ad6bd4e4f50",
+      "created_at": "2026-11-29T17:49:46.044706+00:00",
+      "id": "01a2286d-5ec4-760d-8820-487fef3e84af",
       "kind": "delivery_contract",
       "links": {},
       "meta": {},
       "phase_code": "f",
       "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
-      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
       "status": "live",
       "superseded_by_id": null,
       "supersedes_id": null,
       "title": "Delivery Contract \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)",
-      "updated_at": "2026-11-28T07:30:39.949554+00:00",
+      "updated_at": "2026-11-29T17:49:50.010349+00:00",
       "version": 2
     }
   ],

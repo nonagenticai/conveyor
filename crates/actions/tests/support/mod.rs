@@ -753,6 +753,56 @@ pub async fn publish_sop(running: &Running, key: &str) -> String {
     id
 }
 
+/// Publish `procedure.author`, the SOP-conversion process, in the shape
+/// `seed/processes/named.yaml` ships: one computed step invoking `procedures.convert_source`, the
+/// intake job (`run.inputs.job`) as its input.
+///
+/// `procedures.ingest_sop` starts a run of this key, so every fixture that intakes needs it
+/// published; a tenant missing it answers `404 no process`.
+pub async fn publish_authoring_process(running: &Running) -> String {
+    let sop = publish_sop(running, "procedure.author.system").await;
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            "dev:alice",
+            json!({
+                "key": conveyor_actions::procedure::ingest::AUTHORING_PROCESS_KEY,
+                "title": "procedure.author — convert a recorded SOP source into its drafts",
+                "steps": [{
+                    "action": "procedures.convert_source",
+                    "procedure_id": sop,
+                    "input_template": {"job": "{{run.inputs.job}}"},
+                    "on_result": "fail",
+                    "max_attempts": 1,
+                    "action_text": "convert the recorded source",
+                    "pddl_preconditions": [],
+                    "pddl_effects": {"add": [], "delete": []}
+                }]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "processes.create procedure.author: {body}");
+    let process_id = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no process id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            "dev:alice",
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "processes.publish procedure.author: {body}");
+    process_id
+}
+
 /// The config the served app is built from.
 pub fn config(pg: &Pg) -> Config {
     let runtime_url = pg.runtime_url.clone();
@@ -949,6 +999,29 @@ impl Running {
             Some(token),
             &headers,
             Some(json!({ "input": input })),
+        )
+        .await
+    }
+
+    /// [`Running::invoke_approved`] naming an `Idempotency-Key` — what a `tools.call` needs.
+    ///
+    /// T7 (#958): the broker requires a key for a write tool, and the call also carries the
+    /// approval the dispatch forwards to its destination's own gate.
+    pub async fn invoke_approved_keyed(
+        &self,
+        action: &str,
+        token: &str,
+        input: Value,
+        idempotency: &str,
+        approval_id: uuid::Uuid,
+    ) -> (u16, Value) {
+        let path = format!("/api/actions/{action}/invocations");
+        self.http(
+            reqwest::Method::POST,
+            &path,
+            Some(token),
+            &[("idempotency-key", idempotency)],
+            Some(json!({ "input": input, "approval_id": approval_id })),
         )
         .await
     }
@@ -1511,4 +1584,14 @@ pub fn set_env(key: &str, value: &str) {
     // reading the environment in this test binary. The value is process-wide by design:
     // the engine reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
+}
+
+/// Remove an environment variable for THIS test process.
+///
+/// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
+/// nextest runs each test in its own process, so the removal cannot reach another test.
+pub fn unset_env(key: &str) {
+    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
+    // reads the environment in this test process.
+    unsafe { std::env::remove_var(key) };
 }

@@ -377,6 +377,66 @@ pub struct CardView {
     pub task_lists: Vec<Value>,
     #[serde(default)]
     pub custom_field_values: Vec<Value>,
+    /// The card's work-package spec and its derived DoD (SPEC_V2 §5.8), when one is stored.
+    #[serde(default)]
+    pub work_package_spec: Option<WorkPackageSpecOut>,
+}
+
+// ── the work-package spec (SPEC_V2 §5.8, D69) ────────────────────────────────────────────
+
+/// `cards.spec_get` / `cards.spec_put` / `cards.get`: the spec, its parsed acceptance
+/// scenarios and the Definition of Done derived from the approved `card_done` evidence.
+#[derive(Clone, Debug, Deserialize)]
+pub struct WorkPackageSpecOut {
+    pub spec: WorkPackageSpecView,
+    #[serde(default)]
+    pub scenarios: Vec<ScenarioOut>,
+    #[serde(default)]
+    pub dod: Vec<DodRowOut>,
+    /// The recorded `card_done` waiver reason; the DoD rows stay unverified when one exists.
+    #[serde(default)]
+    pub evidence_waiver: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct WorkPackageSpecView {
+    pub card_id: String,
+    pub story_persona: String,
+    pub story_action: String,
+    pub story_benefit: String,
+    pub feature: String,
+    /// The six INVEST criteria, each `{met, evidence}`; kept as `Value` so an unknown
+    /// criterion is carried through an edit, never silently dropped.
+    #[serde(default)]
+    pub dor: Value,
+    /// The spec row's version — the `If-Match` an edit names.
+    #[serde(default)]
+    pub version: i64,
+}
+
+/// One parsed Gherkin acceptance scenario.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ScenarioOut {
+    pub key: String,
+    pub name: String,
+    #[serde(default)]
+    pub given: Vec<String>,
+    #[serde(default)]
+    pub when: Vec<String>,
+    #[serde(default)]
+    pub then: Vec<String>,
+    #[serde(default)]
+    pub verify: String,
+}
+
+/// One derived Definition-of-Done row: exactly one per scenario.
+#[derive(Clone, Debug, Deserialize)]
+pub struct DodRowOut {
+    pub scenario: String,
+    #[serde(default)]
+    pub verified: bool,
+    #[serde(default)]
+    pub evidence: Vec<Value>,
 }
 
 // ── runs and approvals ───────────────────────────────────────────────────────────────────
@@ -412,6 +472,12 @@ pub struct RunOut {
     pub release_hash: Option<String>,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
+    /// The §5.8 scenario plan the run executes (conveyor#1099).
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
+    /// The `work_package_spec.version` the plan was taken from.
+    #[serde(default)]
+    pub work_package_spec_version: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -1081,6 +1147,9 @@ pub struct RunStep {
     pub started_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub finished_at: Option<DateTime<Utc>>,
+    /// The §5.8 scenario keys this attempt verifies (conveyor#1099); empty verifies nothing.
+    #[serde(default)]
+    pub scenario_keys: Vec<String>,
 }
 
 /// The process a run executes.

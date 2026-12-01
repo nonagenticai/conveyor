@@ -1,8 +1,40 @@
 {
   "blocked": 0,
-  "generated_at": "2026-11-26T22:52:42+00:00",
-  "green": 1,
+  "generated_at": "2026-11-28T21:43:54+00:00",
+  "green": 10,
   "members": [
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S05",
+      "log": "docs/evidence/rework/batch/tranche-4/S05.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S07",
+      "log": "docs/evidence/rework/batch/tranche-4/S07.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "S09",
+      "log": "docs/evidence/rework/batch/tranche-4/S09.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T10",
+      "log": "docs/evidence/rework/batch/tranche-4/T10.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
     {
       "factory_exit": 0,
       "gaps": [],
@@ -10,9 +42,49 @@
       "log": "docs/evidence/rework/batch/tranche-4/T14.log",
       "publish_exit": 1,
       "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T16",
+      "log": "docs/evidence/rework/batch/tranche-4/T16.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T18",
+      "log": "docs/evidence/rework/batch/tranche-4/T18.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T19",
+      "log": "docs/evidence/rework/batch/tranche-4/T19.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T4",
+      "log": "docs/evidence/rework/batch/tranche-4/T4.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
+    },
+    {
+      "factory_exit": 0,
+      "gaps": [],
+      "key": "T9",
+      "log": "docs/evidence/rework/batch/tranche-4/T9.log",
+      "publish_exit": 1,
+      "state": "RECEIPT_GREEN"
     }
   ],
   "red": 0,
-  "snapshot_sha": "18276de5e8ad4d19fa4c783109dbada1aa107be9",
+  "snapshot_sha": "unknown",
   "tranche": 4
 }

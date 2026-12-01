@@ -469,6 +469,39 @@ mod tests {
                 // story, Gherkin feature and INVEST readiness (0112_work_package_spec.sql,
                 // renumbered from 0111 because main's #962 took 111 at the merge).
                 (112, "work package spec".to_owned()),
+                // conveyor#975 (D45): the kata loop's own tenant and the coached tenant a kata
+                // pins as a reference (0113_kata_tenant.sql, SPEC_V2 §6.3).
+                // Renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is
+                // unchanged.
+                (113, "kata tenant".to_owned()),
+                // #972 (CONTRACT §17, owner ruling 2026-11-29): the agent loop's wall-clock
+                // ceiling is 1200 s, and the table's CHECK is the database's copy of it
+                // (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113).
+                (114, "agent timeout bound".to_owned()),
+                // v1-tr6 (#959): the composed-output body cap raised to 1 MiB. Adopted at 115 with
+                // the EXACT bytes production's ledger applied (0115_document_body_size_1m.sql,
+                // checksum-matched) — that lane's image applied it before the lane merged, and an
+                // applied migration is never edited (migrations/README.md; #1037).
+                (115, "document body size 1m".to_owned()),
+                // v1-p119-1 (#976): the contract-test instrument class and its textual threshold
+                // (0116_kata_contract_instrument.sql, renumbered from 0115 at the #1037 collision;
+                // SPEC_V2 §11.9).
+                (116, "kata contract instrument".to_owned()),
+                // #1090 (SPEC_V2 §8.1): the Phase C data/application artefact types, seeded
+                // non-mandatory until the profile v4 and its rework evidence exist
+                // (0117_phase_c_artifacts.sql).
+                (117, "phase c artifacts".to_owned()),
+                // #1103: the Phase B Business Use Case and Process Flow diagram types
+                // (0118_phase_b_notation_artifacts.sql).
+                (118, "phase b notation artifacts".to_owned()),
+                // #1130 (T20 U1, SPEC_V2 §4.7): the position graph — the seat rows, their
+                // authority and delegation rows, and the one `chain_of_command` ancestry view
+                // (0119_organisation_position.sql, renumbered above #1103's 0118 at the merge).
+                (119, "organisation position".to_owned()),
+                // #1099 (§5.8's execution binding): the run's scenario plan and the spec version
+                // it pinned, and each attempt's own keys (0120_run_scenario_binding.sql,
+                // renumbered at the merge above #1130's 0119).
+                (120, "run scenario binding".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

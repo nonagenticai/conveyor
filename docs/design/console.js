@@ -20,6 +20,8 @@
 window.ConveyorConsole = (function () {
   const CONFIG_PATH = "/config.json";
   const ISSUES_PATH = "data/issues.json";
+  // U1 (#998): signed in, the registry is live from GitHub behind the server's 30 s cache.
+  const ISSUES_LIVE_PATH = "/api/issues";
   const VERIFIER_KEY = "conveyor.console.verifier";
   const STATE_KEY = "conveyor.console.state";
   const RETURN_KEY = "conveyor.console.return";
@@ -198,13 +200,30 @@ window.ConveyorConsole = (function () {
     return parsed && typeof parsed === "object" && "output" in parsed ? parsed.output : parsed;
   }
 
+  // The last full registry body this page read: the rows, their provenance, and — signed in —
+  // the queue the server builds from the same cache (#1045).
+  let lastRegistry = null;
   async function issues() {
-    const response = await fetch(ISSUES_PATH, { cache: "no-store" });
+    // Signed in: the live route. Signed out: the pack's committed path, which the server now
+    // serves from the same live cache — so a signed-out page still makes no `/api/` request.
+    const path = state.token ? ISSUES_LIVE_PATH : ISSUES_PATH;
+    const response = await fetch(path, { cache: "no-store", headers: headersFor() });
     if (!response.ok) {
-      throw new ConsoleError(response.status, { title: "Issue registry unavailable", detail: `GET ${ISSUES_PATH} answered ${response.status}` }, ISSUES_PATH);
+      throw new ConsoleError(response.status, { title: "Issue registry unavailable", detail: `GET ${path} answered ${response.status}` }, path);
     }
     const data = await response.json();
+    lastRegistry = data && typeof data === "object" ? data : null;
     return Array.isArray(data.issues) ? data.issues : [];
+  }
+
+  /** The last registry body: `source`, `stale`, `age_seconds` and the rows (#1045). */
+  function registry() {
+    return lastRegistry;
+  }
+
+  /** The signed-in open-PR queue (`pulls`, `claims`), or null when signed out (#1045). */
+  function queue() {
+    return lastRegistry && lastRegistry.queue ? lastRegistry.queue : null;
   }
 
   /* ------------------------------------------------------------------ sign-in */
@@ -421,6 +440,8 @@ window.ConveyorConsole = (function () {
     get,
     action,
     issues,
+    registry,
+    queue,
     /** Where an operator signs in; the public site links here. */
     consoleUrl: () => PUBLIC_CONSOLE,
     ConsoleError,

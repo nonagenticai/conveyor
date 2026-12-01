@@ -103,6 +103,11 @@ pub fn workflow_error(error: WorkflowStoreError, action: &str) -> ActionError {
             "too_large",
             format!("the definition is {bytes} bytes; the ceiling is 262144"),
         ),
+        E::ScenarioKeyOutsidePlan { key } => ActionError::new(
+            422,
+            "work_package_scenario_unknown",
+            format!("{action}: scenario key {key:?} is outside the run's plan"),
+        ),
         E::Conflict { constraint } => ActionError::new(
             409,
             "conflict",

@@ -14,7 +14,7 @@ use uuid::Uuid;
 #[tokio::test]
 async fn the_prediction_is_recorded_before_the_measurement() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let instrument = support::kata::instrument(
         &pg,
         &anchor.seeded,
@@ -30,13 +30,14 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "held-out-mean-rises",
                 "title": "Raise the held-out mean",
                 "target_surface": "procedure",
                 "target_ref": "process:kata-fixture",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_version_id": instrument.version_id,
                 "threshold": 0.05,
             }),
@@ -65,7 +66,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "candidate_run_id": instrument.candidate_run_id,
@@ -102,7 +103,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.observe",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "observation": "the procedure's failure rate rose after v3",
@@ -118,7 +119,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.analyse",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "problem_statement": "v3 rewrote the retry rule; 12 of 40 runs now retry twice",
@@ -134,7 +135,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.hypothesise",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "prediction": "restoring v2's retry rule raises the held-out mean by at least 0.1",
@@ -156,7 +157,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.get",
-            "dev:alice",
+            anchor.token,
             json!({"id": kata_id}),
             None,
             None,
@@ -191,7 +192,7 @@ async fn the_prediction_is_recorded_before_the_measurement() {
     let (status, body) = running
         .invoke(
             "kata.hypothesise",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata_id,
                 "prediction": "a claim chosen after seeing the split",

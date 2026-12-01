@@ -61,7 +61,7 @@ export async function render(ctx) {
   );
 
   async function loadRun(id) {
-    const [run, calls] = await Promise.all([
+    const [view, calls] = await Promise.all([
       ctx.api.invoke("runs.get", { id }).then((r) => r.output),
       ctx.hasAction("tool_calls.list")
         ? ctx.api
@@ -73,7 +73,8 @@ export async function render(ctx) {
     detail.append(
       el("p", { class: "eyebrow" }, el("a", { href: `/runs/${id}`, text: "Open the run detail" })),
     );
-    const steps = rows(run?.steps);
+    // #1031: runs.get answers RunGetOut; the steps are on the view, not on its `run`.
+    const steps = rows(view?.steps);
     detail.append(
       steps.length === 0
         ? el("div", { class: "empty" }, el("p", { text: "No step has run yet." }))
@@ -81,7 +82,8 @@ export async function render(ctx) {
             "Steps",
             ["#", "Action", "Attempt", "Status"],
             steps.map((step) => [
-              int(step, "ordinal"),
+              // #1031: RunStepOut sends position, not ordinal.
+              int(step, "position"),
               text(step, "action"),
               int(step, "attempt"),
               text(step, "status"),
@@ -107,9 +109,19 @@ export async function render(ctx) {
     );
   }
 
-  const result = ctx.hasAction("runs.list")
-    ? await ctx.api.invoke("runs.list", { limit: 50 })
-    : { output: [] };
+  // #1031: an ungranted action is named, not rendered as an empty tenant.
+  if (!ctx.hasAction("runs.list")) {
+    list.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "runs.list is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Execution" };
+  }
+  const result = await ctx.api.invoke("runs.list", { limit: 50 });
   const runs = rows(result.output);
   if (runs.length === 0) {
     list.append(
@@ -140,7 +152,12 @@ export async function render(ctx) {
             class: "button ghost",
             type: "button",
             text: short(id),
-            onClick: () => void loadRun(id),
+            onClick: () => {
+              // #1031: a failed run load is shown, not an unhandled rejection.
+              void loadRun(id).catch((error) =>
+                detail.replaceChildren(ctx.shell.problemPanel(error)),
+              );
+            },
           })),
           el("td", { text: short(text(run, "card_id")) }),
           el("td", { text: text(run, "status") }),

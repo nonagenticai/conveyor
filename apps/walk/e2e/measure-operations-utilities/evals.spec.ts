@@ -18,7 +18,7 @@ const EVAL = {
   updated_at: "2026-11-20T09:00:00Z",
 };
 const CASE = { id: "00000000-0000-4000-8000-000000000c03", name: "the door case", title: "the door case", key: "door-case", status: "active", input: "the door case", tags: ["door"], split: "test", source: "hand", gold_provenance: "editor" };
-const RUN = { id: "00000000-0000-4000-8000-000000000c04", name: "run-1", status: "succeeded", score: 0.9, eval_id: EVAL.id };
+const RUN = { id: "00000000-0000-4000-8000-000000000c04", name: "run-1", status: "succeeded", score: 0.9, eval_id: EVAL.id, variant: "full", mode: "batch", round: 1, case_count: 10, reps: 3 };
 const AUDIT = { id: "00000000-0000-4000-8000-000000000c05", name: "audit-1", status: "succeeded", eval_id: EVAL.id };
 
 function json(route: any, body: unknown) {
@@ -62,6 +62,8 @@ test("the runs tab renders the eval's runs and the run write opens its sheet", a
   await page.route("**/api/actions/eval_runs.list/invocations", (route: any) => json(route, { items: [RUN] }));
   await page.goto(`/evals/${EVAL.id}/runs`);
   await expect(page.getByTestId("eval-runs")).toContainText("succeeded");
+  // #1051: the fixture carries the fields the table reads, and the assertion names one.
+  await expect(page.getByTestId("eval-runs")).toContainText("full");
   await page.getByRole("button", { name: "Start a run" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a run" });
   await expect(dialog).toBeVisible();

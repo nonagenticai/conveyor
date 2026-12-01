@@ -134,7 +134,12 @@ use serde_json::{Value, json};
 /// Every action the registry serves, in the order `registry().names()` returns it.
 /// Regenerated at the main merge; the per-lane history above is superseded.
 /// **#935 adds 2 internal**: `cards.spec_get|spec_put` — the §5.8 work-package spec. 635 → 637.
-const EXPECTED: [&str; 637] = [
+/// **#854 T16 adds one internal**: `procedures.ingest_batch` — the SOP batch intake. 637 → 638.
+/// **#958 adds one internal**: `procedures.convert_source` — the SOP conversion's computed step,
+/// the published `procedure.author` process's only action. 638 → 639.
+/// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
+/// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
+const EXPECTED: [&str; 646] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -545,6 +550,12 @@ const EXPECTED: [&str; 637] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "positions.chart",
+    "positions.close",
+    "positions.create",
+    "positions.get",
+    "positions.list",
+    "positions.update",
     "principles.create",
     "principles.dismiss_conflict",
     "principles.get",
@@ -552,8 +563,10 @@ const EXPECTED: [&str; 637] = [
     "principles.list_conflicts",
     "principles.transition",
     "principles.update",
+    "procedures.convert_source",
     "procedures.create",
     "procedures.get",
+    "procedures.ingest_batch",
     "procedures.ingest_process",
     "procedures.ingest_rdf",
     "procedures.ingest_sop",
@@ -716,6 +729,7 @@ const EXPECTED: [&str; 637] = [
     "toolkits.publish",
     "toolkits.register_mcp",
     "tools.call",
+    "tools.contract_check",
     "tools.dispatch",
     "tools.get",
     "tools.list",
@@ -870,10 +884,16 @@ fn the_registry_is_exactly_the_declared_set() {
     // #842 adds two internal actions (`feedback.create|list`, the tenant's platform feedback):
     // 607 -> 609; external stays 25.
     // #859 adds one internal action (`proofs.attest`): 609 -> 610; external stays 25.
-    // #935 adds two internal actions (`cards.spec_get|spec_put`): 610 -> 612; external stays 25.
-    // Measured at the merged head: 637 actions, 612 internal + 25 external. The action dump
+    // #854 T16 adds the SOP batch intake (`procedures.ingest_batch`): 610 -> 611 internal.
+    // #935 adds two internal actions (`cards.spec_get|spec_put`): 611 -> 613; external stays 25.
+    // #958 adds one internal action (`procedures.convert_source`): 613 -> 614; external stays 25.
+    // #976 adds one internal action (`tools.contract_check`, the contract-test instrument):
+    // 614 -> 615; external stays 25.
+    // T20 U1 (#1130) adds the six `positions.*` actions — create|update|close|get|list|chart,
+    // all internal: 615 -> 621; external stays 25.
+    // Measured at the merged head: 646 actions, 621 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (612, 25));
+    assert_eq!((internal, external), (621, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

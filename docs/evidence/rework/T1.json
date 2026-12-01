@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a217e9-0808-7378-8e60-e34b690c2385 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T1-review",
       "kind": "snapshot",
       "result": "pass",
@@ -61,7 +61,7 @@
     {
       "check": "closure_gate",
       "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a217f7-2735-7985-84c7-fcf5743afe23 decided by a distinct approver",
+      "detail": "latest closure gate 01a20231-0d43-74ad-80ca-42088a1be984 decided by a distinct approver",
       "id": "T1-closure-gate",
       "kind": "snapshot",
       "result": "pass",
@@ -124,7 +124,7 @@
     {
       "check": "lessons",
       "description": "the tranche-1 retro produced at least one lesson",
-      "detail": "lesson 01a1ff83-3f5c-7734-830a-c8bb6c45024f carries a statement and evidence from the tranche-1 retro",
+      "detail": "lesson 01a1ff83-06d1-7ff1-84c4-1f0d7957efc7 carries a statement and evidence from the tranche-1 retro",
       "id": "T1-lessons",
       "kind": "snapshot",
       "result": "pass",
@@ -142,44 +142,58 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "3 mandatory artefact package(s) open: mandatory_artefacts:T1, std-pmp-project-registers-t1:T1, std-togaf-architecture-artifact-t1:T1",
       "id": "T1-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): mandatory_artefacts:T1 (P1)",
       "id": "T1-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T1-project, T1-baseline, T1-charter, T1-closure-outputs, T1-contract, T1-review, T1-closure-gate, T1-waivers, T1-pi-cadence, T1-pi-plan, T1-pi-objectives, T1-wsjf, T1-demo-credits, T1-lessons, T1-product, T1-artefact-standard, T1-rework",
+      "detail": "the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T1-artefact-standard (P1): 3 mandatory artefact package(s) open: mandatory_artefacts:T1, std-pmp-project-registers-t1:T1, std-togaf-architecture-artifact-t1:T1",
+    "T1-rework (P0): 1 unresolved P0/P1 package(s): mandatory_artefacts:T1 (P1)",
+    "gate (P0): the gate check 'T1-artefact-standard' did not pass; the gate check 'T1-rework' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-11-26T13:06:50.122173+00:00",
+  "generated_at": "2026-11-29T08:02:13.767657+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T1.toml",
   "name": "Plan spine \u2014 WBS, baselines, registers, cadence, tranches, benefits",
   "project": "T1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-26T13:05:12.847496+00:00",
-    "git_sha": "7796da7f0b839f31fe1c331ee3f2c21d089fc8f0",
-    "path": "retained-snapshot/7796da7f0b839f31fe1c331ee3f2c21d089fc8f0"
+    "generated_at": "2026-11-28T21:46:42.497739+00:00",
+    "git_sha": "453978fc0785d03dc70969755f8d641aed261fab",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

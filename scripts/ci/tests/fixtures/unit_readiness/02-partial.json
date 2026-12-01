@@ -1,0 +1,59 @@
+{
+  "schema": "unit-readiness-detail/v1",
+  "story": "",
+  "scenarios": [
+    {
+      "key": "",
+      "name": "a scenario with no tag",
+      "part": "P1",
+      "given": [
+        "no verification tag"
+      ],
+      "when": [
+        "the parser runs"
+      ],
+      "then": [
+        "the key is empty"
+      ]
+    }
+  ],
+  "invest": [
+    {
+      "criterion": "Independent",
+      "evidence": "the unit lands without another unit's files; a real ordering is a typed dependency.",
+      "met": false
+    },
+    {
+      "criterion": "Negotiable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Valuable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Estimable",
+      "evidence": "",
+      "met": false
+    },
+    {
+      "criterion": "Small",
+      "evidence": "one fixture.",
+      "met": true
+    },
+    {
+      "criterion": "Testable",
+      "evidence": "",
+      "met": false
+    }
+  ],
+  "dod": [
+    {
+      "scenario": "P9.9",
+      "evidence": "—",
+      "evidenced": false
+    }
+  ]
+}

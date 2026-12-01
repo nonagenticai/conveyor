@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK — The real sign-in proof · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-identity-proof.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--the-real-sign-in-proof">GEMBA-WALK — The real sign-in proof</h1>
+<p>Measured 2026-11-30 on <code>https://game.nonagentic.ai/</code> at the claim head <code>98f6bea15</code> (base <code>origin/main</code> <code>9928d9e5</code>). The proof is a real <code>conveyor-e2e</code> sign-in through the <code>conveyor-game</code> public client, not a redirect. The password was read at the act from the documented cluster secret into a 0600 file; neither the password nor the access token appears in this record.</p>
+<h2 id="the-host-and-its-client">The host and its client</h2>
+<p><code>GET https://game.nonagentic.ai/config.json</code> → 200:</p>
+<pre class="json"><code>{&quot;client_id&quot;:&quot;conveyor-game&quot;,&quot;dev_auth&quot;:false,&quot;issuer&quot;:&quot;https://auth.nonagentic.ai/realms/conveyor&quot;}</code></pre>
+<p>The unauthenticated gate is real: <code>GET https://game.nonagentic.ai/api/me</code> → <strong>401</strong>.</p>
+<h2 id="discovery-and-jwks">Discovery and JWKS</h2>
+<p><code>GET https://auth.nonagentic.ai/realms/conveyor/.well-known/openid-configuration</code> → 200:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>issuer</td>
+<td><code>https://auth.nonagentic.ai/realms/conveyor</code></td>
+</tr>
+<tr>
+<td>authorization_endpoint</td>
+<td><code>https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/auth</code></td>
+</tr>
+<tr>
+<td>token_endpoint</td>
+<td><code>https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/token</code></td>
+</tr>
+<tr>
+<td>jwks_uri</td>
+<td><code>https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/certs</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>GET &lt;jwks_uri&gt;</code> → 200.</p>
+<h2 id="the-authorization-request">The authorization request</h2>
+<p>The browser's authorization request carried:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>client_id</code></td>
+<td><code>conveyor-game</code></td>
+</tr>
+<tr>
+<td><code>redirect_uri</code></td>
+<td><code>https://game.nonagentic.ai/</code></td>
+</tr>
+<tr>
+<td><code>response_type</code></td>
+<td><code>code</code></td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td><code>openid email profile</code></td>
+</tr>
+<tr>
+<td><code>code_challenge_method</code></td>
+<td><code>S256</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-token-claims">The token claims</h2>
+<p>The memory-only access token on the first authenticated <code>/api</code> request carried:</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>azp</code></td>
+<td><code>conveyor-game</code></td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td><code>conveyor</code></td>
+</tr>
+<tr>
+<td><code>iss</code></td>
+<td><code>https://auth.nonagentic.ai/realms/conveyor</code></td>
+</tr>
+<tr>
+<td><code>preferred_username</code></td>
+<td><code>conveyor-e2e</code></td>
+</tr>
+</tbody>
+</table>
+<p>The token was read from the browser's memory, decoded for these public claims, and never stored. The <code>azp</code> is the game client and the audience is <code>conveyor</code>; the API's allowlist accepts exactly <code>{conveyor-web, conveyor-game}</code> against that audience.</p>
+<h2 id="the-api-flow">The API flow</h2>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/me</code> before sign-in</td>
+<td>401</td>
+</tr>
+<tr>
+<td><code>/api/me</code> after sign-in</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>/api/actions</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>/api/actions/programmes.list/invocations</code> (the Portfolio read)</td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-commands">The commands</h2>
+<pre class="bash"><code># the deployed setup and the game spec, as conveyor-e2e
+cd apps/walk
+BASE_URL=https://game.nonagentic.ai E2E_USER=conveyor-e2e \
+  E2E_PASS=&quot;$(cat ~/.conveyor/conveyor-e2e.pass)&quot; PLAYWRIGHT_CHANNEL=chromium \
+  npx playwright test e2e/deployed/oidc.setup.ts e2e/deployed/game.spec.ts</code></pre>
+<p>Result: <strong>2 passed (12.4s)</strong> — the setup signed in through Keycloak and the game spec read the Portfolio with <code>/api/me</code> 200 and no 5xx.</p>
+<p>A second run with a temporary capture instrument (not committed) recorded the authorization parameters and the token claims above; it passed 2/2 in 8.4s and wrote the claims only.</p>
+<p>A non-browser direct-grant probe was attempted first and was refused at the edge with HTTP 403 (Cloudflare error 1010); the token endpoint does not accept that client path. The browser round trip above is the proof.</p>
+<h2 id="the-failure-path">The failure path</h2>
+<p>If the sign-in fails, the failure is classified (redirect, client, token) and fixed as a gitops correction under CR-WALK-001/ADR 0024: the realm patch, the tunnel ingress or the VirtualService is changed, deployed and read back, and this proof is re-run. A second realm or a second user set is never the remedy (ADR 0024 §5); a redirect that merely reaches Keycloak is not acceptance.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Issue: #1085 (this unit); #817 (the close, U12)</li>
+<li>ADR: <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code></li>
+<li>Change request: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code></li>
+<li>Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §11</li>
+<li>Specs: <code>apps/walk/e2e/deployed/oidc.setup.ts</code>, <code>apps/walk/e2e/deployed/game.spec.ts</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-identity-proof.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

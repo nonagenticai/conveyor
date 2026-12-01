@@ -45,6 +45,8 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         auth: Arc::new(Authenticator::new(AuthConfig::development()).expect("dev authenticator")),
         services,
         design: Default::default(),
+        issues: Default::default(),
+        record: Default::default(),
         metrics: Metrics::install(),
     }
 }
@@ -157,12 +159,18 @@ fn parse_frame(raw: &str) -> Option<Frame> {
     any.then_some(frame)
 }
 
+/// A structural read must outlive a loaded runner: these tests prove liveness, not latency
+/// (#1008 — a 10 s deadline reddened under a concurrent suite, and one message for every read
+/// site made the failure undiagnosable).
+const READ: Duration = Duration::from_secs(30);
+
 async fn read_frames(
     response: &mut reqwest::Response,
     want: usize,
     within: Duration,
+    label: &str,
 ) -> Vec<Frame> {
-    tokio::time::timeout(within, async {
+    let frames = tokio::time::timeout(within, async {
         let mut buffer = String::new();
         let mut frames = Vec::new();
         while frames.len() < want {
@@ -170,20 +178,27 @@ async fn read_frames(
                 break;
             };
             buffer.push_str(&String::from_utf8_lossy(&chunk));
-            while let Some(index) = buffer.find("\n\n") {
+            while frames.len() < want {
+                let Some(index) = buffer.find("\n\n") else {
+                    break;
+                };
                 let raw: String = buffer.drain(..index + 2).collect();
                 if let Some(frame) = parse_frame(&raw) {
                     frames.push(frame);
-                }
-                if frames.len() >= want {
-                    break;
                 }
             }
         }
         frames
     })
     .await
-    .unwrap_or_else(|_| panic!("timed out waiting for {want} SSE frame(s)"))
+    .unwrap_or_else(|_| panic!("timed out after {within:?} waiting for {want} frame(s): {label}"));
+    assert_eq!(
+        frames.len(),
+        want,
+        "the stream closed with {} of {want} frame(s): {label}",
+        frames.len()
+    );
+    frames
 }
 
 fn data_of(frame: &Frame) -> Value {
@@ -249,7 +264,7 @@ async fn replay_is_ordered_filters_by_tenant_and_resumes_after_last_event_id() {
 
     // ── no cursor: A's three events, in seq order, none of B's ─────────────────────────
     let mut response = open(&client, &base, "alice", TOPIC, None).await;
-    let frames = read_frames(&mut response, 3, Duration::from_secs(10)).await;
+    let frames = read_frames(&mut response, 3, READ, "the full replay").await;
     let ids: Vec<String> = frames
         .iter()
         .map(|frame| frame.id.clone().expect("every event frame carries an id"))
@@ -274,7 +289,7 @@ async fn replay_is_ordered_filters_by_tenant_and_resumes_after_last_event_id() {
 
     // ── Last-Event-ID: only what came after e1 ─────────────────────────────────────────
     let mut resumed = open(&client, &base, "alice", TOPIC, Some(a_seqs[0])).await;
-    let resumed_frames = read_frames(&mut resumed, 2, Duration::from_secs(10)).await;
+    let resumed_frames = read_frames(&mut resumed, 2, READ, "the resumed replay").await;
     let resumed_ids: Vec<String> = resumed_frames
         .iter()
         .map(|frame| frame.id.clone().expect("id"))
@@ -289,7 +304,7 @@ async fn replay_is_ordered_filters_by_tenant_and_resumes_after_last_event_id() {
 
     // ── tenant B sees only its own rows, on the same topic string ─────────────────────
     let mut bob = open(&client, &base, "bob", TOPIC, None).await;
-    let bob_frames = read_frames(&mut bob, 2, Duration::from_secs(10)).await;
+    let bob_frames = read_frames(&mut bob, 2, READ, "the other tenant's replay").await;
     let bob_ids: Vec<String> = bob_frames
         .iter()
         .map(|frame| frame.id.clone().expect("id"))
@@ -317,11 +332,33 @@ async fn a_live_event_reaches_an_open_stream_and_another_tenants_does_not() {
     let client = reqwest::Client::new();
     let topic = "run:0195f48b-d000-7000-8000-000000000002";
 
-    // Open first: the listener is live and the replay is empty.
+    // A seeded row makes the boundary's position provable: the replay delivers it, THEN the
+    // boundary names its seq. A boundary emitted before the replay would carry 0 — on an empty
+    // replay both orders are indistinguishable (audit finding, 2026-11-29).
+    let seeded = seed_event(&db, a, topic, 1).await;
     let mut response = open(&client, &base, "alice", topic, None).await;
+    let opened = read_frames(
+        &mut response,
+        2,
+        READ,
+        "the seeded replay, then the live boundary",
+    )
+    .await;
+    assert_eq!(opened[0].id.as_deref(), Some(seeded.to_string().as_str()));
+    assert_eq!(opened[1].event.as_deref(), Some("stream.live"));
+    assert!(
+        opened[1].id.is_none(),
+        "a control frame must not move the client's cursor"
+    );
+    assert_eq!(
+        data_of(&opened[1])["last_event_id"],
+        seeded,
+        "the boundary names the last replayed seq, so it was emitted after the replay"
+    );
 
+    // After the boundary the doorbell is the only delivery source (#1008).
     let first = append_live(&db, a, topic, 1).await;
-    let frames = read_frames(&mut response, 1, Duration::from_secs(10)).await;
+    let frames = read_frames(&mut response, 1, READ, "the doorbell delivery").await;
     println!("live doorbell delivered seq {first}");
     assert_eq!(frames[0].id.as_deref(), Some(first.to_string().as_str()));
     assert_eq!(data_of(&frames[0])["payload"]["n"], 1_i64);
@@ -330,7 +367,7 @@ async fn a_live_event_reaches_an_open_stream_and_another_tenants_does_not() {
     // client sees is A's own later event, which proves B's was filtered rather than queued.
     let b_seq = append_live(&db, b, topic, 99).await;
     let second = append_live(&db, a, topic, 2).await;
-    let frames = read_frames(&mut response, 1, Duration::from_secs(10)).await;
+    let frames = read_frames(&mut response, 1, READ, "A's row after B's").await;
     let id = frames[0].id.as_deref().expect("id");
     println!("after B seq {b_seq} and A seq {second}: next frame id={id}");
     assert_eq!(id, second.to_string());
@@ -364,7 +401,13 @@ async fn a_pruned_history_or_a_cursor_ahead_is_told_to_resync() {
     let client = reqwest::Client::new();
 
     let mut response = open(&client, &base, "alice", TOPIC, Some(first)).await;
-    let frames = read_frames(&mut response, 3, Duration::from_secs(10)).await;
+    let frames = read_frames(
+        &mut response,
+        3,
+        READ,
+        "the resync, then the two retained rows",
+    )
+    .await;
     println!("resync frames: {frames:?}");
     assert_eq!(frames[0].event.as_deref(), Some("resync"));
     let resync = data_of(&frames[0]);
@@ -376,7 +419,7 @@ async fn a_pruned_history_or_a_cursor_ahead_is_told_to_resync() {
 
     // A cursor from another database (ahead of this one) is also a resync, not a hang.
     let mut ahead = open(&client, &base, "alice", TOPIC, Some(9_000_000)).await;
-    let frames = read_frames(&mut ahead, 1, Duration::from_secs(10)).await;
+    let frames = read_frames(&mut ahead, 1, READ, "the cursor-ahead resync").await;
     assert_eq!(frames[0].event.as_deref(), Some("resync"));
     assert_eq!(data_of(&frames[0])["reason"], "cursor_ahead");
 }

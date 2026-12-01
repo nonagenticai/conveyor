@@ -48,6 +48,8 @@ pub(crate) fn run_out(record: &RunRecord) -> RunOut {
         release_hash: record.release_hash.clone(),
         executor_kind: record.executor_kind.clone(),
         created_at: record.created_at,
+        scenario_keys: record.scenario_keys.clone(),
+        work_package_spec_version: record.work_package_spec_version,
         // Only `runs.get` loads the trace, so only it can compose a declared output (S18 P3b).
         output: Value::Null,
     }
@@ -253,6 +255,7 @@ async fn runs_create(
             correlation_id: input.correlation_id,
             release_hash: input.release_hash.clone(),
             inputs: input.inputs,
+            scenario_keys: input.scenario_keys,
         },
         action,
     )
@@ -689,6 +692,7 @@ async fn runs_get(
                 judge: step.judge,
                 started_at: step.started_at,
                 finished_at: step.finished_at,
+                scenario_keys: step.scenario_keys,
             })
             .collect(),
         approvals: approvals
@@ -743,6 +747,7 @@ mod tests {
             judge: None,
             started_at: None,
             finished_at: None,
+            scenario_keys: Vec::new(),
         }
     }
 

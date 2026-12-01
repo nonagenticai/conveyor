@@ -41,72 +41,72 @@
         <div><dt>SPEC</dt><dd>§8.3</dd></div>
         <div><dt>Gate</dt><dd>not recorded</dd></div>
         <div><dt>Package</dt><dd><code>std-msp-programme-risk-register-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM</code></dd></div>
-        <div><dt>Provenance</dt><dd>2026-11-28T17:09:25.880434+00:00 · 9485d08c3a4e</dd></div>
+        <div><dt>Provenance</dt><dd>2026-11-30T16:06:23.579829+00:00 · b84e4ea26f91</dd></div>
       </dl>
       <h2>Register</h2>
 <p class="std-intent">Every open and closed risk, with its impact, probability, status and mitigation.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 33 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 154 row(s)</p>
 <ul>
+<li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>A projection reads a second source and the four surfaces drift apart <span class="std-state">open</span></li>
 <li>An approved imported action is executable by a tenant that should not see it <span class="std-state">open</span></li>
-<li>A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review <span class="std-state">open</span></li>
-<li>A gate can still be self-approved if the approver identity is reused <span class="std-state">open</span></li>
-<li>An in-place baseline edit would erase the agreed scope <span class="std-state">open</span></li>
-<li>The rework could drift into new scope <span class="std-state">open</span></li>
-<li>The retrospective record cannot replay each PM run <span class="std-state">open</span></li>
-<li>The T13 catalogue actions and published toolkits are unbuilt: eleven of the design&#x27;s twelve catalogue actions and both toolkits are absent <span class="std-state">open</span></li>
-<li>Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile <span class="std-state">open</span></li>
-<li>The governed call path&#x27;s guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced <span class="std-state">open</span></li>
-<li>The approved destructive execution path is not proved — only its refusal is <span class="std-state">open</span></li>
-<li>The storage round trip falls back to the in-memory store, so live MinIO stays unproved <span class="std-state">open</span></li>
+<li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
+<li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
+<li>The seven gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul><h2>Owners and review dates</h2>
 <p class="std-intent">Who owns each risk and the date it is next reviewed; a risk with no owner or review date is refused.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 33 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 154 row(s)</p>
 <ul>
+<li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>A projection reads a second source and the four surfaces drift apart <span class="std-state">open</span></li>
 <li>An approved imported action is executable by a tenant that should not see it <span class="std-state">open</span></li>
-<li>A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review <span class="std-state">open</span></li>
-<li>A gate can still be self-approved if the approver identity is reused <span class="std-state">open</span></li>
-<li>An in-place baseline edit would erase the agreed scope <span class="std-state">open</span></li>
-<li>The rework could drift into new scope <span class="std-state">open</span></li>
-<li>The retrospective record cannot replay each PM run <span class="std-state">open</span></li>
-<li>The T13 catalogue actions and published toolkits are unbuilt: eleven of the design&#x27;s twelve catalogue actions and both toolkits are absent <span class="std-state">open</span></li>
-<li>Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile <span class="std-state">open</span></li>
-<li>The governed call path&#x27;s guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced <span class="std-state">open</span></li>
-<li>The approved destructive execution path is not proved — only its refusal is <span class="std-state">open</span></li>
-<li>The storage round trip falls back to the in-memory store, so live MinIO stays unproved <span class="std-state">open</span></li>
+<li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
+<li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
+<li>The seven gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul><h2>Categories</h2>
 <p class="std-intent">The categories the risks are grouped by, and the category each risk belongs to.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 33 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 154 row(s)</p>
 <ul>
+<li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>A projection reads a second source and the four surfaces drift apart <span class="std-state">open</span></li>
 <li>An approved imported action is executable by a tenant that should not see it <span class="std-state">open</span></li>
-<li>A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review <span class="std-state">open</span></li>
-<li>A gate can still be self-approved if the approver identity is reused <span class="std-state">open</span></li>
-<li>An in-place baseline edit would erase the agreed scope <span class="std-state">open</span></li>
-<li>The rework could drift into new scope <span class="std-state">open</span></li>
-<li>The retrospective record cannot replay each PM run <span class="std-state">open</span></li>
-<li>The T13 catalogue actions and published toolkits are unbuilt: eleven of the design&#x27;s twelve catalogue actions and both toolkits are absent <span class="std-state">open</span></li>
-<li>Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile <span class="std-state">open</span></li>
-<li>The governed call path&#x27;s guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced <span class="std-state">open</span></li>
-<li>The approved destructive execution path is not proved — only its refusal is <span class="std-state">open</span></li>
-<li>The storage round trip falls back to the in-memory store, so live MinIO stays unproved <span class="std-state">open</span></li>
+<li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
+<li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
+<li>The seven gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul><h2>Escalations</h2>
 <p class="std-intent">The risks escalated to the programme board, the sponsoring group or the SRO, with the decision each escalation seeks.</p>
-<p class="std-source">Source: <code>msp.json#/register_items</code> — 33 row(s)</p>
+<p class="std-source">Source: <code>msp.json#/register_items</code> — 154 row(s)</p>
 <ul>
+<li>Usage evidence is incomplete, so a used operation could be dropped <span class="std-state">open</span></li>
+<li>The dated samples cannot be re-measured, so a later reader cannot reproduce the counts <span class="std-state">open</span></li>
+<li>A used id that no later slice builds would break S14&#x27;s 100 % gate <span class="std-state">open</span></li>
+<li>A surface dropped by decision may still receive live traffic after sign-off <span class="std-state">open</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
+<li>No project-level risk row was recorded before this rework <span class="std-state">accepted</span></li>
 <li>A projection reads a second source and the four surfaces drift apart <span class="std-state">open</span></li>
 <li>An approved imported action is executable by a tenant that should not see it <span class="std-state">open</span></li>
-<li>A closure without the record could recur: T3 was reopened from a vacuous closure that had no baseline, contract or review <span class="std-state">open</span></li>
-<li>A gate can still be self-approved if the approver identity is reused <span class="std-state">open</span></li>
-<li>An in-place baseline edit would erase the agreed scope <span class="std-state">open</span></li>
-<li>The rework could drift into new scope <span class="std-state">open</span></li>
-<li>The retrospective record cannot replay each PM run <span class="std-state">open</span></li>
-<li>The T13 catalogue actions and published toolkits are unbuilt: eleven of the design&#x27;s twelve catalogue actions and both toolkits are absent <span class="std-state">open</span></li>
-<li>Job-facing storage is unproven: no action calls JobStorage; the round trip is in-process and the prompt proof is a static compile <span class="std-state">open</span></li>
-<li>The governed call path&#x27;s guards stop at the handler boundary: direct external invocation remains possible, and the spend budget and rate limits are unenforced <span class="std-state">open</span></li>
-<li>The approved destructive execution path is not proved — only its refusal is <span class="std-state">open</span></li>
-<li>The storage round trip falls back to the in-memory store, so live MinIO stays unproved <span class="std-state">open</span></li>
+<li>The six gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
+<li>The plan frontmatter says planned while the project meta says built <span class="std-state">open</span></li>
+<li>The seven gate properties have no recorded run, so the built claim is unproven <span class="std-state">open</span></li>
 </ul>
     </main>
   </body>

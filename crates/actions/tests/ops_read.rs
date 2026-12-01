@@ -1,5 +1,10 @@
 //! #170 P2 — the six `ops.*` reads: a caller without the scope is refused, an unconfigured
-//! client refuses visibly, and every read is on the copilot's surface as `read`.
+//! client refuses visibly, and — since T7 (#958) — the five cluster reads are broker-only while
+//! `ops.ci_status` (GitHub, not the cluster) stays an ordinary direct read.
+//!
+//! These tests drive the engine's own read family, so their requests carry
+//! [`conveyor_actions::Authority::Internal`]; the direct HTTP/MCP door is asserted closed by
+//! [`a_direct_caller_is_refused_the_cluster_reads`].
 
 mod support;
 
@@ -10,7 +15,8 @@ use conveyor_auth::Role;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// A request as a human caller with the given role and stored scope policy.
+/// A request in the engine's lane (the broker, the operator CLI) with the given role and stored
+/// scope policy. A direct caller is [`direct`], and is refused for every cluster verb.
 fn request(tenant_role: Role, policy: conveyor_auth::ScopePolicy, input: Value) -> InvokeRequest {
     InvokeRequest {
         credential_alias: None,
@@ -23,12 +29,21 @@ fn request(tenant_role: Role, policy: conveyor_auth::ScopePolicy, input: Value) 
         actor_kind: "user".to_owned(),
         role: tenant_role,
         policy,
-        authority: conveyor_actions::Authority::Role,
+        authority: conveyor_actions::Authority::Internal,
         request_id: Some("rid-ops".to_owned()),
         trace_id: Some("trace-ops".to_owned()),
         depth: 0,
         app_key: "conveyor-test".to_owned(),
         usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+/// The same request as a direct HTTP/MCP caller (a human role lane).
+fn direct(action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        authority: conveyor_actions::Authority::Role,
+        ..request(Role::Admin, Default::default(), input)
     }
 }
 
@@ -68,10 +83,18 @@ async fn an_unconfigured_client_refuses() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    // An address that answers nothing, and an empty token: the client refuses to be built. The
-    // empty token also makes the mounted service account the fallback, which is absent here — on
-    // any machine that has one, this test fails loudly rather than passing for the wrong reason.
-    support::set_env("OPS_API_URL", "http://127.0.0.1:1");
+    // No address and no credential: the client refuses to be built. The empty token would fall
+    // back to the mounted service account, which is absent on a normal machine — and where one
+    // IS mounted this test must still exercise the refusal, not a transport error.
+    //
+    // ⛔ THE ESTATE'S ARC RUNNERS RUN INSIDE A KUBERNETES POD: KUBERNETES_SERVICE_HOST/_PORT are
+    // always set there and the pod's own service account provides the token FILE, so the old
+    // setup (OPS_API_URL=127.0.0.1:1) built a client and failed on the address instead of
+    // refusing (measured on conveyor #1123). Remove every address source so the refusal is what
+    // runs on any machine; the token stays empty for the same reason.
+    support::unset_env("OPS_API_URL");
+    support::unset_env("KUBERNETES_SERVICE_HOST");
+    support::unset_env("KUBERNETES_SERVICE_PORT");
     support::set_env("OPS_TOKEN", "");
 
     let error = invoke(
@@ -91,16 +114,16 @@ async fn an_unconfigured_client_refuses() {
     assert_eq!(error.code, "action-service-unconfigured");
 }
 
-/// P2.3 — every read is on the copilot's surface, with its effect class.
+/// P2.3 — the five cluster reads are broker-only (T7, #958), so no copilot surface offers them;
+/// `ops.ci_status` reads GitHub, not the cluster, and keeps its direct `read` class.
 #[test]
-fn the_ops_reads_are_on_the_agent_surface() {
-    const READS: [&str; 6] = [
+fn the_cluster_reads_are_off_the_agent_surface_and_ci_status_stays() {
+    const CLUSTER: [&str; 5] = [
         "ops.pods",
         "ops.deployments",
         "ops.events",
         "ops.logs",
         "ops.flux_status",
-        "ops.ci_status",
     ];
 
     let surface = conveyor_actions::agent_surface::entries(
@@ -110,15 +133,46 @@ fn the_ops_reads_are_on_the_agent_surface() {
         None,
     );
 
-    for name in READS {
-        let entry = surface
-            .iter()
-            .find(|entry| entry.name == name)
-            .unwrap_or_else(|| panic!("{name} is missing from the surface"));
-        assert_eq!(entry.effect, "read", "{name}");
-        assert_eq!(entry.kind, "internal", "{name}");
-        assert!(entry.idempotent, "{name} is a read");
-        assert_eq!(entry.scopes, vec!["integrations:read".to_owned()], "{name}");
+    for name in CLUSTER {
+        assert!(
+            !surface.iter().any(|entry| entry.name == name),
+            "{name} is a cluster verb dispatched by the broker; it must not be a direct tool"
+        );
+    }
+    let ci = surface
+        .iter()
+        .find(|entry| entry.name == "ops.ci_status")
+        .expect("ops.ci_status is not a cluster call and stays on the surface");
+    assert_eq!(ci.effect, "read");
+    assert_eq!(ci.kind, "internal");
+    assert!(ci.idempotent);
+    assert_eq!(ci.scopes, vec!["integrations:read".to_owned()]);
+}
+
+/// P2.4 — a direct HTTP/MCP caller cannot reach a cluster read at all. The refusal is typed and
+/// happens before the handler: a configured client would answer 200 and an unconfigured one 503,
+/// so a 403 named `internal_action` is proof the transport lane was closed first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_direct_caller_is_refused_the_cluster_reads() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    for name in ["ops.pods", "ops.flux_status"] {
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            direct(name, json!({"namespace": "kube-system"})),
+        )
+        .await
+        .expect_err("the cluster reads are not directly callable");
+        assert_eq!(error.status, 403, "{name}: {}", error.detail);
+        assert_eq!(error.code, "internal_action", "{name}");
+        assert!(
+            error.detail.contains(name),
+            "the refusal names the action: {}",
+            error.detail
+        );
     }
 }
 

@@ -1,0 +1,18 @@
+# Inception Analysis — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)
+
+## Current state
+
+The live row at the 2026-11-28 snapshot: `closed` at version 10, track `v2`, ADM phase `G`, plateau `capability`, tranche 4.  The v4 audit derives 16 open packages: std-delivery-acceptance-criteria-t16, std-delivery-definition-of-done-t16, std-delivery-definition-of-ready-t16, std-delivery-user-stories-t16, std-pmp-project-registers-t16, std-togaf-architecture-artifact-instance-01a22212-bfc8-7e03-9369-a979b5db3947, std-togaf-architecture-artifact-instance-01a22212-dc6e-7ddc-a3da-56bddcbdbcd1, std-togaf-architecture-artifact-instance-01a22212-f6ff-7b22-b2da-39fce0615573, std-togaf-architecture-artifact-instance-01a22213-11cf-7d68-bd9f-5f63486541e8, std-togaf-architecture-artifact-instance-01a22213-2d11-7a71-abe8-aa099196cb1c, std-togaf-architecture-artifact-instance-01a22213-4746-783f-8ad7-a4e2f6fc0bd1, std-togaf-architecture-artifact-instance-01a22213-6220-7dd4-971c-18664a9bbe89, std-togaf-compliance-review-t16, std-togaf-phase-g-t16-g, v1-p56-1, v1-p56-2.
+
+## Reuse sources
+
+- docs/SPEC_V2.md §12 — the T16 row and the Procedures destination row (capability → procedure → step, SOP intake, RDF/OWL and BPMN/Visio/draw.io intake, the PDDL step workspace, knowledge-pack pairing, the process map and publish). - Decision D53 — the action space and procedural knowledge are two faces of one procedure, never a separate relational ontology, with every derived artefact a draft behind a review gate. - The seven approved Phase A–D artefacts (,), the T16 acceptance manifest and the published retrospective documents listed in the evidence output.
+
+## Build vs reuse
+
+Out of scope: any runtime RDF store, graph store or reasoner — decision D53 (owner 2026-11-19) removed the PKO store and made RDF/OWL/Turtle a strata knowledge-pack import; T17's generalisation to every tenant asset; T19's meetings record set; the /procedures destination's live-over-intake work recorded by issue #448; and any new ingestion capability. No second draft path, no drafting-job publication and no unreviewed binding may exist. The Phase-G review records the level `consistent` for the contract this pack requests; its finding names the historical record set as the gap the rework closes rather than claiming a gate pass.
+
+## Risks
+
+- T16-R1: The live T16 gate is not re-executed, so acceptance rests on the built flag and the approved artefacts rather than a fresh run — The 2026-11-24 snapshot records meta.measured_status: built, but the pack's verification section states that a new SOP, OWL file or BPMN diagram was not ingested end to end, the human publication gate was not exercised on a new draft, and PDDL execution by a bound job was not re-run. The Phase-G review therefore levels the project consistent rather than compliant, and the live gate remains acceptance/programme/T16.toml. If the built capability cannot actually pass that gate, this record would overstate delivery.
+- T16-R2: The earlier close predates the tranche-4 authorisation, so the tranche-4 review may not accept the reconstructed record — The project closed at 2026-11-24T16:58:23Z, before tranche 4 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce was authorised at 17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb, and the reopen decision document/01a1fb9f-f19e-749b-9218-a4428b2e3dac reverted it for record completion. The review also records that no contemporaneous Phase-G review, contract or in-sequence acceptance exists. If the tranche-4 review does not accept a retrospective record authored after an out-of-sequence close, T16 has no authorised delivery position and stays active.

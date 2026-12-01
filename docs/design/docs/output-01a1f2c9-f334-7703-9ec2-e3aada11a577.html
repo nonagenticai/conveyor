@@ -23,55 +23,30 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="97663e4aaf235851ce34fee774638e5668d5d1db81e401681eceb5ee27e82702" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>97663e4aaf235851ce34fee774638e5668d5d1db81e401681eceb5ee27e82702</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>T8 — Evidence</h1>
-<p>Project: T8 — Organisational memory · Track: v2 · Tranche: 11 · Plan: docs/SPEC_V2.md §12 · Measured at: main@f14b7d36, 2026-11-19 · Project row: active
-Unit: #79</p>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="2" data-provenance-hash="56a78f62ede8053959f4983a637ddef2e19c47a843efb30313a80a1d674512aa" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>56a78f62ede8053959f4983a637ddef2e19c47a843efb30313a80a1d674512aa</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Evidence — T8 Organisational memory</h1>
 <h2>Claim</h2>
-<p>At <code>main@f14b7d36</code> the only merged artefact attributable to T8 is one table. <code>migrations/0056_cadence_tranche.sql</code> creates <code>lesson</code>, but it merged as part of T10 (#82, PR #368, commit <code>e452523f</code>), and T10 also added the single writer that inserts a retro's lesson proposal. The capability T8's §12 gate names — a lesson with one evidence ref refused, two independent refs plus a person's review promoting a source draft, a bad run never becoming doctrine — does not exist at this baseline: no <code>lessons.*</code> action is in the registry, there is no <code>lesson_review</code> table, and no promotion, independence or review code or test exists. The programme row reads <code>measured_status: built</code> only because the slice descriptor's entire T8 entry is <code>{"tables": ["lesson"]}</code> — a table-presence measure, never the gate. Issue #79 remains OPEN and <code>status:blocked</code> on #77.</p>
+<p>T8 delivered the programme's organisational memory: a lesson is proposed from a run, refused when its evidence is not independent, and promoted only by a person's review; a bad run's lesson is recorded and never becomes doctrine.</p>
 <h2>Evidence</h2>
-<p>Everything below resolves at <code>main@f14b7d36</code>.</p>
-<table><thead><tr><th>Path</th><th>What it is</th></tr></thead><tbody>
-<tr><td><code>migrations/0056_cadence_tranche.sql::lesson</code> (line 10)</td><td>The table: <code>programme_id</code>, <code>cadence_id</code>, <code>finding_key</code>, <code>statement</code>, <code>evidence jsonb</code> default <code>[]</code>, <code>independent_count integer &gt;= 0</code>, <code>state ∈ proposed|reviewed|promoted|rejected</code>, <code>source</code> default <code>retro</code>, forced RLS, unique <code>(tenant_id, cadence_id, finding_key)</code>. The header attributes it to T10 / issue #82.</td></tr>
-<tr><td><code>crates/store/src/spine.rs::propose_lesson_tx</code> (line 2824)</td><td>T10's only writer. Its doc comment says the refs "are stored as given (T8 owns the independent-ref rule)"; <code>independent_count</code> is the evidence array's length.</td></tr>
-<tr><td><code>crates/store/tests/retro.rs:106</code></td><td>T10's retro test — the only test that calls the writer.</td></tr>
-<tr><td><code>crates/domain/src/spine.rs::RetroFindingWithoutLesson</code> (line 165)</td><td>T10's rule that a retro cannot close while a finding has no lesson.</td></tr>
-<tr><td><code>scripts/v2-slice-artefacts.json</code> (T8 entry, line 132)</td><td><code>"T8": { "tables": ["lesson"] }</code> — the entire measured claim.</td></tr>
-<tr><td><code>seed/programme.json</code> (T8 row, line 997)</td><td><code>status: active</code>, <code>measured_status: built</code>, <code>issues: [79]</code>, <code>depends_on: ["T5","P0"]</code>.</td></tr>
-<tr><td><code>docs/SPEC_V2.md:1212</code></td><td>The plan names <code>lessons.propose|review|promote</code>; plan text, not a registered action.</td></tr>
-</tbody></table>
-<p>Absent, verified empty at the same ref:</p>
 <ul>
-<li><code>git grep -n '"lessons\.' origin/main -- docs/design/data/actions.json</code> returns nothing although the file exists (<code>memory.remember</code> is present); the registry has no <code>lessons.*</code> name.</li>
-<li><code>git grep -n 'lesson_review' origin/main -- migrations crates</code> returns nothing: no review table, no evidence-hash review, no reviewer.</li>
-<li><code>crates/store/tests/lesson.rs</code> and <code>crates/actions/tests/lessons.rs</code> — the two files #79 names as "to create" — are absent from <code>git ls-tree origin/main</code>.</li>
-<li>No promotion, source-draft or <code>governed_asset</code>-of-kind-<code>lesson</code> code exists, and nothing resolves or counts independent roots over cards, runs or incidents.</li>
+<li><code>crates/actions/tests/lessons.rs</code> — the three action scenarios.</li>
+<li><code>crates/store/tests/lesson.rs</code> — the database's one-independent-reference refusal.</li>
+<li><code>migrations/0069_lesson_lifecycle.sql</code> — the lifecycle and its constraints.</li>
+<li>Merge <code>57d8ef8fe07de413e6a73430584ddd2cf2d59d7f</code> (PR #664, head <code>9e2b7f57</code>); issue #79 closed.</li>
 </ul>
 <h2>Verification</h2>
-<p>An independent reader, against a checkout of <code>origin/main</code>:</p>
-<pre><code>git grep -n '"lessons\.' origin/main -- docs/design/data/actions.json   # empty (file exists)
-git grep -n -i 'lesson' origin/main -- migrations/                      # 0056 only
-git grep -n -E 'propose_lesson|lesson_review' origin/main -- crates/    # T10 store function + its test
-gh issue view 79 --repo nonagenticai/conveyor --json state,labels       # OPEN, status:blocked
-</code></pre>
-<p><code>cargo test -p conveyor-store --test retro</code> runs T10's proposal path; it asserts no T8 scenario. No <code>lessons</code> action is registered, so <code>cargo test -p conveyor-actions --test registry</code> cannot cover one. There is no T8 test to run and no T8 CI run to cite.</p>
+<p>Run <code>cargo test -p conveyor-actions --test lessons</code> and <code>cargo test -p conveyor-store --test lesson</code> at a checked-out main; the CI equivalent is PR #664's preflight run 45393424722.</p>
 <h2>Links</h2>
 <ul>
-<li>Issue: #79 — OPEN, labels <code>unit</code>, <code>status:blocked</code>, <code>T8</code>; body records <code>Blocker: #77</code> (T5).</li>
-<li>Spec: <code>docs/SPEC_V2.md</code> §7.6, §10.3 (<code>lesson</code> row), §10.4 (memory family), §12 T8; decision D36.</li>
-<li>Migration and unit: <code>migrations/0056_cadence_tranche.sql</code>; commit <code>e452523f</code>; PR #368; issue #82 (T10).</li>
-<li>Descriptor and seed: <code>scripts/v2-slice-artefacts.json</code>; <code>seed/programme.json</code>.</li>
-<li>Related units: #82 (retro authoring, another writer of this table), #84 (promotion-rate metric), #77 (blocker).</li>
+<li>Closure review: <code>docs/plans/T8/closure-review.md</code> — the decision and its outcome table.</li>
+<li>Project brief: <code>docs/plans/T8/project-brief.md</code> — the outcome, boundary and acceptance.</li>
+<li>Unit: #79 — the delivery issue, closed by PR #664.</li>
+<li>Plan: <code>docs/SPEC_V2.md</code> §12 T8 — the gate sentence this evidence answers.</li>
 </ul>
 <h2>Gap</h2>
-<ul>
-<li><strong>Missing capability.</strong> The T8 lifecycle is absent: refusal of a one-ref lesson, independence counted over roots, human review bound to an evidence hash, promotion to a knowledge source draft, durable rejection, self-review refusal. None of it is merged.</li>
-<li><strong>The one writer contradicts the gate as written.</strong> <code>propose_lesson_tx</code> sets <code>independent_count</code> to the number of evidence array elements; two refs to the same card would count as two independent refs — the exact case §7.6 refuses. The comment defers the rule to T8, which does not exist here.</li>
-<li><strong>The open unit.</strong> #79 is OPEN and blocked on #77. Its "current state (measured)" at baseline <code>5cf3d75</code>, 2026-11-13, says no <code>lesson</code> table exists; that statement has rotted — T10's #368 created the table afterwards. The baseline and the ABSENT rows need refreshing before a claim.</li>
-<li><strong>What would prove it.</strong> The issue's P1–P3 scenarios green at one PR head: <code>crates/store/tests/lesson.rs::the_database_refuses_a_lesson_with_one_independent_ref</code>, plus <code>crates/actions/tests/lessons.rs</code> for one-ref refusal, two independent refs promoting a source draft with no pin written, and the proposer/self-review refusals — with <code>lessons.*</code> present in <code>docs/design/data/actions.json</code> and a <code>lesson_review</code> table in a migration.</li>
-</ul>
+<p>Incident-reference lessons are a typed 422 until T7's table exists; <code>strata_rag</code> publishing and embeddings were never in T8's scope, and the live organisation loop is T12's.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Organisational memory · conveyor output · published 2026-11-28T17:09:25.880434+00:00 · FR Test</code> at publish time.</span>
+      <span>Rendered from <code>Organisational memory · conveyor output · published 2026-11-30T16:06:23.579829+00:00 · FR Test</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

@@ -17,6 +17,9 @@ Usage:
 Environment: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the deployed transport), PROGRAMME_RECORD_BIN and
 SNAPSHOT_DATABASE_URL (the branch binary and the read-only database for the review read-back),
 TENANT (default nonagentic), CONVEYOR_E2E and CONVEYOR_APPROVER (the two delegated identities).
+`PROGRAMME_RECORD_LOCAL_BIN` is bound to `PROGRAMME_RECORD_BIN` when unset: the harness's reads
+otherwise fall back to the deployed transport, which would read the live record while every act is
+written to the snapshot's record.
 """
 
 from __future__ import annotations
@@ -65,6 +68,13 @@ ARCHITECTURE_ARTEFACT_KEYS = [
     "architecture_requirement",
 ]
 BIN = os.environ.get("PROGRAMME_RECORD_BIN", "")
+# One factory run must read and write the same record. The harness (`programme-record.py`) takes
+# its transport from PROGRAMME_RECORD_LOCAL_BIN and falls back to the deployed SSH→kubectl path;
+# binding it to the binary keeps a replay run's reads off the live record. Measured on the
+# tranche-9 execution rehearsal, 2026-11-28: without it the first read went to the deployed
+# transport while every act was written to the copy.
+if BIN and not os.environ.get("PROGRAMME_RECORD_LOCAL_BIN"):
+    os.environ["PROGRAMME_RECORD_LOCAL_BIN"] = BIN
 E2E = os.environ.get("CONVEYOR_E2E", "01a1e607-17d9-77d3-98d3-a43a87c4633d")
 APPROVER = os.environ.get("CONVEYOR_APPROVER", "01a1e8a7-8b23-76a9-9114-aafb95f7a545")
 TENANT = os.environ.get("TENANT", "nonagentic")
@@ -538,7 +548,16 @@ class Runner:
         row = self.project_row()
         meta = dict(row.get("meta") or {})
         if not self.closes_project():
+            # A project that stays active cannot publish a closure review, so a declaration left
+            # by an earlier close would keep the mandatory closure-review artefact open (measured
+            # on T18, 2026-11-28: the row declared closure-review but the rework keeps it active).
             print("  closure outputs: not applicable (the project stays active)")
+            if meta.get("closure_outputs"):
+                self.invoke(
+                    "projects.programme_meta",
+                    {"id": self.project_id, "meta": {"closure_outputs": []}},
+                    if_match=row["version"],
+                )
         elif set(meta.get("closure_outputs") or []) != {"closure-review"}:
             self.invoke(
                 "projects.programme_meta",
@@ -804,7 +823,10 @@ class Runner:
                     read_id_from_output="id",
                     if_match=row.get("version", 1),
                 )
-                meta = dict(draft.get("meta") or {})
+                # A dry run's supersede returns the placeholder, never a row: the repair's
+                # meta starts empty there (measured on T16, 2026-11-28 — the dry run crashed
+                # in dict("dry-run") and could not preflight a project with existing rows).
+                meta = {} if isinstance(draft, DryValue) else dict(draft.get("meta") or {})
                 meta.update(
                     {
                         "retrospective": True,
@@ -1810,6 +1832,26 @@ class Runner:
             )
             self.decide(taken["approval_id"], f"approve the {kind} baseline")
 
+    def documents_only(self) -> None:
+        """Publish the content file's authored documents, without the lifecycle.
+
+        The campaign route (#930): the content file carries the category bodies, and the record
+        already holds the project and its lifecycle. Nothing is reopened, chartered, contracted
+        or closed; the project id comes from the committed snapshot, so no live snapshot is
+        needed to start.
+        """
+        data = json.loads(
+            (ROOT / "docs" / "design" / "data" / "programme.json").read_text(encoding="utf-8")
+        )
+        project = next(
+            (row for row in data.get("projects") or [] if row.get("key") == self.project),
+            None,
+        )
+        if project is None:
+            fail(f"{self.project}: no project row in the committed snapshot")
+        self.project_id = str(project["id"])
+        self.ensure_documents()
+
     def ensure_documents(self) -> None:
         """Publish the pack's authored category documents.
 
@@ -2329,6 +2371,11 @@ def main() -> None:
     parser.add_argument("--project")
     parser.add_argument("--content", type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--documents-only",
+        action="store_true",
+        help="publish the content file's authored documents and stop; run no lifecycle step",
+    )
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument(
         "--tranche-label",
@@ -2371,7 +2418,7 @@ def main() -> None:
             f"Delegation: `{DELEGATION}`. {args.tranche_label.capitalize()}.\n\n",
             encoding="utf-8",
         )
-    Runner(
+    runner = Runner(
         args.project,
         content,
         evidence,
@@ -2381,7 +2428,11 @@ def main() -> None:
         acts_path=args.acts,
         keep_active=args.keep_active,
         closure_asset=args.closure_asset,
-    ).run()
+    )
+    if args.documents_only:
+        runner.documents_only()
+        return
+    runner.run()
 
 
 if __name__ == "__main__":

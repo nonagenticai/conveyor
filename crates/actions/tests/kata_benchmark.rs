@@ -130,7 +130,7 @@ async fn graded_run(
 #[tokio::test]
 async fn a_benchmark_instrument_opens_measures_and_closes() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let seeded = &anchor.seeded;
     let seed_sha = "a".repeat(64);
     let agent: Uuid = sqlx::query_scalar(
@@ -158,13 +158,14 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
     let (status, opened) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "benchmark-instrument",
                 "title": "Benchmark instrument",
                 "target_surface": "prompt",
                 "target_ref": "prompt:parity",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_kind": "benchmark",
                 "instrument_id": suite.id,
                 "instrument_version": "kata-rev",
@@ -200,7 +201,7 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
         ),
     ] {
         let (status, body) = running
-            .invoke(action, "dev:alice", input, None, None, None)
+            .invoke(action, anchor.token, input, None, None, None)
             .await;
         assert_eq!(status, 200, "{action}: {body}");
     }
@@ -208,7 +209,7 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
     let (status, measured) = running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({"kata_id": kata, "candidate_run_id": candidate, "baseline_run_id": baseline}),
             None,
             None,
@@ -231,7 +232,7 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
     let (status, closed) = running
         .invoke(
             "kata.close",
-            "dev:alice",
+            anchor.token,
             json!({"kata_id": kata, "outcome": "kept", "reason": "the measurement held"}),
             None,
             None,
@@ -245,7 +246,7 @@ async fn a_benchmark_instrument_opens_measures_and_closes() {
 #[tokio::test]
 async fn a_benchmark_run_from_another_suite_is_refused() {
     let pg = support::Pg::fresh().await;
-    let anchor = support::kata::anchor(&pg).await;
+    let anchor = support::kata::kata_tenant(&pg).await;
     let seeded = &anchor.seeded;
     let seed_sha = "a".repeat(64);
     let agent: Uuid = sqlx::query_scalar(
@@ -280,13 +281,14 @@ async fn a_benchmark_run_from_another_suite_is_refused() {
     let (status, opened) = running
         .invoke(
             "kata.open",
-            "dev:alice",
+            anchor.token,
             json!({
                 "job_binding_id": anchor.binding_id,
                 "signature": "benchmark-foreign-run",
                 "title": "Benchmark foreign run",
                 "target_surface": "prompt",
                 "target_ref": "prompt:parity",
+                "target_tenant_id": anchor.target_tenant_id,
                 "instrument_kind": "benchmark",
                 "instrument_id": suite.id,
                 "instrument_version": "kata-rev",
@@ -321,14 +323,14 @@ async fn a_benchmark_run_from_another_suite_is_refused() {
         ),
     ] {
         let (status, body) = running
-            .invoke(action, "dev:alice", input, None, None, None)
+            .invoke(action, anchor.token, input, None, None, None)
             .await;
         assert_eq!(status, 200, "{action}: {body}");
     }
     let (status, refused) = running
         .invoke(
             "kata.measure",
-            "dev:alice",
+            anchor.token,
             json!({
                 "kata_id": kata,
                 "candidate_run_id": candidate,

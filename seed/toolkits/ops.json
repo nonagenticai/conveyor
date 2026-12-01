@@ -1,0 +1,42 @@
+{
+  "key": "ops",
+  "service": "ops",
+  "destination": "internal",
+  "title": "Cluster operations",
+  "owner": "platform",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "published",
+  "health_path": "/health",
+  "tools": [
+    { "key": "pods", "action": "ops.pods" },
+    { "key": "deployments", "action": "ops.deployments" },
+    { "key": "events", "action": "ops.events" },
+    { "key": "logs", "action": "ops.logs" },
+    { "key": "flux_status", "action": "ops.flux_status" },
+    {
+      "key": "restart",
+      "action": "ops.restart",
+      "idempotency": "required",
+      "verification": "deployments"
+    },
+    {
+      "key": "scale",
+      "action": "ops.scale",
+      "idempotency": "required",
+      "verification": "deployments"
+    },
+    {
+      "key": "rollback",
+      "action": "ops.rollback",
+      "idempotency": "required",
+      "verification": "deployments"
+    },
+    {
+      "key": "flag_flip",
+      "action": "ops.flag_flip",
+      "idempotency": "required",
+      "verification": "deployments"
+    }
+  ]
+}

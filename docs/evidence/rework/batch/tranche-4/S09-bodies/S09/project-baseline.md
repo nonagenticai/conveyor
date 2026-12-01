@@ -12,8 +12,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:54:13.39123+00:00",
-      "id": "01a219da-1919-75c5-97c0-6c9e766306df",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
+      "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
       "kind": "scope",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "snapshot": {
@@ -22,7 +22,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S09-B3",
-            "id": "01a219da-1879-7e81-b32a-506e11d0aa45",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -31,7 +31,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B2",
-            "id": "01a219da-17e5-7c58-9e51-70dd68e52bd0",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -40,7 +40,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B1",
-            "id": "01a219da-1751-7226-87f1-836b5415ad58",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -49,7 +49,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D3",
-            "id": "01a219da-1695-7c73-94b5-e018635e1628",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -58,7 +58,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D2",
-            "id": "01a219da-1605-7778-b1b7-5484ffb5035e",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -67,7 +67,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D1",
-            "id": "01a219da-1569-7e7d-be4d-e6c4fc5ab6f4",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -76,7 +76,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A2",
-            "id": "01a219da-14be-771c-84b6-e55430fd6a9c",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -85,7 +85,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A1",
-            "id": "01a219da-142d-7b80-a053-cf239641ba4c",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -94,7 +94,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I3",
-            "id": "01a219da-139b-7e21-9d19-68b4daeb0020",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -103,7 +103,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I2",
-            "id": "01a219da-130f-7b04-a105-e682983da0e1",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -112,7 +112,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I1",
-            "id": "01a219da-1281-7e9c-8740-ce93ff1dee40",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -121,7 +121,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R3",
-            "id": "01a219da-11f6-7260-9afc-f1db04bc5116",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
             "impact": 2,
             "kind": "risk",
             "severity": "medium",
@@ -130,7 +130,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R2",
-            "id": "01a219da-1166-714a-95e2-f34853019804",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -139,7 +139,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R1",
-            "id": "01a219da-10d6-7be2-b485-ce64cd134677",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -159,7 +159,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -171,7 +171,518 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:54:13.39123+00:00",
+      "taken_at": "2026-11-28T20:57:29.168557+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
+      "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:29.168557+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
+      "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:30.673296+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
+      "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:33.891285+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -193,8 +704,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:54:13.551306+00:00",
-      "id": "01a219da-19b7-75b4-9bb0-722d8290c99d",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
+      "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
       "kind": "schedule",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "snapshot": {
@@ -203,7 +714,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S09-B3",
-            "id": "01a219da-1879-7e81-b32a-506e11d0aa45",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -212,7 +723,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B2",
-            "id": "01a219da-17e5-7c58-9e51-70dd68e52bd0",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -221,7 +732,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B1",
-            "id": "01a219da-1751-7226-87f1-836b5415ad58",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -230,7 +741,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D3",
-            "id": "01a219da-1695-7c73-94b5-e018635e1628",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -239,7 +750,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D2",
-            "id": "01a219da-1605-7778-b1b7-5484ffb5035e",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -248,7 +759,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D1",
-            "id": "01a219da-1569-7e7d-be4d-e6c4fc5ab6f4",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -257,7 +768,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A2",
-            "id": "01a219da-14be-771c-84b6-e55430fd6a9c",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -266,7 +777,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A1",
-            "id": "01a219da-142d-7b80-a053-cf239641ba4c",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -275,7 +786,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I3",
-            "id": "01a219da-139b-7e21-9d19-68b4daeb0020",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -284,7 +795,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I2",
-            "id": "01a219da-130f-7b04-a105-e682983da0e1",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -293,7 +804,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I1",
-            "id": "01a219da-1281-7e9c-8740-ce93ff1dee40",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -302,7 +813,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R3",
-            "id": "01a219da-11f6-7260-9afc-f1db04bc5116",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
             "impact": 2,
             "kind": "risk",
             "severity": "medium",
@@ -311,7 +822,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R2",
-            "id": "01a219da-1166-714a-95e2-f34853019804",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -320,7 +831,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R1",
-            "id": "01a219da-10d6-7be2-b485-ce64cd134677",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -340,7 +851,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -352,7 +863,518 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:54:13.551306+00:00",
+      "taken_at": "2026-11-28T20:57:30.673296+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
+      "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:29.168557+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
+      "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:30.673296+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
+      "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:33.891285+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -374,8 +1396,8 @@ The record the section derives from, or an explicit absence.
     {
       "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
       "approved_by_name": "conveyor-approver",
-      "created_at": "2026-11-26T21:54:13.865351+00:00",
-      "id": "01a219da-1af1-7600-971a-601d2c9c3cc0",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
+      "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
       "kind": "cost",
       "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
       "snapshot": {
@@ -384,7 +1406,7 @@ The record the section derives from, or an explicit absence.
         "register": [
           {
             "code": "S09-B3",
-            "id": "01a219da-1879-7e81-b32a-506e11d0aa45",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -393,7 +1415,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B2",
-            "id": "01a219da-17e5-7c58-9e51-70dd68e52bd0",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -402,7 +1424,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-B1",
-            "id": "01a219da-1751-7226-87f1-836b5415ad58",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
             "impact": null,
             "kind": "benefit",
             "severity": null,
@@ -411,7 +1433,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D3",
-            "id": "01a219da-1695-7c73-94b5-e018635e1628",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -420,7 +1442,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D2",
-            "id": "01a219da-1605-7778-b1b7-5484ffb5035e",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -429,7 +1451,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-D1",
-            "id": "01a219da-1569-7e7d-be4d-e6c4fc5ab6f4",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
             "impact": null,
             "kind": "dependency",
             "severity": null,
@@ -438,7 +1460,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A2",
-            "id": "01a219da-14be-771c-84b6-e55430fd6a9c",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -447,7 +1469,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-A1",
-            "id": "01a219da-142d-7b80-a053-cf239641ba4c",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
             "impact": null,
             "kind": "assumption",
             "severity": null,
@@ -456,7 +1478,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I3",
-            "id": "01a219da-139b-7e21-9d19-68b4daeb0020",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -465,7 +1487,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I2",
-            "id": "01a219da-130f-7b04-a105-e682983da0e1",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -474,7 +1496,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-I1",
-            "id": "01a219da-1281-7e9c-8740-ce93ff1dee40",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
             "impact": null,
             "kind": "issue",
             "severity": "medium",
@@ -483,7 +1505,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R3",
-            "id": "01a219da-11f6-7260-9afc-f1db04bc5116",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
             "impact": 2,
             "kind": "risk",
             "severity": "medium",
@@ -492,7 +1514,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R2",
-            "id": "01a219da-1166-714a-95e2-f34853019804",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -501,7 +1523,7 @@ The record the section derives from, or an explicit absence.
           },
           {
             "code": "S09-R1",
-            "id": "01a219da-10d6-7be2-b485-ce64cd134677",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
             "impact": 4,
             "kind": "risk",
             "severity": "high",
@@ -521,7 +1543,7 @@ The record the section derives from, or an explicit absence.
         "wbs": [
           {
             "business_value": 10,
-            "id": "01a219da-1915-7354-b9bb-b98375913ab8",
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
             "job_size": 5,
             "kind": "deliverable",
             "parent_id": null,
@@ -533,7 +1555,518 @@ The record the section derives from, or an explicit absence.
           }
         ]
       },
-      "taken_at": "2026-11-26T21:54:13.865351+00:00",
+      "taken_at": "2026-11-28T20:57:33.891285+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
+      "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:29.168557+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
+      "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:30.673296+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
+      "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:33.891285+00:00",
       "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
       "taken_by_name": "conveyor-e2e",
       "version": 1
@@ -554,14 +2087,14 @@ The record the section derives from, or an explicit absence.
   "rows": [
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.39123+00:00",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219da-191b-7ebc-b712-c7f0a528fc81",
+      "id": "01a223f2-df5d-7820-82e4-bc0c614d50de",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219da-1919-75c5-97c0-6c9e766306df",
+        "baseline_id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
         "description": "Approve the scope baseline",
         "gate_policy": {
           "floor": 1,
@@ -573,19 +2106,19 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:54:23.060903+00:00",
+      "updated_at": "2026-11-28T20:58:08.418097+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.551306+00:00",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219da-19b9-7d43-9596-f54d8ad2993a",
+      "id": "01a223f2-e53d-792c-a6c6-a0d90f29203e",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219da-19b7-75b4-9bb0-722d8290c99d",
+        "baseline_id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
         "description": "Approve the schedule baseline",
         "gate_policy": {
           "floor": 1,
@@ -597,19 +2130,19 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:54:13.703827+00:00",
+      "updated_at": "2026-11-28T20:57:32.225599+00:00",
       "version": 2
     },
     {
       "card_id": null,
-      "created_at": "2026-11-26T21:54:13.865351+00:00",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
       "expires_at": null,
       "gate": "baseline",
-      "id": "01a219da-1af3-7ff3-a78b-3bf0e3f84349",
+      "id": "01a223f2-f1d6-71ba-ab10-a7eebda93a54",
       "kind": "pm",
       "meta": {
         "approver_kind": "human",
-        "baseline_id": "01a219da-1af1-7600-971a-601d2c9c3cc0",
+        "baseline_id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
         "description": "Approve the cost baseline",
         "gate_policy": {
           "floor": 1,
@@ -621,10 +2154,521 @@ The record the section derives from, or an explicit absence.
       "required_decisions": 1,
       "run_id": null,
       "status": "approved",
-      "updated_at": "2026-11-26T21:54:14.026044+00:00",
+      "updated_at": "2026-11-28T20:57:35.439375+00:00",
       "version": 2
     }
   ],
   "source": "work.json#/approvals"
+}
+```
+
+```json
+{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:29.168557+00:00",
+      "id": "01a223f2-df5b-746a-b513-f32d84c6fba4",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:29.168557+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:30.673296+00:00",
+      "id": "01a223f2-e53a-7fb4-9b6a-55afe572a8cd",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:30.673296+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T20:57:33.891285+00:00",
+      "id": "01a223f2-f1d2-74ca-b657-4c1dd86eec7f",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+        "register": [
+          {
+            "code": "S09-B3",
+            "id": "01a223f2-d92e-788b-9f1e-eabe5e06805d",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Adjacent services stay external: a call absent from action_registry does not exist"
+          },
+          {
+            "code": "S09-B2",
+            "id": "01a223f2-d339-7e9a-868e-9c7599ed9ae2",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Secrets are write-only: no response returns a plaintext, value key or ciphertext"
+          },
+          {
+            "code": "S09-B1",
+            "id": "01a223f2-cd65-75cd-9799-99ebdad07256",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Document bytes leave Postgres: content lives in MinIO behind one authorized stream"
+          },
+          {
+            "code": "S09-D3",
+            "id": "01a223f2-c74d-705d-91e7-ea82ce31cd2d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "documents.ingest depends on a live strata_ingest target and a sealed per-tenant token"
+          },
+          {
+            "code": "S09-D2",
+            "id": "01a223f2-c109-790d-9b53-364c15120af0",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "The deployed leg depends on the operators' MinIO endpoint, credentials and bucket policy"
+          },
+          {
+            "code": "S09-D1",
+            "id": "01a223f2-baa7-771f-b88e-56d43575732d",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "S09 is blocked by S03, S04 and S02"
+          },
+          {
+            "code": "S09-A2",
+            "id": "01a223f2-b490-7057-969a-30b859be6a12",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "S03 supplies tenant, trace_link and revision exactly as the project brief records"
+          },
+          {
+            "code": "S09-A1",
+            "id": "01a223f2-ae49-7319-84ba-4f24475f8aba",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "held",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for S09"
+          },
+          {
+            "code": "S09-I3",
+            "id": "01a223f2-a837-736e-a35c-d7c942fa2ab6",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The nine linked issues are recorded closed but their acceptance is not re-verified"
+          },
+          {
+            "code": "S09-I2",
+            "id": "01a223f2-a164-7374-bb9f-9472b20bc18d",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The plan frontmatter reads planned while the project meta says measured_status built"
+          },
+          {
+            "code": "S09-I1",
+            "id": "01a223f2-9b40-7c9a-b648-2995c68d2a3e",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "documents.ingest is the one declared action of 27 not registered"
+          },
+          {
+            "code": "S09-R3",
+            "id": "01a223f2-959b-7237-89a9-21acb7712e7f",
+            "impact": 2,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "The strata_rag path contract is unresolved: /query versus /api/query"
+          },
+          {
+            "code": "S09-R2",
+            "id": "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The deployed MinIO leg and the live strata_ingest path behind documents.ingest are unproven"
+          },
+          {
+            "code": "S09-R1",
+            "id": "01a223f2-8a43-7b7f-8941-07170f6055d2",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The seven gate properties a to g have no recorded run, so the built claim is unproven"
+          },
+          {
+            "code": "U3-EXC-S09",
+            "id": "01a1fbad-4daf-72dd-a94c-32adec780aee",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P0",
+            "status": "accepted",
+            "title": "Out-of-sequence closure accepted as a retrospective exception (S09)"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a223f2-df56-7fb3-aea2-c12e7bb68835",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The S09 boundary \u2014 documents, repositories, secrets, declared externals and read-only displays"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T20:57:33.891285+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
 }
 ```

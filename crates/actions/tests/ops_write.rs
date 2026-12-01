@@ -14,7 +14,12 @@ use conveyor_store as store;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// A request as an admin caller (the only role that holds `ops:write`).
+/// A request as an admin caller (the only role that holds `ops:write`) in the engine's lane.
+///
+/// T7 (#958): the cluster writes are broker-only, so their direct HTTP/MCP door is closed with
+/// `403 internal_action`. These tests exercise the write handlers, their destructive gate and
+/// the read-back — the destination's behaviour under the broker — so they carry the authority
+/// the broker itself passes ([`conveyor_actions::Authority::Internal`]).
 fn request(action: &str, input: Value) -> InvokeRequest {
     request_gated(action, input, None)
 }
@@ -32,7 +37,7 @@ fn request_gated(action: &str, input: Value, approval_id: Option<Uuid>) -> Invok
         actor_kind: "user".to_owned(),
         role: Role::Admin,
         policy: Default::default(),
-        authority: conveyor_actions::Authority::Role,
+        authority: conveyor_actions::Authority::Internal,
         request_id: Some("rid-ops-write".to_owned()),
         trace_id: Some("trace-ops-write".to_owned()),
         depth: 0,
@@ -278,9 +283,10 @@ async fn the_write_reads_back() {
     );
 }
 
-/// The three writes carry the destructive effect class on the copilot's surface.
+/// The three cluster writes carry the destructive effect class and `ops:write` — they are
+/// broker-only (T7, #958), so the effect is enforced by the destination's own gate.
 #[test]
-fn the_ops_writes_are_destructive_on_the_surface() {
+fn the_ops_writes_are_destructive_and_require_ops_write() {
     let registry = registry();
     for name in ["ops.restart", "ops.scale", "ops.rollback"] {
         let action = registry

@@ -3,7 +3,7 @@
 // per read: a failing read shows its own problem panel and never blanks the others.
 
 import { el, clear } from "../dom.js";
-import { opsGate, unconfiguredProblem } from "./ops-gate.js";
+import { opsGate, unavailableProblem } from "./ops-gate.js";
 
 /** @param {any} row @param {string} key @returns {string} */
 function text(row, key) {
@@ -86,7 +86,8 @@ function table(labels, bodyRows, testId) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  if (!ctx.hasAction("ops.flux_status")) {
+  const anyOps = ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods", "ops.host_status"];
+  if (!anyOps.some((name) => ctx.hasAction(name))) {
     return {
       element: el(
         "section",
@@ -147,7 +148,7 @@ export async function render(ctx) {
         block.append(el("p", { class: "field-hint", text: "Nothing in this read. This is the empty state, not an error." }));
       }
     } catch (error) {
-      const problem = unconfiguredProblem(error);
+      const problem = unavailableProblem(error);
       if (problem) {
         unconfigured = unconfigured ?? problem;
         return block;

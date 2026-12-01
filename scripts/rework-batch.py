@@ -17,6 +17,13 @@ Usage:
 Environment (never printed): PROGRAMME_RECORD_BIN, SNAPSHOT_DATABASE_URL, TENANT, APP_KEY,
 CONVEYOR_E2E, CONVEYOR_APPROVER. The driver inherits them; it refuses to run without the binary.
 
+`PROGRAMME_RECORD_LOCAL_BIN` is derived from `PROGRAMME_RECORD_BIN` when unset. The factory's reads
+go through `programme-record.py`, whose transport is the *deployed* SSH→kubectl path unless that
+variable names a local binary; the factory passes `PROGRAMME_RECORD_BIN` only for the actions it
+marks branch-only. Without the default a replay run writes the snapshot's record while every read
+comes from the live one — a substrate split measured on the tranche-9 execution rehearsal,
+2026-11-28. Set both explicitly only when that split is intended.
+
 A receipt is the only thing that calls a project green. The driver never edits a manifest, never
 weakens a check, and never treats a record read as a product proof.
 """
@@ -606,8 +613,16 @@ def run_one(
 def load_snapshot_sha(snapshot: Path) -> str:
     manifest = load_json(snapshot / "manifest.json")
     sha = str(manifest.get("git_sha") or "")
+    # A snapshot taken without `--git-sha` records the literal "unknown"; inheriting it makes
+    # every receipt cite an unknown head and the tranche exit reads the whole roster as stale
+    # (measured on the live tranche-4 batch, 2026-11-28). The lane head is the honest fallback.
+    if not sha or sha == "unknown":
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+        )
+        sha = completed.stdout.strip() if completed.returncode == 0 else ""
     if not sha:
-        raise Refused(f"snapshot {snapshot} has no manifest git_sha")
+        raise Refused(f"snapshot {snapshot} has no manifest git_sha and the head is unreadable")
     return sha
 
 
@@ -676,7 +691,29 @@ def closes_project(project: dict, states: dict[int, str], content: dict | None) 
     return all(states.get(int(number)) == "CLOSED" for number in numbers)
 
 
+def bind_local_transport() -> str:
+    """Keep the factory's reads on the record its writes land on.
+
+    `programme-record.py` chooses its transport from `PROGRAMME_RECORD_LOCAL_BIN`; the factory
+    passes `PROGRAMME_RECORD_BIN` only for the actions it marks branch-only. With the local
+    variable unset, every read falls back to the deployed SSH transport — the live record —
+    while the act is written to the snapshot's record (measured on the tranche-9 execution
+    rehearsal, 2026-11-28). Returns the binding that was applied, for the journal and the
+    self-test.
+    """
+    binary = os.environ.get("PROGRAMME_RECORD_BIN")
+    if not binary:
+        return "none"
+    if os.environ.get("PROGRAMME_RECORD_LOCAL_BIN"):
+        return "explicit"
+    os.environ["PROGRAMME_RECORD_LOCAL_BIN"] = binary
+    return "derived"
+
+
 def execute(args: argparse.Namespace) -> int:
+    transport = bind_local_transport()
+    if not args.dry_run:
+        print(f"rework-batch: record transport {transport}")
     snapshot = Path(args.snapshot)
     projects = snapshot_projects(snapshot)
     msp = load_json(snapshot / "msp.json")
@@ -949,7 +986,30 @@ def self_test() -> None:
             {},
         )
         assert missing.get("blocked") == "no content pack"
-    print("rework-batch: self-test ok — roster, refusal, resume, classification, crash, snapshot, lock")
+
+        # The transport binding: the driver's own env must be enough, and an explicit local bin
+        # must never be overwritten.
+        saved = {
+            name: os.environ.pop(name, None)
+            for name in ("PROGRAMME_RECORD_BIN", "PROGRAMME_RECORD_LOCAL_BIN")
+        }
+        try:
+            assert bind_local_transport() == "none"
+            os.environ["PROGRAMME_RECORD_BIN"] = "/opt/conveyor"
+            assert bind_local_transport() == "derived"
+            assert os.environ["PROGRAMME_RECORD_LOCAL_BIN"] == "/opt/conveyor"
+            os.environ["PROGRAMME_RECORD_LOCAL_BIN"] = "/elsewhere/conveyor"
+            assert bind_local_transport() == "explicit"
+            assert os.environ["PROGRAMME_RECORD_LOCAL_BIN"] == "/elsewhere/conveyor"
+        finally:
+            for name, value in saved.items():
+                os.environ.pop(name, None)
+                if value is not None:
+                    os.environ[name] = value
+    print(
+        "rework-batch: self-test ok — roster, refusal, resume, classification, crash, snapshot, "
+        "lock, transport"
+    )
 
 
 def main() -> None:

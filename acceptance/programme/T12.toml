@@ -1,14 +1,14 @@
 [project]
 key = "T12"
 name = "One organisation loop"
-gate = "T12 is NOT built, and its acceptance — `SPEC_V2` §12: 'one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' — is the condition on which it may be closed, not a claim that it is met."
+gate = "T12 is built and measured built: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions. Its acceptance — `SPEC_V2` §12: 'one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' — remains open on four recorded items: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side spend gate, and no live benefit delta is claimed. This text states the delivered capability and the open acceptance; it does not claim the acceptance met."
 gate_checks = ["T12-project", "T12-baseline", "T12-charter", "T12-contract", "T12-review", "T12-waivers", "T12-pi-cadence", "T12-pi-plan", "T12-pi-objectives", "T12-wsjf", "T12-demo-credits", "T12-lessons", "T12-product", "T12-artefact-standard", "T12-rework"]
 [[check]]
 id = "T12-project"
 check = "project"
-status = "active"
+status = "closed"
 severity = "P0"
-description = "T12 is active"
+description = "T12 is closed"
 
 [[check]]
 id = "T12-baseline"

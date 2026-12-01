@@ -74,6 +74,11 @@ path = "/api/me"
 status = 401
 allow = [401]
 
+[[probes]]
+path = "/api/issues"
+status = 401
+allow = [401]
+
 # Executable checks. `zero_selected` names the runner's own zero-test signal; `min_tests` is the
 # floor this release must clear (measured at the receipt, never lowered to make a run pass).
 [[commands]]

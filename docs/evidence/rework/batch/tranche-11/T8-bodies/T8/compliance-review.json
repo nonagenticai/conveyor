@@ -1,0 +1,108 @@
+{
+  "body_sha256": "456fae207960fe2146eea402ffb873f1fd0fabaab817d29b6d1364d5c3420884",
+  "category": "compliance-review",
+  "headings": [
+    {
+      "heading": "Relationship",
+      "required": true,
+      "sources": [
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        },
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Findings",
+      "required": true,
+      "sources": [
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        },
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Waivers",
+      "required": true,
+      "sources": [
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "waiver_status",
+          "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "compliance-review",
+          "count": 0,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/waivers"
+        },
+        {
+          "category": "compliance-review",
+          "count": 0,
+          "file": "",
+          "kind": "absence",
+          "pointer": ""
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Decision",
+      "required": true,
+      "sources": [
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "governing_review",
+          "kind": "computed",
+          "pointer": ""
+        },
+        {
+          "category": "compliance-review",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/compliance_reviews"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "ad31aeb3edf2d0ea42ef77dd0e6ad0cbe7c97605edf80b23113f06914aebfece",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+    "key": "T8",
+    "kind": "project",
+    "title": "Organisational memory"
+  },
+  "title": "Compliance Review \u2014 Organisational memory"
+}

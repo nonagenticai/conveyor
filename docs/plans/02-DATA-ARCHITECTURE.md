@@ -1719,7 +1719,11 @@ runs under `pg_advisory_xact_lock(hashtext('conveyor:schedule'))` so two pods ca
 reads `SELECT … FROM event WHERE topic = ANY($topics) AND seq > $last ORDER BY seq LIMIT 500`, using the
 `Last-Event-ID` header. Replay is bounded by that `LIMIT 500`; a client whose cursor is older than the retained window (or ahead of it) gets `resync`, never a silent skip; a client
 further behind than the retention window is told to refetch, not silently skipped. The `event` seq is the
-only ordering authority — never a timestamp.
+only ordering authority — never a timestamp. A connection's replay loop runs until a page comes back empty;
+the producer then emits one `stream.live` control frame carrying `{last_event_id}` (no SSE `id`, so it never
+moves the cursor). Replay and live delivery run the same scoped query, so this boundary is the only way a
+client — or the SSE gate — can tell that the doorbell, not a replay page, is now the delivery source
+(added 2026-11-29, #1008).
 
 **Cursor pagination.** Cursors are base64 of `(sort_key, id)`; they are opaque and never documented as stable.
 
