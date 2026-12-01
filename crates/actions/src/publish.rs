@@ -28,6 +28,13 @@ pub fn dedupe_key(repository_id: Uuid) -> String {
     format!("repo:{repository_id}")
 }
 
+/// How many attempts a publish job is given (#1158).
+///
+/// A publish can meet a worker rollout (lease expiry) or a transient GitHub 5xx after minutes of
+/// uploading. One attempt dead-lettered each such failure; three let the queue requeue it, and the
+/// worker adopts a pack PR an earlier attempt opened (`apps/server/src/publish.rs`).
+const PUBLISH_ATTEMPTS: i32 = 3;
+
 /// The start input: the repository to publish to.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PublishStartIn {
@@ -117,10 +124,7 @@ async fn publish_start(
         &dedupe,
         payload,
         None,
-        // #1158: a publish can meet a worker rollout (lease expiry) or a transient GitHub 5xx
-        // after 14 minutes of uploading. One attempt dead-lettered each such failure; three let
-        // the queue requeue it, and the worker adopts a pack PR an earlier attempt opened.
-        3,
+        PUBLISH_ATTEMPTS,
     )
     .await
     .map_err(|error| {
@@ -245,4 +249,19 @@ async fn publish_status(
         snapshot_sha256: text("snapshot_sha256"),
         outputs: result.get("outputs").and_then(Value::as_i64),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PUBLISH_ATTEMPTS;
+
+    /// P1.1 (#1158): a publish job is enqueued with more than one attempt, so a retryable
+    /// failure or a lost lease requeues it instead of dead-lettering it.
+    #[test]
+    fn a_publish_is_enqueued_with_more_than_one_attempt() {
+        // `black_box` keeps clippy's `assertions_on_constants` quiet: the point is the policy
+        // value, and it must stay above one so a retryable failure requeues the job.
+        let attempts = std::hint::black_box(PUBLISH_ATTEMPTS);
+        assert!(attempts > 1, "publish.start enqueues {attempts} attempt(s)");
+    }
 }
