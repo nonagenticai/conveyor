@@ -308,6 +308,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/STUDIO-SPEC.md"
     },
     {
+      "title": "Data architecture — the conveyor record",
+      "path": "docs/design/architecture/data-architecture.html",
+      "source": "docs/design/architecture/data-architecture.md",
+      "section": "Design",
+      "sha256": "aab4f6864ef33a1967209502a03c8f759c8a1758646b1ce6df846a41774d22d7",
+      "bytes": 33483,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
+    },
+    {
       "title": "MSP/TOGAF conformance gap register",
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",

@@ -202,16 +202,18 @@ const shot = (name) =>
     ])
       check(runtime.includes(phrase), "runtime content names " + phrase);
 
-    // 5. Data & knowledge: three ER diagrams plus the two pipelines.
+    // 5. Data & knowledge: four ER diagrams (the canonical one is generated from the data
+    // catalogue) plus the two pipelines.
     await tab("Data & knowledge");
     check(
-      (await page.locator('figure[data-diagram]').count()) === 5,
-      "five data and knowledge diagrams",
+      (await page.locator('figure[data-diagram]').count()) === 6,
+      "six data and knowledge diagrams",
     );
     for (const key of [
       "er-organisation-work",
       "er-execution-decisions",
       "er-knowledge-tools",
+      "er-canonical",
       "knowledge-pipeline",
       "memory-lifecycle",
     ])
