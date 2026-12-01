@@ -110,8 +110,11 @@ TENANCY_REASONS = {
 # ── SQL reading ────────────────────────────────────────────────────────────────────────────────
 
 
+_DOLLAR_RE = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)?\$")
+
+
 def _strip_comments(text: str) -> str:
-    """Remove `--` line comments outside string literals."""
+    """Remove `--` and `/* … */` comments outside string and dollar-quoted literals."""
     out: list[str] = []
     index = 0
     quote = ""
@@ -127,6 +130,17 @@ def _strip_comments(text: str) -> str:
                 quote = ""
             index += 1
             continue
+        if char == "$":
+            dollar = _DOLLAR_RE.match(text, index)
+            if dollar:
+                tag = dollar.group(0)
+                end = text.find(tag, dollar.end())
+                if end < 0:
+                    out.append(text[index:])
+                    break
+                out.append(text[index : end + len(tag)])
+                index = end + len(tag)
+                continue
         if char in ("'", '"'):
             quote = char
             out.append(char)
@@ -135,6 +149,10 @@ def _strip_comments(text: str) -> str:
         if char == "-" and text.startswith("--", index):
             newline = text.find("\n", index)
             index = len(text) if newline < 0 else newline
+            continue
+        if char == "/" and text.startswith("/*", index):
+            end = text.find("*/", index + 2)
+            index = len(text) if end < 0 else end + 2
             continue
         out.append(char)
         index += 1
@@ -160,6 +178,18 @@ def _statements(text: str) -> list[str]:
                 quote = ""
             index += 1
             continue
+        if char == "$":
+            dollar = _DOLLAR_RE.match(text, index)
+            if dollar:
+                tag = dollar.group(0)
+                end = text.find(tag, dollar.end())
+                if end < 0:
+                    current.append(text[index:])
+                    index = len(text)
+                    continue
+                current.append(text[index : end + len(tag)])
+                index = end + len(tag)
+                continue
         if char in ("'", '"'):
             quote = char
             current.append(char)
@@ -709,6 +739,14 @@ ALTER TABLE gamma FORCE ROW LEVEL SECURITY;
 CREATE TABLE omega (id uuid PRIMARY KEY);
 -- written BEFORE the rename: this edge must follow gamma to the name it ends with
 CREATE TABLE keeper (id uuid PRIMARY KEY, gamma_id uuid REFERENCES gamma (id));
+/* a block comment before a statement must not hide it */
+ALTER TABLE keeper ADD COLUMN from_alpha uuid REFERENCES alpha (id);
+-- a dollar-quoted body is one statement: the literal ALTER inside it is not an edge
+DO $body$
+BEGIN
+    EXECUTE $sql$ALTER TABLE keeper ADD COLUMN ghost uuid REFERENCES omega (id)$sql$;
+END
+$body$;
 """,
     "0002_rename.sql": """
 -- gamma is renamed, then the name is free for a new table (0035 does this with procedure)
@@ -799,8 +837,9 @@ def run_self_test() -> int:
     expect(state["gamma"]["created_in"] == "0002_rename.sql", "replay: the freed name is a new table")
     expect(state["gamma"]["fks"] == ["alpha", "delta", "keeper", "omega"],
            "replay: column-level and multi-FK ALTERs are all recorded")
-    expect(state["keeper"]["fks"] == ["delta", "gamma"],
-           "replay: a pre-rename edge follows the rename; a post-re-creation edge is the new table")
+    expect(state["keeper"]["fks"] == ["alpha", "delta", "gamma"],
+           "replay: block comments are stripped, a pre-rename edge follows the rename, a "
+           "post-re-creation edge is the new table, and a dollar-quoted body adds no edge")
     expect(state["alpha"]["rls"] == "force", "replay: FORCE RLS")
     expect("beta" not in state, "replay: a dropped table is gone")
     expect(state["omega"]["rls"] is None, "replay: no RLS statement is recorded as None")

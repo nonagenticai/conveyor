@@ -437,11 +437,13 @@ erDiagram
     development_project {}
     document {}
     kata {}
+    kata_revert {}
     list {}
     membership {}
     model {}
     procedure {}
     process {}
+    process_step {}
     programme {}
     programme_tranche {}
     project {}
@@ -486,6 +488,8 @@ erDiagram
     procedure ||--o{ kata : "references"
     project ||--o{ kata : "references"
     tenant ||--o{ kata : "references"
+    kata ||--o{ kata_revert : "references"
+    procedure ||--o{ kata_revert : "references"
     board ||--o{ list : "references"
     app_user ||--o{ membership : "references"
     tenant ||--o{ membership : "references"
@@ -493,6 +497,9 @@ erDiagram
     approval ||--o{ procedure : "references"
     app_user ||--o{ process : "references"
     approval ||--o{ process : "references"
+    procedure ||--o{ process_step : "references"
+    process ||--o{ process_step : "references"
+    tool ||--o{ process_step : "references"
     app_user ||--o{ programme : "references"
     programme ||--o{ programme_tranche : "references"
     tenant ||--o{ programme_tranche : "references"
@@ -503,6 +510,7 @@ erDiagram
     tenant ||--o{ project_register_item : "references"
     card ||--o{ run : "references"
     process ||--o{ run : "references"
+    process_step ||--o{ run : "references"
     project ||--o{ run : "references"
     tenant ||--o{ tool : "references"
     card ||--o{ tool_call : "references"
