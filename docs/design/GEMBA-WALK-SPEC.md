@@ -11,8 +11,9 @@ spec and the parity instrument.
 
 ## 1. Status and relationship to `apps/web`
 
-- The walk is a **separate client** served at `/walk/` from the same image and origin. It adds no
-  port, no table, no action and no event.
+- The walk is a **separate client** served at `https://game.nonagentic.ai/`, at the root, from the
+  same image and service (ADR 0024). `/walk/` survives only as the no-host development/CI shape. It
+  adds no port, no table, no action and no event.
 - `apps/web` remains the **normative operator UI** until the parity gate in §13 and the owner's
   primacy decision. A V2 destination is still measured, for D65, from `apps/web`'s route table and
   its Playwright spec; the walk is measured by its own instrument.
@@ -28,8 +29,9 @@ every record, table, form, confirmation and decision is a DOM sheet with ordinar
 No capability exists only in the world, and no text entry, table or long-form content is rendered
 inside the canvas or a game engine.
 
-- **Entrance** — `/walk/` is the arrival surface: the map, the current seat, the queues that need a
-  decision, and a fast path into every wing. It is usable with no pointer and no walk.
+- **Entrance** — `/` on the game host is the arrival surface: the map, the current seat, the queues
+  that need a decision, and a fast path into every wing. It is usable with no pointer and no walk.
+  (The no-host development shape serves the same tree at `/walk/`.)
 - **Wings** — the seven navigation groups of SPEC_V2 §10.5.1 (Portfolio & plan; Organisation;
   Procedures & authoring; Govern & design; Knowledge & memory; Measure & improve; Operations) become
   wings. A wing is a corridor of rooms; a room is a destination; a desk inside a room is a tab or a
