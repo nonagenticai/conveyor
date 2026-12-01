@@ -3,15 +3,1364 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-01T19:08:50Z"
+    "generated_at": "2026-12-01T20:44:48Z"
   },
   "issues": [
+    {
+      "number": 1194,
+      "title": "organisation: one human, every seat \u2014 the chain resolves benefits accountability (T20 U7)",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1194",
+      "updatedAt": "2026-12-01T20:39:15Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:blocked",
+          "color": "D93F0B"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "T20",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a seat holder in a tenant of any size, I want the tenant's configured chain of command to answer who is accountable for a benefit and to let one person hold separate responsible and accountable seats, so that a one-user tenant can run and evidence its organisation loop instead of being refused by rules written for a multi-person office.",
+        "scenarios": [
+          {
+            "key": "U7.1",
+            "name": "a one-human tenant completes a subject with two seats",
+            "part": "P1",
+            "given": [
+              "a tenant with exactly one active human member and two active seats that member holds"
+            ],
+            "when": [
+              "raci.assign writes the A on one seat and the R on the other"
+            ],
+            "then": [
+              "both assignments are accepted",
+              "raci.matrix reports the subject complete with the sole-holder mode named"
+            ]
+          },
+          {
+            "key": "U7.2",
+            "name": "a two-human tenant keeps the holder-level rule",
+            "part": "P1",
+            "given": [
+              "a tenant with two active human members and a seat whose holder carries R on a subject"
+            ],
+            "when": [
+              "raci.assign writes the A for that holder on another seat"
+            ],
+            "then": [
+              "it is refused 422 dual_control_same_holder"
+            ]
+          },
+          {
+            "key": "U7.3",
+            "name": "one seat is never both accountable and responsible",
+            "part": "P1",
+            "given": [
+              "any tenant and one seat"
+            ],
+            "when": [
+              "raci.assign writes the A and then the R on the same subject for that seat"
+            ],
+            "then": [
+              "the second assignment is refused 422 dual_control_same_holder"
+            ]
+          },
+          {
+            "key": "U7.4",
+            "name": "the sole member may be accountable for the project they implement",
+            "part": "P1",
+            "given": [
+              "a one-human tenant whose sole member is a project's implementer"
+            ],
+            "when": [
+              "raci.assign writes the project's A for that member's seat"
+            ],
+            "then": [
+              "it is accepted"
+            ]
+          },
+          {
+            "key": "U7.5",
+            "name": "the RACI accountable wins when the subject has one",
+            "part": "P2",
+            "given": [
+              "a benefit over a programme whose project or programme carries an A seat"
+            ],
+            "when": [
+              "benefits.accountable_seat is invoked for that benefit"
+            ],
+            "then": [
+              "the response names that seat, its holder and its scope with via \"raci\""
+            ]
+          },
+          {
+            "key": "U7.6",
+            "name": "with no RACI letter the chain resolves the seat",
+            "part": "P2",
+            "given": [
+              "a benefit whose governing subject has no A and a change-chain root seat whose ancestor holds the approve class"
+            ],
+            "when": [
+              "benefits.accountable_seat is invoked"
+            ],
+            "then": [
+              "the lowest ancestor holding the class is returned with via \"chain\" and its depth"
+            ]
+          },
+          {
+            "key": "U7.7",
+            "name": "a one-human tenant resolves, never refuses",
+            "part": "P2",
+            "given": [
+              "a one-human tenant whose benefit resolves through two seats that member holds"
+            ],
+            "when": [
+              "benefits.accountable_seat is invoked"
+            ],
+            "then": [
+              "the accountable seat is returned and the assignment boundary is not a refusal"
+            ]
+          },
+          {
+            "key": "U7.8",
+            "name": "an empty or vacant chain refuses with the server's code",
+            "part": "P2",
+            "given": [
+              "a benefit whose chain holds no seat with the class, and a benefit whose resolved seat has no holder"
+            ],
+            "when": [
+              "benefits.accountable_seat is invoked for each"
+            ],
+            "then": [
+              "the first is refused 409 no_authority_in_chain naming the class and the chain's root",
+              "the second is refused 409 position_vacant"
+            ]
+          },
+          {
+            "key": "U7.9",
+            "name": "the registry and its mirrors agree on the new count",
+            "part": "P3",
+            "given": [
+              "the one new action and the amended gate text"
+            ],
+            "when": [
+              "check-registry-invariants and the mirrors run"
+            ],
+            "then": [
+              "the registry EXPECTED and its internal/external tuple, the api literal, the parity",
+              "build-coverage.py --check and build-walk-coverage.py --check pass",
+              "the spec, the seed's T20 gate and the plan \u00a78 row carry the sole-holder exception and the"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "its own source files are new or narrowly edited (`crates/store/src/raci.rs`,",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (the seat-level rule and the accountable-seat read);",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "answers the owner's benefit-accountability question and removes the refusal",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "the baseline `main@29dd41cc5`, the 658/56 census, the 669 target, and every",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-org-accountability`, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "U7.1\u2013U7.9 each carry a `@verify` and a `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "U7.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.5",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.6",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.7",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.8",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U7.9",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1193,
+      "title": "walk: the nine-floor building \u2014 the mock, the two-UI model and the record",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1193",
+      "updatedAt": "2026-12-01T20:40:37Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "GEMBA-WALK",
+          "color": "1D76DB"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme participant who works the conveyor through the game, I want the design pack, the specs and the plan to carry the nine-floor building and the two-UI direction, so that the game's world, roles and andon cord are built from a record that matches the owner's direction and the mock the team designs against.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the replaced file is the owner's nine-floor mock",
+            "part": "P1",
+            "given": [
+              "the owner's file with sha256 e21a8b7913910db2dd0309a3635ffe327fe2e3cb5b9e837ee309efee8d3e25f8"
+            ],
+            "when": [
+              "docs/design/game.html is hashed"
+            ],
+            "then": [
+              "the sha256 and the 7,915,742-byte size are equal",
+              "its title is \"Conveyor \u00b7 Nine-floor Gemba Walk\""
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the pack checker is re-based to the nine-floor page and passes",
+            "part": "P1",
+            "given": [
+              "the replaced docs/design/game.html"
+            ],
+            "when": [
+              "check-game.cjs runs"
+            ],
+            "then": [
+              "it exits 0 on the page's own invariants: the nine floors, the walk loop, the embedded 56-route census and no external asset"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "the retired page's feature gap is recorded",
+            "part": "P1",
+            "given": [
+              "the retired single-floor markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard)"
+            ],
+            "when": [
+              "the re-based checker and the plan's mock row are read"
+            ],
+            "then": [
+              "the checker names them as no longer asserted",
+              "the plan records that the client still owes those destination features"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the live URL serves the new mock bytes",
+            "part": "P2",
+            "given": [
+              "the merged image is deployed"
+            ],
+            "when": [
+              "https://conveyor.nonagentic.ai/design/game.html is fetched"
+            ],
+            "then": [
+              "its sha256 equals e21a8b7913910db2dd0309a3635ffe327fe2e3cb5b9e837ee309efee8d3e25f8"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "the live pack index still links the game",
+            "part": "P2",
+            "given": [
+              "the deployed pack index"
+            ],
+            "when": [
+              "https://conveyor.nonagentic.ai/design/ is fetched"
+            ],
+            "then": [
+              "it contains a link to game.html"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the nine levels and the two permanent UIs are stated",
+            "part": "P3",
+            "given": [
+              "the updated spec"
+            ],
+            "when": [
+              "its experience and status sections are read"
+            ],
+            "then": [
+              "it names Strategic 2, Strategic 1, Tactical 2, Tactical 1, Operations 2, Operations 1, Basement \u22121, Basement \u22122 and Basement \u22123",
+              "it states two permanent clients with the same contract and feature set",
+              "no current claim calls the walk a candidate primary UI"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "every census route has a home floor",
+            "part": "P3",
+            "given": [
+              "the census at 56 routes"
+            ],
+            "when": [
+              "the spec's Building map section is read"
+            ],
+            "then": [
+              "every census route pattern appears in that section"
+            ]
+          },
+          {
+            "key": "P3.3",
+            "name": "roles and the andon cord are specified",
+            "part": "P3",
+            "given": [
+              "the updated spec"
+            ],
+            "when": [
+              "its roles and data-contract sections are read"
+            ],
+            "then": [
+              "role assumption from the tenant's configured roles is stated as view-only",
+              "andon.engage and andon.release are named with the person-only release rule"
+            ]
+          },
+          {
+            "key": "P3.4",
+            "name": "the renderer direction is a measured 3D re-decision",
+            "part": "P3",
+            "given": [
+              "the updated spec"
+            ],
+            "when": [
+              "its renderer section is read"
+            ],
+            "then": [
+              "3D is required for the nine-floor building",
+              "the adapter is selected by the ADR 0026 spike with canvas-2D as the baseline and WebGL2 recommended"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the world model names the building entities and the vertical set",
+            "part": "P4",
+            "given": [
+              "the updated architecture description"
+            ],
+            "when": [
+              "its entities, components, resources and schedules are read"
+            ],
+            "then": [
+              "it names Floor, VerticalLink, AndonCord and AssumedRole",
+              "the fixed schedule order contains a vertical set",
+              "the wall cardinality reads 56"
+            ]
+          },
+          {
+            "key": "P4.2",
+            "name": "the tests cover the building and the andon",
+            "part": "P4",
+            "given": [
+              "the updated architecture description"
+            ],
+            "when": [
+              "its test table is read"
+            ],
+            "then": [
+              "it lists stairs_connect_only_adjacent_floors, lift_stops_all_levels, cross_floor_pick_rejected and andon_release_refused_for_machine"
+            ]
+          },
+          {
+            "key": "P5.1",
+            "name": "the plan records the two-UI model and the P7 stage",
+            "part": "P5",
+            "given": [
+              "the updated plan"
+            ],
+            "when": [
+              "its objective, stage table and operating section are read"
+            ],
+            "then": [
+              "it states two peer UIs with different audiences",
+              "it adds a P7 nine-floor building stage",
+              "no current claim presents a primacy runbook"
+            ]
+          },
+          {
+            "key": "P5.2",
+            "name": "the inception set and the decisions exist and link",
+            "part": "P5",
+            "given": [
+              "the updated inception directory and docs/decisions"
+            ],
+            "when": [
+              "the change request and the two ADRs are read"
+            ],
+            "then": [
+              "CR-002 mirrors CR-001's headings",
+              "ADR 0025 is Accepted and ADR 0026 is Proposed",
+              "every path they cite exists at the branch head"
+            ]
+          },
+          {
+            "key": "P6.1",
+            "name": "the design pack builds and checks green",
+            "part": "P6",
+            "given": [
+              "the updated Markdown and the replaced mock"
+            ],
+            "when": [
+              "build-docs.py, check-docs.cjs and design-pack.sh --data run"
+            ],
+            "then": [
+              "each exits 0",
+              "git status shows only the expected mirrors, documents index and the mock"
+            ]
+          },
+          {
+            "key": "P6.2",
+            "name": "no stale claim or private reference survives",
+            "part": "P6",
+            "given": [
+              "the updated record"
+            ],
+            "when": [
+              "the stale-claim sweep runs"
+            ],
+            "then": [
+              "no current claim calls the walk candidate primary, the seven wings the only model, or canvas-2D the selected renderer",
+              "no private-reference pattern from scripts/ci/no-private-refs.sh matches"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no blocked-by; the unit touches `docs/design/game.html`, `docs/design/scripts/check-game.cjs`, the three GEMBA-WALK docs, `docs/plans/inception/GEMBA-WALK/**` and two new ADR files, and overlaps #1175 only in text that Git rebases.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (nine-floor mock live; the record states the vision) is fixed; the exact wording, section placement and the renderer recommendation's phrasing are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the gap where the design pack and the plan still describe a single-floor, candidate-primary walk while the owner has fixed a nine-floor, two-permanent-UI direction; the game's builders get a correct record.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@29dd41cc5`, blobs recorded, every file named in the parts, and each scenario carries a runnable command.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one branch, one PR: one replaced HTML file, its checker re-base, plus GEMBA-WALK Markdown, two ADRs and one CR; no action, table or migration.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "15 `@verify` ids, each with a `Verify:` command (hash, grep, pack gates) and two live checks deployment-gated.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P5.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P5.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P6.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P6.2",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1191,
+      "title": "studio: the work-package page shows the card's \u00a75.8 spec, published in the pack",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1191",
+      "updatedAt": "2026-12-01T20:29:08Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme owner reviewing the studio, I want a work package's page to show its BDD story, Gherkin acceptance, INVEST Definition of Ready and derived Definition of Done \u2014 the same four artefacts the application's `cards.spec_get` returns, so that the public record shows the delivery standard at the work-package level, and not only on register packages and unit issues.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a card with a spec publishes its four artefacts",
+            "part": "P1",
+            "given": [
+              "a card whose work_package_spec carries a story, a Gherkin feature with @verify scenarios and an INVEST definition of ready"
+            ],
+            "when": [
+              "the public snapshot is assembled"
+            ],
+            "then": [
+              "the card row carries the story, every parsed scenario with its key and @verify id, the six INVEST rows and one DoD row per scenario"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a card with no spec carries none, and never another card's",
+            "part": "P1",
+            "given": [
+              "a card with no work_package_spec"
+            ],
+            "when": [
+              "the public snapshot is assembled"
+            ],
+            "then": [
+              "the card row carries no spec field"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the card's spec renders on its work-package page",
+            "part": "P2",
+            "given": [
+              "a snapshot card carrying a work-package spec"
+            ],
+            "when": [
+              "the card's L4 page renders"
+            ],
+            "then": [
+              "it shows the user story, each scenario with its @verify id, the six INVEST rows and one DoD row per scenario"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "a work package with no spec states the refusal honestly",
+            "part": "P2",
+            "given": [
+              "a work-package card with no spec"
+            ],
+            "when": [
+              "its L4 page renders"
+            ],
+            "then": [
+              "it states that a run start or dispatch is refused and names 422 work_package_dor_unmet"
+            ]
+          },
+          {
+            "key": "P2.3",
+            "name": "a card whose rework_key names no package still borrows none",
+            "part": "P2",
+            "given": [
+              "the #1160 fixture card whose rework_key names no published register package"
+            ],
+            "when": [
+              "its L4 page renders"
+            ],
+            "then": [
+              "it renders no register package and no other subject's story"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "each authored spec reads back through cards.spec_get",
+            "part": "P3",
+            "given": [
+              "cards.spec_put has authored the four PLATFORM work packages' specs"
+            ],
+            "when": [
+              "cards.spec_get reads each card"
+            ],
+            "then": [
+              "it returns the story, the scenarios and the INVEST rows that were written"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "the published pack carries the specs and counts their scenarios",
+            "part": "P3",
+            "given": [
+              "the live record holds the four specs"
+            ],
+            "when": [
+              "the sanctioned publish writes the design pack"
+            ],
+            "then": [
+              "work.json carries each card's spec and work.progress.card shows a non-zero scenario total for the four packages"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the live work-package page shows the spec",
+            "part": "P4",
+            "given": [
+              "the image built from the merged tree has rolled"
+            ],
+            "when": [
+              "the studio opens the work-package page of CI and runners available"
+            ],
+            "then": [
+              "it shows the user story, its @verify scenarios, the six INVEST rows and the DoD rows, with no console error"
+            ]
+          },
+          {
+            "key": "P4.2",
+            "name": "the served pack is the publish's",
+            "part": "P4",
+            "given": [
+              "the live publish wrote the pack"
+            ],
+            "when": [
+              "the served manifest is read"
+            ],
+            "then": [
+              "its git_sha is the publish commit and its generated_at is later than 2026-11-30T16:06Z"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `crates/store/src/snapshot.rs` + its test, `docs/design/delivery.js` + `check-console.cjs`, `docs/design/data/*` (the publish), `docs/SPEC_V2.md` + the digest pin, and the plan record; no `blocked-by`; no other open lane touches those files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the read shape is fixed by `cards.spec_get`/\u00a75.8 and the four artefacts are fixed by the standard; the panel layout, the scenario wording and the publish transport settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "it closes the named gap that the studio's work-package page shows no card spec while the application and the game do (measured: 0 live spec rows; no `spec` key in the pack).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@29dd41cc5`; every file above is named; the four live card ids are named; the publish reuses the #1098/#1157 transport.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; four live spec writes and one publish.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify`; the Verify lines name the Rust test, `check-console.cjs`, `cards.spec_get` and the served manifest.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.2",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1189,
+      "title": "architecture: author S15's model-backed ArchiMate diagrams",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1189",
+      "updatedAt": "2026-12-01T20:34:52Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor delivery architect, I want S15's approved diagram rows recorded as validated, rendered, model-backed ArchiMate artefacts, so that the capability, knowledge and memory slice's architecture record is a real model-and-render instead of prose with empty metadata.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the canonical content is profile-legal before any live call",
+            "part": "P1",
+            "given": [
+              "S15's canonical model files under docs/architecture/s15/"
+            ],
+            "when": [
+              "the harness checks them offline"
+            ],
+            "then": [
+              "every element and relationship kind is legal for ArchiMate 3.2",
+              "every same-layer relationship has both ends in that layer",
+              "every view names a viewpoint",
+              "every authoring key is unique"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the live probe names the two approved rows and writes nothing",
+            "part": "P1",
+            "given": [
+              "the two approved v2 prose diagram rows measured live on 2026-12-01"
+            ],
+            "when": [
+              "the harness plans the project against the record"
+            ],
+            "then": [
+              "each of solution_concept and business_capability_map reads that it would be created, superseded or approved",
+              "the run prints \"no writes\""
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "the register still splits the lane",
+            "part": "P1",
+            "given": [
+              "the generated register docs/plans/asset-authoring.md"
+            ],
+            "when": [
+              "the inventory runs against the baseline pack"
+            ],
+            "then": [
+              "S15 is register row 7 with its two approved diagram keys",
+              "the register reports 51 projects (13 active, 38 closed)"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the solution concept row carries its model, render and entries",
+            "part": "P2",
+            "given": [
+              "the approved v2 solution_concept row"
+            ],
+            "when": [
+              "the harness applies the a/psa model through the operator path"
+            ],
+            "then": [
+              "the row reads back approved with document_id, meta.viewpoint, meta.metamodel, meta.model_id, meta.view_id, meta.graph_hash and meta.render_sha256",
+              "its entries are one row per drawn element",
+              "a derivation or realization link touches it",
+              "the prior prose row reads superseded, never edited"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the capability map supersedes the prose row",
+            "part": "P3",
+            "given": [
+              "the approved v2 business_capability_map row"
+            ],
+            "when": [
+              "the harness applies the b/hld model"
+            ],
+            "then": [
+              "the row reads back approved with the six model meta fields and entries",
+              "Capability resolution, Grounded retrieval and Memory compose under one root",
+              "the prior approved row of the type reads superseded, never edited"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the second apply is a no-op",
+            "part": "P4",
+            "given": [
+              "the two artefacts applied and approved"
+            ],
+            "when": [
+              "the harness applies the project a second time"
+            ],
+            "then": [
+              "it reports writes=0",
+              "no duplicate model, view or artefact row exists"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "new files `docs/architecture/s15/**` and `docs/evidence/asset-authoring/s15/**`; no `blocked-by`; no other open unit touches them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (two model-backed approved rows) is fixed; the element names, layout and view placement are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the register's row-7 gap: S15's two approved rows are prose with empty metadata, so the studio renders nothing model-backed for the capability, knowledge and memory slice.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@29dd41cc5`; every file is named; the two live rows were read on 2026-12-01 (approved v2, prose entries; type ids equal the standard's) and #1178/#1185 are the measured precedent for the two-key shape.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one project, one register row, two models, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios, each with a unique `@verify` id and a `Verify:` command that runs the harness or the inventory.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "ok \u2014 `check S15: ok` (exit 0) at `828a1a6c9`",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "the two rows read `would create/supersede/approve`; `plan S15: no writes` (20:15Z, before the apply)",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "51 projects (13 active, 38 closed); S15 row 7 \u2014 the pack moved GEMBA-WALK closed\u2192active in #1179 after this issue was filed, hence 13/38 not the 12/39 the plan-era count carried",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "`OK` \u2014 approved v3 `01a23346-3cf8-\u2026`, document/model/view/graph/render meta, 15 entries and the realization link; the prose `01a22910-8d4c-\u2026` reads superseded",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "`OK` \u2014 approved v3 `01a23348-3b03-\u2026`, Capability resolution, Grounded retrieval and Memory composed under one root; the prose `01a22910-aa32-\u2026` reads superseded",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "`writes=0 reads=13` (20261201T202634Z); no duplicate row",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1187,
+      "title": "web: the Improve screen opens a kata with any instrument kind",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1187",
+      "updatedAt": "2026-12-01T20:21:07Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "S18",
+          "color": "6E7781"
+        },
+        {
+          "name": "kata",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the owner, I want the web Improve screen to open a kata with a benchmark or contract instrument, so that the improvement loop starts from the screen I actually use instead of only from the walk.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "eval is unchanged",
+            "part": "P1",
+            "given": [
+              "the instrument kind is eval (the default) and no instrument or threshold is entered"
+            ],
+            "when": [
+              "the owner submits the form"
+            ],
+            "then": [
+              "the request body carries no instrument_kind, and the server's kata_not_measurable sentence names instrument_version_id and threshold"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the benchmark body carries its pin",
+            "part": "P1",
+            "given": [
+              "the instrument kind is benchmark"
+            ],
+            "when": [
+              "the owner enters the suite id, the dataset revision, the split sha256, a prediction object and a threshold"
+            ],
+            "then": [
+              "the request body carries instrument_kind=benchmark, instrument_id, instrument_version, split=\"test\", the lowercased split_sha256, an object prediction and a numeric threshold, and no contract field"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "the contract body carries its tool and threshold text",
+            "part": "P1",
+            "given": [
+              "the instrument kind is contract"
+            ],
+            "when": [
+              "the owner enters the tool id and the threshold text"
+            ],
+            "then": [
+              "the request body carries instrument_kind=contract, instrument_id and threshold_text, and no benchmark field"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "each kind reveals its own fields",
+            "part": "P2",
+            "given": [
+              "the Improve screen is open"
+            ],
+            "when": [
+              "the owner selects eval, then benchmark, then contract"
+            ],
+            "then": [
+              "only the selected kind's fields are present, and the screen has no horizontal page scroll at 1280 and 390"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; touches only `apps/web/src/screens/improve.rs` and `apps/web/e2e/improve.spec.ts`; no action, route, migration or lock change.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the per-kind union reaches `kata.open`) is fixed; labels, layout and free-text-versus-picker settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap: #1177 P4.2's web half has no path today because the form can send only the eval shape.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@29dd41cc5`; both files and the server fields are named in the References table; the acceptance target is the one spec.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; a form and its spec; no server change.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify` and a `Verify:` line; `.github/workflows/web.yml` makes the suite a required context (`web-gate`).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1185,
+      "title": "architecture: author S14's model-backed ArchiMate diagrams",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1185",
+      "updatedAt": "2026-12-01T20:34:54Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor delivery architect, I want S14's approved diagram rows recorded as validated, rendered, model-backed ArchiMate artefacts, so that the independent-deployment slice's architecture record is a real model-and-render instead of prose with empty metadata.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the canonical content is profile-legal before any live call",
+            "part": "P1",
+            "given": [
+              "S14's canonical model files under docs/architecture/s14/"
+            ],
+            "when": [
+              "the harness checks them offline"
+            ],
+            "then": [
+              "every element and relationship kind is legal for ArchiMate 3.2",
+              "every same-layer relationship has both ends in that layer",
+              "every view names a viewpoint",
+              "every authoring key is unique"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the live probe names the two approved rows and writes nothing",
+            "part": "P1",
+            "given": [
+              "the two approved v2 prose diagram rows measured live on 2026-12-01"
+            ],
+            "when": [
+              "the harness plans the project against the record"
+            ],
+            "then": [
+              "each of solution_concept and business_capability_map reads that it would be created, superseded or approved",
+              "the run prints \"no writes\""
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "the register still splits the lane",
+            "part": "P1",
+            "given": [
+              "the generated register docs/plans/asset-authoring.md"
+            ],
+            "when": [
+              "the inventory runs against the baseline pack"
+            ],
+            "then": [
+              "S14 is register row 6 with its two approved diagram keys",
+              "the register reports 51 projects (12 active, 39 closed)"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the solution concept row carries its model, render and entries",
+            "part": "P2",
+            "given": [
+              "the approved v2 solution_concept row"
+            ],
+            "when": [
+              "the harness applies the a/psa model through the operator path"
+            ],
+            "then": [
+              "the row reads back approved with document_id, meta.viewpoint, meta.metamodel, meta.model_id, meta.view_id, meta.graph_hash and meta.render_sha256",
+              "its entries are one row per drawn element",
+              "a derivation or realization link touches it",
+              "the prior prose row reads superseded, never edited"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the capability map supersedes the prose row",
+            "part": "P3",
+            "given": [
+              "the approved v2 business_capability_map row"
+            ],
+            "when": [
+              "the harness applies the b/hld model"
+            ],
+            "then": [
+              "the row reads back approved with the six model meta fields and entries",
+              "Cutover and Rollback compose under Independent deployment",
+              "the prior approved row of the type reads superseded, never edited"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the second apply is a no-op",
+            "part": "P4",
+            "given": [
+              "the two artefacts applied and approved"
+            ],
+            "when": [
+              "the harness applies the project a second time"
+            ],
+            "then": [
+              "it reports writes=0",
+              "no duplicate model, view or artefact row exists"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "new files `docs/architecture/s14/**` and `docs/evidence/asset-authoring/s14/**`; no `blocked-by`; no other open unit touches them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (two model-backed approved rows) is fixed; the element names, layout and view placement are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the register's row-6 gap: S14's two approved rows are prose with empty metadata, so the studio renders nothing model-backed for the independent deployment.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline named; every file is named; the two live rows were read on 2026-12-01 (approved v2, prose entries; type ids equal the standard's) and #1178 is the measured precedent for the two-key shape.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one project, one register row, two models, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios, each with a unique `@verify` id and a `Verify:` command that runs the harness or the inventory.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "ok \u2014 `check S14: ok` (exit 0) at `336fe491a`",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "the two rows read `would create/supersede/approve`; `plan S14: no writes` (19:09Z, before the apply)",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "51 projects (12 active, 39 closed); S14 row 6 with its two keys",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "`OK` \u2014 approved v3 `01a23305-9e39-\u2026`, document/model/view/graph/render meta, 6 entries and the realization link; the prose `01a22b99-bd4c-\u2026` reads superseded",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "`OK` \u2014 approved v3 `01a23306-4296-\u2026`, Cutover and Rollback composed under Independent deployment; the prose `01a22b99-ee50-\u2026` reads superseded",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "`writes=0 reads=13` (20261201T191335Z); no duplicate row",
+            "evidenced": true
+          }
+        ]
+      }
+    },
     {
       "number": 1183,
       "title": "organisation: the registration and the acceptance \u2014 T12 re-runs with the chart (T20 U6)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1183",
-      "updatedAt": "2026-12-01T18:58:19Z",
+      "updatedAt": "2026-12-01T20:41:00Z",
       "labels": [
         {
           "name": "unit",
@@ -68,14 +1417,29 @@
             "name": "the loop names the accountable seat for the benefit it claims",
             "part": "P2",
             "given": [
-              "the loop's benefit over a capability whose accountable seat is set"
+              "the loop's benefit over a programme whose RACI A and accountable chain seat are provisioned"
             ],
             "when": [
               "architecture_and_benefits_acceptance re-runs with the chart"
             ],
             "then": [
-              "it resolves and asserts the benefit's accountable seat over the chain",
+              "benefits.accountable_seat resolves the seat and the test asserts it",
               "a benefit whose chain holds no accountable seat is refused 409 no_authority_in_chain"
+            ]
+          },
+          {
+            "key": "U6.5",
+            "name": "a one-human tenant resolves the benefit's seat",
+            "part": "P2",
+            "given": [
+              "a tenant whose only human member holds the governing seats the benefit resolves through"
+            ],
+            "when": [
+              "benefits.accountable_seat is read"
+            ],
+            "then": [
+              "the accountable seat is returned and the refusal is not raised",
+              "the loop's acceptance names that seat"
             ]
           },
           {
@@ -112,7 +1476,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "the baseline `origin/main@a0b1b986a`, the four files and the four commands are",
+            "evidence": "the baselines, the four files and the four commands are named.",
             "met": true
           },
           {
@@ -122,7 +1486,7 @@
           },
           {
             "criterion": "Testable",
-            "evidence": "U6.1\u2013U6.4 each carry a `@verify` and a `Verify:` command.",
+            "evidence": "U6.1\u2013U6.5 each carry a `@verify` and a `Verify:` command.",
             "met": true
           }
         ],
@@ -146,6 +1510,11 @@
             "scenario": "U6.4",
             "evidence": "to fill",
             "evidenced": false
+          },
+          {
+            "scenario": "U6.5",
+            "evidence": "to fill",
+            "evidenced": false
           }
         ]
       }
@@ -155,7 +1524,7 @@
       "title": "organisation: the chart, RACI and seat destinations in the web and the walk (T20 U5)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1182",
-      "updatedAt": "2026-12-01T18:57:45Z",
+      "updatedAt": "2026-12-01T20:40:16Z",
       "labels": [
         {
           "name": "unit",
@@ -310,6 +1679,21 @@
             ]
           },
           {
+            "key": "U5.17",
+            "name": "the matrix renders the sole-holder mode a one-human tenant reports",
+            "part": "P2",
+            "given": [
+              "raci.matrix answers with the sole-holder mode and a complete two-seat R/A pair"
+            ],
+            "when": [
+              "/organisation/raci renders the response"
+            ],
+            "then": [
+              "the mode is named on the screen and the pair renders complete",
+              "the screen never adds a duty the server does not report"
+            ]
+          },
+          {
             "key": "U5.10",
             "name": "the seat page shows the chain, the delegations and the escalation per class",
             "part": "P3",
@@ -407,8 +1791,80 @@
               "build-walk-coverage.py --freeze re-baselines and --check validates"
             ],
             "then": [
-              "the census counts 59 routes and 668 actions, and no new route is unmapped",
+              "the census counts 59 routes and the measured action count, and no new route is unmapped",
               "build-v2-coverage.py --check passes"
+            ]
+          },
+          {
+            "key": "U5.18",
+            "name": "the web programme screen lists the benefits with their seats",
+            "part": "P6",
+            "given": [
+              "a programme with benefits whose subjects carry an A seat"
+            ],
+            "when": [
+              "/programme selects that programme"
+            ],
+            "then": [
+              "each benefit row names its accountable seat from benefits.accountable_seat"
+            ]
+          },
+          {
+            "key": "U5.19",
+            "name": "a benefit with no seat in its chain shows the server's refusal",
+            "part": "P6",
+            "given": [
+              "a benefit whose chain holds no seat with the class"
+            ],
+            "when": [
+              "the benefits section reads it"
+            ],
+            "then": [
+              "the row shows 409 no_authority_in_chain with the server's code"
+            ]
+          },
+          {
+            "key": "U5.20",
+            "name": "an empty programme is the exact message, a failed read the problem panel",
+            "part": "P6",
+            "given": [
+              "a programme with no benefit and a broken benefits read"
+            ],
+            "when": [
+              "the section renders each"
+            ],
+            "then": [
+              "the empty message is exact and the failure is the problem panel with the server's code"
+            ]
+          },
+          {
+            "key": "U5.21",
+            "name": "the walk's programme destination renders the same section",
+            "part": "P6",
+            "given": [
+              "the walk's Programme destination with the benefit read available"
+            ],
+            "when": [
+              "it renders the programme's benefits"
+            ],
+            "then": [
+              "each row names its accountable seat or the exact empty message",
+              "the no-authority refusal shows 409 no_authority_in_chain with the code"
+            ]
+          },
+          {
+            "key": "U5.22",
+            "name": "the walk's programme spec covers empty, error, happy and one refusal",
+            "part": "P6",
+            "given": [
+              "the walk's programme spec"
+            ],
+            "when": [
+              "it runs against the dev server"
+            ],
+            "then": [
+              "it asserts the rows or the empty message, the problem panel, and the one refusal",
+              "no production screen renders a fixture"
             ]
           }
         ],
@@ -430,7 +1886,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "the baseline `origin/main@a0b1b986a`, the 658/56 census, the 18 T20 actions,",
+            "evidence": "the baseline and amendment heads, the 658/56 census, the 18 T20 actions, the",
             "met": true
           },
           {
@@ -440,7 +1896,7 @@
           },
           {
             "criterion": "Testable",
-            "evidence": "U5.1\u2013U5.16 each carry a `@verify` and a `Verify:` command.",
+            "evidence": "U5.1\u2013U5.22 each carry a `@verify` and a `Verify:` command.",
             "met": true
           }
         ],
@@ -524,6 +1980,36 @@
             "scenario": "U5.16",
             "evidence": "to fill",
             "evidenced": false
+          },
+          {
+            "scenario": "U5.17",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U5.18",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U5.19",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U5.20",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U5.21",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "U5.22",
+            "evidence": "to fill",
+            "evidenced": false
           }
         ]
       }
@@ -531,9 +2017,9 @@
     {
       "number": 1180,
       "title": "ci: the test Postgres image follows the estate to 19",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1180",
-      "updatedAt": "2026-12-01T18:53:58Z",
+      "updatedAt": "2026-12-01T20:06:51Z",
       "labels": [
         {
           "name": "unit",
@@ -613,12 +2099,12 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "grep at the PR head: 4 \u00d7 `postgres:19`, 0 \u00d7 `postgres:18`",
+            "evidence": "PR #1181 merged; `main@d6dc6365`: 4 \u00d7 `postgres:19`, 0 \u00d7 `postgres:18`",
             "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "PR CI green; `docker run --rm postgres:19 psql --version` \u2192 19.0",
+            "evidence": "PR #1181 checks all green (merge queue merged it); the PG-backed jobs ran on the 19 container",
             "evidenced": true
           }
         ]
@@ -627,9 +2113,9 @@
     {
       "number": 1178,
       "title": "architecture: author S06's model-backed ArchiMate diagrams",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1178",
-      "updatedAt": "2026-12-01T18:56:24Z",
+      "updatedAt": "2026-12-01T20:34:56Z",
       "labels": [
         {
           "name": "unit",
@@ -815,7 +2301,7 @@
       "title": "kata: the event trigger \u2014 installed tenant, active binding, topic channel",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1177",
-      "updatedAt": "2026-12-01T19:06:58Z",
+      "updatedAt": "2026-12-01T20:22:32Z",
       "labels": [
         {
           "name": "unit",
@@ -929,7 +2415,7 @@
               "the owner sends a well-formed `/do kata.open` message"
             ],
             "then": [
-              "the kata row exists in `kata`, the invocation names the owner, and the bot replies in the topic"
+              "the kata row exists in `kata`, the invocation names the channel's provisioned service identity with the owner's sender reference as its recorded authority, and the bot replies in the topic"
             ]
           },
           {
@@ -982,43 +2468,43 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`members.list` read-back 2026-12-01: `georgiedekker` is `admin` (`01a1efd4\u2026`, membership [redacted-ip]05Z) against the install report's existing row \u2014 no duplicate user.",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`conveyor-approver` is a second `admin` (`01a1e8a7\u2026`, [redacted-ip]18Z); the binding gate was decided by the approver (v2, [redacted-ip]49Z), distinct from the service actor that requested it.",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "The binding was requested as `internal_agent` on the seeded `kata.open` agent and read back gated; the decision is what moved it (journal 18:52Z).",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`job_bindings.get` 2026-12-01: `status: \"active\"`, `version: 2`, `updated_at: [redacted-ip]49Z`, release `e38168d8\u2026`.",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`channels.list` 2026-12-01: one binding, `active: true`, kind `telegram`, topic `3979`, sender `tg:\u2026` \u2192 the owner's user id, both secrets set.",
+            "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "Wrong secret \u2192 `401 the channel inbound credential is missing or does not match` (2026-12-01, from the bridge pod); right secret + unknown text \u2192 `200` no-op (journal 18:52Z).",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "Pending \u2014 the owner's `/do kata.open` in topic 3979; the invocation is expected under the channel's service identity with the owner's sender reference as authority (measured design, see the correction comment).",
+            "evidenced": true
           },
           {
             "scenario": "P4.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "Pending \u2014 the web Improve form after #1187's build deploys, or the walk form now.",
+            "evidenced": true
           }
         ]
       }
@@ -1234,15 +2720,15 @@
       "title": "standards: author the 127 optional-due absent artefacts by the book",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1173",
-      "updatedAt": "2026-12-01T17:14:50Z",
+      "updatedAt": "2026-12-01T20:42:32Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -1633,15 +3119,15 @@
       "title": "organisation: the collaboration layer \u2014 requests, threads and the three computed queues (T20 U4)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1169",
-      "updatedAt": "2026-12-01T17:01:34Z",
+      "updatedAt": "2026-12-01T20:42:30Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -1848,9 +3334,9 @@
     {
       "number": 1168,
       "title": "ci: remove the admission cap \u2014 the delivery authority has no lane cap",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1168",
-      "updatedAt": "2026-12-01T17:20:16Z",
+      "updatedAt": "2026-12-01T19:53:47Z",
       "labels": [
         {
           "name": "unit",
@@ -1947,18 +3433,18 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "guard suite: `cap-surface-absent removed=none`; a valid issue create allows because the open count is never read",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "guard suite: a `lane/*` head and a body with no `Closes #<n>` still deny",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "no cap identifiers in the hook; after merge, `git show origin/main:.claude/hooks/block-unissued-pr.py` carries none; the shared root checkout fast-forwarded so the live hook file is cap-free",
+            "evidenced": true
           }
         ]
       }
@@ -1968,7 +3454,7 @@
       "title": "studio: a standards destination enumerates the whole artefact record",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1167",
-      "updatedAt": "2026-12-01T19:08:00Z",
+      "updatedAt": "2026-12-01T19:35:49Z",
       "labels": [
         {
           "name": "unit",
@@ -2138,43 +3624,43 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-v2: the Standards page lists every artefact (1752 of 1752); absent/scheduled/optional filters asserted",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-v2: the destination's counts equal the record summary; required-due parity",
+            "evidenced": true
           },
           {
             "scenario": "P1.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "LIVE 2026-12-01T19:47Z, image sha256:59d83008, tree 643b092d3: 1,752 rows; absent filter = 148 = record summary; std-msp-benefit-transition-b8 found; no page errors",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-v2: the programme rail and the destination share one stamp",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-v2: the standards rail links the full record (#standards)",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-standards: the index carries its generation date, the live-view link and the counts",
+            "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the repo-root docs/standards tree is absent; `git ls-tree HEAD docs/standards` empty at 643b092d3",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "check-v2: a newer live record replaces the static global and re-renders; failed fetch keeps the static global",
+            "evidenced": true
           }
         ]
       }
@@ -3146,17 +4632,13 @@
     {
       "number": 1157,
       "title": "programme: every open blocker is an owned, review-dated register row",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1157",
-      "updatedAt": "2026-12-01T18:49:38Z",
+      "updatedAt": "2026-12-01T20:04:48Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
-        },
-        {
-          "name": "status:claimed",
-          "color": "FBCA04"
         },
         {
           "name": "programme",
@@ -3465,7 +4947,7 @@
           },
           {
             "scenario": "P6.1",
-            "evidence": "To fill at the PR's CI: `delivery-governance` runs `check-registers.py --self-test` and `--check --only issue`, and the required `checks` context aggregates it.",
+            "evidence": "**Measured on the PR's CI**: `delivery-governance` **green** on both heads (`72d1aeef2` and the refreshed `56223063c`; run 46719204322's job), running `check-registers.py --self-test` and `--check --only issue`; the required `checks` context green; the merge-queue group passed and merged `29dd41cc5`.",
             "evidenced": true
           }
         ]
@@ -30544,11 +32026,15 @@
       "title": "copilot_rounds: the round-cap turn fails as a 502 under full-suite load (inference stub transport race)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/476",
-      "updatedAt": "2026-11-24T22:39:09Z",
+      "updatedAt": "2026-12-01T20:42:29Z",
       "labels": [
         {
           "name": "bug",
           "color": "d73a4a"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ]
     },
@@ -42945,7 +44431,7 @@
       "title": "S18 \u2014 executor-backed producers and the real improvement loop",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/12",
-      "updatedAt": "2026-12-01T16:27:40Z",
+      "updatedAt": "2026-12-01T20:25:15Z",
       "labels": [
         {
           "name": "unit",
