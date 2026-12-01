@@ -2895,6 +2895,25 @@
       "relationships": []
     },
     {
+      "table": "raci_assignment",
+      "context": "organisation",
+      "created_in": "0121_organisation_raci.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "repository",
       "context": "delivery",
       "created_in": "0013_documents.sql",

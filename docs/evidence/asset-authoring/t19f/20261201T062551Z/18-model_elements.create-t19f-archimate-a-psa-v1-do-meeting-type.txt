@@ -1,0 +1,3 @@
+# meeting_type (versioned)
+
+Action `model_elements.create` (data_object) in model 01a23048-0cb4-7c9a-85b7-61eac0010711. Source docs/architecture/t19f/models/a_psa.archimate.json.

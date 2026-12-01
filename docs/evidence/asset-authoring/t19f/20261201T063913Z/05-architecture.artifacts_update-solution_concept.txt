@@ -1,0 +1,3 @@
+# T19F — Solution concept diagram — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23051-e7ac-77be-a863-2f271605b738, graph 61e9615cff80.
