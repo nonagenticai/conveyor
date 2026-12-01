@@ -525,3 +525,62 @@ async fn test_rows_are_excluded_and_listed() {
         );
     }
 }
+
+/// §5.8 (conveyor#1099): the public work section carries each run's scenario plan and each
+/// step's keys, so every client reads the same execution binding.
+#[tokio::test]
+async fn the_work_section_carries_the_scenario_binding() {
+    let (db, f) = fixture().await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    store::run::set_run_plan_tx(
+        &mut tx,
+        f.tenant,
+        f.bound_run,
+        &["the-first-part".to_owned(), "the-second-part".to_owned()],
+        Some(1),
+    )
+    .await
+    .expect("pin the run's plan");
+    let step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, scenario_keys)
+         VALUES ($1, $2, 1, 1, 'agent.run', $3) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_run)
+    .bind(vec!["the-first-part".to_owned()])
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a step");
+    tx.commit().await.expect("commit");
+
+    let data = snapshot(&db, f.tenant).await;
+    let run = data.work["runs"]
+        .as_array()
+        .expect("runs")
+        .iter()
+        .find(|row| row.get("id") == Some(&serde_json::json!(f.bound_run)))
+        .expect("the bound run is public");
+    assert_eq!(
+        run["scenario_keys"],
+        serde_json::json!(["the-first-part", "the-second-part"]),
+        "the run's plan reaches the public work section"
+    );
+    assert_eq!(
+        run["work_package_spec_version"],
+        serde_json::json!(1),
+        "the run pins the spec version it started from"
+    );
+    let step_row = data.work["run_steps"]
+        .as_array()
+        .expect("run_steps")
+        .iter()
+        .find(|row| row.get("id") == Some(&serde_json::json!(step)))
+        .expect("the step is public");
+    assert_eq!(
+        step_row["scenario_keys"],
+        serde_json::json!(["the-first-part"]),
+        "the step's keys reach the public work section"
+    );
+}

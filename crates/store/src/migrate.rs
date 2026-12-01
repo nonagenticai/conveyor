@@ -498,6 +498,10 @@ mod tests {
                 // authority and delegation rows, and the one `chain_of_command` ancestry view
                 // (0119_organisation_position.sql, renumbered above #1103's 0118 at the merge).
                 (119, "organisation position".to_owned()),
+                // #1099 (§5.8's execution binding): the run's scenario plan and the spec version
+                // it pinned, and each attempt's own keys (0120_run_scenario_binding.sql,
+                // renumbered at the merge above #1130's 0119).
+                (120, "run scenario binding".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

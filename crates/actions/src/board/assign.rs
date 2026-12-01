@@ -268,6 +268,9 @@ async fn cards_assign(
             correlation_id: input.correlation_id,
             release_hash: None,
             inputs: serde_json::json!({}),
+            // A handoff executes the card's whole plan; an explicit subset is `runs.create`'s
+            // choice, not the assignment's.
+            scenario_keys: None,
         },
         action,
     )
