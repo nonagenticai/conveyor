@@ -1,7 +1,8 @@
 # The Gemba Walk — world-layer architecture (bevy_ecs)
 
-Status: Accepted · Date: 2026-11-26 · Owner direction: 2026-11-26 · ADR: 0022
-Normative siblings: `GEMBA-WALK-SPEC.md` §2, §6.2, §10, §12 · Plan: `docs/plans/GEMBA-WALK.md`
+Status: Accepted · Date: 2026-11-26 · Amended: 2026-12-01 · Owner direction: 2026-11-26; amended
+2026-12-01 (the nine-floor building) · ADR: 0022, amended by 0025/0026
+Normative siblings: `GEMBA-WALK-SPEC.md` §2, §4.1, §6.2, §10, §12 · Plan: `docs/plans/GEMBA-WALK.md`
 Crate: `crates/walk-world` · Pinned engine: `bevy_ecs 0.20.1`
 
 This document is the architecture description of the world layer. It fixes the crate boundary, the
@@ -19,8 +20,8 @@ the server has no table for. This is not a convention: it is the module boundary
 
 | Class | Examples | Owner | Written by | Persisted | Authority |
 |---|---|---|---|---|---|
-| **Server truth** (mirror) | project, tranche, card, register item, decision, architecture artefact, meeting | `projection` module | `project_snapshot`, `apply_delta` only | **never** | the API; the ECS may not author it |
-| **Session** | seat preset, avatar pose, camera, open sheet, selection, filters, unsent draft | `session` module | intent and session systems | preferences only, under `conveyor.walk.*` | the client |
+| **Server truth** (mirror) | project, tranche, card, register item, decision, architecture artefact, meeting, andon state | `projection` module | `project_snapshot`, `apply_delta`, `apply_andon` only | **never** | the API; the ECS may not author it |
+| **Session** | assumed role, avatar pose, floor, camera, open sheet, selection, filters, unsent draft | `session` module | intent and session systems | preferences only, under `conveyor.walk.*` | the client |
 | **Derived** | proximity prompt, highlight, badge, mood, moodlet, draw list | `system/mood`, `view` | pure systems | no | a function of the two above |
 
 Rules that follow, and that a review must enforce:
@@ -110,11 +111,14 @@ key first, spawns only when absent.
 | Decision | `Record(Decision, id)` | `decisions.*` | per project |
 | Architecture artefact | `Record(Artifact, id)` | `architecture.artifacts_*` | per project |
 | Meeting | `Record(Meeting, id)` | `meetings.*` | per board |
-| Room | `Scene(Room, WingId)` | the route table's wings | 8 |
-| Wall | `Scene(Wall, RouteId)` | the frozen census: one per route | 52 |
-| Portal | `Scene(Portal, n)` | the wing graph | ~12 |
+| Floor | `Scene(Floor, LevelId)` | the building graph: nine levels | 9 |
+| Room | `Scene(Room, (LevelId, RoomId))` | each floor's rooms; one home room per census route | ~40 |
+| Wall | `Scene(Wall, RouteId)` | the frozen census: one per route | 56 |
+| Vertical link | `Scene(VerticalLink, n)` | stairs per adjacent pair, lifts per shaft, the Kata tower | ~20 |
+| Andon cord | `Scene(AndonCord, LevelId)` | the Change Management side of each floor | 8 |
 | Avatar | `Scene(Avatar, 0)` | one per session | 1 |
-| Advisor | `Scene(Advisor, SeatId)` | the seat presets | ≤ 7 |
+| Other player | `Scene(PlayerToken, id)` | the presence stream, when it exists (gated) | per session |
+| Agent | `Scene(Agent, AgentId)` | the tenant's agents, placed by department/role | per department |
 | Prop, badge, moodlet | `Scene(_, n)` | derived | bounded by the draw budget |
 
 `InteractableId` is the new-type the port exchanges with the renderer: it is either a `RecordKey`
@@ -131,6 +135,14 @@ key first, spawns only when absent.
 | `Avatar` | marker | `spawn` | session |
 | `CameraRig { mode, yaw, distance, target }` | | `camera` | session |
 | `InRoom(RoomKey)` | which room the avatar is in | `interaction` | derived |
+| `FloorId(LevelId)` | the level a room, wall or cord belongs to | `spawn` | scene |
+| `OnFloor(LevelId)` | the avatar's active level | `vertical` | derived |
+| `VerticalLink { kind: Stair \| Lift, lower, upper, state }` | stairs and lifts | `spawn`, `vertical` | scene |
+| `AndonCord { level }` | the cord on a floor | `spawn` | scene |
+| `AndonState { engaged, reason }` | the mirrored tenant andon | `projection` | mirror |
+| `AssumedRole(RoleKey)` | the player's role | `session` | session |
+| `Agent { role: RoleKey }` | a figure's role | `projection` | mirror |
+| `PlayerToken { id }` | another player, when presence exists (gated) | `presence` | presence |
 | `Wall { route: RouteId }` | | `spawn` | census |
 | `Interactable { target: InteractableId }` | | `spawn` | scene/projection |
 | `Highlight { on: bool }` | | `interaction`, `session` | derived |
@@ -143,9 +155,9 @@ key first, spawns only when absent.
 | `PendingCall(CallId)` | presentation | `outbox` | command |
 | `AbsentSince(u64)` | despawn guard generation | `projection` | projection |
 | `AnimPhase(f32)` | | `animation` | derived |
-| `SeatPreset(SeatId)` | | `session` | session |
 
-Long-form content never enters a component. A component holds what the world draws or the command
+`SeatPreset` is subsumed by `AssumedRole`: the seat presets become default roles, not a separate
+component. Long-form content never enters a component. A component holds what the world draws or the command
 path needs to build a request; the sheet fetches the record itself.
 
 ## 5. Resources
@@ -157,13 +169,18 @@ path needs to build a request; the sheet fetches the record itself.
 | `Messages`-backed input streams | see §7; each `app.add_message::<T>()` |
 | `Outbox { queue: Vec<ActionCall> }` | intents awaiting the transport; drained by the shell |
 | `SnapshotGeneration { gen: u64 }` | the despawn guard |
-| `SessionState { seat, sheet, selection }` | session truth |
+| `SessionState { role, floor, sheet, selection }` | session truth |
 | `CameraRig` | the camera resource (mirrored into the avatar entity for queries) |
 | `FrameView` | the last `render_prepare` output |
 | `Rand64 { state }` | seeded; cosmetic jitter only |
-| `WorldConfig { seed, rooms, walls }` | construction inputs |
+| `WorldConfig { seed, building, walls }` | construction inputs; the building graph carries the nine levels |
+| `BuildingGraph { floors, rooms, links }` | the nine-level map and its vertical links |
+| `RoleCatalog { roles }` | the tenant's roles for role assumption; never authority |
+| `AndonMirror { engaged, reason }` | the mirrored cord state fed by `push_andon` |
+| `PresenceState { players }` | other players, when the stream exists (gated) |
+| `FloorSceneCache` | the loaded floor's scene entities; one floor at a time |
 | `RecordIndex { key → Entity }` | the projection's forward lookup; the only writer is `projection` |
-| `SceneIndex { walls, rooms }` | the scene-only reverse lookups the sheet uses for wall/room titles |
+| `SceneIndex { floors, walls, rooms }` | the scene-only reverse lookups the sheet uses for floor/wall/room titles |
 | `LastSeq` | the delta sequence gap detector; zero means no delta yet |
 | `Intent` / `CallSeq` | the movement intent and the monotonic call counter |
 | `PromptState` / `LastProblem` | the derived proximity prompt and the last refusal |
@@ -177,18 +194,23 @@ constraint is explicit; nothing relies on insertion order.
 |---|---|---|---|
 | `FixedUpdate` | `IntentSet` | `read_input`, `validate_against_manifest` | input message → `ActionRequested` / movement intent |
 | | `LocomotionSet` | `apply_intent` | writes `Velocity`, `Facing` |
-| | `CollisionSet` | `integrate`, `resolve_walls` | writes `Position`, clamps to floors |
-| | `InteractionSet` | `resolve_proximity`, `resolve_pick` | writes `InRoom`, `Highlight`, emits `PromptChanged` |
+| | `CollisionSet` | `integrate`, `resolve_walls` | writes `Position`, clamps to the floor plane |
+| | `VerticalSet` | `integrate_stairs`, `lift_transit` | writes `OnFloor`, `VerticalLink.state`; a lift ride is a tick-based transit |
+| | `InteractionSet` | `resolve_proximity`, `resolve_pick`, `resolve_andon`, `resolve_role_switch` | writes `InRoom`, `Highlight`, emits `AndonRequested`, `RoleAssumed`, `PromptChanged` |
 | | `CameraSet` | `follow`, `boom_collision` | writes `CameraRig` |
 | | `AnimationSet` | `advance_phase`, `apply_moodlets_expiry` | writes `AnimPhase`, drops expired moodlets |
 | | `MoodSet` | `derive_mood`, `derive_badges` | writes `Mood`, `Badge` |
 | | `OutboxSet` | `drain_requests` | writes `Outbox`, `PendingCall` |
-| `Update` | `ProjectionSet` | `apply_snapshot`, `apply_delta`, `apply_receipt`, `despawn_absent` | mirror writes |
-| | `RenderPrepareSet` | `build_frame_view` | writes `FrameView` |
+| `Update` | `ProjectionSet` | `apply_snapshot`, `apply_delta`, `apply_receipt`, `apply_andon`, `despawn_absent` | mirror writes |
+| | `RenderPrepareSet` | `activate_floor`, `build_frame_view` | writes `FloorSceneCache`, `FrameView` |
 
 Within each set the systems are `.chain()`ed where one reads what the previous writes. The
 `ProjectionSet` is in `Update` because a receipt must land at the next frame, not at the next fixed
-tick, and it touches no simulated state.
+tick, and it touches no simulated state. `VerticalSet` sits between collision and interaction:
+stairs are walked geometry whose colliders carry a slope, while a lift is a transit state machine
+(call → arrive → board → travel → exit) advanced only on `WorldClock` ticks, so a ride has no
+wall-clock dependence and replays exactly. `activate_floor` loads the scene for the avatar's level
+and frees the previous one; only the active floor is in the draw list.
 
 Why this shape: a `MessageReader` ordered **before** its writer sees the message on the **next**
 frame. Same-frame reaction is therefore a scheduling fact, not a hope — the chains above are the
@@ -214,6 +236,11 @@ Messages:
 | `ActionRequested` | `validate_against_manifest` | `drain_requests` | **yes — chained** |
 | `ActionResolved` | `apply_receipt` | the sheet presenter | next frame |
 | `PromptChanged` | `resolve_proximity` | `build_frame_view` | yes (same schedule) |
+| `AndonRequested` | `resolve_andon` | `drain_requests` | **yes — chained** |
+| `AndonStateIn` | the shell (the tenant topic) | `apply_andon` | next frame |
+| `RoleAssumed` | `resolve_role_switch` | session systems, `build_frame_view` | yes (same schedule) |
+| `FloorChanged` | `vertical` | `activate_floor`, `build_frame_view` | yes (chained) |
+| `PresenceIn` | the shell, when the stream exists (gated) | `apply_presence` | next frame |
 | `SessionCommand` | the shell | session systems | next frame |
 
 Entity events (observers), all `#[derive(EntityEvent)]` with an `entity` field read through
@@ -225,6 +252,8 @@ Entity events (observers), all `#[derive(EntityEvent)]` with an `entity` field r
 | `WallEntered` | `interaction` | open the destination sheet if the session says so |
 | `SheetOpened` / `SheetClosed` | `session` | pin/unpin the subject from the despawn guard |
 | `ReceiptApplied` | `projection` | clear `PendingCall`, announce on the entity |
+| `FloorEntered` | `vertical` | select the arrival room and announce the floor |
+| `AndonStateChanged` | `projection` | set the cords' and the floor HUD's engaged state |
 
 Observers never drive ordering between systems; if an effect must happen before another system reads
 it in the same tick, it is a message in a chain, not an observer.
@@ -254,6 +283,8 @@ if_match: Option<u64>, approval_id: Option<Uuid> }`.
 | No component field is set from the request body; only the receipt or the delta changes the mirror | the optimistic value is exactly the "client copy" SPEC §6.4 forbids |
 | `PendingCall` is presentation state; a `Refused` clears it and surfaces the problem verbatim | the toast never claims a success the server did not return |
 | Navigation does not cancel a submitted call; its result lands in the mirror | the act already left the client |
+| `andon.engage` and `andon.release` are ordinary calls: the mirrored cord changes only on the receipt or the tenant-topic event; a `409` already/not-engaged is shown verbatim, and a machine's `403 person_required` on release is shown verbatim | the cord is server truth, and the release is a person's act |
+| Role assumption is session state and emits no call | a role is a view preset, never a privilege (SPEC §3) |
 
 `Outcome` is `Receipt(Value) | Refused(Problem) | Failed(String) | TimedOut`; `resolve(id, outcome)`
 is the only entry point, and it is a message (`ReceiptIn`) so the schedule stays the only mutator.
@@ -272,6 +303,10 @@ A delta is `{ seq: u64, kind, op: upsert|remove, record }`. `apply_delta` upsert
 gap, a `resync` frame, or a 409 from the stream triggers `push_snapshot` on the shell side. Remove
 marks `AbsentSince`; it never despawns inline.
 
+Andon is a mirrored singleton, not a record: `apply_andon` writes `AndonState` from the tenant
+topic's `andon.engaged` / `andon.released` event, and a refused pull leaves it unchanged. It never
+round-trips through `save()`, and no system writes it from a local intent.
+
 Properties the tests assert:
 
 - `project(s); project(s)` ≡ `project(s)` — components and key set identical.
@@ -289,10 +324,13 @@ Properties the tests assert:
 | No ambient time | no `Instant`, `SystemTime`, `std::thread`, no `rand::thread_rng` |
 | No iteration-order dependence | `BTreeMap`/`Vec` anywhere order affects state |
 | Reproducible RNG | `Rand64` seeded from `WorldConfig.seed`; cosmetic only |
+| Lift transit on ticks | `lift_transit` advances on `WorldClock` ticks; a ride's duration is ticks, never milliseconds |
+| Presence outside replay | `PresenceIn` never enters a `ReplayLog`; a replay excludes other players |
 
-Replay: `ReplayLog { seed, entries: Vec<(tick, Entry)> }` where `Entry` is one of the four input
-messages. `replay(log)` builds a fresh `WalkWorld`, applies each entry at its tick, and returns the
-final `FrameView` hash. Equality across two runs and across native/wasm is the test.
+Replay: `ReplayLog { seed, entries: Vec<(tick, Entry)> }` where `Entry` is one of the recorded input
+messages (input, snapshot, delta, receipt, andon). `replay(log)` builds a fresh `WalkWorld`, applies
+each entry at its tick, and returns the final `FrameView` hash. Equality across two runs and across
+native/wasm is the test.
 
 ## 11. WASM constraints and the boundary
 
@@ -304,14 +342,16 @@ final `FrameView` hash. Equality across two runs and across native/wasm is the t
 
 | Export | Signature | Notes |
 |---|---|---|
-| `new` | `(seed: u64, config_json: &str) -> WalkWorld` | rooms/walls come from the census |
+| `new` | `(seed: u64, config_json: &str) -> WalkWorld` | the building graph and walls come from the nine-floor map and the census |
 | `advance` | `(dt_ms: f64)` | clamps a long frame to 4 ticks |
 | `push_input` | `(json: &str)` | `InputIn` |
 | `push_snapshot` | `(json: &str)` | `SnapshotIn` |
 | `push_delta` | `(json: &str)` | `DeltaIn` |
+| `push_andon` | `(json: &str)` | `AndonStateIn` from the tenant topic |
+| `push_presence` | `(json: &str)` | `PresenceIn`; feature-gated until the stream exists |
 | `resolve` | `(json: &str)` | `ReceiptIn` |
 | `drain_calls` | `() -> String` | `Vec<ActionCall>`, emptied |
-| `view` | `() -> String` | `FrameView` |
+| `view` | `() -> String` | `FrameView` for the active floor |
 | `context` | `(interactable_json: &str) -> String` | `SheetContext` |
 | `set_manifest` | `(json: &str)` | the role-filtered `actions.describe` manifest |
 | `view_hash` | `() -> String` | the quantized `FrameView` hash the world spec compares |
@@ -326,23 +366,25 @@ final `FrameView` hash. Equality across two runs and across native/wasm is the t
 
 | Budget | Value | Measured by |
 |---|---|---|
-| Entities, reference programme | ≤ 5 000 | `view()` entity count in the spike scene |
+| Entities, active floor | ≤ 5 000 | `view()` entity count in the nine-floor spike |
 | Fixed tick cost | ≤ 1 ms p50 at 500 entities | the replay benchmark on an M-series laptop and in CI |
-| Wasm heap after 20 room changes | ≤ 30 MB, ≤ 1.5× first load | the soak test |
+| Wasm heap after 20 floor changes | ≤ 30 MB, ≤ 1.5× first load | the soak test |
 | `walk-world` wasm contribution | ≤ 600 KB gzip | the spike's bundle measurement |
+| Renderer contribution | set by ADR 0026 | the nine-floor spike |
 | First `FrameView` after fetch | ≤ 100 ms | the spike |
 
-Budgets are release criteria for P6, not hopes; a miss is recorded in the spike and ADR 0023, and
-the mitigation is a measured prune (`bevy_ecs` and `bevy_app` defaults off together, `bevy_reflect`
-off, `opt-level = "z"`, LTO, wasm-opt) verified by a preflight compile — never a different ECS.
+Budgets are delivery criteria for P7, not hopes; a miss is recorded in the spike and ADR 0026 (for
+the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (`bevy_ecs`
+and `bevy_app` defaults off together, `bevy_reflect` off, `opt-level = "z"`, LTO, wasm-opt) verified
+by a preflight compile — never a different ECS.
 
 ## 13. Renderer adapter and the `WorldView` port
 
-The port from SPEC §6.2 stays. Its producer changes: the ECS produces a `FrameView`, and the adapter
-draws it. The adapter is a pure function of the frame view plus the canvas.
+The port from SPEC §6.2 stays. Its producer is the simulation: the ECS produces a `FrameView` 3D
+scene, and the adapter draws it. The adapter is a pure function of the frame view plus the canvas.
 
 ```
-ECS (Rust, wasm)                    shell (JS)                       adapter (canvas-2D | WebGL2)
+ECS (Rust, wasm)                    shell (JS)                       adapter (3D: WebGL2 | Bevy-render)
 FrameView ──view()──▶ world/ecs ──▶ world/port ──setScene──▶ draw
 InputIn   ◀──push_input──         ◀──on(pointer/key)──
 ```
@@ -351,19 +393,22 @@ InputIn   ◀──push_input──         ◀──on(pointer/key)──
 
 | Field | Shape | Consumer |
 |---|---|---|
-| `camera` | `{mode, position, target, fov}` | the projection |
-| `sprites` | `[{id: Option<InteractableId>, kind, position, size, facing, tint, label}]` | depth sort + draw; scene sprites (the avatar) have no interactable id |
-| `overlays` | `[{id, kind, anchor, text}]` | prompts, badges, moodlets — short labels only |
+| `camera` | `{mode, position, yaw, pitch, fov}` | the projection |
+| `nodes` | `[{id: Option<InteractableId>, kind, floor, transform, size, facing, tint, material, label}]` | the 3D scene; scene nodes (the avatar) have no interactable id |
+| `vertical` | `[{kind, floor, state}]` | lift doors and transit, stair state |
+| `overlays` | `[{id, kind, anchor, text}]` | screen-space DOM prompts, badges, moodlets — short labels only |
 | `highlight` | `Option<InteractableId>` | selection from a sheet or the palette |
-| `room` | `RoomKey` | the HUD's location line |
+| `floor`, `room` | `LevelId`, `RoomKey` | the HUD's location line and the active floor |
 
 Rules: no draw-list entry carries long text, a table or a form (SPEC §2); the adapter never mutates
-the world — it returns `InputIn`; picking is `pointer → sprite id` in the adapter, resolved against
-`InteractableId`, never a second ray-cast implementation in the ECS.
+the world — it returns `InputIn`; picking is `pointer → node id` in the adapter, resolved against
+`InteractableId` on the active floor, never a second ray-cast implementation in the ECS, and never
+across floors.
 
-The renderer is **canvas-2D** (ADR 0023, accepted 2026-11-27), selected by the P0 spike; WebGL2
-remains a measured candidate behind this port, not a dependency. This document fixes only what both
-renderers consume.
+The renderer target is 3D (SPEC §6.3, ADR 0026): the canvas-2D baseline is retained as the fallback
+and the comparison vector; the WebGL2 adapter is the recommended build target; the Bevy-render wasm
+is the measured alternative. This document fixes only what the renderers consume — the scene list
+above — and the port keeps the choice reversible.
 
 ## 14. Testing
 
@@ -382,6 +427,13 @@ network.
 | Given an input and a writer in the same set, when run unchained, then the reader sees it next frame; chained, same frame | `same_frame_ordering` |
 | Given a replay log, when replayed twice, then the frame-view hash is equal | `replay_is_deterministic` |
 | Given the built schedule, when initialized with ambiguity detection, then no ambiguity is reported | `no_schedule_ambiguity` |
+| Given stairs, when walked, then only an adjacent floor is reachable | `stairs_connect_only_adjacent_floors` |
+| Given a lift call, when ridden, then the transit is tick-based and ends on the target floor | `lift_stops_all_levels` |
+| Given a node on another floor, when picked, then no interactable resolves | `cross_floor_pick_rejected` |
+| Given the avatar leaves a floor, when the next frame builds, then the previous floor's scene is freed | `floor_unloads_when_left` |
+| Given an andon pull, when the receipt has not arrived, then no mirrored state changed and a call left | `andon_engage_is_a_call_not_a_mirror_write` |
+| Given a machine caller, when it releases the cord, then the 403 is surfaced and the mirror is unchanged | `andon_release_refused_for_machine` |
+| Given a role switch, when assumed, then no call leaves and no authority changes | `role_assumption_changes_no_authority` |
 | Given the wasm module, when loaded in the shell, then `view()` matches the native frame view | Playwright `world.spec.ts` |
 
 Playwright covers what only a browser can: the module loads, the canvas matches the frame view, a

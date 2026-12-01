@@ -27,11 +27,14 @@
 <blockquote>
 <p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> The client is served at <code>https://game.nonagentic.ai/</code> at the root, with its own public client <code>conveyor-game</code> in the <code>conveyor</code> realm; the operator origin's <code>/walk/*</code> 308s to it, and <code>/walk/</code> remains only the no-host dev/CI shape. The action count is 598 (572 attributes + 26 manual registrations). Read "<code>/walk/X</code>" in the analysis sections below as the app path <code>/X</code> on the game host.</p>
 </blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> The walk is a <strong>permanent second UI</strong> beside the Leptos operator app, for a different audience and with the same core feature set; there is no primacy decision and neither client is retired. The game is a nine-level building (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3), first/third person with stairs and lifts, roles assumed from the tenant's configuration, and an andon cord on every change-side floor. The renderer must be 3D; ADR 0026 measures canvas-2D, a WebGL2 adapter and a Bevy-render wasm on the nine-floor scene. The parity gate is relabelled the completeness gate.</p>
+</blockquote>
 <h2 id="outcome">Outcome</h2>
-<p>A signed-in tenant member can complete every operator task in a separate, game-style client at <code>https://game.nonagentic.ai/</code> — the same reads, writes, gates and refusals as <code>apps/web</code> — and the parity is measured by an instrument, so the owner can decide whether the walk becomes the primary UI on evidence rather than on a mock.</p>
+<p>A signed-in tenant member can complete every operator task in the game client at <code>https://game.nonagentic.ai/</code> — the same reads, writes, gates and refusals as <code>apps/web</code> — as one of the conveyor's <strong>two permanent UIs</strong>, each serving a different audience over one contract. The game world is a nine-level building the player walks and rides through, with role assumption and the andon cord; coverage is measured by an instrument, and neither UI replaces the other.</p>
 <h2 id="boundary">Boundary</h2>
-<p><strong>In:</strong> a static client at <code>https://game.nonagentic.ai/</code> (same image and service, a second host; the operator origin's <code>/walk/*</code> redirects to it); route parity with the 52 <code>apps/web</code> route patterns at the host root; reachability and schema-rendering of the 598 registered actions; the seven wings and their rooms; seats as view presets; DOM sheets as the only work surface; the <code>WorldView</code> port and the canvas-2D baseline; the parity instrument and its frozen census; Playwright specs per destination; the host dispatch, the <code>/walk</code> 308 and the game-host boundary; its own public Keycloak client <code>conveyor-game</code> and the live sign-in proof; accessibility and performance budgets; deployment; the P6 primacy runbook.</p>
-<p><strong>Out:</strong> no table, action, event, port or decision store; no second backend or read model; no SSR; no native mobile, chat, audio or video; no calendar/AV dependency; no fixture or embedded snapshot; the mock is not committed and never the client's source; the design pack at <code>/design/</code> is unchanged; <code>apps/web</code> is not retired before the P6 gate; primacy is not claimed from prose.</p>
+<p><strong>In:</strong> a static client at <code>https://game.nonagentic.ai/</code> (same image and service, a second host; the operator origin's <code>/walk/*</code> redirects to it); route parity with the 52 <code>apps/web</code> route patterns at the host root; reachability and schema-rendering of the 598 registered actions; the nine-floor building (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3), the Kata tower, stairs and lifts; roles assumed from the tenant's configuration; the andon cord; DOM sheets as the only work surface; the <code>WorldView</code> port and the 3D renderer re-decision (ADR 0026); the parity instrument and its frozen census; Playwright specs per destination; the host dispatch, the <code>/walk</code> 308 and the game-host boundary; its own public Keycloak client <code>conveyor-game</code> and the live sign-in proof; accessibility and performance budgets; deployment; the two-client operating model.</p>
+<p><strong>Out:</strong> no table, action, event, port or decision store; no second backend or read model; no SSR; no native mobile, free-form chat, audio or video; no calendar/AV dependency; no fixture or embedded snapshot; the mock is a design reference, never the client's source; the design pack at <code>/design/</code> is unchanged; neither client is retired or made primary; the backend features the building needs (presence, strategy, cluster and hardware reads) are not invented here.</p>
 <p><strong>It must not fork:</strong> the action registry, the decision store, the read models, the auth flow's identity provider, or the Playwright contract. A capability the server does not expose is an honest gate, exactly as in <code>apps/web</code>.</p>
 <h2 id="reuse-sources">Reuse sources</h2>
 <table>
@@ -136,12 +139,13 @@
 <li><strong>Read parity (P2).</strong> Given every §10.5 destination, when it loads, then loading, empty, partial, error and denied states render with the honest gate. Verify: <code>npx playwright test -c apps/walk/playwright.config.ts --grep reads</code> (to create).</li>
 <li><strong>Write parity (P3).</strong> Given a write action, when it is submitted, then the envelope, <code>If-Match</code>, <code>Idempotency-Key</code> and approval are sent, and a refusal is shown verbatim with no optimistic mutation. Verify: the contract test per action family (to create).</li>
 <li><strong>Retained V1 (P4).</strong> Given the frozen census, when the instrument runs, then every route has a walk route and a spec, and every action is reachable and schema-rendered. Verify: <code>python3 scripts/build-walk-coverage.py --check</code> (to create at P0).</li>
-<li><strong>P6 gate.</strong> Given the instrument green, when the accessibility, performance and primacy checks run, then the owner signs the primacy decision — or the walk stays an alternative client. Verify: the P6 runbook (to create).</li>
+<li><strong>P6 completeness gate.</strong> Given the instrument green, when the accessibility, performance and building-map checks run, then the owner signs the game UI's acceptance; <code>apps/web</code> stays the operator UI and no primacy decision is taken. Verify: the completeness gate (to create).</li>
+<li><strong>P7 building.</strong> Given the nine-floor map, when the world is built, then floors, stairs, lifts, role assumption, the andon cord and the 3D adapter are measured against the P7 exit gates. Verify: the P7 stage gates (to create).</li>
 </ul>
 <h2 id="capabilities">Capabilities</h2>
-<p>The owner/sponsoring group (primacy decision), the programme manager (tranche and issue queue), the programme architect (ADM and contract), the delivery seats (Product owner, Programme, Owner, Reviewer presets), platform/security (serving, identity, headers), and accessibility/UX (keyboard and contrast). The customer is not a seat: the external stakeholder reads the public pack (D48).</p>
+<p>The owner/sponsoring group (acceptance of the game UI), the programme manager (tranche and issue queue), the programme architect (ADM and contract), the delivery roles (the tenant's configured roles, with the fixed strategic, staff, change-management, Kanban Coach and Kata cores), the Kanban Coach and Kata roles (flow inspection and improvement), platform/security (serving, identity, headers), and accessibility/UX (keyboard and contrast). The customer is not a seat: the external stakeholder reads the public pack (D48).</p>
 <h2 id="plan">Plan</h2>
-<p><code>docs/plans/GEMBA-WALK.md</code> — stages P0–P6, work packages W0–W8, the approved five-issue build split (G0 + S1–S4). Implementation issues are created only after this inception is published.</p>
+<p><code>docs/plans/GEMBA-WALK.md</code> — stages P0–P7, work packages W0–W8 plus the P7 building packages B1–B6, the approved five-issue build split (G0 + S1–S4). Implementation issues are created only after this inception is published.</p>
 <h2 id="risks">Risks</h2>
 <table>
 <thead>
@@ -160,8 +164,16 @@
 <td>one contract, one census, behavioural trace parity on named flows, a contract test per write</td>
 </tr>
 <tr>
-<td>Bevy on the web misses the budgets</td>
-<td>canvas-2D baseline first; the P0 spike measures both; ADR 0022 decides</td>
+<td>The 3D renderer misses the budgets</td>
+<td>the nine-floor spike measures canvas-2D, WebGL2 and Bevy-render; the canvas baseline stays; ADR 0026 decides</td>
+</tr>
+<tr>
+<td>The building outgrows the per-floor entity and render budgets</td>
+<td>per-floor load/unload; the nine-floor spike sets the renderer budget</td>
+</tr>
+<tr>
+<td>Presence, strategy, cluster and hardware reads have no backend</td>
+<td>the rooms render the honest gate; the next-session inventory names the need</td>
 </tr>
 <tr>
 <td>No local Rust builds</td>
@@ -191,7 +203,7 @@
 <ul>
 <li>Plan: <code>docs/plans/GEMBA-WALK.md</code></li>
 <li>Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code></li>
-<li>ADR: <code>docs/decisions/0021-gemba-walk-client.md</code></li>
+<li>ADR: <code>docs/decisions/0021-gemba-walk-client.md</code>; <code>docs/decisions/0025-two-client-uis.md</code>; <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
 <li>Analysis: <code>01-inception-analysis.md</code></li>
 <li>Architecture: <code>02-architecture-design.md</code></li>
 <li>Register: <code>03-artifact-register.md</code></li>
