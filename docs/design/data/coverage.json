@@ -2310,21 +2310,22 @@
     {
       "blocked_by": [],
       "evidence": [
-        "docs/SPEC_V2.md"
+        "crates/actions/src/positions.rs",
+        "migrations/0119_organisation_position.sql"
       ],
-      "gap": "table position, table position_authority, table position_delegation, table raci_assignment, table collaboration_request, table message_thread",
+      "gap": "table raci_assignment, table collaboration_request, table message_thread, action positions.chain, action positions.escalate_for, action positions.delegate",
       "key": "T20",
       "measured": {
         "actions": [
-          0,
+          6,
           28
         ],
         "modules": [
-          0,
+          1,
           3
         ],
         "tables": [
-          0,
+          3,
           6
         ]
       },
@@ -2337,7 +2338,7 @@
         "T7"
       ],
       "plan": "docs/plans/T20-org-charts-and-chain-of-command.md",
-      "status": "proposed",
+      "status": "partial",
       "track": "v2",
       "tranche": 5,
       "units": {
@@ -2928,9 +2929,9 @@
         "absent": 0,
         "archived": 1,
         "built": 50,
-        "partial": 0,
+        "partial": 1,
         "planned": 0,
-        "proposed": 1,
+        "proposed": 0,
         "standing": 1
       },
       "total": 53,
