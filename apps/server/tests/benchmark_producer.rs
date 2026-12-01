@@ -707,7 +707,10 @@ async fn a_held_key_defers_and_a_reused_key_still_refuses() {
     let (status, patch, _, attempts) = case_row(&db, &fixture).await;
     assert_eq!(status, "pending", "a wait invents no outcome");
     assert!(patch.is_none());
-    assert_eq!(attempts, 2, "waiting still spends the case's attempt");
+    assert_eq!(
+        attempts, 1,
+        "a wait returns the attempt it spent; only a real produce keeps it"
+    );
 
     // The same key naming a DIFFERENT input is a client bug: no retry can satisfy it. It answers
     // the same 409 slug, so it must be pinned to the terminal arm.

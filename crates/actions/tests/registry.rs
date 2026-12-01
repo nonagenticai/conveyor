@@ -139,7 +139,7 @@ use serde_json::{Value, json};
 /// the published `procedure.author` process's only action. 638 → 639.
 /// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
 /// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
-const EXPECTED: [&str; 646] = [
+const EXPECTED: [&str; 650] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -645,6 +645,10 @@ const EXPECTED: [&str; 646] = [
     "publish.start",
     "publish.status",
     "quality.score",
+    "raci.assign",
+    "raci.list",
+    "raci.matrix",
+    "raci.revoke",
     "refinements.list",
     "refinements.publish",
     "registers.create",
@@ -891,9 +895,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // 614 -> 615; external stays 25.
     // T20 U1 (#1130) adds the six `positions.*` actions — create|update|close|get|list|chart,
     // all internal: 615 -> 621; external stays 25.
-    // Measured at the merged head: 646 actions, 621 internal + 25 external. The action dump
+    // T20 U3 (#1141) adds the four `raci.*` actions — assign|revoke|list|matrix, all internal:
+    // 621 -> 625; external stays 25.
+    // Measured at the merged head: 650 actions, 625 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (621, 25));
+    assert_eq!((internal, external), (625, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

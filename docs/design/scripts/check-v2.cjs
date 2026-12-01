@@ -1036,6 +1036,43 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         },
       });
     }, { linked: UNIT_DETAIL, registryIssues, deliveryUnits });
+    // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
+    // full load (no hash router), so the override rides sessionStorage — which survives the
+    // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
+    // must wrap that getter: the override is applied to each instance just before v2.js reads it.
+    await page.addInitScript(() => {
+      try {
+        const mode = sessionStorage.getItem("qa-progress");
+        if (!mode) return;
+        const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
+        const base = descriptor && descriptor.get;
+        if (!base) return;
+        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+          configurable: true,
+          set() {},
+          get() {
+            const snapshot = base();
+            const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
+            if (progress) {
+              const empty = {
+                execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                scenarios: { evidenced: 0, total: 0 },
+                unproven: 0,
+                inconsistent: 0,
+              };
+              if (mode === "mutated") {
+                progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+              }
+              if (mode === "empty") {
+                progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
+              }
+            }
+            return snapshot;
+          },
+        });
+      } catch {}
+    });
 
     // 10a. L1: in-flight first, completed history below it, with the observed span and spend.
     await page.setViewportSize({ width: 1440, height: 1060 });
@@ -1095,6 +1132,29 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "an unpriced-only completed row shows —*, never a dollar figure",
     );
     check(!l1.includes("$0.00"), "no L1 row prices an unpriced call as $0.00");
+
+    // #1129: the L1 summary reads the snapshot's portfolio entry and each programme row carries
+    // its integrity counts; a mutation in the read model moves the displayed total, and an empty
+    // portfolio says exactly that — never 0% or 100%.
+    check(l1.includes("2/4 work packages"), "L1 carries the portfolio's derived total");
+    check(l1.includes("1 done_unproven"), "a programme row names its unproven work packages");
+    await page.evaluate(() => sessionStorage.setItem("qa-progress", "mutated"));
+    await nav("portfolio");
+    const l1Mutated = await content();
+    check(
+      l1Mutated.includes("3/5 work packages"),
+      "a change in the derived counts reaches the L1 summary",
+    );
+    await page.evaluate(() => sessionStorage.setItem("qa-progress", "empty"));
+    await nav("portfolio");
+    const l1Empty = await content();
+    check(l1Empty.includes("no work packages"), "an empty portfolio is an explicit empty state");
+    check(
+      !l1Empty.includes("0%") && !l1Empty.includes("100%"),
+      "an empty portfolio authors no percentage",
+    );
+    await page.evaluate(() => sessionStorage.removeItem("qa-progress"));
+    await nav("portfolio");
 
     // 10b. L2: a programme with two tranches.
     await nav(`portfolio/${LIVE_PROG}`);

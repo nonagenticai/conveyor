@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T19F — the decision-forum meeting lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/T19/architecture-design.md § the meeting lifecycle and
+  docs/SPEC_V2.md § 6.8. The reader walks the sequence flows first; element ids double as the
+  step action text, so they are the readable names below. Every element carries a `name` too.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t19f-decision-forum"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t19f">
+  <process id="decision_forum_meeting" name="Decision-forum meeting lifecycle" isExecutable="false">
+    <startEvent id="meeting_opened" name="Meeting opened"/>
+    <userTask id="adopt_the_agenda" name="Adopt the agenda"/>
+    <userTask id="record_each_position" name="Record each seat's position"/>
+    <exclusiveGateway id="quorum_met" name="Quorum met?"/>
+    <userTask id="defer_the_item_inquorate" name="Defer the item (inquorate)"/>
+    <userTask id="close_the_item_with_dissent" name="Close the item (majority and dissent)"/>
+    <userTask id="publish_the_minutes" name="Publish the minutes"/>
+    <endEvent id="item_deferred" name="Item deferred"/>
+    <endEvent id="item_decided" name="Item decided"/>
+
+    <sequenceFlow id="flow_1" sourceRef="meeting_opened" targetRef="adopt_the_agenda"/>
+    <sequenceFlow id="flow_2" sourceRef="adopt_the_agenda" targetRef="record_each_position"/>
+    <sequenceFlow id="flow_3" sourceRef="record_each_position" targetRef="quorum_met"/>
+    <sequenceFlow id="flow_4" sourceRef="quorum_met" targetRef="defer_the_item_inquorate"/>
+    <sequenceFlow id="flow_5" sourceRef="defer_the_item_inquorate" targetRef="item_deferred"/>
+    <sequenceFlow id="flow_6" sourceRef="quorum_met" targetRef="close_the_item_with_dissent"/>
+    <sequenceFlow id="flow_7" sourceRef="close_the_item_with_dissent" targetRef="publish_the_minutes"/>
+    <sequenceFlow id="flow_8" sourceRef="publish_the_minutes" targetRef="item_decided"/>
+  </process>
+</definitions>
