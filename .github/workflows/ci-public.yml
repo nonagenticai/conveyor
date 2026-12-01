@@ -885,9 +885,10 @@ jobs:
   # and throws the build away; this job is what a deployment pins a digest from. MAIN ONLY: a fork
   # PR can edit `runs-on`, and this job holds `packages: write`, so it must never run on a PR.
   #
-  # The smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak to
-  # serve, and `--check-lock` runs before configuration is read and fails on contract drift — so
-  # an image that disagrees with the captured lock can never be published.
+  # The default smoke is `--check-lock` for the services that still carry a parity lock, not
+  # `/health`: those binaries need a database and Keycloak to serve, and `--check-lock` runs before
+  # configuration is read. A service whose lock was retired declares its own `smoke:` (licences:
+  # `--print-openapi`, conveyor#1209).
   #
   # ⛔ A MATRIX ROW MAY ONLY NAME A PACKAGE THAT IS ON `main`. Every absorbed service is merged
   # before it is deployed, so its row lands with (or after) its absorption, never before — a row
@@ -920,6 +921,10 @@ jobs:
           - package: conveyor-licenses
             bin: conveyor-licenses
             image: conveyor-licenses
+            # The licences parity lock was retired (owner decision 2026-12-01, conveyor#1209):
+            # the Rust service owns its contract, so the smoke proves the binary runs and its
+            # served document builds, not equality with the absorbed Python capture.
+            smoke: --print-openapi
           # The two research services (ADR 0007 §1): one package, two binaries. Both are services,
           # not executors, so their smoke is the service shape — `--version` and `--check-lock`.
           # `image:` names stay distinct because they are two Deployments with different lifetimes:

@@ -57,6 +57,12 @@ pub const LICENSE_TOKEN_ROLES: [&str; 1] = ["license-reader"];
 /// `require_bundle_token_minter` — realm role only, honoured by exactly one route.
 pub const BUNDLE_TOKEN_MINTER_ROLE: &str = "bundle-token-minter";
 
+/// `tenant-erasure` — realm role only, honoured by the two tenant-erase routes
+/// (`GET`/`POST /internal/tenants/{tenant_id}/erase`). One capability, one role: the shared
+/// `service-internal` (granted fleet-wide) and `license-admin` (held by fr-backend) are never
+/// admitted, because this capability destroys a tenant's licence records.
+pub const TENANT_ERASURE_ROLE: &str = "tenant-erasure";
+
 /// `BUNDLE_ENSURE_ROLES` — realm roles admitted to `bundles/{key}/ensure`.
 pub const BUNDLE_ENSURE_ROLES: [&str; 3] =
     ["bundle-provisioner", "license-admin", "license-manager"];

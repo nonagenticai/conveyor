@@ -47,7 +47,7 @@ use crate::state::AppState;
 pub const PROVISIONED_BY: &str = "POST /internal/tenants/{tenant_id}/bundles/{bundle_key}/ensure";
 
 // ---------------------------------------------------------------------------------------------
-// Wire schemas (`contract/openapi.lock.json` → `components.schemas`)
+// Wire schemas (the absorbed service's `components.schemas`)
 // ---------------------------------------------------------------------------------------------
 
 /// `BundleEnsureRequest` — the body, as the capture publishes it.
