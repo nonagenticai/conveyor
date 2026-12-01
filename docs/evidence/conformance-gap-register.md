@@ -1,12 +1,12 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `b84e4ea26f912b54d248a6f66836c2c329924b0a` generated `2026-11-30T16:06:23.579829+00:00` from `docs/design/data`.
+Snapshot: `88fc188fc8d0c8053fc3dd8e7b562ef50eb8bf96` generated `2026-12-01T06:56:09.429852+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
 | P0 | 0 |
 | P1 | 0 |
-| P2 | 2 |
+| P2 | 1 |
 | P3 | 0 |
 
 ## P0 and P1
@@ -20,7 +20,7 @@ Snapshot: `b84e4ea26f912b54d248a6f66836c2c329924b0a` generated `2026-11-30T16:06
 | Project | Status | Tranche | P0 | P1 | P2 | P3 |
 |---|---|---:|---:|---:|---:|---:|
 | DESIGN-PUBLISH | closed | 0 | 0 | 0 | 0 | 0 |
-| GEMBA-WALK | closed | 0 | 0 | 0 | 1 | 0 |
+| GEMBA-WALK | active | 0 | 0 | 0 | 0 | 0 |
 | P0 | closed | 0 | 0 | 0 | 0 | 0 |
 | PLATFORM | active | 0 | 0 | 0 | 0 | 0 |
 | S00 | closed | 0 | 0 | 0 | 0 | 0 |
