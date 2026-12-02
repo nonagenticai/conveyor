@@ -1,0 +1,50 @@
+# act: architecture.artifacts_retire
+# project: T1  key: solution_concept
+# row: 01a2021c-094d-7de4-b2d7-5527fb9b2519  replacement: 01a22789-d9a2-7baf-909b-a93cdfdca6c8  version: 3
+# input:
+{"id":"01a2021c-094d-7de4-b2d7-5527fb9b2519","replaced_by_id":"01a22789-d9a2-7baf-909b-a93cdfdca6c8","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2021c-15a5-7754-8169-6f4dbdd4467a",
+  "id": "01a2021c-094d-7de4-b2d7-5527fb9b2519",
+  "meta": {
+    "artifact_key": "solution_concept",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:18.807356+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "a",
+  "plateau": "psa",
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "purpose": "The rows, actions and edges that carry the plan spine, and the one gate primitive it changes.",
+  "reviewed_at": "2026-11-22T07:15:46.504442Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "migrations/0044_plan_spine.sql, the spine action families and approvals.decide.",
+  "stakeholders": {
+    "consumers": [
+      "the sponsoring group",
+      "the SRO",
+      "the BCM",
+      "the PM job",
+      "the delivery teams"
+    ],
+    "owner": "programme architect (conveyor-e2e)",
+    "reviewer": "the Architecture Board (conveyor-architecture-board)"
+  },
+  "status": "superseded",
+  "superseded_by_id": "01a22789-d9a2-7baf-909b-a93cdfdca6c8",
+  "supersedes_id": "01a1ff99-4b11-754f-a366-d4c345e3621e",
+  "title": "Solution Concept Diagram — T1 Plan spine (Phase A)",
+  "version": 4
+}
+--- exit: 0 ---
