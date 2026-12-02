@@ -1,0 +1,3 @@
+# The kata owner
+
+Action `model_elements.create` (business_actor) in model 01a23525-4a5c-7e34-a8be-0a569c2befa7. Source docs/architecture/s18/models/a_psa.archimate.json.
