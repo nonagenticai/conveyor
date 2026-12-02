@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="0026--the-nine-floor-renderer-3d-selected-by-measurement">0026 — The nine-floor renderer: 3D, selected by measurement</h1>
-<p>Status: Proposed · Date: 2026-12-01 · Owner direction: 2026-12-01 (the game will be 3D like the mock) · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §9, §12 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7 Supersedes in part: ADR 0023 (canvas-2D as the selected renderer)</p>
+<p>Status: Proposed · Date: 2026-12-01 · Owner direction: 2026-12-01 (the game will be 3D like the mock) · <strong>Amended 2026-12-02 by ADR 0027</strong> (owner direction: the real game UI is Rust/Bevy; the Bevy-render wasm is the target candidate, WebGL2 the fallback) · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §9, §12 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 Supersedes in part: ADR 0023 (canvas-2D as the selected renderer)</p>
 <h2 id="context">Context</h2>
 <p>ADR 0023 selected canvas-2D pseudo-3D after the P0 spike measured it against WebGL2 on a <strong>six-room, 12-figure flat scene</strong>. The delivered world is that canvas adapter behind <code>WorldView</code>: it projects and depth-sorts by hand, and it reads as a first draft.</p>
 <p>The 2026-12-01 direction changes the target: a game UI that is <strong>3D like the mock</strong> — a nine-level building the player walks or rides through, first/third person, with floors, stairs, lift shafts, and occlusion across levels. The mock itself renders with WebGL (<code>setupGL</code>), not a 2D projection.</p>
@@ -70,8 +70,11 @@
 <li>The art direction moves to PBR, shadows or asset-heavy scenes that justify an engine.</li>
 <li>The canvas baseline meets the frame budget at the nine-floor scene after all, changing the cost argument.</li>
 </ul>
+<h2 id="amendment--2026-12-02-adr-0027">Amendment — 2026-12-02 (ADR 0027)</h2>
+<p>The owner has directed that the <strong>real game UI is a Rust/Bevy application</strong>. This ADR's measurement protocol stands, but its selection changes in part: the <strong>Bevy-render wasm is the target candidate</strong> and the WebGL2 adapter becomes the fallback and comparison, with canvas-2D still the baseline. The full-Bevy-UI alternative remains rejected (SPEC §2/§8); the DOM sheets stay.</p>
+<p>ADR 0027 records the scope, the effort (34–52 person-weeks, 41–62 with contingency; 8–13 months for one engineer, 4–6 months for three) and the P8 work packages. The nine-floor spike still decides: if the Bevy vector misses the budgets, the WebGL2 adapter is funded and the Bevy build is not started. Nothing in this ADR's simulation, fallback or no-renderer-dependency-ahead-of-decision rules is weakened; the dependency admission is now the <code>render</code> feature in the ECS §2 contract.</p>
 <h2 id="links">Links</h2>
-<p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) · ADR 0025 (two permanent clients) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §13 · <code>docs/plans/GEMBA-WALK.md</code> §7 (P7) · <code>docs/design/game.html</code> (the nine-floor mock, the visual reference)</p>
+<p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) · ADR 0025 (two permanent clients) · ADR 0027 (the real Bevy game UI; scope and effort) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §13 · <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 · <code>docs/design/game.html</code> (the nine-floor mock, the visual reference)</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/decisions/0026-nine-floor-renderer.md</code> at build time.</span>

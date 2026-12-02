@@ -219,6 +219,7 @@ apps/walk/
   src/world/adapter3d/        the 3D renderer target: WebGL2 scene graph, camera, picking, lifts
   src/world/building/         the nine-floor building graph and the per-floor scene derivation
   src/world/ecs/              the bevy_ecs wasm loader and the FrameView bridge
+  src/world/bevy/             the Bevy-render wasm loader and the DOM-overlay bridge (P8)
   src/destinations/           one module per destination; read views + curated flows
   src/state/                  session store, per-screen stores, per-viewer prefs
   src/a11y/                   focus management, skip link, shortcuts, announcements
@@ -269,8 +270,9 @@ The world is replaceable. The contract (JSDoc-typed; the exact names are the imp
 - `resize()`, `dispose()`.
 
 The port's producer is the world simulation: `crates/walk-world` (ADR 0022) emits a `FrameView`
-3D scene list and the adapter draws it. The adapter never mutates the world — it returns input, and
-`setScene` carries the scene the simulation derived from the records.
+3D scene list and the adapter draws it. The real game UI's primary producer is the Rust/Bevy wasm
+(ADR 0027); the JS adapters remain the fallback and comparison. The adapter never mutates the
+world — it returns input, and `setScene` carries the scene the simulation derived from the records.
 
 Constraints for every implementation: no text input, no tables, no long-form content; all scene text
 is a short label duplicated in the DOM; the canvas is labelled and never traps focus; a pure-DOM
@@ -289,18 +291,23 @@ across nine levels are exactly where it fails.
 
 - **Baseline — canvas 2D pseudo-3D** (the delivered draft). Retained as the fallback and the
   comparison vector; never deleted.
-- **Recommended — WebGL2 adapter.** The same `FrameView` drawn through a depth-tested WebGL2 layer
-  (hand-written flat-shaded, or three.js behind the port). It matches the mock's flat-shaded art
-  direction, keeps the bundle small and needs no wasm renderer.
-- **Measured alternative — Bevy-render wasm** (`bevy_render`/`bevy_winit`/`bevy_asset`). It gives
-  PBR, shadows and glTF at a multi-megabyte wasm, long CI builds and a GPU requirement; it renders
-  one canvas while the DOM already owns the work surface.
+- **Target — the Rust/Bevy world** (ADR 0027). The real game UI's world is a Bevy application
+  (`bevy_render`/`bevy_winit`/`bevy_asset`) compiled to wasm; it hosts the deterministic
+  `bevy_ecs` simulation and draws the nine-floor scene. The DOM shell, the sheets, the forms, the
+  tables and the a11y semantics stay HTML (SPEC §2, §8); the Bevy app returns input and picks and
+  never owns text entry or long-form content.
+- **Fallback and comparison — WebGL2 adapter.** The same scene through a depth-tested WebGL2 layer
+  behind the port; it remains the funded path if the Bevy wasm misses the budgets.
+- **Rejected — a full Bevy UI** (sheets/forms/tables in `bevy_ui`). It would take the DOM work
+  surface and its accessibility with it, contrary to §2 and §8, and adds 26–40 person-weeks.
 
-ADR 0026 records the nine-floor spike and the selection. Until it lands, the canvas adapter remains
-the shipped renderer and the 3D adapter is the build target.
+ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records
+the owner direction, the scope and the effort (34–52 person-weeks). Until B-UI0 passes the budgets,
+the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.
 
-The engine rule stands: no `bevy_render`, `bevy_winit` or `bevy_asset` dependency is admitted
-without ADR 0026 admitting it; the simulation crate stays a simulation.
+The engine rule is narrowed, not removed: `bevy_render`, `bevy_winit` and `bevy_asset` are admitted
+only behind the wasm-only `render` feature (or a `walk-render` sibling) that ADR 0027 defines; the
+native simulation crate stays a simulation, and `bevy_ui` stays out.
 
 ### 6.4 State
 
@@ -384,7 +391,9 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
   heap; a leaked interval or subscription is a defect.
 - Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured
   under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the
-  sign-in path's critical budget.
+  sign-in path's critical budget. For the Bevy world (ADR 0027), B-UI0 records the wasm bytes,
+  cold load, frame p50/p95 and heap; a miss returns to the WebGL2 fallback rather than shipping an
+  unbudgeted wasm.
 
 **Security**
 
@@ -487,9 +496,12 @@ transit), every room, the figures and their labels, and one moving figure. It re
 | CI build time and reproducibility | the no-local-Rust rule makes CI the only build |
 | DOM-overlay input/focus and screen-reader path | the engine must not own the work surface |
 
-ADR 0026 records the measured budgets and selects the renderer; the recommendation is the WebGL2
-adapter (a depth buffer, flat shading, a small bundle), with the Bevy-render wasm admitted only if
-the spike justifies its multi-megabyte wasm and CI cost. The canvas baseline is never deleted.
+ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner
+direction of 2026-12-02 makes the **Bevy-render wasm the target candidate** (ADR 0027); the WebGL2
+adapter is the fallback and the comparison, and the canvas baseline is never deleted. B-UI0 must
+pass the budgets before P8 starts; if it misses, the WebGL2 adapter is funded and the Bevy build is
+not started. The effort assessment in ADR 0027 (34–52 person-weeks, 41–62 with contingency) is the
+input to that decision, not a substitute for the measurement.
 
 ## 13. Completeness gate (two clients, no primacy)
 

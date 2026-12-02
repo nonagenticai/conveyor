@@ -50,6 +50,8 @@ crates/walk-world/
   src/view.rs             FrameView, SheetContext, render_prepare
   src/replay.rs           the replay log and its determinism check
   src/system/{intent,locomotion,collision,interaction,camera,animation,mood,outbox}.rs
+  src/render/             the Bevy world app (feature "render", wasm): plugins, scene, camera,
+                          picking, per-floor load; or a `walk-render` sibling (B-UI2 decides)
   src/wasm.rs             the wasm-bindgen surface (feature "wasm")
   tests/                  headless scenarios, properties, replay, ambiguity
 ```
@@ -78,6 +80,9 @@ bevy_app = { version = "=0.20.1", features = ["web"] }
 [features]
 default = []
 wasm = ["dep:wasm-bindgen", "dep:console_error_panic_hook"]
+# ADR 0027 (P8): the real game UI's world is a Bevy application. The render feature is wasm-only
+# and adds bevy_render/bevy_winit/bevy_asset; the native simulation build never enables it.
+render = []
 ```
 
 The defaults stay on. `bevy_app`'s default feature enables `bevy_ecs/default`, so pruning
@@ -88,13 +93,17 @@ preflight compile, never assumed here.
 `debug` and `bevy_debug_stepping` features in 0.20.1; both are enabled, so the determinism guard is
 compiled, not assumed.
 
-**Not in the dependency graph, deliberately:** the `bevy` umbrella crate, `bevy_render`,
+**Not in the native simulation graph, deliberately:** the `bevy` umbrella crate, `bevy_render`,
 `bevy_winit`, `bevy_asset`, `bevy_ui`; `web-sys`, `leptos`, `gloo`. The crate is `rlib`, compiles
-for host and `wasm32-unknown-unknown`, and has no DOM, no network and no storage.
+for host and `wasm32-unknown-unknown`, and has no DOM, no network and no storage. ADR 0027 narrows
+this rule for the real game UI: the wasm-only `render` feature (or the `walk-render` sibling) admits
+`bevy_render`/`bevy_winit`/`bevy_asset` for the Bevy world; `bevy_ui` stays out, `web-sys` enters
+only through `bevy_winit` in that feature, and the native simulation build is unchanged.
 
 Costs accepted, stated so a future session does not rediscover them: `bevy_ecs` joins every
 workspace build (native and wasm); `multi_threaded` stays off; the 0.x API is pinned exactly and an
-upgrade is its own issue.
+upgrade is its own issue. The render feature adds the measured B-UI0 costs — wasm bytes, CI build
+time, a GPU requirement — recorded in ADR 0026/0027 before P8 starts.
 
 ## 3. Entities
 
@@ -335,9 +344,15 @@ native/wasm is the test.
 ## 11. WASM constraints and the boundary
 
 - `multi_threaded` off; the executor is single-threaded. No `std::thread`.
-- `App::new()` + `TimePlugin` only (`MinimalPlugins` is a `bevy` umbrella group, not a `bevy_app`
-  export): no window, no renderer, no asset server. `ScheduleRunnerPlugin` is **not** used; the shell
-  owns the frame loop and calls `advance(dt)` from `requestAnimationFrame`.
+- **Simulation-only build** (`default` + `wasm`): `App::new()` + `TimePlugin` only
+  (`MinimalPlugins` is a `bevy` umbrella group, not a `bevy_app` export): no window, no renderer,
+  no asset server. `ScheduleRunnerPlugin` is **not** used; the shell owns the frame loop and calls
+  `advance(dt)` from `requestAnimationFrame`.
+- **Render build** (`render`, wasm32 only; ADR 0027): a Bevy application with
+  `bevy_winit`/`bevy_render`/`bevy_asset` hosts the simulation and draws the nine-floor scene. It
+  owns the wasm frame loop and the canvas; the shell mounts it and keeps the DOM overlays, sheets
+  and the JSON `view`/`context` surface for the fallback adapters. `bevy_ui` is not used; the work
+  surface stays DOM (SPEC §2/§8).
 - The host-side surface is JSON at the edge, serde inside:
 
 | Export | Signature | Notes |
@@ -357,6 +372,10 @@ native/wasm is the test.
 | `view_hash` | `() -> String` | the quantized `FrameView` hash the world spec compares |
 | `save` / `load` | `() -> String` / `(&str)` | session only |
 
+- The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
+  (SPEC §9). The render feature adds the app entry (canvas mount), the pick/selection event and the
+  DOM-overlay anchor stream; the simulation's JSON surface stays for the fallback and the sheets.
+  B-UI2 fixes the exact names and the wasm bytes/CI budget (B-UI0).
 - `panic = "abort"` in the wasm profile; `console_error_panic_hook` installed in `new`.
 - No `Instant`: `bevy_platform`'s web time is used by `bevy_time`; the shell supplies the delta.
 - The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
@@ -370,13 +389,15 @@ native/wasm is the test.
 | Fixed tick cost | ≤ 1 ms p50 at 500 entities | the replay benchmark on an M-series laptop and in CI |
 | Wasm heap after 20 floor changes | ≤ 30 MB, ≤ 1.5× first load | the soak test |
 | `walk-world` wasm contribution | ≤ 600 KB gzip | the spike's bundle measurement |
-| Renderer contribution | set by ADR 0026 | the nine-floor spike |
+| Renderer contribution | set by ADR 0026/0027 | the nine-floor spike |
+| Bevy renderer wasm (engine + assets + DOM bridge) | provisional; set by B-UI0 | the nine-floor spike, recorded in ADR 0027 |
 | First `FrameView` after fetch | ≤ 100 ms | the spike |
 
-Budgets are delivery criteria for P7, not hopes; a miss is recorded in the spike and ADR 0026 (for
-the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (`bevy_ecs`
+Budgets are delivery criteria for P7 and P8, not hopes; a miss is recorded in the spike and ADR 0026
+(for the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (`bevy_ecs`
 and `bevy_app` defaults off together, `bevy_reflect` off, `opt-level = "z"`, LTO, wasm-opt) verified
-by a preflight compile — never a different ECS.
+by a preflight compile — never a different ECS. For the Bevy renderer (ADR 0027), a miss at B-UI0
+funds the WebGL2 fallback instead of starting the build.
 
 ## 13. Renderer adapter and the `WorldView` port
 
@@ -405,10 +426,12 @@ the world — it returns `InputIn`; picking is `pointer → node id` in the adap
 `InteractableId` on the active floor, never a second ray-cast implementation in the ECS, and never
 across floors.
 
-The renderer target is 3D (SPEC §6.3, ADR 0026): the canvas-2D baseline is retained as the fallback
-and the comparison vector; the WebGL2 adapter is the recommended build target; the Bevy-render wasm
-is the measured alternative. This document fixes only what the renderers consume — the scene list
-above — and the port keeps the choice reversible.
+The renderer target is 3D (SPEC §6.3, ADR 0026/0027): the canvas-2D baseline is retained as the
+fallback and the comparison vector; the **Rust/Bevy world wasm is the target** (ADR 0027), with the
+WebGL2 adapter as the fallback/comparison. This document fixes only what the renderers consume — the
+scene list above — and the port keeps the choice reversible. In the Bevy path the app may pick in
+the renderer and return the `InteractableId`; the ECS still never ray-casts and never authors the
+mirror.
 
 ## 14. Testing
 
@@ -434,6 +457,7 @@ network.
 | Given an andon pull, when the receipt has not arrived, then no mirrored state changed and a call left | `andon_engage_is_a_call_not_a_mirror_write` |
 | Given a machine caller, when it releases the cord, then the 403 is surfaced and the mirror is unchanged | `andon_release_refused_for_machine` |
 | Given a role switch, when assumed, then no call leaves and no authority changes | `role_assumption_changes_no_authority` |
+| Given the render feature, when built for wasm and loaded, then the nine-floor view matches the native frame view and a DOM sheet opens on a pick | `bevy_world_spec` (Playwright, B-UI5) |
 | Given the wasm module, when loaded in the shell, then `view()` matches the native frame view | Playwright `world.spec.ts` |
 
 Playwright covers what only a browser can: the module loads, the canvas matches the frame view, a

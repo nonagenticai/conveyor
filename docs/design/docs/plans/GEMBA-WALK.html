@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="gemba-walk--the-gemba-walk-client">GEMBA-WALK — the Gemba Walk client</h1>
-<p>Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) and 2026-12-01 (two permanent clients; the nine-floor building) · ADR: <code>docs/decisions/0021-gemba-walk-client.md</code> (<strong>Accepted</strong> 2026-11-26 as a delegated rule decision), <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> (<strong>Accepted</strong> 2026-11-27; supersedes 0021 decisions 1 and 4 in part), <code>docs/decisions/0025-two-client-uis.md</code> (<strong>Accepted</strong> 2026-12-01; supersedes 0021's primacy clause) and <code>docs/decisions/0026-nine-floor-renderer.md</code> (<strong>Proposed</strong>, the nine-floor spike) · Change request: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code> and <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> · Procedural set: <code>docs/plans/inception/GEMBA-WALK/</code> · Baseline re-measured at <code>main@01544010f</code> on 2026-11-27; the earlier baselines were <code>d958824f8</code>, <code>0d6db794b</code>, <code>cedd84980</code> and <code>e2507c860</code>.</p>
+<p>Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) and 2026-12-01 (two permanent clients; the nine-floor building) · ADR: <code>docs/decisions/0021-gemba-walk-client.md</code> (<strong>Accepted</strong> 2026-11-26 as a delegated rule decision), <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> (<strong>Accepted</strong> 2026-11-27; supersedes 0021 decisions 1 and 4 in part), <code>docs/decisions/0025-two-client-uis.md</code> (<strong>Accepted</strong> 2026-12-01; supersedes 0021's primacy clause), <code>docs/decisions/0026-nine-floor-renderer.md</code> (<strong>Proposed</strong>, the nine-floor spike; amended by 0027) and <code>docs/decisions/0027-bevy-game-ui.md</code> (<strong>Proposed</strong>, the real Rust/Bevy game UI: scope and effort) · Change request: <code>docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md</code> and <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> · Procedural set: <code>docs/plans/inception/GEMBA-WALK/</code> · Baseline re-measured at <code>main@01544010f</code> on 2026-11-27; the earlier baselines were <code>d958824f8</code>, <code>0d6db794b</code>, <code>cedd84980</code> and <code>e2507c860</code>.</p>
 <p>This plan is deliberately <strong>not</strong> a SPEC_V2 §12 <code>T##</code> slice. The programme-seed generator parses only <code>docs/plans/slices/S*.md</code> and <code>**(T##)**</code> rows in §12, so a T-row would silently change <code>seed/programme.json</code>; the frozen seed moves only by a reviewed data PR. The walk is registered as a cross-cutting project in <code>docs/plans/00-INDEX.md</code>; the inception unit (#792) publishes the MSP/TOGAF/SAFe set and registers the project, and the build issues G0/S1–S4 are created after the publication gate.</p>
 <h2 id="1-objective-and-gate">1. Objective and gate</h2>
 <p>The conveyor has <strong>two peer UIs</strong> with the same core feature set — every read and every write through the existing registry — for different audiences (ADR 0025, owner direction 2026-12-01): <code>apps/web</code> (Leptos, the operator UI, unchanged) and this game client, built at <strong><code>https://game.nonagentic.ai/</code></strong>, at the host root, as a permanent UI beside it, not a replacement. The client has its own public Keycloak client, <code>conveyor-game</code>, and the operator origin's <code>/walk/*</code> redirects to the game host (ADR 0024).</p>
@@ -100,7 +100,7 @@
 <li>DOM sheets own all work; the world is navigation and state display only.</li>
 <li>Roles are view presets; the manifest and server scopes own authority.</li>
 <li>No fixtures; no client-side programme store; no published snapshot as the app's source.</li>
-<li><code>WorldView</code> port; the simulation is <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022). The renderer must be 3D for the nine-floor building; canvas-2D is the retained baseline, WebGL2 the recommended adapter, and the Bevy-render wasm the measured alternative, decided by ADR 0026's nine-floor spike (ADR 0023 is superseded in part).</li>
+<li><code>WorldView</code> port; the simulation is <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022). The renderer must be 3D for the nine-floor building; the real game UI's world is the <strong>Rust/Bevy wasm target</strong> (ADR 0027), with the canvas-2D baseline and the WebGL2 adapter retained as the fallback and comparison vectors; the nine-floor spike (ADR 0026, amended by 0027) measures the budgets before P8 starts (ADR 0023 is superseded in part).</li>
 <li>Host dispatch in <code>crates/api/src/web.rs</code> and a router-level gate in <code>crates/api/src/lib.rs</code>: the game host serves the walk tree, <code>/config.json</code> and the API, refuses <code>/mcp</code> and <code>/design</code>, and never serves the operator index; the operator host keeps its behaviour and 308s <code>/walk/*</code>. Rust tests cover the matrix; the redirect target is <code>CONVEYOR_GAME_PUBLIC_URL</code>, never the request <code>Host</code>.</li>
 <li>Schema-driven action sheet so no action is unreachable; unsupported schema falls back to a labelled JSON editor.</li>
 <li>Parity is measured by a frozen census and per-destination specs, never by prose.</li>
@@ -218,10 +218,87 @@
 <td>The nine-floor building</td>
 <td>B1 world (floors, stairs, lifts, per-floor load/unload), B2 roles, B3 the andon cord, B4 the basements, B5 presence (gated), B6 the 3D adapter and its ADR 0026 spike. New issues after P6; the parent + S1–S4 split above is untouched</td>
 </tr>
+<tr>
+<td><strong>P8</strong></td>
+<td>The real Bevy game UI</td>
+<td>B-UI0 the nine-floor spike and budgets; B-UI1 simulation completion (building graph, vertical, andon, roles, agents, presence); B-UI2 the Bevy world app (wasm, render, camera, picking, per-floor load); B-UI3 the building and assets; B-UI4 the shell integration (view/context, input, floors, sheets, fallback, a11y); B-UI5 tests/perf/CI; B-UI6 rollout. Effort, assumptions and the WebGL2 comparison in §7.1 (ADR 0027). The DOM sheets stay. Exit gate: the spike passes the nine-floor budgets; the world matches the mock's reference scene; the DOM work surface and a11y are unchanged; ADR 0027 Accepted; no backend change</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Identity is owned work, not an external prerequisite (2026-11-27).</strong> CR-WALK-001 moves the game client <code>conveyor-game</code> and the host into the unit: the realm-patch ConfigMap, the manual Job and the admin-API read-back are delivery steps. The dev cookie still unblocks construction in CI; the production sign-in is proven by the deployed OIDC spec as <code>conveyor-e2e</code>, never claimed from a redirect.</p>
 <p><strong>Rust builds.</strong> No local cargo: the wasm compile, lint and tests run on GitHub-hosted preflight/CI, and the issue records the run id; the PR opens only after that verdict, per the repository's <code>CLAUDE.md</code>. The spike's throwaway workflow is deleted with the spike.</p>
+<h3 id="71-the-real-bevy-game-ui--effort-adr-0027">7.1 The real Bevy game UI — effort (ADR 0027)</h3>
+<p>The owner directed on 2026-12-02 that the real game UI is a Rust/Bevy application. The simulation stays <code>bevy_ecs</code>; a <code>render</code> feature (or a <code>walk-render</code> sibling) adds <code>bevy_render</code>/<code>bevy_winit</code>/ <code>bevy_asset</code> for wasm. The DOM shell, the sheets, the forms, the tables and the a11y rule stay HTML (SPEC §2, §8); a full-Bevy UI is rejected. The numbers below are measured against <code>main@f072d0ecf</code> and the mock at #1249; they are estimates, not a spike result.</p>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Person-weeks</th>
+<th>Confidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-UI0</td>
+<td>The nine-floor spike: Bevy-render wasm vs WebGL2 vs canvas; wasm bytes, cold load, frame p50/p95, heap, CI; the ADR 0026/0027 budgets</td>
+<td>3–4</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>B-UI1</td>
+<td>Simulation completion: the building graph (9 floors, ~40 rooms, 56 walls, ~20 vertical links, 8 cords), vertical/stairs/lifts, andon, roles, agents, presence, projection, the §14 tests</td>
+<td>8–12</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>B-UI2</td>
+<td>The Bevy world app: feature/crate, wasm-bindgen, render plugins, scene, camera, flat-shaded materials, picking, animation, per-floor load/unload, DOM-overlay bridge</td>
+<td>10–14</td>
+<td>Low–medium</td>
+</tr>
+<tr>
+<td>B-UI3</td>
+<td>The building and assets: nine floors, rooms, desks, boards, racks, figures, stairs, lifts, cords; procedural first; glTF/PBR only on an art-direction change</td>
+<td>4–8</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>B-UI4</td>
+<td>Shell integration: mount the wasm, <code>view</code>/<code>context</code>, input, floor changes, sheet hand-off, fallback selection, a11y, presence hooks</td>
+<td>4–6</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>B-UI5</td>
+<td>Tests, performance, CI: native/wasm parity, replay, the browser world spec, the budgets, the soak, the wasm build matrix</td>
+<td>4–6</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>B-UI6</td>
+<td>Rollout and record: ADR/plan/runbook updates, the release receipt, the owner's acceptance</td>
+<td>1–2</td>
+<td>High</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>34–52</strong></td>
+<td>Medium–low</td>
+</tr>
+<tr>
+<td><strong>With 20% contingency</strong></td>
+<td></td>
+<td><strong>41–62</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Calendars</strong> — 8–13 months for one engineer; 6–8 months for two; 4–6 months for three (B-UI1, B-UI2 and B-UI3 parallel after B-UI0; the wasm/CI and the DOM boundary stay shared).</p>
+<p><strong>Comparison</strong> — the WebGL2 adapter path is 19–28 person-weeks (spike 2–3, simulation 8–12, adapter 3–4, assets 4–6, integration 2–3, tests 3–4); the Bevy path adds 15–24 person-weeks for the engine, wasm and asset pipeline. A full Bevy UI would add 26–40 and is rejected (SPEC §2/§8).</p>
+<p><strong>Exclusions</strong> — the DOM shell and the 49 destinations (17,539 lines, built); the backend U1–U16 from #1246; the identity/host work (done); the mock; a PBR/glTF art budget beyond procedural primitives.</p>
+<p><strong>Assumptions that move it</strong> — procedural geometry (glTF/PBR +4–8 weeks); the Bevy wasm stays under the ADR 0026 budgets; B-UI1/B-UI2/B-UI3 are staffed in parallel after B-UI0; the shell's world adapter is replaced, not rewritten; the CI wasm build fits the preflight budget. If B-UI0 misses the budgets, the WebGL2 adapter is the funded fallback and the Bevy build does not start.</p>
 <h2 id="8-delivery-model-and-the-issue-split">8. Delivery model and the issue split</h2>
 <p><strong>The repository rule.</strong> <code>docs/plans/03-DELIVERY.md</code> is the authority: one plan = one issue = one branch = exactly one PR by default; a plan may be split into at most <strong>five</strong> file-disjoint siblings only with the written exception, and <code>lane/</code> branches are retired. The exception below is approved.</p>
 <p><strong>Approved exception (2026-11-26) — one parent + four siblings (5 total).</strong> Approved as the written exception by the build's rule approver under the published delegation; the inception unit (#792) is the P0 §5 definition step, not a sixth split. The walk is multi-session by shape (56 routes, 658 actions), so the parent keeps the dependency-bearing foundation and the siblings own disjoint destination wings:</p>
@@ -513,7 +590,35 @@
 </tr>
 <tr>
 <td>The renderer stays a first draft</td>
-<td>ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; the recommendation is the WebGL2 adapter</td>
+<td>ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; ADR 0027 selects the Bevy target subject to that spike</td>
+</tr>
+<tr>
+<td>The real Bevy build is large (34–52 person-weeks; 8–13 months for one engineer)</td>
+<td>§7.1 and ADR 0027 carry the WP ranges, calendars and assumptions; B-UI0 is first and funds only on its measured budgets; the build is issued WP by WP</td>
+</tr>
+<tr>
+<td>The simulation is a 2,450-line first slice, not the nine-floor world</td>
+<td>B-UI1 is the critical path (building graph, vertical, andon, roles, agents, presence); the renderer cannot draw what the simulation lacks; the ECS §14 tests are the gate</td>
+</tr>
+<tr>
+<td>The Bevy wasm is multi-megabyte, CI-heavy and GPU-bound</td>
+<td>the B-UI0 spike measures bytes, cold load, frame and heap; the wasm is a lazy asset; the <code>render</code> feature is wasm-only; wasm-opt/LTO; the WebGL2 adapter is the fallback</td>
+</tr>
+<tr>
+<td>A full-Bevy UI tempts the build into the DOM work surface</td>
+<td>ADR 0027 rejects it; the sheets, forms, tables and a11y stay HTML (SPEC §2/§8); the browser and keyboard specs are unchanged</td>
+</tr>
+<tr>
+<td>The Bevy/Bevy asset pipeline (glTF/PBR) expands the art budget</td>
+<td>procedural geometry first; glTF/PBR only on an explicit art-direction change; B-UI3's low end assumes procedural</td>
+</tr>
+<tr>
+<td>Bevy 0.x API and wasm-toolchain churn</td>
+<td>pin exactly as the ECS contract does for <code>bevy_ecs</code>; an upgrade is its own issue; B-UI0 records the toolchain</td>
+</tr>
+<tr>
+<td>The DOM/Bevy boundary leaks input or focus</td>
+<td>the <code>WorldView</code> port and the DOM floor directory remain; browser tests cover input, focus, picking and the fallback</td>
 </tr>
 <tr>
 <td>The mock drops project-room features the pack previously demonstrated</td>
@@ -532,11 +637,12 @@
 <p><strong>Host matrix</strong> — Rust tests through <code>app()</code> cover the game entry and deep link, assets and the missing-asset 404, the per-host <code>/config.json</code>, the refusal of <code>/mcp</code> and <code>/design</code>, the operator origin unchanged, the <code>/walk</code> 308 with the query, and the hostile-<code>Host</code> redirect guard.</p>
 <p><strong>Parity</strong> — <code>python3 scripts/build-walk-coverage.py --check</code> exits 0; the record is committed; an expired exemption fails.</p>
 <p><strong>Accessibility</strong> — keyboard-only navigation of every wing; focus return; contrast from computed styles; 200% zoom and 390 px width with no horizontal scroll.</p>
-<p><strong>Performance</strong> — the §9 budgets; a 5-minute soak; the engine protocol recorded for ADR 0022.</p>
+<p><strong>Performance</strong> — the §9 budgets; a 5-minute soak; the engine protocol recorded for ADR 0022. For the real Bevy game UI, B-UI0 records the nine-floor budgets in ADR 0026/0027, B-UI5 proves them, and a miss returns to the WebGL2 fallback rather than shipping an unbudgeted wasm.</p>
+<p><strong>Bevy world</strong> — the <code>render</code> feature compiles for <code>wasm32-unknown-unknown</code> in CI; the native simulation stays headless and lean; the wasm view matches the native frame view; the browser world spec covers mount, input, picking, floor changes, the DOM sheet hand-off and the fallback; the DOM a11y and keyboard specs are unchanged (ADR 0027).</p>
 <p><strong>Docs</strong> — <code>python3 docs/design/scripts/build-docs.py</code> and <code>node docs/design/scripts/check-docs.cjs</code> pass whenever a Markdown file changes.</p>
 <p><strong>DoD for the project</strong> — the P6 gate, not "the UI looks finished". Until P6 the plan's matrix is the truth and <code>apps/web</code> remains normative.</p>
 <h2 id="12-session-guide">12. Session guide</h2>
-<p><strong>Read order</strong> — <code>CLAUDE.md</code> → <code>docs/SPEC.md</code> → <code>docs/plans/00-INDEX.md</code> → <code>docs/plans/03-DELIVERY.md</code> → <code>docs/decisions/0021-gemba-walk-client.md</code> → <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> → <code>docs/decisions/0025-two-client-uis.md</code> → <code>docs/decisions/0026-nine-floor-renderer.md</code> → <code>docs/plans/inception/GEMBA-WALK/README.md</code> (the MSP/TOGAF/SAFe set) → <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> → <code>docs/design/GEMBA-WALK-SPEC.md</code> (the building map, §4.1) → this plan → SPEC_V2 §10.5 (the destination contracts) → <code>apps/web/src/api.rs</code> and <code>apps/web/src/auth.rs</code> (the client contract) → the owning slice's plan for the destination.</p>
+<p><strong>Read order</strong> — <code>CLAUDE.md</code> → <code>docs/SPEC.md</code> → <code>docs/plans/00-INDEX.md</code> → <code>docs/plans/03-DELIVERY.md</code> → <code>docs/decisions/0021-gemba-walk-client.md</code> → <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code> → <code>docs/decisions/0025-two-client-uis.md</code> → <code>docs/decisions/0026-nine-floor-renderer.md</code> → <code>docs/decisions/0027-bevy-game-ui.md</code> → <code>docs/plans/inception/GEMBA-WALK/README.md</code> (the MSP/TOGAF/SAFe set) → <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code> → <code>docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md</code> → <code>docs/design/GEMBA-WALK-SPEC.md</code> (the building map, §4.1) → this plan → SPEC_V2 §10.5 (the destination contracts) → <code>apps/web/src/api.rs</code> and <code>apps/web/src/auth.rs</code> (the client contract) → the owning slice's plan for the destination.</p>
 <p><strong>Commands</strong> (available once W2 lands) —</p>
 <pre><code>node apps/walk/dev-server.mjs                       # :8932, proxies /api to :8930
 npx playwright test -c apps/walk/playwright.config.ts
@@ -550,12 +656,13 @@ python3 docs/design/scripts/build-docs.py &amp;&amp; node docs/design/scripts/ch
 <li>The parent issue's five-sibling split is the only permitted split; a sibling that wants a sixth issue stops and asks the owner.</li>
 <li>No Rust compilation on local hardware; the compile/lint verdict is the repository's GitHub-hosted preflight, and the PR's CI is the final gate. Record the run id on the issue.</li>
 <li>No new table, action, event, port or decision store; if the walk seems to need one, stop and escalate — the answer is a contract-faithful screen, not a backend change.</li>
-<li>The engine ADR (0022) precedes any Bevy code beyond the spike; until then the canvas baseline is the implementation.</li>
+<li>The engine ADR (0022) precedes any Bevy code beyond the spike; the real Bevy game UI follows ADR 0027 and its B-UI0 gate. Until then the canvas baseline is the implementation.</li>
+<li>No local Rust: the <code>render</code> feature's wasm build runs on the GitHub-hosted preflight/CI, never on this box; the issue records the run id.</li>
 <li>Contract tests per issue: manifest gating, headers, refusal, refetch.</li>
 <li>The Do-Not list in the spec is the review checklist for every PR.</li>
 </ul>
 <h2 id="13-non-goals">13. Non-goals</h2>
-<p>A second backend or decision store; SSR; a native mobile app; chat/AV; customer care; replacing the design pack; a public unauthenticated v1; pixel parity with the mock; retiring <code>apps/web</code> before the P6 gate; adding a SPEC_V2 §12 <code>T##</code> row. The only seed change is the sanctioned GEMBA-WALK registration in the inception unit (#792); no other project's row moves.</p>
+<p>A second backend or decision store; SSR; a native mobile app; chat/AV; customer care; replacing the design pack; a public unauthenticated v1; pixel parity with the mock; retiring <code>apps/web</code> before the P6 gate; adding a SPEC_V2 §12 <code>T##</code> row. A <strong>full-Bevy UI</strong> (sheets, forms, tables or long-form content in <code>bevy_ui</code>) is a non-goal: the DOM work surface stays (SPEC §2/§8; ADR 0027). The only seed change is the sanctioned GEMBA-WALK registration in the inception unit (#792); no other project's row moves.</p>
 <h2 id="14-the-two-client-operating-model">14. The two-client operating model</h2>
 <p>Primacy is withdrawn by the owner's 2026-12-01 direction (ADR 0025): <code>apps/web</code> is the operator UI and the walk is the game UI, permanently, for different audiences with the same core feature set. Nothing in this section freezes or retires either client.</p>
 <h3 id="141-the-completeness-gate">14.1 The completeness gate</h3>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CR-WALK-003 — the real Bevy game UI · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="cr-walk-003--the-real-bevy-game-ui">CR-WALK-003 — the real Bevy game UI</h1>
+<p>Status: Proposed (owner direction 2026-12-02) · Date: 2026-12-02 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 · ADR: <code>docs/decisions/0027-bevy-game-ui.md</code> (Proposed), amending <code>docs/decisions/0026-nine-floor-renderer.md</code> · Amends: CR-WALK-002's renderer selection in part</p>
+<h2 id="1-the-change">1. The change</h2>
+<p>The owner directed on 2026-12-02 that the real game UI is implemented in <strong>Rust with Bevy</strong>. The change is a scope and sequencing change, not a new backend:</p>
+<ol type="1">
+<li>The real game UI's <strong>world</strong> is a Bevy application (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code>) compiled to wasm. The deterministic <code>bevy_ecs</code> simulation stays the core; the renderer is a wasm-only <code>render</code> feature (or a <code>walk-render</code> sibling).</li>
+<li>The <strong>DOM shell stays</strong>: sheets, forms, tables, the floor directory, focus and screen readers remain HTML (SPEC §2, §8). <strong>A full Bevy UI is rejected</strong> — it would take the work surface and its accessibility with it and adds 26–40 person-weeks.</li>
+<li>ADR 0026's nine-floor spike remains the measurement gate. The Bevy vector is the target candidate; the WebGL2 adapter is the fallback and comparison; the canvas-2D baseline is retained.</li>
+<li>The work is sequenced as <strong>P8</strong> with work packages B-UI0–B-UI6; the effort is recorded in ADR 0027 and plan §7.1.</li>
+</ol>
+<h2 id="2-why">2. Why</h2>
+<ul>
+<li>The mock (<code>docs/design/game.html</code>, #1249) now demonstrates the intended game; the real client's world is still a canvas-2D draft, and the owner wants the real Rust/Bevy implementation.</li>
+<li>The simulation is already <code>bevy_ecs</code>; the renderer is the missing half, and a Bevy world keeps the deterministic core and the DOM work surface.</li>
+<li>The effort is real: the simulation is a 2,450-line first slice (no floors, vertical, andon, roles, agents or presence), and the Bevy app, assets, integration and tests are new. The estimate is 34–52 person-weeks (41–62 with contingency); the owner needs it before funding.</li>
+</ul>
+<h2 id="3-impact">3. Impact</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td>§5 decision 7; §7 P8; new §7.1 effort; §10 risks; §11 verification; §12 session guide; §13 non-goals</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td>§6.1 module tree; §6.2 port; §6.3 renderer; §9 budgets; §12 decision protocol</td>
+</tr>
+<tr>
+<td>ECS</td>
+<td>§2 dependency contract and render feature; §11 wasm; §12 budgets; §13 adapter; §14 tests</td>
+</tr>
+<tr>
+<td>ADRs</td>
+<td>0027 new; 0026 amended</td>
+</tr>
+<tr>
+<td>Inception</td>
+<td>this CR; the README index</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>none — no table, action, event, port or authority change</td>
+</tr>
+<tr>
+<td>Client</td>
+<td>P8 replaces the world adapter; the DOM shell/destinations are unchanged</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-options">4. Options</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effort (person-weeks)</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bevy world wasm + DOM shell (recommended)</td>
+<td>34–52 (41–62 with contingency)</td>
+<td>Selected by the owner direction; the spike gates the build</td>
+</tr>
+<tr>
+<td>WebGL2 adapter + DOM shell (ADR 0026's previous recommendation)</td>
+<td>19–28</td>
+<td>Retained as the fallback/comparison; funded if the Bevy wasm misses the budgets</td>
+</tr>
+<tr>
+<td>Full Bevy UI (sheets/forms/tables in <code>bevy_ui</code>)</td>
+<td>60–92</td>
+<td>Rejected: SPEC §2/§8 and the a11y work surface</td>
+</tr>
+<tr>
+<td>Keep canvas-2D</td>
+<td>0 new renderer</td>
+<td>Rejected as the target: no depth buffer; the draft is not the product</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-effort">5. Effort</h2>
+<p>B-UI0 3–4; B-UI1 8–12; B-UI2 10–14; B-UI3 4–8; B-UI4 4–6; B-UI5 4–6; B-UI6 1–2. Total 34–52 person-weeks (41–62 with 20% contingency): 8–13 months for one engineer; 6–8 for two; 4–6 for three. Assumptions: procedural geometry, the Bevy wasm under the ADR 0026 budgets, B-UI1/B-UI2/B-UI3 in parallel after B-UI0, the shell's world adapter replaced not rewritten, the CI wasm build within the preflight budget. Exclusions: the DOM shell/49 destinations (built), the backend U1–U16 (#1246), the identity/host work (done), the mock, a PBR/glTF art budget.</p>
+<h2 id="6-decision-and-gate">6. Decision and gate</h2>
+<p>The owner's 2026-12-02 direction is the decision of record; ADR 0027 is <strong>Proposed</strong> until B-UI0 runs the nine-floor spike and records the budgets. If the Bevy vector misses the budgets, the WebGL2 adapter is the funded path and the Bevy build is not started. The Architecture Board's review of the amended set is the publication gate; this CR does not write an approval on the owner's behalf.</p>
+<h2 id="7-risks-and-rollback">7. Risks and rollback</h2>
+<ul>
+<li>The Bevy wasm is multi-megabyte, CI-heavy and GPU-bound: B-UI0 measures bytes, cold load, frame and heap; the wasm is a lazy asset; the <code>render</code> feature is wasm-only; wasm-opt/LTO.</li>
+<li>The simulation gap is the critical path: B-UI1 must deliver the building graph, vertical, andon, roles, agents and presence before the renderer can draw them.</li>
+<li>The estimate is an estimate (±25%): B-UI0 and the first WP re-baseline it; a 50% overrun on B-UI1 re-baselines P8 before B-UI2.</li>
+<li>Rollback is the port: the canvas-2D baseline and the WebGL2 adapter remain; disabling the <code>render</code> feature returns the client to the current world without a backend or data change.</li>
+</ul>
+<h2 id="8-evidence">8. Evidence</h2>
+<ul>
+<li>The mock at #1249 (<code>docs/design/game.html</code>, the nine-floor reference).</li>
+<li>The code inventory at <code>main@f072d0ecf</code>: <code>crates/walk-world</code> 2,450 lines; <code>apps/walk/src/world</code> 555 lines; 49 destinations / 17,539 lines of DOM shell.</li>
+<li>ADR 0026 (the measurement protocol) and ADR 0027 (the scope/effort).</li>
+<li>Plan §7.1 (the WP table, calendars, assumptions, exclusions).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
