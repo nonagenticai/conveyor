@@ -71,7 +71,7 @@
 </tr>
 <tr>
 <td>The mock</td>
-<td>the nine-floor page at <code>docs/design/game.html</code> (replaced 2026-12-01 from the owner's file, sha256 <code>e21a8b79…e25f8</code>; live at <code>conveyor.nonagentic.ai/design/game.html</code>): a design reference with lifts, roles, andon and the embedded 56-route census. It is not the client, and it no longer carries the retired single-floor page's project-room markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard) — the client still owes those destination features</td>
+<td>the nine-floor page at <code>docs/design/game.html</code> (replaced 2026-12-01 from the owner's file): a design reference with lifts, roles, andon, the embedded 56-route census and, since #1249, interactive workstation surfaces: the boards, monitors, racks and zone wall boards open the six operating walls (Architecture, Portfolio, Project, Kanban, Coach, Kata) plus the Programme, Council, Runtime and Strategy panels, and the retired single-floor page's archive is no longer embedded or loadable. It is not the client; the client still owes the destinations</td>
 <td><code>docs/design/game.html</code>, <code>docs/design/scripts/check-game.cjs</code></td>
 </tr>
 <tr>
@@ -407,7 +407,7 @@
 </tbody>
 </table>
 <p><strong>Post-freeze surfaces (2026-11-27, #888).</strong> Four <code>apps/web</code> routes landed after the census freeze and are part of the parity target: <code>/feedback</code> (<code>feedback.spec.ts</code>), <code>/knowledge/sources</code> (<code>sources.spec.ts</code>), <code>/knowledge/memory</code> (<code>memory.spec.ts</code>) and <code>/measure</code> (<code>measure.spec.ts</code>). The census was re-frozen to 56 routes / 640 actions on that date; it now stands at 56 routes / 658 actions (U2, 2026-12-01), and <code>--gate=P6</code> still waits on S4's <code>/boards</code> and <code>/card/:card_id</code>.</p>
-<p><strong>Building matrix (2026-12-01).</strong> The nine-floor map in SPEC §4.1 gives every census route a home room. These surfaces exist only as rooms and render the honest gate until their backend lands:</p>
+<p><strong>Building matrix (2026-12-02).</strong> The nine-floor map in SPEC §4.1 gives every census route a home room. The measured inventory at <code>docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md</code> (#1223; extended by #1246 on 2026-12-02) records, per capability, the required surface, the registry citations, the primary-UI and game surfaces and the proposed unit; the rows below are its verdicts, and a surface the server already serves no longer renders the gate:</p>
 <table>
 <thead>
 <tr>
@@ -420,35 +420,37 @@
 <tr>
 <td>Strategy — Business Model Canvas, Operating Model, Go-To-Market</td>
 <td>Strategic 2</td>
-<td>absent — no action or plan in-repo; the next-session inventory names the owning slices</td>
+<td>absent — no action or plan in-repo; the inventory proposes the owning slice (U1)</td>
 </tr>
 <tr>
 <td>Cluster intelligence</td>
 <td>Basement −2</td>
-<td>absent — no read in the registry</td>
+<td>present — the ops read family (<code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code>, <code>ops.ci_status</code>) and its four gated writes; no new surface needed</td>
 </tr>
 <tr>
 <td>Hardware and OS intelligence</td>
 <td>Basement −3</td>
-<td>absent — no read in the registry</td>
+<td>partial — <code>ops.host_status</code>, <code>ops.host_logs</code> and <code>ops.host_restart_unit</code> exist; the metric read is absent (inventory U3)</td>
 </tr>
 <tr>
 <td>Andon</td>
 <td>the Change Management side of every floor</td>
-<td>the actions exist (<code>andon.engage</code>/<code>andon.release</code>); the walk does not use them yet</td>
+<td>the actions exist (<code>andon.engage</code>/<code>andon.release</code>) and the events <code>andon.engaged</code>/<code>andon.released</code> are on the tenant topic; the walk does not subscribe yet</td>
 </tr>
 <tr>
 <td>Role assumption</td>
 <td>the HUD and every floor</td>
-<td>reads exist (<code>departments.list</code>, <code>positions.*</code>, <code>roles.policy_get</code>); define/hire flows unbuilt</td>
+<td>reads exist (<code>departments.list</code>, <code>positions.*</code>, <code>roles.policy_get</code>); define exists (<code>job_catalogue.create</code>); a seat's binding is set only at create, so re-binding/hire is the inventory's U4</td>
 </tr>
 <tr>
 <td>Presence</td>
 <td>the building</td>
-<td>absent — no stream; the walk renders its own avatar only</td>
+<td>absent — no stream or read; the walk renders its own avatar only (inventory U2)</td>
 </tr>
 </tbody>
 </table>
+<p><strong>The owner's 2026-12-02 re-scope.</strong> The inventory also records the five core mechanics: agent collaboration, meetings and agent-to-agent tasking (SPEC_V2 §6.6/§6.8; T20 U4); first-class portfolios with programmes and solo projects, which supersedes D49's computed portfolio; full-stack kata control and operations monitoring over the deployed dependencies; presence with stop and the pause-inject-resume nudge; and an andon whose tenant-global cord is modelled with tenant-configurable local scopes. The proposed units are <strong>U1–U16</strong>, the measured P7 backlog in the order it records.</p>
+<p><strong>The review and the schedule (2026-12-02).</strong> <code>docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md</code> (#1251) is the review step the inventory promises: every U1–U16 row carries its existing work (#1169 claimed and diverged 6/6; #1182/#1183/#1194 blocked; T20 U1–U3, T4, T5 and T7 delivered), the rework D78 forces on built code is registered (the computed <code>portfolio.in_flight</code>, the <code>andon_state</code> singleton, the position <code>scope_kind</code> enum, the kata <code>Surface</code> enum and the five-department seed), and the units are ordered T1–T5. T1 is #1169 (U14) plus U8 (#1257), U15 (#1258) and U2 (#1259); T2 the operations reads; T3 the client and model extensions; T4 the walk's P7 B1–B3; T5 the owner's strategy plans (U1).</p>
 <h2 id="10-risks">10. Risks</h2>
 <table>
 <thead>

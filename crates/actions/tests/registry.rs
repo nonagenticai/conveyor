@@ -142,7 +142,10 @@ use serde_json::{Value, json};
 /// **T20 U3 (#1141) adds 4 internal**: `raci.assign|revoke|list|matrix`. 646 → 650.
 /// **T20 U2 (#1136) adds 8 internal**: `positions.chain|escalate_for|delegate|revoke_delegation`
 /// and `authority.grant|revoke|list|resolve`. 650 → 658.
-const EXPECTED: [&str; 658] = [
+/// **#1213 adds 1 internal**: `architecture.waivers_list` — the waiver register's read. 658 → 659.
+/// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
+/// retired against its typed replacement. 659 → 660.
+const EXPECTED: [&str; 660] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -167,6 +170,7 @@ const EXPECTED: [&str; 658] = [
     "architecture.artifacts_link",
     "architecture.artifacts_links",
     "architecture.artifacts_list",
+    "architecture.artifacts_retire",
     "architecture.artifacts_supersede",
     "architecture.artifacts_update",
     "architecture.board_decide",
@@ -193,6 +197,7 @@ const EXPECTED: [&str; 658] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
     "authoring.assets",
@@ -911,9 +916,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // T20 U2 (#1136) adds the eight seat-authority actions — positions.chain|escalate_for|
     // delegate|revoke_delegation and authority.grant|revoke|list|resolve, all internal:
     // 625 -> 633; external stays 25.
-    // Measured at the merged head: 658 actions, 633 internal + 25 external. The action dump
+    // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
+    // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
+    // external stays 25.
+    // Measured at the merged head: 660 actions, 635 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (633, 25));
+    assert_eq!((internal, external), (635, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -60,6 +60,10 @@ ALLOW: dict[str, str] = {
     "crates/auth/src/oauth.rs": "declared transport: identity provider",
     "crates/auth/src/service.rs": "declared transport: identity provider",
     "crates/auth/src/url.rs": "declared transport: identity provider",
+    # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
+    "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
+    # Not the executor: a bounded read of the public record-live ref (10 s timeout, two GETs).
+    "crates/api/src/record.rs": "declared transport: API GitHub read cache (published record)",
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",

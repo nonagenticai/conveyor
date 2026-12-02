@@ -146,4 +146,82 @@ cmp "$tmp/run1/standards-findings.json" "$tmp/run2/standards-findings.json"
 diff -r "$tmp/run1/data" "$tmp/run2/data"
 diff -r "$tmp/run1/docs" "$tmp/run2/docs"
 
+# #1232: the work-package-spec computed source is the card's published spec. A card with no spec
+# yields no rows (the artefact is absent with the 422 refusal); a non-work-package card is not a
+# subject, so it never receives the artefact.
+python3 - <<'PY'
+import importlib.util
+import json
+from pathlib import Path
+
+path = Path("scripts/generate-standards.py")
+spec = importlib.util.spec_from_file_location("generate_standards", path)
+gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gen)
+
+for part in ("story", "scenarios", "dor", "dod"):
+    assert gen.work_package_spec_rows({"spec": None}, {"part": part}) == [], part
+
+full = {"spec": {
+    "story": {"persona": "a programme owner", "action": "see the spec", "benefit": "the record shows it"},
+    "scenarios": [{"key": "S.1", "name": "one", "given": ["g"], "when": ["w"], "then": ["t"], "verify": "S.1"}],    "dor": {"independent": {"met": True, "evidence": "no dependency"}},
+    "dod": [{"scenario": "one", "verified": False, "evidence": []}],
+}}
+story = gen.work_package_spec_rows(full, {"part": "story"})
+assert len(story) == 1 and story[0]["text"].startswith("As a programme owner, I want see the spec")
+assert len(gen.work_package_spec_rows(full, {"part": "scenarios"})) == 1
+assert len(gen.work_package_spec_rows(full, {"part": "dor"})) == 1
+assert len(gen.work_package_spec_rows(full, {"part": "dod"})) == 1
+assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].startswith("@verify=S.1")
+assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
+assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
+
+snapshot = {
+    "programme": {
+        "programme": [{"id": "p", "name": "P"}],
+        "projects": [{"id": "pr", "key": "PR", "programme_id": "p"}],
+    },
+    "work": {
+        "boards": [{"id": "b", "project_id": "pr"}],
+        "card_types": [{"id": "d", "code": "delivery"}, {"id": "m", "code": "meeting"}],
+        "cards": [
+            {"id": "c1", "board_id": "b", "card_type_id": "d", "name": "WP"},
+            {"id": "c2", "board_id": "b", "card_type_id": "m", "name": "Meeting"},
+        ],
+    },
+}
+subjects = gen.build_subjects(snapshot)
+assert [row["id"] for row in subjects["work_package"]] == ["c1"], subjects["work_package"]
+
+# A WBS-linked work package with no spec is absent, and every section names the 422 refusal.
+pack = {path.stem: json.loads(path.read_text()) for path in Path("docs/design/data").glob("*.json")}
+std = json.loads(Path("seed/output-standard.json").read_text())
+work = pack["work"]
+wp = next(row for row in work["cards"] if "spec" in row)
+board = next(b for b in work["boards"] if b["id"] == wp["board_id"])
+card_id = "11111111-1111-7111-8111-111111111111"
+work["cards"].append({
+    "id": card_id,
+    "board_id": board["id"],
+    "card_type_id": wp["card_type_id"],
+    "name": "No spec WP",
+})
+pack["msp"].setdefault("wbs_nodes", []).append({
+    "kind": "work_package",
+    "card_id": card_id,
+    "project_id": board["project_id"],
+})
+instances, _ = gen.build_instances(std, pack, Path("docs/design/docs"))
+absent = next(
+    row for row in instances
+    if row["category"] == "work-package-spec" and row["subject"]["id"] == card_id
+)
+assert absent["status"] == "absent", absent["status"]
+assert all(
+    any("422 work_package_dor_unmet" in str(item) for item in (section.get("missing") or []))
+    for section in absent["sections"]
+), absent["sections"]
+print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
+PY
+
 echo "standards_pack: OK — the committed pack is a valid published record and register"
