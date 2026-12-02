@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "0ca3287a073de25e6bf6857b561af5dbc11fbcd0597b9b99e28708a64b8cf2bc",
-      "bytes": 228552,
+      "sha256": "e8a9903848ee91fd604083a86b1ecf282606153b49f5d90f983de224e84c62b5",
+      "bytes": 229913,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -294,8 +294,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "755767de6a99c8b8dfb2253c96e9dd182ef6ac45f3957179fc83861a5f3986ad",
-      "bytes": 40752,
+      "sha256": "05f5ca3e5a13966777e6dafb06b76c0e4d4c53064943f743ed932d733edefee7",
+      "bytes": 40850,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -7094,6 +7094,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-12.md"
     },
     {
+      "title": "Tranche 13 — the exit and the terminating review (#1138)",
+      "path": "docs/evidence/tranche-review/tranche-13.html",
+      "source": "docs/evidence/tranche-review/tranche-13.md",
+      "section": "Evidence",
+      "sha256": "ef851e4474dbb76f58a93a6ec2ca96c0ced4bfaeffee9cd70685cf02bfb8387e",
+      "bytes": 3239,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-13.md"
+    },
+    {
       "title": "Tranche 3 review — receipt",
       "path": "docs/evidence/tranche-review/tranche-3.html",
       "source": "docs/evidence/tranche-review/tranche-3.md",
@@ -7368,8 +7377,8 @@
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "3137874563d2b79ad65b2494a344cdc28601749192eec93bf02f29d7897a15e5",
-      "bytes": 32501,
+      "sha256": "bcd87f8ca93cfb1b69987852b713add3d2b7a614dc363237740bfba58ecb8bb1",
+      "bytes": 33660,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {
@@ -7413,8 +7422,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "8f71dd25ee30945b8608db701c5c7e5cce21ae938d532a6d9326c6818f2c88b4",
-      "bytes": 38418,
+      "sha256": "c8a19efdb6ecd85e91ac083c11cf2807f7c3eaee942f5f1650035f59af9fbeff",
+      "bytes": 39132,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7884,6 +7893,15 @@
       "sha256": "e8164909e90d5ae02c80c4f858c5cab89fb7e55fd9c8b3efcaa6dead3b8d5fff",
       "bytes": 9713,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md"
+    },
+    {
+      "title": "The game UI's backend feature inventory",
+      "path": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.html",
+      "source": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md",
+      "section": "Plans",
+      "sha256": "44cb779a2c9c5693d9e0b4ae36f288e6aa694986b94bbfb22f9166ccb130b215",
+      "bytes": 8142,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md"
     },
     {
       "title": "GEMBA-WALK — inception record",

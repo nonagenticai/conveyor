@@ -35,7 +35,8 @@ on:
       - "apps/web/src/app.rs"
       - "crates/actions/**"
       - "scripts/build-v2-coverage.py"
-      - "docs/evidence/walk-census.json"
+      - "docs/evidence/walk-*"
+      - "scripts/build-walk-ref.sh"
       - "scripts/walk-local.sh"
       - ".github/workflows/walk.yml"
   workflow_dispatch:
@@ -70,6 +71,41 @@ jobs:
           python3 scripts/build-walk-coverage.py --check
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
+
+  publish:
+    # The coverage is a build output of main, never a branch artefact: one writer, one rolling
+    # ref, no generated-data pull request (the publish-record.yml pattern, #1195). A branch that
+    # changes the census is judged by the P6 check; only main publishes.
+    if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: census
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the coverage from the checked-out tree
+        run: |
+          set -euo pipefail
+          python3 scripts/build-walk-coverage.py --write
+      - name: one atomic ref update, never a pull request
+        env:
+          GIT_AUTHOR_NAME: walk coverage publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: walk coverage publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          commit=$(bash scripts/build-walk-ref.sh docs/evidence/walk-coverage.json "walk-live: from ${GITHUB_SHA}")
+          # A force-update of this one ref is atomic: a reader sees the old coverage or the new
+          # one, and a failed generation above never reaches this step, so the previous ref stands.
+          git push --force \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$commit:refs/heads/walk-live"
 
   walk:
     if: ${{ !github.event.repository.private }}
@@ -192,6 +228,17 @@ jobs:
           PLAYWRIGHT_CHANNEL=chromium \
             DEV_AUTH_TOKEN=dev:alice \
             npx playwright test
+
+      - name: the previous published coverage is the parity-lie baseline
+        # The coverage file is a build output on the walk-live ref (#1195), never a branch
+        # artefact. Feeding the last publish to the instrument preserves the parity-lie audit:
+        # a status the published record claims but this tree cannot substantiate is still a gap.
+        run: |
+          set -euo pipefail
+          if git fetch -q origin refs/heads/walk-live:refs/heads/walk-live 2>/dev/null; then
+            git show refs/heads/walk-live:docs/evidence/walk-coverage.json \
+              > docs/evidence/walk-coverage.json
+          fi
 
       - name: the instrument reads the suite's report at the P6 gate
         # A green suite is the browser proof; feeding its JSON report to the instrument is what
