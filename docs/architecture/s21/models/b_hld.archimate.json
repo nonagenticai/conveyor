@@ -1,0 +1,150 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S21",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s21-message-construction-archimate-b-hld-v1",
+  "title": "S21 — Business capability map (B / HLD)",
+  "description": "The six capabilities message construction needs: author and pin the recipe, compile the message for the run, produce the generated draft, apply it through the gate, hand the work package over, and pin the release snapshot. Source: docs/plans/slices/S21-message-construction.md § 1 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-message-construction",
+      "kind": "capability",
+      "name": "Message construction",
+      "documentation": "At the moment of the call, select the smallest set of sources that makes this step decidable, render them in trust order, record what was chosen, and carry the result through a human gate into an applied draft."
+    },
+    {
+      "key": "cap-recipe",
+      "kind": "capability",
+      "name": "Author and pin the recipe",
+      "documentation": "prompt_recipes.create, list, get, activate and retire: a recipe immutable per version and pinned by an agent, with one active version per key (R-7)."
+    },
+    {
+      "key": "cap-compile",
+      "kind": "capability",
+      "name": "Compile the message for the run",
+      "documentation": "compile_for_run inside agent.run and run.execute: a decision-ready message whose provenance is the pin and the hash (R-1 to R-5), with over-budget a named refusal."
+    },
+    {
+      "key": "cap-draft",
+      "kind": "capability",
+      "name": "Produce the generated draft",
+      "documentation": "run.execute, tools.call and documents.compose produce an unattached document with meta.generated, under the bounded tool surface (R-9)."
+    },
+    {
+      "key": "cap-apply",
+      "kind": "capability",
+      "name": "Apply the draft through the gate",
+      "documentation": "ladder.prepare, laya.classify, ladder.evaluate and ladder.apply_draft, with approvals.decide as a human decision that names the applied draft (R-10)."
+    },
+    {
+      "key": "cap-handoff",
+      "kind": "capability",
+      "name": "Hand the work package over",
+      "documentation": "cards.assign assigns the binding, records what the receiver must know and starts the bound run: one live root run and one hot memory row (R-11)."
+    },
+    {
+      "key": "cap-snapshot",
+      "kind": "capability",
+      "name": "Pin the release snapshot",
+      "documentation": "job_releases.publish and organisation_layers.set or list: every resolved value's source recorded and sorted, so the snapshot hash is reproducible (R-12)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "k-c1",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-recipe"
+    },
+    {
+      "key": "k-c2",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-compile"
+    },
+    {
+      "key": "k-c3",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-draft"
+    },
+    {
+      "key": "k-c4",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-apply"
+    },
+    {
+      "key": "k-c5",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-handoff"
+    },
+    {
+      "key": "k-c6",
+      "kind": "composition",
+      "source": "cap-message-construction",
+      "target": "cap-snapshot"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S21 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-message-construction",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-recipe",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-compile",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-draft",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-apply",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-handoff",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-snapshot",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        }
+      ],
+      "connections": [
+        "k-c1",
+        "k-c2",
+        "k-c3",
+        "k-c4",
+        "k-c5",
+        "k-c6"
+      ]
+    }
+  ]
+}

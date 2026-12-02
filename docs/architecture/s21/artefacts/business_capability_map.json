@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S21",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s21-message-construction-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S21 — Business capability map",
+  "purpose": "The six capabilities message construction needs: author and pin the recipe, compile the message for the run, produce the generated draft, apply it through the gate, hand the work package over, and pin the release snapshot.",
+  "scope": "S21 — Message construction (docs/plans/slices/S21-message-construction.md § 1, § 23; the record's capability map row).",
+  "stakeholders": [
+    "SRO",
+    "the operator who authors recipes",
+    "the run's callers",
+    "the approver who decides the applying gate"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

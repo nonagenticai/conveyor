@@ -1,0 +1,594 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S21",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s21-message-construction-archimate-a-psa-v1",
+  "title": "S21 — Solution concept (A / PSA)",
+  "description": "The compiled message at a glance: an operator authors and pins the recipe, the release snapshot and the organisation layers; the compiler selects the smallest source set within the budget and renders it in trust order; the executor runs the internal agent with a bounded tool surface; the applying gate turns a generated draft into an applied one under a human decision; and the handoff starts the bound run with its memory row. Source: docs/plans/slices/S21-message-construction.md § 1–§ 5, § 23 and the record's solution concept entries. The text is never stored; the pin and the hash are the provenance.",
+  "elements": [
+    {
+      "key": "ba-caller",
+      "kind": "business_actor",
+      "name": "The run's caller",
+      "documentation": "A person or an agent that starts agent.run or run.execute and receives the decision-ready message the compile produces."
+    },
+    {
+      "key": "ba-operator",
+      "kind": "business_actor",
+      "name": "The operator",
+      "documentation": "Authors the recipe versions, the organisation layers and the release snapshot; a recipe is immutable per version and pinned by an agent."
+    },
+    {
+      "key": "ba-approver",
+      "kind": "business_actor",
+      "name": "The approver",
+      "documentation": "Decides the applying gate; the decision records decided_by_kind human, and a caller-supplied verdict is refused."
+    },
+    {
+      "key": "bs-message-construction",
+      "kind": "business_service",
+      "name": "Message construction",
+      "documentation": "Compile the smallest decision-ready message for this step, run it under a bounded tool surface, apply the draft through the gate, hand the work package over and pin the release snapshot."
+    },
+    {
+      "key": "ac-recipes",
+      "kind": "application_component",
+      "name": "The recipe catalogue",
+      "documentation": "prompt and prompt_section as one recipe: uq_prompt_draft and the unique active index, authored and versioned by prompt_recipes.create, list, get, activate and retire."
+    },
+    {
+      "key": "ac-compiler",
+      "kind": "application_component",
+      "name": "The compiler",
+      "documentation": "compile_for_run inside agent.run and run.execute: select, fetch, render in trust order, refuse over budget and hash the result; the text is never stored."
+    },
+    {
+      "key": "ac-executor",
+      "kind": "application_component",
+      "name": "The internal agent executor",
+      "documentation": "Runs the compiled prompt and produces an unattached document with meta.generated; its tool surface is the bound tools intersected with enabled grants and both effect ceilings."
+    },
+    {
+      "key": "ac-gate",
+      "kind": "application_component",
+      "name": "The applying gate",
+      "documentation": "ladder.prepare, laya.classify, ladder.evaluate and ladder.apply_draft: a draft becomes applied only when a human decision names it, through the transaction shared with the executor."
+    },
+    {
+      "key": "ac-handoff",
+      "kind": "application_component",
+      "name": "The handoff",
+      "documentation": "cards.assign assigns the binding, records what the receiver must know and starts the bound run, leaving one live root run and one hot memory row."
+    },
+    {
+      "key": "ac-snapshot",
+      "kind": "application_component",
+      "name": "The release snapshot",
+      "documentation": "job_releases.publish and organisation_layers.set and list: every resolved value's source recorded and sorted, so the snapshot hash is reproducible."
+    },
+    {
+      "key": "as-invocation",
+      "kind": "application_service",
+      "name": "S04's invocation engine",
+      "documentation": "The one path every tool call and model call is invoked through."
+    },
+    {
+      "key": "as-completions",
+      "kind": "application_service",
+      "name": "S10's completions.create",
+      "documentation": "The one model call; the executor and the Laya classification use it and record the pin and the prompt hash."
+    },
+    {
+      "key": "as-control-plane",
+      "kind": "application_service",
+      "name": "S06's jobs and approval",
+      "documentation": "The durable runner and the single human-escalation primitive the gate and the handoff use."
+    },
+    {
+      "key": "as-documents",
+      "kind": "application_service",
+      "name": "S09's document store",
+      "documentation": "The unattached generated draft of documents.compose, and the export the gate applies."
+    },
+    {
+      "key": "as-retrieval",
+      "kind": "application_service",
+      "name": "S15's knowledge and memory retrieval",
+      "documentation": "knowledge.query and memory.recall: one retrieval path shared with the selector, with a pinned pack or a named readiness refusal."
+    },
+    {
+      "key": "do-prompt",
+      "kind": "data_object",
+      "name": "The prompt recipe",
+      "documentation": "prompt and prompt_section: the recipe, its sections and the one-active-version-per-key guarantee."
+    },
+    {
+      "key": "do-decision-options",
+      "kind": "data_object",
+      "name": "The decision option set",
+      "documentation": "decision_option_set and its options: authored and versioned, with fail_policy applied on an outage, never a pass."
+    },
+    {
+      "key": "do-org-layer",
+      "kind": "data_object",
+      "name": "The organisation layer",
+      "documentation": "organisation_layer: the department layer the message resolves, with release_not_ready and department_conflict refusals."
+    },
+    {
+      "key": "do-inference-call",
+      "kind": "data_object",
+      "name": "The inference call",
+      "documentation": "inference_call: the call's prompt_ref, prompt_version and prompt_sha256 — the provenance of the message without its text."
+    },
+    {
+      "key": "do-release-snapshot",
+      "kind": "data_object",
+      "name": "The release snapshot",
+      "documentation": "release_snapshot.anatomy: the authority for the tool surface, with the live agent row as the outer ceiling."
+    },
+    {
+      "key": "do-memory",
+      "kind": "data_object",
+      "name": "The run's memory row",
+      "documentation": "The memory digest recorded by record_run_memory on every terminal path; excluded from hot reads and reachable by the selector."
+    },
+    {
+      "key": "do-card",
+      "kind": "data_object",
+      "name": "The work package card",
+      "documentation": "The card whose binding the handoff assigns and whose run the message serves."
+    },
+    {
+      "key": "do-run-step",
+      "kind": "data_object",
+      "name": "The run and its step",
+      "documentation": "The run and run_step: position, action, gate and on_error, rendered as [step/<status>#<position>.<attempt>]."
+    },
+    {
+      "key": "do-document",
+      "kind": "data_object",
+      "name": "The generated document",
+      "documentation": "The unattached draft with meta.generated that the gate applies into its target."
+    },
+    {
+      "key": "do-approval",
+      "kind": "data_object",
+      "name": "The gate approval",
+      "documentation": "approval: the human decision that names the applied draft; decided_by_kind human."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The recipes, the snapshots, the gates and the run rows under RLS."
+    },
+    {
+      "key": "ts-inference-router",
+      "kind": "technology_service",
+      "name": "inference-router",
+      "documentation": "The sole model path: completions.create calls it and the executor hosts no model."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-message-construction",
+      "target": "ba-caller"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-message-construction",
+      "target": "ba-operator"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-message-construction",
+      "target": "ba-approver"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-compiler",
+      "target": "bs-message-construction"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-executor",
+      "target": "bs-message-construction"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-gate",
+      "target": "bs-message-construction"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-recipes",
+      "target": "ac-compiler"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ac-snapshot",
+      "target": "ac-compiler"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "as-retrieval",
+      "target": "ac-compiler"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "ac-compiler",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "ac-snapshot",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s12",
+      "kind": "serving",
+      "source": "ac-handoff",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s13",
+      "kind": "serving",
+      "source": "as-invocation",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s14",
+      "kind": "serving",
+      "source": "as-completions",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s15",
+      "kind": "serving",
+      "source": "as-control-plane",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s16",
+      "kind": "serving",
+      "source": "as-control-plane",
+      "target": "ac-gate"
+    },
+    {
+      "key": "s17",
+      "kind": "serving",
+      "source": "as-control-plane",
+      "target": "ac-handoff"
+    },
+    {
+      "key": "s18",
+      "kind": "serving",
+      "source": "as-documents",
+      "target": "ac-executor"
+    },
+    {
+      "key": "s19",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-recipes"
+    },
+    {
+      "key": "s20",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-gate"
+    },
+    {
+      "key": "s21",
+      "kind": "serving",
+      "source": "ts-inference-router",
+      "target": "as-completions"
+    },
+    {
+      "key": "a1",
+      "kind": "access",
+      "source": "ac-recipes",
+      "target": "do-prompt"
+    },
+    {
+      "key": "a2",
+      "kind": "access",
+      "source": "ac-compiler",
+      "target": "do-org-layer"
+    },
+    {
+      "key": "a3",
+      "kind": "access",
+      "source": "ac-compiler",
+      "target": "do-release-snapshot"
+    },
+    {
+      "key": "a4",
+      "kind": "access",
+      "source": "ac-compiler",
+      "target": "do-memory"
+    },
+    {
+      "key": "a5",
+      "kind": "access",
+      "source": "ac-executor",
+      "target": "do-inference-call"
+    },
+    {
+      "key": "a6",
+      "kind": "access",
+      "source": "ac-executor",
+      "target": "do-document"
+    },
+    {
+      "key": "a7",
+      "kind": "access",
+      "source": "ac-executor",
+      "target": "do-card"
+    },
+    {
+      "key": "a8",
+      "kind": "access",
+      "source": "ac-executor",
+      "target": "do-run-step"
+    },
+    {
+      "key": "a9",
+      "kind": "access",
+      "source": "ac-executor",
+      "target": "do-memory"
+    },
+    {
+      "key": "a10",
+      "kind": "access",
+      "source": "ac-gate",
+      "target": "do-decision-options"
+    },
+    {
+      "key": "a11",
+      "kind": "access",
+      "source": "ac-gate",
+      "target": "do-approval"
+    },
+    {
+      "key": "a12",
+      "kind": "access",
+      "source": "ac-gate",
+      "target": "do-document"
+    },
+    {
+      "key": "a13",
+      "kind": "access",
+      "source": "ac-handoff",
+      "target": "do-card"
+    },
+    {
+      "key": "a14",
+      "kind": "access",
+      "source": "ac-handoff",
+      "target": "do-run-step"
+    },
+    {
+      "key": "a15",
+      "kind": "access",
+      "source": "ac-handoff",
+      "target": "do-memory"
+    },
+    {
+      "key": "a16",
+      "kind": "access",
+      "source": "ac-snapshot",
+      "target": "do-release-snapshot"
+    },
+    {
+      "key": "a17",
+      "kind": "access",
+      "source": "ac-snapshot",
+      "target": "do-org-layer"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S21 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-caller",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-operator",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-approver",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-message-construction",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-recipes",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-compiler",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-executor",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-gate",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ac-handoff",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "ac-snapshot",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "as-invocation",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "as-completions",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "as-control-plane",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "as-documents",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "as-retrieval",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 14
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 15
+        },
+        {
+          "element": "ts-inference-router",
+          "bounds": {"x": 1600, "y": 320, "w": 220, "h": 80},
+          "position": 16
+        },
+        {
+          "element": "do-prompt",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 17
+        },
+        {
+          "element": "do-decision-options",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 18
+        },
+        {
+          "element": "do-org-layer",
+          "bounds": {"x": 560, "y": 460, "w": 220, "h": 80},
+          "position": 19
+        },
+        {
+          "element": "do-inference-call",
+          "bounds": {"x": 820, "y": 460, "w": 220, "h": 80},
+          "position": 20
+        },
+        {
+          "element": "do-release-snapshot",
+          "bounds": {"x": 1080, "y": 460, "w": 220, "h": 80},
+          "position": 21
+        },
+        {
+          "element": "do-memory",
+          "bounds": {"x": 1340, "y": 460, "w": 220, "h": 80},
+          "position": 22
+        },
+        {
+          "element": "do-card",
+          "bounds": {"x": 40, "y": 600, "w": 220, "h": 80},
+          "position": 23
+        },
+        {
+          "element": "do-run-step",
+          "bounds": {"x": 300, "y": 600, "w": 220, "h": 80},
+          "position": 24
+        },
+        {
+          "element": "do-document",
+          "bounds": {"x": 560, "y": 600, "w": 220, "h": 80},
+          "position": 25
+        },
+        {
+          "element": "do-approval",
+          "bounds": {"x": 820, "y": 600, "w": 220, "h": 80},
+          "position": 26
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18",
+        "s19",
+        "s20",
+        "s21",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "a8",
+        "a9",
+        "a10",
+        "a11",
+        "a12",
+        "a13",
+        "a14",
+        "a15",
+        "a16",
+        "a17"
+      ]
+    }
+  ]
+}
