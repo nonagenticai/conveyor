@@ -27,6 +27,10 @@ export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXX
 DATA=(
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
+  # #1238: the egress property is enforced here, not only green in a log — the whole-workspace
+  # scan and its self-test run in the one list CI and both local gates execute.
+  "python3 -I scripts/check-egress.py --self-test"
+  "python3 -I scripts/check-egress.py --check"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
