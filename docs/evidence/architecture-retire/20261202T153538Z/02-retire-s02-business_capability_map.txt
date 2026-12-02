@@ -1,0 +1,45 @@
+# act: architecture.artifacts_retire
+# project: S02  key: business_capability_map
+# row: 01a2023b-20c8-7fd2-be29-311752bc241a  replacement: 01a22786-29ba-7159-a422-3e44491f9bcb  version: 3
+# input:
+{"id":"01a2023b-20c8-7fd2-be29-311752bc241a","replaced_by_id":"01a22786-29ba-7159-a422-3e44491f9bcb","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2023b-4daf-7773-b1fd-c67a05c1ed06",
+  "id": "01a2023b-20c8-7fd2-be29-311752bc241a",
+  "meta": {
+    "artifact_key": "business_capability_map",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:16.663654+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "b",
+  "plateau": "hld",
+  "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+  "purpose": "Map the capabilities S02 delivered to the programme outcomes they enable, so later slices invest in a capability instead of rebuilding it.",
+  "reviewed_at": "2026-11-22T07:49:42.222359Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The delivered S02 surfaces and the OUT list that defers domain, UI and deployment capabilities to later slices (plan §3); recorded retrospectively on 2026-11-21.",
+  "stakeholders": [
+    "Programme owner",
+    "Architecture Board",
+    "Delivery teams",
+    "S12 UI and S14 estate slices"
+  ],
+  "status": "superseded",
+  "superseded_by_id": "01a22786-29ba-7159-a422-3e44491f9bcb",
+  "supersedes_id": "01a1ff95-d75c-73b8-aa6d-a17bc8ba6298",
+  "title": "Business Capability Map — S02 Skeleton (retrospective, 2026-11-21)",
+  "version": 4
+}
+--- exit: 0 ---
