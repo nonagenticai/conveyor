@@ -21,20 +21,43 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
-/// One lesson row, written the way a retro writes it (the columns T8's lifecycle added are
-/// nullable; the statement and the evidence are not).
+/// One lesson row, written the way a retro writes it. A promoted lesson must name the source
+/// draft promotion created and hold two independent refs (`lesson_promoted_is_sourced`), so the
+/// helper inserts the governed asset too.
 async fn lesson(pg: &support::Pg, seeded: &support::Seeded, statement: &str, state: &str) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
+    let promoted = state == "promoted";
+    let independent: i32 = if promoted { 2 } else { 0 };
+    let asset: Option<Uuid> = if promoted {
+        Some(
+            sqlx::query_scalar(
+                "INSERT INTO governed_asset (tenant_id, kind, key, title)
+                 VALUES ($1, 'lesson_source', $2, $3) RETURNING id",
+            )
+            .bind(seeded.tenant_id)
+            .bind(format!("lesson-{}", Uuid::now_v7().simple()))
+            .bind(statement.to_owned())
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the source draft"),
+        )
+    } else {
+        None
+    };
     let id: Uuid = sqlx::query_scalar(
-        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source)
-         VALUES ($1, $2, $3, 0, $4, 'propose') RETURNING id",
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source,
+                             promoted_asset_id, promoted_at)
+         VALUES ($1, $2, $3, $4, $5, 'propose', $6, $7) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(statement.to_owned())
     .bind(json!([{"kind": "card", "id": Uuid::now_v7()}]))
+    .bind(independent)
     .bind(state.to_owned())
+    .bind(asset)
+    .bind(asset.map(|_| chrono::Utc::now()))
     .fetch_one(&mut *tx)
     .await
     .expect("the lesson");
