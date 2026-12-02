@@ -1,0 +1,3 @@
+# S21 — Business capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a235db-bdb8-7776-9b06-5d00e4499450, graph 2907eed43c56.
