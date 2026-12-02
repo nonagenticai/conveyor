@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-185 tables in 13 bounded contexts; 28 core entities.
+186 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -282,6 +282,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
+| `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
 | `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
@@ -297,9 +298,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
-| `record_refresh` | delivery | force | mutable | `0123_record_snapshot.sql` |
-| `record_snapshot` | delivery | force | append-only (created, never updated) | `0123_record_snapshot.sql` |
-| `record_state` | delivery | force | mutable (updated in place) | `0123_record_snapshot.sql` |
+| `record_refresh` | delivery | force | mutable | `0125_record_snapshot.sql` |
+| `record_snapshot` | delivery | force | append-only (created, never updated) | `0125_record_snapshot.sql` |
+| `record_state` | delivery | force | mutable (updated in place) | `0125_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |

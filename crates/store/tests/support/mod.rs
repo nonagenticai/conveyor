@@ -25,6 +25,8 @@ use uuid::Uuid;
 pub struct Seeded {
     /// The tenant row's id.
     pub tenant: Uuid,
+    /// The tenant's first-class `default` portfolio (D78).
+    pub portfolio: Uuid,
     /// The shared `app_user` used by owner/assignee/approver/author columns.
     pub user: Uuid,
     /// A second `app_user`, for a second approver.
@@ -79,6 +81,17 @@ pub async fn seed_tenant(pool: &PgPool, slug: &str) -> Seeded {
             .fetch_one(pool)
             .await
             .expect("seed tenant");
+
+    // D78: a tenant starts with one first-class portfolio. The fixtures are superuser SQL, so
+    // this is explicit rather than left to 0123's BEFORE INSERT trigger.
+    let portfolio: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name) VALUES ($1, 'default', 'Default portfolio')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(pool)
+    .await
+    .expect("seed portfolio");
 
     let user: Uuid =
         sqlx::query_scalar("INSERT INTO app_user (display_name) VALUES ($1) RETURNING id")
@@ -248,6 +261,7 @@ pub async fn seed_tenant(pool: &PgPool, slug: &str) -> Seeded {
 
     Seeded {
         tenant,
+        portfolio,
         user,
         other_user,
         programme,

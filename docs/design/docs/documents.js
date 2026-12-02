@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "3cb0a9a4f6dd6fa8d121da770511ca2a1b4ad606237401646265b5c8d896f1c7",
-      "bytes": 234975,
+      "sha256": "620d51299bdb4f1eb8c61d40d8e1a7e8daa71a02bafae32df3c1d18ff3d259a7",
+      "bytes": 235234,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -339,8 +339,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/architecture/data-architecture.html",
       "source": "docs/design/architecture/data-architecture.md",
       "section": "Design",
-      "sha256": "4c974f8e82a72a4afa2beab757a7ac2555d3c2485b31ef372e29436844827ec4",
-      "bytes": 34079,
+      "sha256": "637756bacdca29a0a5b2949818b952755bd3afeeda56f82c04e6ad85d397380d",
+      "bytes": 34176,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
     },
     {
@@ -7764,7 +7764,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/asset-authoring.html",
       "source": "docs/plans/asset-authoring.md",
       "section": "Plans",
-      "sha256": "7d29f3be7a3661ce5328f79578e7ae5e189cf50ff949311406275905b0bfc3f7",
+      "sha256": "42e49c684baa7f06b802d5b7abcc14672955e1daf618f31dc30293779c6e7c4f",
       "bytes": 16250,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },

@@ -1,0 +1,304 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T18",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t18-real-v2-ui-archimate-a-psa-v1",
+  "title": "T18 — Solution concept (A / PSA)",
+  "description": "The real V2 UI at a glance: one Leptos CSR/WASM application on the one binary, one Router and shell, the ten destinations and the execution room, the action client and the owning slices' registry, the tenant's live Postgres rows, the design pack outside the production path, and the two instruments that prove and measure the result. Source: docs/plans/T18-real-v2-ui.md § 4.1, § 5–§ 9, docs/SPEC_V2.md § 10.5, § 12 T18, D64, D65 and the record's solution concept entries.",
+  "elements": [
+    {
+      "key": "ba-operator",
+      "kind": "business_actor",
+      "name": "The tenant operator",
+      "documentation": "A signed-in tenant member who drives the ten V2 destinations and the execution room from the one application; holds the scopes the destinations' actions require."
+    },
+    {
+      "key": "ba-sponsor",
+      "kind": "business_actor",
+      "name": "The sponsoring group and the SRO",
+      "documentation": "Reads the programme, the delivery view and the public record the app and the design pack render."
+    },
+    {
+      "key": "ba-board",
+      "kind": "business_actor",
+      "name": "The Architecture Board",
+      "documentation": "Reviews the architecture destinations and the design pack as the reviewed reference; a mock page is evidence of intent, never of implementation."
+    },
+    {
+      "key": "bs-v2-ui",
+      "kind": "business_service",
+      "name": "The real V2 UI",
+      "documentation": "One signed-in tenant drives portfolio → programme → project → work package, the organisation, procedures and authoring, execution, improve, operations, tools and the ADM phase rail from the application."
+    },
+    {
+      "key": "ac-router-shell",
+      "kind": "application_component",
+      "name": "The router and shell",
+      "documentation": "apps/web/src/app.rs: the route table, the seven nav groups, the tenant switcher, the command palette and the has_action gate; one Router, one sidebar and one top bar."
+    },
+    {
+      "key": "ac-destinations",
+      "kind": "application_component",
+      "name": "The destination screens",
+      "documentation": "The ten V2 destinations and the execution room, each asserting empty, error, happy and one refusal; an unwired destination renders not yet live and names its owning slice."
+    },
+    {
+      "key": "ac-action-client",
+      "kind": "application_component",
+      "name": "The action client",
+      "documentation": "api.rs: writes as POST /api/actions/{name}/invocations with If-Match, Idempotency-Key and the approval id; reads are literal GETs."
+    },
+    {
+      "key": "as-action-registry",
+      "kind": "application_service",
+      "name": "T0–T17's action registry",
+      "documentation": "The registered action families the application calls; T18 adds no table, action, event or port."
+    },
+    {
+      "key": "do-postgres",
+      "kind": "data_object",
+      "name": "The live tenant rows",
+      "documentation": "Postgres: the single source of the tenant's live data; the application never reads the published snapshot as its data source."
+    },
+    {
+      "key": "tech-browser",
+      "kind": "node",
+      "name": "The browser client",
+      "documentation": "Loads the Leptos CSR/WASM application from the one binary on port 8930; the design pack is a separate static site at /design/ and is not the operator surface."
+    },
+    {
+      "key": "tech-design-pack",
+      "kind": "artifact",
+      "name": "The design pack",
+      "documentation": "The public programme site at /design/ and the reviewed design reference (D64); a mock page is evidence of intent, never of implementation (D65)."
+    },
+    {
+      "key": "tech-playwright",
+      "kind": "artifact",
+      "name": "The Playwright specs and web.yml",
+      "documentation": "One spec per destination asserting empty, error, happy and one refusal; the repository workflow is the browser gate."
+    },
+    {
+      "key": "tech-coverage",
+      "kind": "artifact",
+      "name": "build-v2-coverage.py",
+      "documentation": "Resolves each destination against the route table and its spec; exists requires both, and a *Gate view is extend naming its owner."
+    },
+    {
+      "key": "tech-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "Hosts the live tenant rows and their row-level security."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-v2-ui",
+      "target": "ba-operator"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-v2-ui",
+      "target": "ba-sponsor"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-v2-ui",
+      "target": "ba-board"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-router-shell",
+      "target": "bs-v2-ui"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-destinations",
+      "target": "bs-v2-ui"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-action-client",
+      "target": "bs-v2-ui"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-destinations",
+      "target": "ac-router-shell"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "as-action-registry",
+      "target": "ac-action-client"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "tech-browser",
+      "target": "ac-router-shell"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "tech-playwright",
+      "target": "ac-destinations"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "tech-coverage",
+      "target": "ac-router-shell"
+    },
+    {
+      "key": "s12",
+      "kind": "serving",
+      "source": "tech-coverage",
+      "target": "tech-playwright"
+    },
+    {
+      "key": "s13",
+      "kind": "serving",
+      "source": "tech-design-pack",
+      "target": "ba-sponsor"
+    },
+    {
+      "key": "s14",
+      "kind": "serving",
+      "source": "tech-postgres",
+      "target": "do-postgres"
+    },
+    {
+      "key": "a1",
+      "kind": "access",
+      "source": "as-action-registry",
+      "target": "do-postgres"
+    },
+    {
+      "key": "a2",
+      "kind": "access",
+      "source": "ac-destinations",
+      "target": "do-postgres"
+    },
+    {
+      "key": "k1",
+      "kind": "association",
+      "source": "tech-browser",
+      "target": "tech-design-pack"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T18 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-operator",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-sponsor",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-board",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-v2-ui",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-router-shell",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-destinations",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-action-client",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "as-action-registry",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "tech-browser",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "tech-design-pack",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "tech-playwright",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "tech-coverage",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "do-postgres",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "tech-postgres",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 13
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "a1",
+        "a2",
+        "k1"
+      ]
+    }
+  ]
+}

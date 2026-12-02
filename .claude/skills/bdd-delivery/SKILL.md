@@ -88,7 +88,14 @@ A waiver is a recorded approval with a reason — it is counted and never edits 
 python3 scripts/ci/board.py --repo <owner/name> --contract N   # the full issue body, on edit
 python3 scripts/ci/board.py --repo <owner/name> --dor N        # the claim gate
 python3 scripts/ci/board.py --contract-body /tmp/body.md       # offline preview of the full contract
+python3 scripts/ci/pr_contract.py --pr-body <file> --issue-body <file> \
+  --issue-number N --issue-created YYYY-MM-DD                 # the PR gate (required `checks`)
 ```
+
+The PR gate reads the same four artefacts in the PR's own forms — the heading may carry a
+descriptive suffix and the Definition of Ready may be the template's table — and refuses a missing
+issue `@verify` scenario, INVEST criterion or unfilled DoD evidence cell. Run it on the body file
+before `gh pr create`; the required context runs it again.
 
 - Exit 0 is the gate; exit 1 names the missing section, INVEST criterion, story, part scenario or
   DoD row.

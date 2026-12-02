@@ -1,5 +1,5 @@
--- 0123_record_snapshot.sql — #1212: the served standards record's event-driven snapshot.
--- Renumbered above #1169's 0122_collaboration.sql at the integration merge.
+-- 0125_record_snapshot.sql — #1212: the served standards record's event-driven snapshot.
+-- Renumbered above #1257's 0124_portfolio_default.sql at the integration merge.
 --
 -- The record is no longer served from a GitHub ref behind a 30 s cache: a record-changing
 -- mutation bumps `record_state.version` and writes one `record_refresh` row in the caller's

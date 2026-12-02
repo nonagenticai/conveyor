@@ -34,6 +34,10 @@ const CARD_DONE_GATE: &str = "card_done";
 struct Counts {
     done: u64,
     total: u64,
+    /// Work packages carrying a published, valid §5.8 spec.
+    spec_authored: u64,
+    /// Work packages at this level (the denominator for `spec_authored`).
+    spec_total: u64,
     evidenced: u64,
     scenarios: u64,
     unproven: u64,
@@ -45,6 +49,8 @@ impl Counts {
     fn add(&mut self, other: &Counts) {
         self.done += other.done;
         self.total += other.total;
+        self.spec_authored += other.spec_authored;
+        self.spec_total += other.spec_total;
         self.evidenced += other.evidenced;
         self.scenarios += other.scenarios;
         self.unproven += other.unproven;
@@ -78,6 +84,7 @@ impl Counts {
                 "cancelled": self.execution[4],
             },
             "scenarios": {"evidenced": self.evidenced, "total": self.scenarios},
+            "specs": {"authored": self.spec_authored, "total": self.spec_total},
             "unproven": self.unproven,
             "inconsistent": self.inconsistent,
         })
@@ -90,6 +97,7 @@ struct CardState {
     done: bool,
     unproven: bool,
     inconsistent: bool,
+    spec_authored: bool,
     scenarios_total: u64,
     scenarios_evidenced: u64,
     execution: [u64; 5],
@@ -212,10 +220,10 @@ pub async fn work_progress(
         let execution = execution_by_card.get(&id).copied().unwrap_or_default();
         let child_ids = children.get(&id).cloned().unwrap_or_default();
         let work_package = is_work_package(id);
-        let (scenarios_total, scenarios_evidenced) = if work_package {
-            card_dod(conn, tenant, id).await?
+        let (spec_authored, scenarios_total, scenarios_evidenced) = if work_package {
+            card_spec(conn, tenant, id).await?
         } else {
-            (0, 0)
+            (false, 0, 0)
         };
         let state = if child_ids.is_empty() {
             let proven =
@@ -224,6 +232,7 @@ pub async fn work_progress(
                 done: if work_package { lane && proven } else { lane },
                 unproven: work_package && lane && !proven,
                 inconsistent: false,
+                spec_authored,
                 scenarios_total,
                 scenarios_evidenced,
                 execution,
@@ -236,6 +245,7 @@ pub async fn work_progress(
                 done: all,
                 unproven: false,
                 inconsistent: lane && !all,
+                spec_authored,
                 scenarios_total,
                 scenarios_evidenced,
                 execution,
@@ -280,6 +290,8 @@ pub async fn work_progress(
         };
         for id in &members {
             let state = states.get(id).copied().unwrap_or_default();
+            counts.spec_total += 1;
+            counts.spec_authored += u64::from(state.spec_authored);
             counts.scenarios += state.scenarios_total;
             counts.evidenced += state.scenarios_evidenced;
             counts.unproven += u64::from(state.unproven);
@@ -361,6 +373,8 @@ pub async fn work_progress(
         let counts = Counts {
             done: u64::from(state.done),
             total: 1,
+            spec_authored: u64::from(state.spec_authored),
+            spec_total: 1,
             evidenced: state.scenarios_evidenced,
             scenarios: state.scenarios_total,
             unproven: u64::from(state.unproven),
@@ -379,15 +393,15 @@ pub async fn work_progress(
     }))
 }
 
-/// The card's §5.8 DoD evidence: (scenarios, evidenced).
+/// The card's §5.8 spec: whether it is authored and valid, and its (scenarios, evidenced).
 ///
 /// A card with no spec has no evidence; a stored spec that no longer validates is treated the
 /// same way (the standard's read model never invents a scenario).
-async fn card_dod(
+async fn card_spec(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-) -> Result<(u64, u64), sqlx::Error> {
+) -> Result<(bool, u64, u64), sqlx::Error> {
     let Some(record) = work_package_spec::get_tx(conn, tenant, card_id)
         .await
         .map_err(|error| match error {
@@ -395,7 +409,7 @@ async fn card_dod(
             other => sqlx::Error::Protocol(format!("work_package_spec: {other}")),
         })?
     else {
-        return Ok((0, 0));
+        return Ok((false, 0, 0));
     };
     let input = WorkPackageSpecIn {
         story_persona: record.story_persona,
@@ -406,7 +420,7 @@ async fn card_dod(
     };
     let scenarios = match validate(&input) {
         Ok(scenarios) => scenarios,
-        Err(_) => return Ok((0, 0)),
+        Err(_) => return Ok((false, 0, 0)),
     };
     let meta = approval::approved_card_gate_meta_tx(conn, tenant, card_id, CARD_DONE_GATE).await?;
     let evidence: Vec<Value> = meta
@@ -418,6 +432,7 @@ async fn card_dod(
     let rows =
         work_package_spec::verified_dod_tx(conn, tenant, card_id, &scenarios, &evidence).await?;
     Ok((
+        true,
         scenarios.len() as u64,
         rows.iter().filter(|row| row.verified).count() as u64,
     ))

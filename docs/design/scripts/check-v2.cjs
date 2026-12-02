@@ -922,6 +922,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                     state: "in_progress",
                     execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
                     scenarios: { evidenced: 2, total: 3 },
+                    specs: { authored: 2, total: 4 },
                     unproven: 1,
                     inconsistent: 0,
                   },
@@ -1308,10 +1309,13 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "L2's timeline lists only this programme's projects",
     );
     // #1112 P1.2: the tranche group carries the snapshot's derived counts, and an empty level is
-    // an explicit zero, never a percentage.
+    // an explicit zero, never a percentage. #1231: the group also carries the delivery standard's
+    // own measure — its scenarios and specs — beside the work-package count.
     check(
-      l2.includes("1 project · 0 completed · 1/2 work packages · 1 done_unproven"),
-      "a tranche group carries the derived work-package count and the unproven name",
+      l2.includes(
+        "1 project · 0 completed · 1/2 work packages · 2/3 scenarios · 2/4 specs · 1 done_unproven",
+      ),
+      "a tranche group carries the derived work-package count, its scenarios and specs, and the unproven name",
     );
     check(
       l2.includes("1 project · 0 completed · 0/0 work packages"),

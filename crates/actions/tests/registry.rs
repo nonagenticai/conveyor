@@ -145,7 +145,9 @@ use serde_json::{Value, json};
 /// **#1213 adds 1 internal**: `architecture.waivers_list` — the waiver register's read. 658 → 659.
 /// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
 /// retired against its typed replacement. 659 → 660.
-const EXPECTED: [&str; 670] = [
+/// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
+/// portfolio. 670 → 674.
+const EXPECTED: [&str; 674] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -569,6 +571,10 @@ const EXPECTED: [&str; 670] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "portfolios.create",
+    "portfolios.get",
+    "portfolios.list",
+    "portfolios.update",
     "positions.chain",
     "positions.chart",
     "positions.close",
@@ -932,9 +938,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // T20 U4 (#1169) adds the ten collaboration-layer actions — `collaboration.request|answer|
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
-    // Measured at the merged head: 670 actions, 645 internal + 25 external. The action dump
+    // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
+    // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (645, 25));
+    assert_eq!((internal, external), (649, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

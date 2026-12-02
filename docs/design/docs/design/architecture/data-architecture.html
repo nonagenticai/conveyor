@@ -214,7 +214,7 @@
 <h2 id="10-physical-catalogue-generated">10. Physical catalogue (generated)</h2>
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-<p>185 tables in 13 bounded contexts; 28 core entities.</p>
+<p>186 tables in 13 bounded contexts; 28 core entities.</p>
 <table>
 <thead>
 <tr>
@@ -472,6 +472,13 @@
 <td><code>0056_cadence_tranche.sql</code></td>
 </tr>
 <tr>
+<td><code>portfolio</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0123_portfolio_hierarchy.sql</code></td>
+</tr>
+<tr>
 <td><code>programme</code></td>
 <td>delivery</td>
 <td>force</td>
@@ -581,21 +588,21 @@
 <td>delivery</td>
 <td>force</td>
 <td>mutable</td>
-<td><code>0123_record_snapshot.sql</code></td>
+<td><code>0125_record_snapshot.sql</code></td>
 </tr>
 <tr>
 <td><code>record_snapshot</code></td>
 <td>delivery</td>
 <td>force</td>
 <td>append-only (created, never updated)</td>
-<td><code>0123_record_snapshot.sql</code></td>
+<td><code>0125_record_snapshot.sql</code></td>
 </tr>
 <tr>
 <td><code>record_state</code></td>
 <td>delivery</td>
 <td>force</td>
 <td>mutable (updated in place)</td>
-<td><code>0123_record_snapshot.sql</code></td>
+<td><code>0125_record_snapshot.sql</code></td>
 </tr>
 <tr>
 <td><code>repository</code></td>
