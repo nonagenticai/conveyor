@@ -1,0 +1,3 @@
+# cap-run-grade on S19 — Business capability map
+
+Action `view_objects.create`.
