@@ -39,6 +39,9 @@ pub struct ProgrammeCreateIn {
     /// The accountable user, resolved under the caller's tenant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to place the programme in; absent means the tenant's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -59,6 +62,9 @@ pub struct ProgrammeUpdateIn {
     /// The new accountable user.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to move the programme (and its projects) to; absent leaves it in place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// The new shared configuration; absent leaves the column unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -77,6 +83,8 @@ pub struct ProgrammeListIn {
 pub struct ProgrammeOut {
     /// The programme id.
     pub id: String,
+    /// The first-class portfolio this programme belongs to (D78).
+    pub portfolio_id: String,
     /// The display name.
     pub name: String,
     /// The status.
@@ -88,6 +96,77 @@ pub struct ProgrammeOut {
     /// The row version (`ETag`).
     pub version: i64,
     /// When the programme was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── portfolios (D78) ─────────────────────────────────────────────────────────────────────
+
+/// `portfolios.create` — the fields a new first-class portfolio may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioCreateIn {
+    /// The tenant-unique key.
+    pub key: String,
+    /// The display name; unique per tenant.
+    pub name: String,
+    /// `active | paused | closed`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The accountable user, resolved under the caller's tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `portfolios.update` — the editable fields. `If-Match` is the precondition; an absent field is
+/// left alone and the key is immutable identity.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioUpdateIn {
+    /// The portfolio to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new accountable user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `portfolios.list` — the shared page envelope only.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioListIn {
+    /// The shared pagination envelope (cursor + limit).
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One first-class portfolio as every `portfolios.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioOut {
+    /// The portfolio id.
+    pub id: String,
+    /// The tenant-unique key.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// `active | paused | closed`.
+    pub status: String,
+    /// The accountable user, when one is recorded.
+    pub owner_user_id: Option<String>,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the portfolio was created.
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,

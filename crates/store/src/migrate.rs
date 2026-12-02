@@ -509,6 +509,14 @@ mod tests {
                 (121, "organisation raci".to_owned()),
                 // T20 U4 (#1169): the collaboration layer.
                 (122, "collaboration".to_owned()),
+                // #1257 (U8, SPEC_V2 D78): the first-class portfolio — the row, the
+                // `portfolio_id` memberships on programme and project with their backfill, and
+                // the portfolio position scope (0123_portfolio_hierarchy.sql, renumbered above
+                // #1169's 0122 at this merge).
+                (123, "portfolio hierarchy".to_owned()),
+                // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
+                // does not name one (0124_portfolio_default.sql).
+                (124, "portfolio default".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -1,0 +1,3 @@
+# cap-v2-ui on T18 — Business capability map
+
+Action `view_objects.create`.
