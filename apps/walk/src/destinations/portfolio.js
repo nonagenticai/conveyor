@@ -109,6 +109,20 @@ async function list(ctx, entrance) {
       }),
     );
   }
+  if (ctx.hasAction("portfolios.create")) {
+    actions.append(
+      el("button", {
+        class: "button",
+        type: "button",
+        text: "New portfolio",
+        onClick: () =>
+          ctx.shell.openAction("portfolios.create", {
+            title: "New portfolio",
+            onDone: load,
+          }),
+      }),
+    );
+  }
   section.append(
     el("p", { class: "eyebrow", text: "Portfolio & plan" }),
     el("h1", { text: heading }),
@@ -152,9 +166,135 @@ async function list(ctx, entrance) {
   }
 
   async function load() {
-    status.textContent = "Loading programmes…";
+    status.textContent = "Loading portfolios…";
     clear(body);
     try {
+      // D78: the room lists the tenant's first-class portfolios, and the selected
+      // portfolio's programmes and solo projects. The old programme list remains the
+      // fallback for a principal whose manifest predates the portfolios family.
+      if (ctx.hasAction("portfolios.list")) {
+        const portfoliosResult = await ctx.api.invoke("portfolios.list", { limit: 200 });
+        const portfolios = Array.isArray(portfoliosResult.output?.items)
+          ? portfoliosResult.output.items
+          : [];
+        status.textContent =
+          portfolios.length === 0
+            ? ""
+            : `${portfolios.length} portfolio${portfolios.length === 1 ? "" : "s"}`;
+        if (portfolios.length === 0) {
+          body.append(
+            el("div", { class: "empty" },
+              el("p", { text: "No portfolios yet. This is the empty state, not an error." }),
+              ctx.hasAction("portfolios.create")
+                ? el("button", {
+                    class: "button",
+                    type: "button",
+                    text: "Create the first portfolio",
+                    onClick: () =>
+                      ctx.shell.openAction("portfolios.create", {
+                        title: "New portfolio",
+                        onDone: load,
+                      }),
+                  })
+                : el("p", { class: "field-hint", text: "Your role cannot create portfolios." }),
+            ),
+          );
+          return;
+        }
+
+        const members = el("div", { class: "portfolio-members" });
+        const select = el(
+          "select",
+          { class: "select", "aria-label": "Portfolio" },
+          ...portfolios.map((portfolio) =>
+            el("option", {
+              value: portfolio.id,
+              text: `${portfolio.name} (${portfolio.key})`,
+            }),
+          ),
+        );
+
+        /** @param {string} id */
+        async function loadMembers(id) {
+          clear(members);
+          members.append(el("p", { class: "loading", text: "Loading members…" }));
+          if (!ctx.hasAction("portfolio.in_flight")) {
+            clear(members);
+            members.append(
+              el("p", {
+                class: "field-hint",
+                text: "portfolio.in_flight is not in this principal's manifest",
+              }),
+            );
+            return;
+          }
+          try {
+            const result = await ctx.api.invoke("portfolio.in_flight", { portfolio_id: id });
+            const programmes = Array.isArray(result.output?.programmes)
+              ? result.output.programmes
+              : [];
+            const solo = Array.isArray(result.output?.items) ? result.output.items : [];
+            clear(members);
+            members.append(
+              el("h3", { text: "Programmes" }),
+              programmes.length === 0
+                ? el("p", { class: "empty", text: "No programmes in this portfolio." })
+                : el("table", { class: "table" },
+                    el("thead", {},
+                      el("tr", {}, el("th", { text: "Name" }), el("th", { text: "Status" }), el("th", { text: "Version" })),
+                    ),
+                    el("tbody", {},
+                      ...programmes.map((programme) =>
+                        el("tr", {},
+                          el("td", {}, el("a", { href: `/portfolio/${programme.id}`, text: programme.name })),
+                          el("td", { text: programme.status }),
+                          el("td", { text: String(programme.version) }),
+                        ),
+                      ),
+                    ),
+                  ),
+              el("h3", { text: "Solo projects" }),
+              solo.length === 0
+                ? el("p", { class: "empty", text: "No solo projects in this portfolio." })
+                : el("table", { class: "table" },
+                    el("thead", {},
+                      el("tr", {}, el("th", { text: "Key" }), el("th", { text: "Project" }), el("th", { text: "Status" }), el("th", { text: "Version" })),
+                    ),
+                    el("tbody", {},
+                      ...solo.map((project) =>
+                        el("tr", {},
+                          el("td", { class: "mono", text: project.key }),
+                          el("td", { text: project.name }),
+                          el("td", { text: project.status }),
+                          el("td", { text: String(project.version) }),
+                        ),
+                      ),
+                    ),
+                  ),
+            );
+          } catch (error) {
+            clear(members);
+            members.append(problem(ctx.shell, error));
+          }
+        }
+
+        select.addEventListener("change", () => {
+          void loadMembers(/** @type {HTMLSelectElement} */ (select).value);
+        });
+        body.append(
+          el("h2", { text: "Portfolios" }),
+          el("p", {
+            class: "field-hint",
+            text: "Choose a portfolio to see its programmes and solo projects.",
+          }),
+          select,
+          members,
+        );
+        await loadMembers(portfolios[0].id);
+        return;
+      }
+
+      status.textContent = "Loading programmes…";
       const result = await ctx.api.invoke("programmes.list", { limit: 200 });
       const items = Array.isArray(result.output?.items) ? result.output.items : [];
       status.textContent = items.length === 0 ? "" : `${items.length} programme${items.length === 1 ? "" : "s"}`;

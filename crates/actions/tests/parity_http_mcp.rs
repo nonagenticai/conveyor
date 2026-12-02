@@ -4734,6 +4734,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("raci.revoke", json!({}), None),
         expecting(plain("raci.list", json!({}), None), 200),
         expecting(plain("raci.matrix", json!({}), None), 200),
+        // ── T20 U4 (#1169): the collaboration layer ──────────────────────────────────────
+        // The five writes are sampled at the validation boundary — an empty body is a 422 on
+        // both transports. The two lists take no required filter, so they read the tenant's
+        // own rows; the three queue reads require a seat id, so their empty body is the
+        // validation refusal. Each new sample asserts its status (the 2026-11-09 rule).
+        expecting(plain("collaboration.request", json!({}), None), 422),
+        expecting(plain("collaboration.answer", json!({}), None), 422),
+        {
+            let mut sample = plain("collaboration.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.open_thread", json!({}), None), 422),
+        expecting(plain("messages.post", json!({}), None), 422),
+        {
+            let mut sample = plain("messages.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.resolve", json!({}), None), 422),
+        expecting(plain("queues.position", json!({}), None), 422),
+        expecting(plain("queues.working_set", json!({}), None), 422),
+        expecting(plain("queues.team", json!({}), None), 422),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);

@@ -146,8 +146,8 @@ use serde_json::{Value, json};
 /// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
-/// portfolio. 660 → 664.
-const EXPECTED: [&str; 664] = [
+/// portfolio. 670 → 674.
+const EXPECTED: [&str; 674] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -294,6 +294,9 @@ const EXPECTED: [&str; 664] = [
     "coach.triage",
     "coding_jobs.create",
     "coding_jobs.get",
+    "collaboration.answer",
+    "collaboration.list",
+    "collaboration.request",
     "comments.delete",
     "comments.update",
     "completions.create",
@@ -496,6 +499,10 @@ const EXPECTED: [&str; 664] = [
     "members.set_role",
     "memory.recall",
     "memory.remember",
+    "messages.list",
+    "messages.open_thread",
+    "messages.post",
+    "messages.resolve",
     "messages.send",
     "metrics.flow",
     "metrics.job",
@@ -667,6 +674,9 @@ const EXPECTED: [&str; 664] = [
     "publish.start",
     "publish.status",
     "quality.score",
+    "queues.position",
+    "queues.team",
+    "queues.working_set",
     "raci.assign",
     "raci.list",
     "raci.matrix",
@@ -925,10 +935,13 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
     // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
     // external stays 25.
-    // #1257 (U8) adds the four `portfolios.*` actions (internal): 635 -> 639; external stays 25.
-    // Measured at the merged head: 664 actions, 639 internal + 25 external. The action dump
+    // T20 U4 (#1169) adds the ten collaboration-layer actions — `collaboration.request|answer|
+    // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
+    // all internal: 635 -> 645; external stays 25.
+    // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
+    // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (639, 25));
+    assert_eq!((internal, external), (649, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

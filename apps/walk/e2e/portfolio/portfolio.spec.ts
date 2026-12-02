@@ -19,6 +19,18 @@ test("the Portfolio read renders with its empty or populated state", async ({ pa
   }
 });
 
+test("the portfolio room lists portfolios and the selected portfolio's members", async ({ page }) => {
+  await page.goto("/portfolio");
+  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  const empty = page.getByText("No portfolios yet", { exact: false });
+  if (await empty.isVisible()) {
+    await expect(empty).toBeVisible();
+    return;
+  }
+  await expect(page.getByRole("heading", { name: "Programmes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Solo projects" })).toBeVisible();
+});
+
 test("a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim", async ({
   page,
 }) => {

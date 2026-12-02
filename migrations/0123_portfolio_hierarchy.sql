@@ -1,4 +1,5 @@
--- 0122_portfolio_hierarchy.sql — the first-class portfolio (D78, owner 2026-12-02).
+-- 0123_portfolio_hierarchy.sql — the first-class portfolio (D78, owner 2026-12-02; renumbered
+-- above #1169's 0122 collaboration migration at this merge).
 --
 -- Expand-only. A tenant runs one or more portfolios; a programme and a project each carry a
 -- `portfolio_id`; a solo project is a project with a `portfolio_id` and no `programme_id`.

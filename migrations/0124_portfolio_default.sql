@@ -1,9 +1,10 @@
--- 0123_portfolio_default.sql — the default portfolio for writers that do not name one.
+-- 0124_portfolio_default.sql — the default portfolio for writers that do not name one
+-- (renumbered above #1169's 0122 collaboration migration at this merge).
 --
--- 0122 made programme.portfolio_id and project.portfolio_id NOT NULL, but the prior release and
+-- 0123 made programme.portfolio_id and project.portfolio_id NOT NULL, but the prior release and
 -- several raw fixtures insert without them. Every migration must be expand/contract (migrate.rs):
 -- a prior-release writer has to keep working against the newer schema. The default portfolio
--- 0122 backfilled is the placement for such a write.
+-- 0123 backfilled is the placement for such a write.
 --
 -- A column DEFAULT cannot do this: it cannot read the row's tenant_id and it cannot create the
 -- portfolio when the tenant has none. A BEFORE INSERT trigger can, and it keeps the NOT NULL
