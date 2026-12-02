@@ -3454,6 +3454,9 @@ def generator_api() -> types.SimpleNamespace:
     """The resolver surface `compose()` calls, so the verifier runs the one authority."""
     return types.SimpleNamespace(
         applies=applies,
+        build_subjects=build_subjects,
+        load_declared_phases=load_declared_phases,
+        project_class=project_class,
         rows_for=rows_for,
         substitute=substitute,
         skeleton_bodies=skeleton_bodies,
@@ -3556,7 +3559,7 @@ def check_instance(
     category: str,
     instance: dict[str, Any],
     snapshot: dict[str, Any],
-    snapshot_dir: Path,
+    outputs_dir: Path,
 ) -> list[str]:
     subject = instance.get("subject") or {}
     where = str(instance.get("id") or "")
@@ -3566,6 +3569,13 @@ def check_instance(
         return [f"{where}: no published {wanted} document in the snapshot"]
     document = documents[-1]
     headings = document_heading_set(document)
+    if headings is None:
+        # The committed snapshot projects a document without its body or headings (every
+        # category's rows, not only this one); the rendered page is the body of record the
+        # section resolver already reads through `document_headings`. Reading only the
+        # projection reported every body-carrying document as absent (measured 2026-12-02:
+        # the SoAW, SoI and vision pages carry every required heading, the rows none).
+        headings = document_headings(outputs_dir, str(document.get("id") or ""))
     if headings is None:
         return [
             f"{where}: document {document.get('id')} carries no body or headings; "
@@ -3583,7 +3593,7 @@ def check_instance(
     kind = str(subject.get("kind") or "")
     key = str(subject.get("key") or subject.get("id") or "")
     try:
-        composed = composer.compose(gen, std, snapshot, snapshot_dir, category, kind, key)
+        composed = composer.compose(gen, std, snapshot, outputs_dir, category, kind, key)
     except (composer.Refusal, composer.Abort) as exc:
         return [f"{where}: composition refused ({exc.code}): {exc.message}"]
     meta = document.get("meta") if isinstance(document.get("meta"), dict) else {}
@@ -3630,7 +3640,7 @@ def check_category(
     problems: list[str] = []
     for instance in rows:
         problems.extend(check_instance(
-            gen, composer, std, template, category, instance, snapshot, snapshot_dir,
+            gen, composer, std, template, category, instance, snapshot, outputs_dir,
         ))
     if problems:
         return 1, [], [f"check-category {category}: {problem}" for problem in problems]
