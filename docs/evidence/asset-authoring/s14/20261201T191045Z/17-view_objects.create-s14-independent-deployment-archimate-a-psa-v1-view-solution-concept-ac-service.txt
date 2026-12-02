@@ -1,0 +1,3 @@
+# ac-service on S14 — Solution concept
+
+Action `view_objects.create`.

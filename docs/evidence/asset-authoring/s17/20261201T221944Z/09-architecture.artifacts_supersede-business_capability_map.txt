@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S17 Native Benchmark Harness (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

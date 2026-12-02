@@ -27,11 +27,14 @@
 <blockquote>
 <p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> W2 is split into W2a (serving and identity), W2b (the client) and W2c (tests and CI); W0 is amended to host-rooted <code>walk</code> paths. R-WALK-4 is closed, R-WALK-6..9 are added, and the identity is owned delivery work.</p>
 </blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> Two permanent UIs and the nine-floor building: W7 becomes the completeness gate, P7 adds B1–B6, the charter's mandate and success measures change, and the closure no longer waits on a primacy decision.</p>
+</blockquote>
 <h2 id="charter">Charter</h2>
-<p><strong>Mandate.</strong> The owner's 2026-11-27 direction (CR-WALK-001, ADR 0024): the Gemba Walk is a second, game-style client of the same conveyor service, served at <code>https://game.nonagentic.ai</code> with its own public Keycloak client <code>conveyor-game</code>, read/write at parity with <code>apps/web</code>. It is a candidate primary UI; <code>apps/web</code> stays normative until the owner grants primacy.</p>
-<p><strong>Scope.</strong> The five wings (G0, S1–S4), the route and action census, the retained V1 surfaces, the game-host dispatch and boundary, the parity instrument and the P6 gate. Excluded: a second backend, a second database, a separate realm, and the operator surfaces on the game host.</p>
-<p><strong>Objectives.</strong> Every retained route and action reachable and verified; the accessibility and performance budgets met; one image serving both hosts; the closure evidence on the record.</p>
-<p><strong>Success measures.</strong> The P6 gate green at the recorded census; the deployed full matrix green; the a11y and performance records met; the owner's primacy decision recorded.</p>
+<p><strong>Mandate.</strong> The owner's directions of 2026-11-27 (CR-WALK-001, ADR 0024) and 2026-12-01 (CR-WALK-002, ADR 0025/0026): the Gemba Walk is a permanent second UI of the same conveyor service, served at <code>https://game.nonagentic.ai</code> with its own public Keycloak client <code>conveyor-game</code>, read/write at parity with <code>apps/web</code>, set in a nine-level building with role assumption and the andon cord. <code>apps/web</code> stays the operator UI; neither client is retired.</p>
+<p><strong>Scope.</strong> The five wings (G0, S1–S4), the route and action census, the retained V1 surfaces, the game-host dispatch and boundary, the parity instrument, the completeness gate, and P7 (the nine-floor building, roles, andon, basements, presence gated, the 3D adapter). Excluded: a second backend, a second database, a separate realm, the operator surfaces on the game host, and any primacy claim.</p>
+<p><strong>Objectives.</strong> Every retained route and action reachable and verified; the building map covers every route; the accessibility and performance budgets met; one image serving both hosts; the closure evidence on the record.</p>
+<p><strong>Success measures.</strong> The completeness gate green at the recorded census; the deployed full matrix green; the a11y and performance records met; the owner's acceptance of the game UI recorded; the P7 building gates green.</p>
 <p><strong>Roles.</strong> SRO (owner), programme manager (plan and records), programme architect (ADRs and Phase-G), delivery sessions (build), the Architecture Board (compliance), the BCM (benefits). The requester never approves its own gate.</p>
 <p><strong>Constraints.</strong> No local Rust compilation; pre-prod is forward-only; one issue = one branch = one PR; the client consumes existing actions and invents no state.</p>
 <h2 id="work-packages">Work packages</h2>
@@ -153,10 +156,10 @@
 </tr>
 <tr>
 <td>W7</td>
-<td>P6 parity gate and the primacy runbook</td>
+<td>P6 completeness gate and the two-client model</td>
 <td>P6</td>
 <td>programme-manager + owner</td>
-<td>instrument green; a11y/perf; the owner's decision</td>
+<td>instrument green; a11y/perf; the building map; the owner's acceptance</td>
 <td>planned</td>
 </tr>
 <tr>
@@ -167,9 +170,57 @@
 <td>the closure review</td>
 <td>planned</td>
 </tr>
+<tr>
+<td>B1</td>
+<td>The nine-floor world: floors, stairs, lifts, the Kata tower, per-floor load/unload</td>
+<td>P7</td>
+<td>delivery</td>
+<td><code>stairs_connect_only_adjacent_floors</code>, <code>lift_stops_all_levels</code>, <code>floor_unloads_when_left</code></td>
+<td>planned</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Role assumption: the tenant's catalogue, the avatar and default floor; no authority change</td>
+<td>P7</td>
+<td>delivery</td>
+<td><code>role_assumption_changes_no_authority</code></td>
+<td>planned</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>The andon cord: <code>andon.engage</code>/<code>andon.release</code> through the sheet, the mirror rendered</td>
+<td>P7</td>
+<td>delivery</td>
+<td><code>andon_engage_is_a_call_not_a_mirror_write</code>, <code>andon_release_refused_for_machine</code></td>
+<td>planned</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>The basements: application intelligence live; cluster and hardware honest gates</td>
+<td>P7</td>
+<td>delivery</td>
+<td>the rooms render the gate; no invented read</td>
+<td>planned</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>Presence: the gated stream and other players; absent until the backend exists</td>
+<td>P7</td>
+<td>delivery</td>
+<td>the absence is explicit; no fabricated crowd</td>
+<td>planned</td>
+</tr>
+<tr>
+<td>B6</td>
+<td>The 3D adapter and the ADR 0026 nine-floor spike</td>
+<td>P7</td>
+<td>programme-architect + delivery</td>
+<td>the spike record; ADR 0026 accepted</td>
+<td>planned</td>
+</tr>
 </tbody>
 </table>
-<p>The WBS is the build order; the issue split is by file ownership: G0 = W0–W2 (with W2a–W2c), S1–S3 = W3–W4 by wing, S4 = W5–W8. The five build issues are created only after the inception set is published (#792); the split is the written exception approved for this plan.</p>
+<p>The WBS is the build order; the issue split is by file ownership: G0 = W0–W2 (with W2a–W2c), S1–S3 = W3–W4 by wing, S4 = W5–W8. The five build issues are created only after the inception set is published (#792); the split is the written exception approved for this plan. The P7 packages B1–B6 are new issues created after the completeness gate; they are not part of the five-issue split.</p>
 <h2 id="acceptance">Acceptance</h2>
 <p>A work package is accepted by its named instrument, never by prose: the WBS row's Acceptance column is the plan's <code>Verify:</code> and the evidence is the instrument's output at the delivery head. A row whose instrument fails is not accepted; a row whose evidence is a document is read back through the engine.</p>
 <h2 id="status">Status</h2>
@@ -210,15 +261,15 @@
 <tbody>
 <tr>
 <td>Scope</td>
-<td>the 52 <code>apps/web</code> route patterns, the 43 screens, the 46 specs and the 598 actions frozen in the 2026-11-27 census; the seven wings; the retained V1 surfaces; the game-host dispatch and boundary; the instrument; the P6 gate</td>
+<td>the <code>apps/web</code> route patterns, screens, specs and the actions frozen in the census; the nine-floor building map (SPEC §4.1); the retained V1 surfaces; the game-host dispatch and boundary; the instrument; the completeness gate; P7</td>
 </tr>
 <tr>
 <td>Schedule</td>
-<td>stage order and gates, not calendar dates: P0 (census, spike, ADR 0022) → P1 (foundation + Portfolio) → P2 (reads) → P3 (writes) → P4 (V1) → P5 (slice-dependent) → P6 (gate). Each stage starts only when the previous gate is green.</td>
+<td>stage order and gates, not calendar dates: P0 (census, spike, ADR 0022) → P1 (foundation + Portfolio) → P2 (reads) → P3 (writes) → P4 (V1) → P5 (slice-dependent) → P6 (completeness) → P7 (the nine-floor building). Each stage starts only when the previous gate is green.</td>
 </tr>
 <tr>
 <td>Cost</td>
-<td>five build issues (G0 + S1–S4) plus the inception issue #792; one static tree, one browser suite, one instrument, one public Keycloak client and one host route. No new runtime or service cost. No token-spend KPI (owner decision 2026-11-25).</td>
+<td>five build issues (G0 + S1–S4) plus the inception issue #792, then P7's B1–B6; one static tree, one browser suite, one instrument, one public Keycloak client and one host route, one 3D adapter and its spike. No new runtime or service cost. No token-spend KPI (owner decision 2026-11-25).</td>
 </tr>
 <tr>
 <td>Approval</td>
@@ -259,11 +310,27 @@
 </tr>
 <tr>
 <td>R-WALK-3</td>
-<td>the engine misses bundle/startup/accessibility budgets</td>
+<td>the 3D renderer misses bundle/startup/frame/accessibility budgets</td>
 <td>platform lead</td>
 <td>low</td>
-<td>canvas baseline; the P0 spike; ADR 0022</td>
-<td>P0</td>
+<td>the canvas baseline stays; the nine-floor spike; ADR 0026</td>
+<td>P7</td>
+</tr>
+<tr>
+<td>R-WALK-10</td>
+<td>the nine-floor scene exceeds the per-floor entity budget</td>
+<td>programme architect</td>
+<td>low</td>
+<td>per-floor load/unload; the spike sets the renderer budget</td>
+<td>P7</td>
+</tr>
+<tr>
+<td>R-WALK-11</td>
+<td>presence, strategy and cluster/hardware reads have no backend</td>
+<td>programme architect</td>
+<td>medium</td>
+<td>honest gates; the next-session inventory names the need</td>
+<td>every building issue</td>
 </tr>
 <tr>
 <td>R-WALK-4</td>
@@ -600,7 +667,7 @@
 <p>The live-record read-backs this unit performed are in the register (<code>03-artifact-register.md</code>) and on #847.</p>
 <p>A live or end-to-end part is accepted only by a fresh verifier (<code>validator-deep</code>/<code>aa-pr-auditor</code>), never by the builder. The evidence table names the command and the SHA; a claim without a record is absent.</p>
 <h2 id="closure-review">Closure review</h2>
-<p>The project closes only on the P6 gate, not on "the UI looks finished": the instrument green with no open exemption; every destination <code>verified</code>; the named flows round-trip; a11y and performance met; the owner's primacy decision recorded (or the walk recorded as an alternative client); the delivery contract's compliance review at one level; the benefit profile's post-measurement recorded or <code>unmeasured</code>. A closed project updates the slice's coverage row and the programme register; a retirement of <code>apps/web</code> is a separate, later decision.</p>
+<p>The project closes only on the completeness gate and the P7 gates, not on "the UI looks finished": the instrument green with no open exemption; every destination <code>verified</code>; the named flows round-trip; a11y and performance met; the building map covers every route; the owner's acceptance of the game UI recorded; the P7 building gates green (including ADR 0026's renderer selection); the delivery contract's compliance review at one level; the benefit profile's post-measurement recorded or <code>unmeasured</code>. A closed project updates the slice's coverage row and the programme register; no client is retired, and a retirement would be a separate, later decision.</p>
 <h2 id="links">Links</h2>
 <ul>
 <li>Brief: <code>00-project-brief.md</code></li>
@@ -610,7 +677,8 @@
 <li>SoAW: <code>06-statement-of-architecture-work.md</code></li>
 <li>Plan: <code>docs/plans/GEMBA-WALK.md</code> §7–§8, §11</li>
 <li>ADR 0024: <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code></li>
-<li>Change request: <code>08-change-request-001-host-and-identity.md</code></li>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>Change requests: <code>08-change-request-001-host-and-identity.md</code>, <code>10-change-request-002-nine-floor-building.md</code></li>
 <li>Templates: <code>seed/output-standard.json</code> (<code>project-wbs</code>, <code>project-baseline</code>, <code>project-registers</code>, <code>change-control</code>, <code>evidence</code>, <code>closure-review</code>)</li>
 </ul>
 <h2 id="evidence">Evidence</h2>
@@ -673,9 +741,9 @@
 </tr>
 <tr>
 <td>P3.3</td>
-<td>The P6 primacy runbook</td>
+<td>The two-client operating model</td>
 <td><code>grep -n '^## 14\.' docs/plans/GEMBA-WALK.md</code></td>
-<td>present — §14 with 14.1–14.5: the gate, the evidence pack, both answers, roles</td>
+<td>present — §14 with 14.1–14.5: the completeness gate, the evidence pack, each client's release, rollback, roles</td>
 <td>not measured</td>
 </tr>
 <tr>

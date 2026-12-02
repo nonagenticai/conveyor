@@ -1448,12 +1448,13 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 2,
         "numbers": [
           12,
-          30
+          30,
+          1187
         ],
-        "open": 1,
+        "open": 2,
         "ready": 0,
         "unknown": 0
       }
@@ -1683,12 +1684,13 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 2,
         "numbers": [
           34,
-          1178
+          1185,
+          1189
         ],
-        "open": 1,
+        "open": 2,
         "ready": 0,
         "unknown": 0
       }

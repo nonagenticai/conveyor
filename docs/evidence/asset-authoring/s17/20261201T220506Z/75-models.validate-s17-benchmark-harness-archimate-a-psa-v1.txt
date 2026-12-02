@@ -1,0 +1,3 @@
+# Validate S17 — Solution concept (A / PSA)
+
+Action `models.validate` for model 01a233a3-fcd2-7206-bcb4-00b2ae21f667.

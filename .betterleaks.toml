@@ -253,3 +253,14 @@ regexes = [
   '''dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk''',
   '''E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM''',
 ]
+
+# Repo-specific: the nine-floor mock (`docs/design/game.html`) embeds a gzip+base64 legacy
+# payload (`<script type="application/octet-stream" id="legacyData">`). A 36-char run inside
+# that compressed blob matches `brave-search-api-key`. It is random base64, not a credential.
+# Measured 2026-12-01: `betterleaks dir` on the file reports exactly this one `BSA`-shaped
+# value (26 other `BSA`-prefixed runs exist in the blob and do not match the rule); the value
+# sits inside the gzip stream, not in any key-shaped context. Allowlisting the VALUE (not the
+# path) keeps the page visible to every other rule.
+[[allowlists]]
+description = "random base64 in the nine-floor mock's embedded gzip legacy payload, not a Brave key"
+regexes = ['''BSAseyW1JPUAV9nU9Hmw5JA9c0J7rcyBOccDryE9upp''']

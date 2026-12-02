@@ -17,6 +17,12 @@ review_date: 2026-12-03
 > `conveyor-game`, not as a `/walk/` sub-site on the operator origin. The action count at the
 > 2026-11-27 re-baseline is 598 (572 attributes + 26 manual registrations).
 
+> **Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).** The owner has fixed two permanent UIs and
+> a nine-floor, 3D, multi-player building. This analysis remains the 2026-11-26 state record; the
+> walk client, the design-pack mock (`docs/design/game.html`, the nine-floor page) and the census
+> have moved since. The renderer question is reopened by ADR 0026; role assumption replaces the
+> seat presets as the player-facing model.
+
 ## Current state
 
 Measured at `main@cedd84980` on 2026-11-26; the walk has no code in the tree.
@@ -51,9 +57,9 @@ Measured at `main@cedd84980` on 2026-11-26; the walk has no code in the tree.
 
 **Build:** the static sub-site (`apps/walk/index.html`, `src/main.js`, auth, api, forms, router
 registry, shell, world port, state, a11y); the DOM sheet system; the schema-driven action sheet;
-the seats presets; the canvas world and its `WorldView` implementation; the parity instrument and
-the frozen census; the Playwright suite; the serving fallback and Dockerfile copy; the walk CI
-workflow.
+the role assumption and its catalogue reads; the nine-floor building, the 3D adapter and the canvas
+fallback behind `WorldView`; the parity instrument and the frozen census; the Playwright suite; the
+serving fallback and Dockerfile copy; the walk CI workflow.
 
 **Reuse, never rebuild:** the action registry, `actions.describe`, the invocation envelope and
 headers, the identity provider, the read models, the server's refusals and the design pack. The walk
@@ -64,8 +70,9 @@ is a client of the existing contract; a capability the contract does not expose 
 
 **The one architectural decision:** the client is a static sub-site served from the same image and
 origin, with all work in DOM sheets and the world behind a `WorldView` port. That is what makes the
-*renderer* replaceable (canvas-2D first, WebGL2 measured) while the simulation — `bevy_ecs` in
-`crates/walk-world` (ADR 0022) — stays a pure Rust crate with no DOM coupling.
+*renderer* replaceable (the 3D adapter selected by ADR 0026, the canvas-2D baseline retained) while
+the simulation — `bevy_ecs` in `crates/walk-world` (ADR 0022) — stays a pure Rust crate with no DOM
+coupling.
 
 ## Constraints and licences
 
@@ -85,7 +92,9 @@ origin, with all work in DOM sheets and the world behind a `WorldView` port. Tha
 | Scope: 598 actions, 52 routes | measured census | schema-driven action sheet; frozen census; per-destination specs; P6 is the only done |
 | Contract drift between clients | two clients, one registry | one contract; behavioural trace parity on named flows; a contract test per write |
 | Auth duplication | a second PKCE flow | same flow, shared config, one identity provider; the dev cookie for local runs |
-| Renderer misses budgets | WebGL2 startup and frame cost unknown | measure in P0; the canvas baseline stays; ADR 0023 decides |
+| Renderer misses budgets | WebGL2 startup and frame cost unknown | measure in the nine-floor spike; the canvas baseline stays; ADR 0026 decides |
+| The building outgrows the scene budget | nine floors, figures and lifts | per-floor load/unload; the spike sets the renderer budget |
+| Presence, strategy, cluster and hardware reads are absent | no backend surface | honest gates; the next-session inventory names the need |
 | Deep links render the operator app | `web.rs` fallback absent | scoped fallback + Rust test in P1, before any link is published |
 | No local Rust builds | owner rule | wasm compile on GitHub preflight; the baseline needs no Rust |
 | Mock leakage | the mock embeds a snapshot and fixtures | Do-Not list; a test asserts no snapshot URL is fetched |
@@ -95,9 +104,9 @@ origin, with all work in DOM sheets and the world behind a `WorldView` port. Tha
 
 | # | Question | Default |
 |---|---|---|
-| 1 | canvas-2D or WebGL2 for the renderer? | undecided until the P0 spike; the simulation is `bevy_ecs` either way (ADR 0022) |
+| 1 | canvas-2D, a WebGL2 adapter, or Bevy-render for the 3D world? | ADR 0026's nine-floor spike; the recommendation is WebGL2, the simulation is `bevy_ecs` either way (ADR 0022) |
 | 2 | shared public client with a `/walk/` redirect, or a dedicated public client? | shared unless the identity operator prefers isolation; the spike proves the dev path |
-| 3 | how are the seat presets bound to real job keys? | by the job-key mapping the `GET /api/me` membership already carries; a preset never changes authority |
+| 3 | how are the roles bound to the tenant's configuration? | read from `departments.list`, `positions.*` and `roles.policy_get`; assuming a role never changes authority |
 | 4 | does the walk ship in the same image as the app? | yes; same image and origin, no new port |
 
 ## Links

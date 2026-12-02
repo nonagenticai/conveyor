@@ -20,6 +20,13 @@ review_date: 2026-12-03
 > new instances supersede v1 directly), and the GW-A2/A5/A6 documents move to
 > version 2. The data entity catalog is unchanged: no new entity is introduced.
 
+> **Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).** Two permanent UIs and the nine-floor,
+> 3D building change the solution concept, the requirements catalog and the technology view again;
+> GW-A2/A5/A6/A7 move to **version 3**, and the typed rows supersede their current versions at the
+> next publish (`architecture.artifacts_supersede`). The requirements add R20–R23; the solution
+> concept carries the nine-floor building; the technology standards carry the 3D adapter and ADR
+> 0026. The data entity catalog is unchanged: the building and the roles add no table.
+
 The typed catalogue of the GEMBA-WALK set. Each row carries the T9 standard's common metadata:
 title, status, version, owner, reviewer, review date, purpose, stakeholders, scope, related project
 and its published document. Links use `derivation | realization | reuse | dependency`.
@@ -30,12 +37,12 @@ and its published document. Links use `derivation | realization | reuse | depend
 |---|---|---|---|---|---|---|---|---|---|
 | GW-A0 | Project brief | project-brief | Preliminary / definition | draft | 1 | business-analyst | SRO | 2026-12-03 | `00-project-brief.md` |
 | GW-A1 | Inception analysis | inception-analysis | Preliminary / definition | draft | 1 | business-analyst | programme-architect | 2026-12-03 | `01-inception-analysis.md` |
-| GW-A2 | Architecture design (PSA + HLD) | architecture-design | A–F / PSA+HLD | draft | 2 | programme-architect | Architecture Board | 2026-12-03 | `02-architecture-design.md` |
+| GW-A2 | Architecture design (PSA + HLD) | architecture-design | A–F / PSA+HLD | draft | 3 | programme-architect | Architecture Board | 2026-12-03 | `02-architecture-design.md` |
 | GW-A3 | MSP profile (business case, benefit, stakeholders, tranche) | benefit-profile | Preliminary / definition | draft | 1 | BCM | SRO | 2026-12-03 | `04-msp-profile.md` |
 | GW-A4 | SAFe epic (features, enablers, WSJF, PI) | epic | F / HLD | draft | 1 | programme-manager | SRO | 2026-12-03 | `05-safe-epic.md` |
-| GW-A5 | Statement of Architecture Work | statement-of-architecture-work | A / PSA | draft | 2 | programme-architect | SRO | 2026-12-03 | `06-statement-of-architecture-work.md` |
-| GW-A6 | WBS, baseline, registers, change control | project-wbs | E–F / HLD | draft | 2 | programme-manager | SRO | 2026-12-03 | `07-governance-and-evidence.md` |
-| GW-A7 | This register | catalog | A–F / PSA+HLD | draft | 2 | programme-architect | Architecture Board | 2026-12-03 | this file |
+| GW-A5 | Statement of Architecture Work | statement-of-architecture-work | A / PSA | draft | 3 | programme-architect | SRO | 2026-12-03 | `06-statement-of-architecture-work.md` |
+| GW-A6 | WBS, baseline, registers, change control | project-wbs | E–F / HLD | draft | 3 | programme-manager | SRO | 2026-12-03 | `07-governance-and-evidence.md` |
+| GW-A7 | This register | catalog | A–F / PSA+HLD | draft | 3 | programme-architect | Architecture Board | 2026-12-03 | this file |
 | GW-A8 | Implementation evidence | evidence | G / capability | draft | 1 | programme-manager | Architecture Board | 2026-12-03 | `07-governance-and-evidence.md` §Evidence |
 | GW-A9 | Closure review | closure-review | G / capability | draft | 1 | programme-manager | Architecture Board | 2026-12-03 | to create at P6 |
 
@@ -126,11 +133,23 @@ and in the published ECS document (`01a21afb-16c3-7140-81e4-93ef872ea6fb`).
 2026-11-27T03:09:57Z, project `01a21af4-…`), linked by the rows' document reference to the
 architecture design rather than by a typed artefact row of its own.
 
+### v3 rows — the nine-floor building (CR-WALK-002, ADR 0025/0026, 2026-12-01)
+
+Four rows move because the client, the world and the renderer change again; the new row supersedes
+the current version rather than editing it. To execute at the next publish.
+
+| Key | v3 change | Source |
+|---|---|---|
+| `requirements_catalog` | adds R20 (the nine-level building, home rooms, stairs and lifts), R21 (role assumption as a preset), R22 (the andon cord), R23 (3D renderer, ADR 0026) | `02-architecture-design.md` A2; ADR 0025/0026 |
+| `solution_concept` | the world is the nine-floor building with the Kata tower; the shell carries role assumption and the floor directory | `02-architecture-design.md` A5; SPEC §4.1 |
+| `business_capability_map` | the wings map to floors; the fixed core roles and the tenant-defined roles replace the seat presets | `02-architecture-design.md` B1/B2 |
+| `technology_standards` | `bevy_ecs` simulation unchanged; the 3D adapter selected by ADR 0026 (canvas-2D baseline, WebGL2 recommended, Bevy-render measured); no new backend | `GEMBA-WALK-ECS.md` §13; ADR 0026 |
+
 ## Contract kinds
 
 | Kind | Phase | Subject | Status | Document |
 |---|---|---|---|---|
-| `statement_of_architecture_work` | A | Assignment, scope, responsibilities, acceptance | **live** v2, `01a21bf7-f6f5-7a41-a88e-12389b89b42d`, approved 2026-11-27 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` (gate `01a21bf8-0bd5-779e-9a2d-9824bb1e2b41`) | `06-statement-of-architecture-work.md` |
+| `statement_of_architecture_work` | A | Assignment, scope, responsibilities, acceptance | **live** v2, `01a21bf7-f6f5-7a41-a88e-12389b89b42d`, approved 2026-11-27 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` (gate `01a21bf8-0bd5-779e-9a2d-9824bb1e2b41`); v3 drafted 2026-12-01 (CR-WALK-002) and re-opens the gate | `06-statement-of-architecture-work.md` |
 | `delivery_contract` | F | Delivery commitments and the compliance method | **live** v2, `01a21bfb-1241-7db1-9874-eacca12914b4`, approved 2026-11-27 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` (gate `01a21bfb-2710-7e9c-b872-90ccac7f68ec`) | plan §11 |
 | `statement_of_intent` | G | Intended use, ownership, measures of effectiveness | to create at P6 | plan §7 |
 | `request_for_architecture` | H | The change request that follows the closure | to create if needed | — |
@@ -184,3 +203,5 @@ approved before the Board sits.
 - SoAW: `06-statement-of-architecture-work.md`
 - Standard: `seed/output-standard.json` templates `artifact-standard`, `architecture-artifact`
 - Spec: `docs/SPEC_V2.md` §8.1, §8.2, D62/D63
+- ADR 0025: `docs/decisions/0025-two-client-uis.md` · ADR 0026: `docs/decisions/0026-nine-floor-renderer.md`
+- Change request: `10-change-request-002-nine-floor-building.md`

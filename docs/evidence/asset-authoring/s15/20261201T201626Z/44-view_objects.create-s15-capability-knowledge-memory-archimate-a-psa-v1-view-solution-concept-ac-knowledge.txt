@@ -1,0 +1,3 @@
+# ac-knowledge on S15 — Solution concept
+
+Action `view_objects.create`.

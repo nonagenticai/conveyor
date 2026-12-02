@@ -1,0 +1,3 @@
+# Publish S17 — Business capability map (B / HLD)
+
+Action `models.publish` for model 01a233aa-2c96-7673-8882-75d877d7e2d0 at If-Match 1 after validation 4b39b9c13b94.

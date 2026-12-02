@@ -1,0 +1,3 @@
+# S17 — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 4070 bytes) of the published graph 4b39b9c13b94.

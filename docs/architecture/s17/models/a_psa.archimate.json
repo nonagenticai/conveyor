@@ -1,0 +1,343 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S17",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s17-benchmark-harness-archimate-a-psa-v1",
+  "title": "S17 — Solution concept (A / PSA)",
+  "description": "The benchmark harness at a glance: the operator, the eight actions, the store, the poll chain, the pure grader and the sandbox adapter, the four benchmark rows and the log sink. Source: docs/plans/slices/S17-benchmark-harness.md § 1, § 5, § 6 and the record's solution concept entries.",
+  "elements": [
+    {
+      "key": "ba-benchmark-operator",
+      "kind": "business_actor",
+      "name": "The benchmark operator",
+      "documentation": "Starts an arm, reads its runs and cases, compares graded runs and promotes a baseline; tenant-scoped."
+    },
+    {
+      "key": "bs-benchmark",
+      "kind": "business_service",
+      "name": "The benchmark harness",
+      "documentation": "Seed the subset, produce a patch per instance, run the graded test in a sandbox, parse the log, store the verdict and compare runs."
+    },
+    {
+      "key": "ac-actions",
+      "kind": "application_component",
+      "name": "The benchmark actions",
+      "documentation": "The eight actions: benchmark_suites.list, benchmark_runs.start/get/list/cancel/compare/promote and benchmark_cases.list."
+    },
+    {
+      "key": "ac-store",
+      "kind": "application_component",
+      "name": "The benchmark store",
+      "documentation": "Queries over the four rows: suite, instance, run and case, tenant-scoped."
+    },
+    {
+      "key": "ac-poll",
+      "kind": "application_component",
+      "name": "The poll chain",
+      "documentation": "benchmark.run.poll starts at most concurrency Jobs, reads them, grades and re-enqueues per tick; benchmark.reap fails a dead driver, never a slow run."
+    },
+    {
+      "key": "ac-grader",
+      "kind": "application_component",
+      "name": "The pure grader",
+      "documentation": "Parses the log, resolves FAIL_TO_PASS and PASS_TO_PASS with the 12 repo parsers and stores the verdict."
+    },
+    {
+      "key": "ac-sandbox",
+      "kind": "application_component",
+      "name": "The sandbox adapter",
+      "documentation": "The k8s Job adapter: a ConfigMap plus a Job on the grading node runs the patch and the eval, with the 1 MiB ConfigMap cap and the fail-closed config."
+    },
+    {
+      "key": "do-suite",
+      "kind": "data_object",
+      "name": "Benchmark suite",
+      "documentation": "The hashed seed artifact: the 50 instances, the image lock and the eval scripts are the suite's identity."
+    },
+    {
+      "key": "do-instance",
+      "kind": "data_object",
+      "name": "Benchmark instance",
+      "documentation": "One suite member with its repository and instance id."
+    },
+    {
+      "key": "do-run",
+      "kind": "data_object",
+      "name": "Benchmark run",
+      "documentation": "An arm over the suite: status, concurrency, counts and the comparison inputs."
+    },
+    {
+      "key": "do-case",
+      "kind": "data_object",
+      "name": "Benchmark case",
+      "documentation": "One instance's verdict ladder row, with the resolved test lists."
+    },
+    {
+      "key": "do-document",
+      "kind": "data_object",
+      "name": "Log document",
+      "documentation": "The eval log sink on S09's document and object store, named by log_document_id."
+    },
+    {
+      "key": "do-job",
+      "kind": "data_object",
+      "name": "Job",
+      "documentation": "The poll and reap job rows on S02's runner."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The four benchmark tables under RLS."
+    },
+    {
+      "key": "ts-kube",
+      "kind": "technology_service",
+      "name": "The cluster job API",
+      "documentation": "The Kubernetes API the sandbox adapter creates ConfigMaps and Jobs through."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-benchmark",
+      "target": "ba-benchmark-operator"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "bs-benchmark"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "ac-poll",
+      "target": "bs-benchmark"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-sandbox",
+      "target": "ac-poll"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-grader",
+      "target": "ac-poll"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-actions"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-poll"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-store"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "ts-kube",
+      "target": "ac-sandbox"
+    },
+    {
+      "key": "s10",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-suite"
+    },
+    {
+      "key": "s11",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-run"
+    },
+    {
+      "key": "s12",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-case"
+    },
+    {
+      "key": "s13",
+      "kind": "access",
+      "source": "ac-poll",
+      "target": "do-run"
+    },
+    {
+      "key": "s14",
+      "kind": "access",
+      "source": "ac-poll",
+      "target": "do-case"
+    },
+    {
+      "key": "s15",
+      "kind": "access",
+      "source": "ac-poll",
+      "target": "do-job"
+    },
+    {
+      "key": "s16",
+      "kind": "access",
+      "source": "ac-grader",
+      "target": "do-case"
+    },
+    {
+      "key": "s17",
+      "kind": "access",
+      "source": "ac-sandbox",
+      "target": "do-document"
+    },
+    {
+      "key": "s18",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-suite"
+    },
+    {
+      "key": "s19",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-instance"
+    },
+    {
+      "key": "s20",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-run"
+    },
+    {
+      "key": "s21",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-case"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S17 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-benchmark-operator",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "bs-benchmark",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ac-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "ac-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-poll",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-sandbox",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-grader",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "do-suite",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "do-instance",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "do-run",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "do-case",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "do-document",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "do-job",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "ts-kube",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 14
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18",
+        "s19",
+        "s20",
+        "s21"
+      ]
+    }
+  ]
+}

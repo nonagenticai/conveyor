@@ -1,0 +1,3 @@
+# Render S17 — Solution concept
+
+Action `models.render` of view 01a233a6-9a0b-7f74-8ab6-d50362ccdc1d at graph 05ffc28c33c7.
