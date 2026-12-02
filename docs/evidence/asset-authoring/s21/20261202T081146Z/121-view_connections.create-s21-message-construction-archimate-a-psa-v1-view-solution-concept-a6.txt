@@ -1,0 +1,3 @@
+# a6 on S21 — Solution concept
+
+Action `view_connections.create`.
