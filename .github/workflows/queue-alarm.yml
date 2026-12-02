@@ -1,0 +1,106 @@
+# queue-alarm — a red merge group tells the PR's session what failed, and stops the loop.
+#
+# WHY THIS EXISTS
+# ---------------
+# Measured 2026-12-02: the merge queue rebuilt the same five entries at 08:36, 08:50 and 08:56Z
+# with no fix in between. `checks-shard (2)` was red on all five runs and the failing test was
+# named only inside the raw job log; no PR, issue or session heard about it. Seventeen PRs were
+# blocked behind a red nobody had been told about. Owner direction the same day: massive queues
+# and blocks must not occur, or the alarm must reach the session that owns the run.
+#
+# WHAT IT DOES
+# ------------
+#  * `workflow_run` (ci completed, merge_group, failure): `scripts/ci/queue_alarm.py` names the
+#    failed jobs and the first nextest `FAIL` test on the PR whose `gh-readonly-queue/.../pr-<n>-`
+#    ref the run carries, and on that PR's closing issue. When the PR's own diff touches the
+#    failing crate's package directory it is labelled `queue-red`; the green-PR janitor treats
+#    that label as a blocking label, so the same unchanged head is never re-enqueued.
+#  * `pull_request: synchronize` (same-repo PRs only): a new head removes `queue-red` from the
+#    PR — the quarantine is per head, and pushing a fix clears it without a human step.
+#  * `workflow_dispatch` (run_id, dry_run): replays a past failed run for verification without
+#    posting anything; this is the DoD command on #1275.
+#
+# INVARIANT: this workflow never merges, never arms auto-merge and never approves a review. It
+# comments, and it applies exactly one label (`queue-red`) that the janitor already honours.
+
+name: queue-alarm
+
+on:
+  # zizmor: ignore[dangerous-triggers] — the checkout below is this workflow's own default-branch
+  # code (workflow_run checks out the base repository by default); the only run-derived inputs
+  # are a run id and an integer PR number passed as argv, never interpolated into a shell, and no
+  # untrusted PR code is fetched or executed.
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+  pull_request:
+    types: [synchronize]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "A failed ci run id to replay"
+        required: true
+        type: string
+      dry_run:
+        description: "Print the comments instead of posting (default)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queue-alarm-${{ github.event.workflow_run.id || github.event.pull_request.number || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  alarm:
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.event == 'merge_group'
+        && github.event.workflow_run.conclusion == 'failure')
+      || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The quarantine is per head: a synchronize event means a commit landed, so the label the
+      # alarm applied for the old head has done its job. `hold` is never touched — that is the
+      # owner's veto, not ours.
+      - name: clear queue-red on a new head
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          n='${{ github.event.pull_request.number }}'
+          if gh pr view "$n" -R "$GITHUB_REPOSITORY" --json labels \
+               --jq '.labels[].name' | grep -qx queue-red; then
+            gh pr edit "$n" -R "$GITHUB_REPOSITORY" --remove-label queue-red
+            echo "removed queue-red from #$n (new head)"
+          fi
+
+      - name: alarm
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.event.workflow_run.id }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--run "$RUN_ID")
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python3 scripts/ci/queue_alarm.py "${args[@]}"

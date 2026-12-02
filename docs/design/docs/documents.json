@@ -7224,8 +7224,8 @@
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "e8653c8969a25c636452a5a94bf10796d40dfc35fc28d8632148c3c377149312",
-      "bytes": 15992,
+      "sha256": "3380bdf19eb079f57416a958c6c0cd89a140c5bbd117fbdc846b93daee8b66d7",
+      "bytes": 16082,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -7422,8 +7422,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "45c28462ac3906f837b54cc854575e25a3693437b0d24f8b267bd22d59da66bb",
-      "bytes": 39735,
+      "sha256": "309b9c2ab3dd55d6f2bb8395b74b17a8e61c714a6946194df72dc0f763978c48",
+      "bytes": 40466,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7899,9 +7899,18 @@
       "path": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.html",
       "source": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md",
       "section": "Plans",
-      "sha256": "f3ca5b7f3d0e2d31aab2bde77b04ca6bbe553b776c79cce03f612d7a4179c444",
-      "bytes": 25773,
+      "sha256": "9aebe0d1419d9ee52e2633a3ec5a837e5dd831f511390a6babbb2b48368dc38b",
+      "bytes": 25927,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md"
+    },
+    {
+      "title": "The U1–U16 rework review and schedule",
+      "path": "docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.html",
+      "source": "docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md",
+      "section": "Plans",
+      "sha256": "109dde587c551ece1873bd073ba9d5ed4e70532c2ccc1a29791984db9a2d63fc",
+      "bytes": 15578,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md"
     },
     {
       "title": "GEMBA-WALK — inception record",
