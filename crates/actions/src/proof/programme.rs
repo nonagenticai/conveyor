@@ -33,12 +33,16 @@ use super::render;
 /// CR-WALK-001 / ADR 0024), again at the #526 merge, where the lane's SPEC V2 edits and
 /// D68's met in `docs/SPEC_V2.md`, again for D69 (§5.8, the delivery-item standard), again
 /// for T20 (§4.7 and D70–D76, owner 2026-11-30), again for the 2026-11-30 owner direction
-/// on §5.8 (the run/attempt binding and the public artefact record), again for D77 (the
-/// sole-holder waiver, owner 2026-12-01), and again at the #1169 merge (§4.7/§10.3, the U4
-/// data layer). The Lean model (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin,
-/// not a model edit: certificates stored under the previous digest remain valid against the
-/// model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "8d27b6c9e63b3ece0bb080d7a2ba4117be5089a093a7b73f5d0e2cb6ae51219c";
+/// on §5.8 (the run/attempt binding and the public artefact record), and again for D77 (the
+/// sole-holder waiver, owner 2026-12-01), again for the walk-coverage build output (#1196),
+/// again for D78 (the owner's 2026-12-02 core mechanics), and again for #1233 (§5.8, the pull
+/// request carries the four delivery artefacts, owner 2026-12-02), and again at the #1244
+/// merge (the work-package spec artefact and `run.work_package_spec_version`), and again at
+/// the #1169 merge (§4.7/§10.3, the U4 data layer). The Lean model
+/// (`DeliveryModel.lean`) is unchanged,
+/// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
+/// remain valid against the model they were proven on and are never re-rendered.
+pub const SPEC_V2_SHA256: &str = "3cb0a9a4f6dd6fa8d121da770511ca2a1b4ad606237401646265b5c8d896f1c7";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

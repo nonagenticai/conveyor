@@ -56,18 +56,26 @@ DATA=(
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
+  "bash scripts/ci/tests/game_standard.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
+  "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-docs.cjs"
   "node docs/design/scripts/check-vocabulary.cjs --self-test"
   "node docs/design/scripts/check-vocabulary.cjs"
   "python3 docs/design/scripts/build-docs.py --check"
+  # #1238: the egress property is enforced here, not only green in a log — the whole-workspace
+  # scan and its self-test run in the one list CI and both local gates execute.
+  "python3 -I scripts/check-egress.py --self-test"
+  "python3 -I scripts/check-egress.py --check"
 )
 
 SURFACES=(
+  "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
   "node docs/design/scripts/check-studio.cjs"

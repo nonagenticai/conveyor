@@ -1238,6 +1238,92 @@ pub async fn supersede_artifact_tx(
     Ok(record)
 }
 
+/// Retire an approved artefact against an existing, approved, typed replacement.
+///
+/// A legacy row may carry no `artifact_type_id` at all. A supersede copies the row's type into
+/// the new draft, so it can never bind the legacy row to the standard type it should have had.
+/// Retirement closes the legacy row against the typed row that already exists: one guarded
+/// UPDATE, no new row, and `artifact_type_id` is left exactly as it was. The replacement must
+/// be an approved, typed artefact of the same tenant and, where both rows name a project, of
+/// the same project — a retirement may not point one project's history at another's evidence.
+pub async fn retire_artifact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    replacement_id: Uuid,
+    reason: Option<&str>,
+    actor: Uuid,
+) -> Result<ArtifactRecord, ArchitectureStoreError> {
+    let current = get_artifact_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture artefact"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    if current.status == "superseded" || current.status == "archived" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact",
+            why: "it is already superseded or archived",
+        });
+    }
+    if replacement_id == id {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "an artefact cannot be retired against itself",
+        });
+    }
+    let replacement = get_artifact_tx(&mut *conn, tenant, replacement_id)
+        .await?
+        .ok_or(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement does not exist in this tenant",
+        })?;
+    if replacement.artifact_type_id.is_none() {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement names no standard type",
+        });
+    }
+    if replacement.status != "approved" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement is not approved",
+        });
+    }
+    if let (Some(target_project), Some(replacement_project)) =
+        (current.project_id, replacement.project_id)
+        && target_project != replacement_project
+    {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement belongs to another project",
+        });
+    }
+    let sql = format!(
+        "UPDATE architecture_artifact
+            SET status = 'superseded',
+                superseded_by_id = $4,
+                meta = meta || jsonb_build_object(
+                    'retirement',
+                    jsonb_build_object('reason', $5::text, 'by', $6::text, 'at', now())),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'approved'
+          RETURNING {ARTIFACT_COLUMNS}"
+    );
+    let record: Option<ArtifactRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(replacement_id)
+        .bind(reason)
+        .bind(actor)
+        .fetch_optional(&mut *conn)
+        .await?;
+    record.ok_or(ArchitectureStoreError::Stale("architecture artefact"))
+}
+
 /// Link two artefacts.
 pub async fn link_artifacts_tx(
     conn: &mut PgConnection,
@@ -1681,6 +1767,9 @@ fn board_subject_table(kind: &str) -> Option<&'static str> {
         "artifact" => Some("architecture_artifact"),
         "adm_profile" => Some("adm_profile"),
         "waiver" => Some("architecture_waiver"),
+        // A high-risk waiver is decided before the waiver exists, so its board decision names
+        // the compliance review the waiver would attach to (conveyor#1213).
+        "compliance_review" => Some("architecture_compliance_review"),
         _ => None,
     }
 }
@@ -1712,7 +1801,7 @@ pub async fn open_board_sitting_tx(
     }
     let table = board_subject_table(subject_kind).ok_or(ArchitectureStoreError::Conflict {
         what: "board decision",
-        why: "the subject kind must be contract, artifact, adm_profile or waiver",
+        why: "the subject kind must be contract, artifact, adm_profile, compliance_review or waiver",
     })?;
     let exists: bool = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)"
@@ -1913,7 +2002,7 @@ pub async fn decide_board_tx(
         Some(kind)
             if matches!(
                 kind,
-                "board" | "contract" | "artifact" | "adm_profile" | "waiver"
+                "board" | "contract" | "artifact" | "adm_profile" | "waiver" | "compliance_review"
             ) =>
         {
             Some(kind)
@@ -1921,7 +2010,7 @@ pub async fn decide_board_tx(
         Some(_other) => {
             return Err(ArchitectureStoreError::Conflict {
                 what: "board decision",
-                why: "the subject kind must be board, contract, artifact, adm_profile or waiver",
+                why: "the subject kind must be board, contract, artifact, adm_profile, compliance_review or waiver",
             });
         }
         None => None,
@@ -1974,13 +2063,8 @@ pub async fn decide_board_tx(
     }
     // A subject that does not exist would make the decision unreferenceable; refuse it here.
     if let (Some(kind), Some(subject)) = (subject_kind, subject_id) {
-        let table = match kind {
-            "contract" => "architecture_contract",
-            "artifact" => "architecture_artifact",
-            "adm_profile" => "adm_profile",
-            "waiver" => "architecture_waiver",
-            _ => unreachable!("subject_kind was validated above"),
-        };
+        let table = board_subject_table(kind)
+            .unwrap_or_else(|| unreachable!("subject_kind was validated above"));
         let exists: bool = sqlx::query_scalar(AssertSqlSafe(format!(
             "SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)"
         )))
@@ -2983,6 +3067,68 @@ pub async fn waive_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(ArchitectureStoreError::Database)
+}
+
+/// One waiver with the project it governs and its status computed at read time.
+///
+/// The stored `status` is only ever `active | expired | closed`; a row whose reassessment date
+/// has passed reads `expired` even before any job writes that back, and one inside the expiring
+/// window reads `expiring` so the governance log names it before it lapses.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct WaiverListRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The review it attaches to.
+    pub review_id: Uuid,
+    /// The project the review governs.
+    pub project_id: Uuid,
+    /// The accepting asset owner.
+    pub owner_user_id: Uuid,
+    /// Why.
+    pub reason: String,
+    /// Additional cost.
+    pub cost_impact: String,
+    /// Additional risk.
+    pub risk_impact: String,
+    /// The reassessment date.
+    pub reassessment_at: DateTime<Utc>,
+    /// active | expiring | expired | closed, computed at read.
+    pub status: String,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// Every waiver of a project (through its compliance reviews) or of one review, with the
+/// temporal status computed at read: `active`, `expiring` (inside the 30-day window), `expired`
+/// or `closed`. A lapsed waiver is returned, never hidden.
+pub async fn list_waivers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    review_id: Option<Uuid>,
+) -> Result<Vec<WaiverListRecord>, ArchitectureStoreError> {
+    let sql = "SELECT w.id, w.review_id, r.project_id, w.owner_user_id, w.reason, w.cost_impact, \
+                      w.risk_impact, w.reassessment_at, \
+                      CASE \
+                        WHEN w.status = 'closed' THEN 'closed' \
+                        WHEN w.reassessment_at <= now() THEN 'expired' \
+                        WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring' \
+                        ELSE 'active' \
+                      END AS status, \
+                      w.version \
+                 FROM architecture_waiver w \
+                 JOIN architecture_compliance_review r \
+                   ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
+                WHERE w.tenant_id = $1 \
+                  AND ($2::uuid IS NULL OR r.project_id = $2) \
+                  AND ($3::uuid IS NULL OR w.review_id = $3) \
+                ORDER BY w.reassessment_at ASC, w.id";
+    Ok(sqlx::query_as::<_, WaiverListRecord>(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(review_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// The project's live delivery contract, if it has one.

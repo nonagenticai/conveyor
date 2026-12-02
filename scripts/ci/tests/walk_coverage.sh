@@ -36,24 +36,25 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 56 routes, 630 attributes + 28 manual = 658.
+# 3. The frozen census reproduces the measured set: 56 routes, 632 attributes + 28 manual = 660.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
-#    covered #1141's four raci.* actions); --freeze is the instrument's own maintenance path, and
+#    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire and for
+#    #1213's architecture.waivers_list; --freeze is the instrument's own maintenance path, and
 #    the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 56, c
-assert c["actions"] == 658, c
-assert c["attrs"] == 630, c
+assert c["actions"] == 660, c
+assert c["attrs"] == 632, c
 assert c["manual"] == 28, c
 assert len(d["routes"]) == 56, len(d["routes"])
-assert len(d["actions"]) == 658, len(d["actions"])
+assert len(d["actions"]) == 660, len(d["actions"])
 '; then
-  ok "counts are 56 routes / 658 actions (630 attrs + 28 manual)"
+  ok "counts are 56 routes / 660 actions (632 attrs + 28 manual)"
 else
-  bad "counts are not 56 / 658 (630 + 28)"
+  bad "counts are not 56 / 660 (632 + 28)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

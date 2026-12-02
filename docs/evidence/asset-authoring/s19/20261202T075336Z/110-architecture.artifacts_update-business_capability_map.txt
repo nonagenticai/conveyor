@@ -1,0 +1,3 @@
+# S19 — Business capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a235c6-e22d-7025-bf84-a5af29ee2f37, graph d827b1e07bcc.

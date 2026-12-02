@@ -1,0 +1,654 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S19",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s19-eval-builder-archimate-a-psa-v1",
+  "title": "S19 — Solution concept (A / PSA)",
+  "description": "The eval instrument at a glance: a member defines it and builds its inputs, an owner or admin signs off the inputs and the grading, the eval worker runs and grades the cases through the one invocation engine and the one model call, and the actions report, export and audit the result over the ten eval tables. Source: docs/plans/slices/S19-eval-builder.md § 1, § 3, § 5, § 9 and the record's solution concept entries. The runner invokes a registered action and hosts no model and no second runtime.",
+  "elements": [
+    {
+      "key": "ba-member",
+      "kind": "business_actor",
+      "name": "Member",
+      "documentation": "Defines an eval, builds and imports its cases, chooses metrics and graders, starts a run within a cost ceiling and reads runs, reports and audits; holds evals:read and evals:write."
+    },
+    {
+      "key": "ba-owner-admin",
+      "kind": "business_actor",
+      "name": "Owner / admin",
+      "documentation": "Signs off the inputs, the grading, the cost ceiling and the harness; holds evals:approve, which building does not grant and a machine principal never receives."
+    },
+    {
+      "key": "ba-human-grader",
+      "kind": "business_actor",
+      "name": "Human grader",
+      "documentation": "Labels results in the human-grader queue for judge calibration; a human-graded metric parks its result pending_label and never blocks the run."
+    },
+    {
+      "key": "bs-eval-builder",
+      "kind": "business_service",
+      "name": "The eval builder",
+      "documentation": "One eval instrument end to end: define it, build and sign off its inputs, sign off the grading, run a pilot and then a baseline, grade the results, read a report with a confidence interval and audit whether the number can be believed."
+    },
+    {
+      "key": "ac-eval-actions",
+      "kind": "application_component",
+      "name": "The eval actions",
+      "documentation": "Thirty-three actions across evals, versions, cases, metrics, sign-offs, runs, results, reports and audits, including eval_cases.import and the once-locked stratified split."
+    },
+    {
+      "key": "ac-eval-store",
+      "kind": "application_component",
+      "name": "The eval store",
+      "documentation": "The ten eval tables' persistence: the frozen version copy, the (run, case, rep) slot, the transcripts and the append-only attempt errors, under RLS."
+    },
+    {
+      "key": "ac-eval-worker",
+      "kind": "application_component",
+      "name": "The eval worker jobs",
+      "documentation": "Four job kinds: eval.case.run runs one (case, rep) through the invocation engine; eval.run.tick finalises and heartbeats; eval.reap reclaims by last_polled_at; eval.prune enforces retention."
+    },
+    {
+      "key": "ac-api",
+      "kind": "application_component",
+      "name": "The eval read routes",
+      "documentation": "The read API behind screens 15 to 20; a test-split result needs evals:approve, so the held-out wall is access and not a prompt."
+    },
+    {
+      "key": "ac-prompts",
+      "kind": "application_component",
+      "name": "The three built-in prompts",
+      "documentation": "The versioned judge rubric, judge pairwise and audit prompts, compiled into the binary and referenced by name and version, never re-authored by the runner."
+    },
+    {
+      "key": "as-invocation",
+      "kind": "application_service",
+      "name": "S04's invocation engine",
+      "documentation": "The one path a case is invoked through: a registered action, never a reconstructed request and never a second invoker."
+    },
+    {
+      "key": "as-completions",
+      "kind": "application_service",
+      "name": "S10's completions.create",
+      "documentation": "The one model call; the rubric and pairwise graders and the audit use it with structured output, and the judge may not be the subject."
+    },
+    {
+      "key": "as-approval",
+      "kind": "application_service",
+      "name": "S06's approval",
+      "documentation": "The single human-escalation primitive: a sign-off is an approval row with a nullable eval_id and its own partial unique index, answerable in every channel."
+    },
+    {
+      "key": "as-jobs",
+      "kind": "application_service",
+      "name": "S06's job runner",
+      "documentation": "FOR UPDATE SKIP LOCKED with dedupe keys, leases and max_attempts; the one durable runner the eval jobs use."
+    },
+    {
+      "key": "as-documents",
+      "kind": "application_service",
+      "name": "S09's document store",
+      "documentation": "The export sink: gzip JSONL plus traces as one document, and the attachment store a case's binary inputs are referenced through."
+    },
+    {
+      "key": "do-eval",
+      "kind": "data_object",
+      "name": "The eval instrument",
+      "documentation": "eval: name, purpose, subject kind, entry action, model and prompt references, inputs schema and trace source, from draft to active."
+    },
+    {
+      "key": "do-eval-version",
+      "kind": "data_object",
+      "name": "The eval version",
+      "documentation": "eval_version: the frozen copy of the case set, metrics, graders, prices and harness paths under one digest; a run names a version and a cross-version compare is refused."
+    },
+    {
+      "key": "do-eval-case",
+      "kind": "data_object",
+      "name": "The eval case",
+      "documentation": "eval_case: one input row in a version, with tags, an optional expected value that is grader-only, attachments, source and gold provenance."
+    },
+    {
+      "key": "do-eval-metric",
+      "kind": "data_object",
+      "name": "The eval metric",
+      "documentation": "eval_metric: one graded metric with role, kind, better direction, a label of at most 14 characters, grader kind and rubric."
+    },
+    {
+      "key": "do-eval-run",
+      "kind": "data_object",
+      "name": "The eval run",
+      "documentation": "eval_run: one run of a version with variant baseline or v<N>, reps, pilot or full mode, status, cost ceiling and the inputs the report recomputes from."
+    },
+    {
+      "key": "do-eval-case-result",
+      "kind": "data_object",
+      "name": "The case result",
+      "documentation": "eval_case_result: one graded (case, rep) slot with the grade dict, split, status and score; a failed attempt never writes it."
+    },
+    {
+      "key": "do-eval-attempt-error",
+      "kind": "data_object",
+      "name": "The attempt error",
+      "documentation": "eval_attempt_error: an append-only classified failure per attempt; a later success supersedes its error rows and does not delete them."
+    },
+    {
+      "key": "do-eval-trace",
+      "kind": "data_object",
+      "name": "The case transcript",
+      "documentation": "eval_trace: the turns behind a score; the bulk of retention, pruned at 90 days, and the reason a score can be inspected."
+    },
+    {
+      "key": "do-eval-audit",
+      "kind": "data_object",
+      "name": "The eval audit",
+      "documentation": "eval_audit: one health audit of an instrument or version, with the mechanical checks, the oracle and null probes and the judge negatives."
+    },
+    {
+      "key": "do-eval-audit-finding",
+      "kind": "data_object",
+      "name": "The audit finding",
+      "documentation": "eval_audit_finding: one observation or suggestion from an audit, severity first, with its decision recorded."
+    },
+    {
+      "key": "do-approval",
+      "kind": "data_object",
+      "name": "The sign-off approval",
+      "documentation": "approval, as extended by S19: eval_id and one of the gates eval_inputs, eval_grading, eval_cost or eval_harness, one pending per gate by the partial unique index."
+    },
+    {
+      "key": "do-document",
+      "kind": "data_object",
+      "name": "The export document",
+      "documentation": "document, from S09: the gzip JSONL plus traces export and the case attachments."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The eval rows, the frozen versions and the transcripts under RLS."
+    },
+    {
+      "key": "ts-inference-router",
+      "kind": "technology_service",
+      "name": "inference-router",
+      "documentation": "The sole model path: completions.create calls it and the eval module hosts no model and no second runtime."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-eval-builder",
+      "target": "ba-member"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-eval-builder",
+      "target": "ba-owner-admin"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-eval-builder",
+      "target": "ba-human-grader"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-eval-actions",
+      "target": "bs-eval-builder"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-eval-worker",
+      "target": "bs-eval-builder"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-api",
+      "target": "bs-eval-builder"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-eval-store",
+      "target": "ac-eval-actions"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ac-eval-store",
+      "target": "ac-eval-worker"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "ac-eval-store",
+      "target": "ac-api"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "ac-prompts",
+      "target": "ac-eval-worker"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "as-invocation",
+      "target": "ac-eval-worker"
+    },
+    {
+      "key": "s12",
+      "kind": "serving",
+      "source": "as-completions",
+      "target": "ac-eval-worker"
+    },
+    {
+      "key": "s13",
+      "kind": "serving",
+      "source": "as-approval",
+      "target": "ac-eval-actions"
+    },
+    {
+      "key": "s14",
+      "kind": "serving",
+      "source": "as-jobs",
+      "target": "ac-eval-worker"
+    },
+    {
+      "key": "s15",
+      "kind": "serving",
+      "source": "as-documents",
+      "target": "ac-eval-actions"
+    },
+    {
+      "key": "s16",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-eval-store"
+    },
+    {
+      "key": "s17",
+      "kind": "serving",
+      "source": "ts-inference-router",
+      "target": "as-completions"
+    },
+    {
+      "key": "a1",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval"
+    },
+    {
+      "key": "a2",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-version"
+    },
+    {
+      "key": "a3",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-case"
+    },
+    {
+      "key": "a4",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-metric"
+    },
+    {
+      "key": "a5",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-run"
+    },
+    {
+      "key": "a6",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-case-result"
+    },
+    {
+      "key": "a7",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-attempt-error"
+    },
+    {
+      "key": "a8",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-trace"
+    },
+    {
+      "key": "a9",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-audit"
+    },
+    {
+      "key": "a10",
+      "kind": "access",
+      "source": "ac-eval-store",
+      "target": "do-eval-audit-finding"
+    },
+    {
+      "key": "a11",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval"
+    },
+    {
+      "key": "a12",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-version"
+    },
+    {
+      "key": "a13",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-case"
+    },
+    {
+      "key": "a14",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-metric"
+    },
+    {
+      "key": "a15",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-run"
+    },
+    {
+      "key": "a16",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-audit"
+    },
+    {
+      "key": "a17",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-eval-audit-finding"
+    },
+    {
+      "key": "a18",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-approval"
+    },
+    {
+      "key": "a19",
+      "kind": "access",
+      "source": "ac-eval-actions",
+      "target": "do-document"
+    },
+    {
+      "key": "a20",
+      "kind": "access",
+      "source": "ac-eval-worker",
+      "target": "do-eval-run"
+    },
+    {
+      "key": "a21",
+      "kind": "access",
+      "source": "ac-eval-worker",
+      "target": "do-eval-case-result"
+    },
+    {
+      "key": "a22",
+      "kind": "access",
+      "source": "ac-eval-worker",
+      "target": "do-eval-attempt-error"
+    },
+    {
+      "key": "a23",
+      "kind": "access",
+      "source": "ac-eval-worker",
+      "target": "do-eval-trace"
+    },
+    {
+      "key": "a24",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-eval"
+    },
+    {
+      "key": "a25",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-eval-run"
+    },
+    {
+      "key": "a26",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-eval-case-result"
+    },
+    {
+      "key": "a27",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-eval-audit"
+    },
+    {
+      "key": "a28",
+      "kind": "access",
+      "source": "ac-api",
+      "target": "do-eval-audit-finding"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S19 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-member",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-owner-admin",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-human-grader",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-eval-builder",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-eval-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-eval-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-eval-worker",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-api",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ac-prompts",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "as-invocation",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "as-completions",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "as-approval",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "as-jobs",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "as-documents",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 1340, "y": 320, "w": 220, "h": 80},
+          "position": 14
+        },
+        {
+          "element": "ts-inference-router",
+          "bounds": {"x": 1600, "y": 320, "w": 220, "h": 80},
+          "position": 15
+        },
+        {
+          "element": "do-eval",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 16
+        },
+        {
+          "element": "do-eval-version",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 17
+        },
+        {
+          "element": "do-eval-case",
+          "bounds": {"x": 560, "y": 460, "w": 220, "h": 80},
+          "position": 18
+        },
+        {
+          "element": "do-eval-metric",
+          "bounds": {"x": 820, "y": 460, "w": 220, "h": 80},
+          "position": 19
+        },
+        {
+          "element": "do-eval-run",
+          "bounds": {"x": 1080, "y": 460, "w": 220, "h": 80},
+          "position": 20
+        },
+        {
+          "element": "do-eval-case-result",
+          "bounds": {"x": 1340, "y": 460, "w": 220, "h": 80},
+          "position": 21
+        },
+        {
+          "element": "do-eval-attempt-error",
+          "bounds": {"x": 40, "y": 600, "w": 220, "h": 80},
+          "position": 22
+        },
+        {
+          "element": "do-eval-trace",
+          "bounds": {"x": 300, "y": 600, "w": 220, "h": 80},
+          "position": 23
+        },
+        {
+          "element": "do-eval-audit",
+          "bounds": {"x": 560, "y": 600, "w": 220, "h": 80},
+          "position": 24
+        },
+        {
+          "element": "do-eval-audit-finding",
+          "bounds": {"x": 820, "y": 600, "w": 220, "h": 80},
+          "position": 25
+        },
+        {
+          "element": "do-approval",
+          "bounds": {"x": 1080, "y": 600, "w": 220, "h": 80},
+          "position": 26
+        },
+        {
+          "element": "do-document",
+          "bounds": {"x": 1340, "y": 600, "w": 220, "h": 80},
+          "position": 27
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "a8",
+        "a9",
+        "a10",
+        "a11",
+        "a12",
+        "a13",
+        "a14",
+        "a15",
+        "a16",
+        "a17",
+        "a18",
+        "a19",
+        "a20",
+        "a21",
+        "a22",
+        "a23",
+        "a24",
+        "a25",
+        "a26",
+        "a27",
+        "a28"
+      ]
+    }
+  ]
+}

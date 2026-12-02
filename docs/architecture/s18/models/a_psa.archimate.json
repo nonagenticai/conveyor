@@ -1,0 +1,342 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S18",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s18-kata-improvement-archimate-a-psa-v1",
+  "title": "S18 — Solution concept (A / PSA)",
+  "description": "The improvement loop at a glance: the kata owner, the benchmark actions, the conveyor arm producer, the improvement job and the trend read model over S17's stored runs and cases. Source: docs/plans/slices/S18-kata-improvement.md § 1, § 5, § 6 and the record's solution concept entries. The loop invokes exactly the actions a person would and invents no new runtime.",
+  "elements": [
+    {
+      "key": "ba-kata-owner",
+      "kind": "business_actor",
+      "name": "The kata owner",
+      "documentation": "Starts a candidate, promotes the baseline and reads the trend."
+    },
+    {
+      "key": "bs-improvement-loop",
+      "kind": "business_service",
+      "name": "The improvement loop",
+      "documentation": "Measure one pinned capability_agent or process version against the suite, compare with the baseline, promote, iterate and read the trend."
+    },
+    {
+      "key": "ac-actions",
+      "kind": "application_component",
+      "name": "The benchmark actions",
+      "documentation": "benchmark_runs.trend plus S17's start, compare and promote, invoked as the same actions a person uses."
+    },
+    {
+      "key": "ac-producer",
+      "kind": "application_component",
+      "name": "The conveyor arm producer",
+      "documentation": "Per instance, starts a conveyor run through the same public action a person uses, waits for the terminal state and takes the patch from the run's output."
+    },
+    {
+      "key": "ac-improve",
+      "kind": "application_component",
+      "name": "The improvement job",
+      "documentation": "benchmark.improvement.run: starts a candidate, waits, compares with the baseline and records keep, revert or inconclusive; replaceable and never holding the run's lifecycle."
+    },
+    {
+      "key": "ac-trend",
+      "kind": "application_component",
+      "name": "The trend read model",
+      "documentation": "benchmark_runs.trend computed from stored runs and cases, with the baseline line, the control badges and the regression flags."
+    },
+    {
+      "key": "ac-store",
+      "kind": "application_component",
+      "name": "The benchmark store",
+      "documentation": "S17's runs, cases and suites, the subject pins and the promote act."
+    },
+    {
+      "key": "as-benchmark",
+      "kind": "application_service",
+      "name": "The S17 benchmark harness",
+      "documentation": "The stored measurement, the exact McNemar compare and the promote act that S18 reads and drives."
+    },
+    {
+      "key": "do-run",
+      "kind": "data_object",
+      "name": "Benchmark run",
+      "documentation": "The stored measurement, pinning subject_kind and the capability_agent or process id, with the suite and arm CHECK and the recorded verdict."
+    },
+    {
+      "key": "do-case",
+      "kind": "data_object",
+      "name": "Benchmark case",
+      "documentation": "One instance's graded row inside a run."
+    },
+    {
+      "key": "do-suite",
+      "kind": "data_object",
+      "name": "Benchmark suite",
+      "documentation": "The hashed suite; its fixed point is one promoted run, and a regression is McNemar p < 0.05 with a negative delta and both controls true."
+    },
+    {
+      "key": "do-subject",
+      "kind": "data_object",
+      "name": "The subject version",
+      "documentation": "The pinned capability_agent or process version a run measures."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The benchmark rows and the subject pins under RLS."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-improvement-loop",
+      "target": "ba-kata-owner"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "ac-actions",
+      "target": "bs-improvement-loop"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "ac-improve",
+      "target": "bs-improvement-loop"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-trend",
+      "target": "bs-improvement-loop"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-producer",
+      "target": "ac-improve"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-actions"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-improve"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ac-store",
+      "target": "ac-trend"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "as-benchmark",
+      "target": "ac-improve"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "as-benchmark",
+      "target": "ac-trend"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-store"
+    },
+    {
+      "key": "s12",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-run"
+    },
+    {
+      "key": "s13",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-case"
+    },
+    {
+      "key": "s14",
+      "kind": "access",
+      "source": "ac-actions",
+      "target": "do-suite"
+    },
+    {
+      "key": "s15",
+      "kind": "access",
+      "source": "ac-improve",
+      "target": "do-run"
+    },
+    {
+      "key": "s16",
+      "kind": "access",
+      "source": "ac-improve",
+      "target": "do-case"
+    },
+    {
+      "key": "s17",
+      "kind": "access",
+      "source": "ac-trend",
+      "target": "do-run"
+    },
+    {
+      "key": "s18",
+      "kind": "access",
+      "source": "ac-trend",
+      "target": "do-case"
+    },
+    {
+      "key": "s19",
+      "kind": "access",
+      "source": "ac-trend",
+      "target": "do-suite"
+    },
+    {
+      "key": "s20",
+      "kind": "access",
+      "source": "ac-producer",
+      "target": "do-subject"
+    },
+    {
+      "key": "s21",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-run"
+    },
+    {
+      "key": "s22",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-case"
+    },
+    {
+      "key": "s23",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-suite"
+    },
+    {
+      "key": "s24",
+      "kind": "access",
+      "source": "ac-store",
+      "target": "do-subject"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S18 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-kata-owner",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "bs-improvement-loop",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ac-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "ac-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-producer",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-improve",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-trend",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "as-benchmark",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "do-run",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "do-case",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "do-suite",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "do-subject",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 12
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15",
+        "s16",
+        "s17",
+        "s18",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s23",
+        "s24"
+      ]
+    }
+  ]
+}

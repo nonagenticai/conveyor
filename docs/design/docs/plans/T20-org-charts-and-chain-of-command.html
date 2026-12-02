@@ -152,7 +152,7 @@
 <p><code>apps/web</code> gains <code>/organisation/chart</code> (scope switcher, DOM tree, ancestor and authority panel), <code>/organisation/raci</code> (the matrix; a second <code>A</code> refused in the form with the server's code), and <code>/organisation/positions/:id</code> (chain, delegations with expiry, resolved escalation per class). <code>apps/walk</code>'s Organisation destination (<code>GEMBA-WALK-SPEC.md:75</code>) carries the same three routes; the walk's §3 rule holds — a seat is a <strong>view preset</strong>, never a privilege.</p>
 <p>Each destination carries a Playwright spec asserting empty, error, happy and one refusal, per §10.5's rule that no production screen renders a fixture.</p>
 <h2 id="8-build-order">8. Build order</h2>
-<p>Each unit is one issue (<code>issue-create</code>) and one PR. U1–U3 are delivered (#1130, #1136, #1141); U4 (#1169) follows the shared registry/mirror sequencing after U2; U5 needs U1–U4; U6 closes.</p>
+<p>Each unit is one issue (<code>issue-create</code>) and one PR. U1–U3 are delivered (#1130, #1136, #1141); U4 (#1169) is claimed and in progress on the shared registry/mirror sequencing after U2; U7 (#1194) follows U4's sequencing and lands before U5, which consumes its <code>sole_holder</code> mode and its <code>benefits.accountable_seat</code> read; U5 needs U1–U4; U6 closes.</p>
 <table>
 <thead>
 <tr>
@@ -191,6 +191,11 @@
 <td><strong>U6</strong></td>
 <td>registration and the acceptance</td>
 <td><code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit</td>
+</tr>
+<tr>
+<td><strong>U7</strong></td>
+<td>the sole-holder seat rule; <code>benefits.accountable_seat</code> — the <code>A</code> over the benefit's governing subject, else the change-chain root checked and escalated for <code>approve</code></td>
+<td>a one-human tenant may wear two seats as <code>R</code> and <code>A</code>; one seat as both letters stays <code>422 dual_control_same_holder</code>; a benefit resolves to a seat, a vacant seat is <code>409 position_vacant</code>, none is <code>409 no_authority_in_chain</code></td>
 </tr>
 </tbody>
 </table>

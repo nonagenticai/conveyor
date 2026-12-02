@@ -1,0 +1,3 @@
+# Relationship a4 (access)
+
+Action `model_relationships.create` in model 01a235cf-6a72-7482-bcd8-23da41700d75. Source docs/architecture/s21/models/a_psa.archimate.json.

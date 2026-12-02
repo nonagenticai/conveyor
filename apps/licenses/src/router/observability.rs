@@ -1,9 +1,8 @@
 //! `GET /metrics` — the Prometheus scrape endpoint.
 //!
 //! The endpoint is deliberately NOT a documented JSON operation: it is absent from `ROUTES` and
-//! from the `OpenApi` document, so `--check-lock` (which compares documented operations) does not
-//! see it. It IS in the auth middleware's public set (`auth::PUBLIC_ENDPOINTS`), because the
-//! scraper carries no credential.
+//! from the `OpenApi` document. It IS in the auth middleware's public set
+//! (`auth::PUBLIC_ENDPOINTS`), because the scraper carries no credential.
 //!
 //! The families live in `crate::metrics`, which owns both collectors the Python reference
 //! registered on this path: licence/token expiry (`metrics::expiry`) and the tenant/subject

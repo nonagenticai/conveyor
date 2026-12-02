@@ -1,0 +1,3 @@
+# Render S18 — Business capability map
+
+Action `models.render` of view 01a2352c-276c-7212-b06b-f7ff827948f6 at graph e8f744219baf.
