@@ -785,36 +785,15 @@ async fn the_role_guard_refuses_every_internal_route() {
     }
 }
 
-/// The served document's projection for these five operations, against the capture.
+/// The five internal operations are documented in the served document.
 ///
-/// The comparison runs through the SAME shrink-only projection `--check-lock` uses, so this pins
-/// what that check will compare once the rest of the document is ported. Header parameters are
-/// removed from both sides here: the capture encodes `X-Tenant-Id` as a `$ref` into
-/// `components.parameters` while utoipa emits it inline (the projection resolves the reference, so
-/// the two now compare equal regardless), and this test is about the five operations' own
-/// parameters and response schemas.
+/// The absorbed Python service's captured document was the parity gate; owner decision
+/// 2026-12-01 retired the lock, so the served document is the contract. This pins that these five
+/// operations stay in it (a handler without a documented operation is the regression the lock
+/// used to catch).
 #[test]
-fn the_five_operations_match_the_captured_contract() {
-    use conveyor_licenses::contract::normalize::normalize;
-
+fn the_five_internal_operations_are_documented() {
     let served = serde_json::to_value(conveyor_licenses::router::openapi()).expect("serialises");
-    let captured = conveyor_licenses::contract::lock().expect("the capture parses");
-
-    fn without_header_parameters(item: &Value) -> Value {
-        let mut item = item.clone();
-        if let Some(parameters) = item
-            .get_mut("get")
-            .and_then(|operation| operation.get_mut("parameters"))
-            .and_then(Value::as_array_mut)
-        {
-            parameters.retain(|parameter| {
-                parameter.get("in").and_then(Value::as_str) != Some("header")
-                    && parameter.get("$ref").is_none()
-            });
-        }
-        item
-    }
-
     for path in [
         "/internal/apps",
         "/internal/licenses",
@@ -822,39 +801,9 @@ fn the_five_operations_match_the_captured_contract() {
         "/internal/subjects/{subject_id}",
         "/internal/tenants",
     ] {
-        let mut paths = serde_json::Map::new();
-        paths.insert(
-            path.to_owned(),
-            without_header_parameters(&served["paths"][path]),
+        assert!(
+            served["paths"][path]["get"].is_object(),
+            "{path} is not documented: {served:.0}"
         );
-        let mine = normalize(&json!({"paths": paths}));
-        let mut paths = serde_json::Map::new();
-        paths.insert(
-            path.to_owned(),
-            without_header_parameters(&captured["paths"][path]),
-        );
-        let theirs = normalize(&json!({"paths": paths}));
-        assert_eq!(mine, theirs, "{path} drifted from the capture");
-    }
-
-    for name in [
-        "InternalAppResponse",
-        "InternalLicenseResponse",
-        "InternalSubjectResponse",
-        "InternalTenantResponse",
-    ] {
-        let mut schemas = serde_json::Map::new();
-        schemas.insert(
-            name.to_owned(),
-            served["components"]["schemas"][name].clone(),
-        );
-        let mine = normalize(&json!({"components": {"schemas": schemas}}));
-        let mut schemas = serde_json::Map::new();
-        schemas.insert(
-            name.to_owned(),
-            captured["components"]["schemas"][name].clone(),
-        );
-        let theirs = normalize(&json!({"components": {"schemas": schemas}}));
-        assert_eq!(mine, theirs, "{name} drifted from the capture");
     }
 }
