@@ -259,6 +259,13 @@ async fn a_thread_log_lists_its_notes_and_resolves_into_its_card() {
     assert_eq!(notes[0]["id"], first["id"]);
     assert_eq!(notes[1]["id"], second["id"]);
 
+    // P4.1 of #1259: a seat note lands in the thread and writes no decision row.
+    let decisions: i64 = sqlx::query_scalar("SELECT count(*) FROM approval_decision")
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("count decisions");
+    assert_eq!(decisions, 0, "a seat note writes no decision");
+
     let threads = call(&fx, "messages.list", json!({}))
         .await
         .expect("the thread list");
