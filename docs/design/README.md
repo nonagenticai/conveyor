@@ -32,7 +32,10 @@ V2 coverage record (`docs/evidence/v2-coverage.json`) measures the app's routes 
 Walk at `https://game.nonagentic.ai/` — a candidate primary UI (ADR 0021/0024, D67/D68) that is
 **not** a page in this pack and is never served at `/design/`. The **mock game** — the seeded
 design-reference demo of that client — **is** a page here at [game.html](game.html); it reads no
-API, renders no live row and is not the client. The pack remains the public site; the app remains
+API, renders no live row and is not the client. Its workstations, boards and screens are pickable
+and open the six operating walls (Architecture, Portfolio, Project, Kanban, Coach, Kata) plus the
+Programme, Council, Runtime and Strategy panels; the retired single-floor page is no longer
+embedded or loadable. The pack remains the public site; the app remains
 normative until the walk's measured parity gate. Its world layer is
 [GEMBA-WALK-ECS.md](GEMBA-WALK-ECS.md) — a `bevy_ecs 0.20.1` simulation in `crates/walk-world`
 behind the `WorldView` port (ADR 0022); the renderer is canvas-2D (ADR 0023), with WebGL2 behind the
@@ -64,11 +67,11 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Execution, Documents, Contribute, System architecture**. The V2 product-design study (Organisation,
-Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1 surfaces) is the
-operator console's; a signed-out direct hash is a sign-in gate, and a reviewer can open it
-explicitly with `?design=1`. The pack still loads the fixture scripts, but no public page renders
-them.
+Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
+(Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
+surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
+can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
+page renders them.
 
 **Programme definition** (`programme`) is the MSP layer of SPEC_V2 §8.3: the definition set,
 the benefits map and benefit profiles, tranches with end-of-tranche reviews, stakeholder profiles,

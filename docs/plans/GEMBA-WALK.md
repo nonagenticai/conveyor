@@ -58,7 +58,7 @@ operator UI; no primacy decision and no retirement follow from the gate.
 | Serving | the same image serves a static tree and a directory sub-site; the design pack is copied to `/out/site/design`; host dispatch does not exist yet, so a game host would serve the operator app | `crates/api/src/web.rs`, `Dockerfile:79-93` |
 | Hosting | Cloudflare → `cloudflared-apps` → istio gateway → `conveyor-public-vs` → `conveyor:8930`; DNS by the `dns-ensure` CronJob; `game.nonagentic.ai` exists nowhere | gitops-production `clusters/strato/**` |
 | Walk client | **absent**: `apps/walk` carries only `data/world.json`; no index, modules, specs, dev server, workflow or Dockerfile copy | `git ls-files apps/walk` at the branch |
-| The mock | the nine-floor page at `docs/design/game.html` (replaced 2026-12-01 from the owner's file, sha256 `e21a8b79…e25f8`; live at `conveyor.nonagentic.ai/design/game.html`): a design reference with lifts, roles, andon and the embedded 56-route census. It is not the client, and it no longer carries the retired single-floor page's project-room markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard) — the client still owes those destination features | `docs/design/game.html`, `docs/design/scripts/check-game.cjs` |
+| The mock | the nine-floor page at `docs/design/game.html` (replaced 2026-12-01 from the owner's file): a design reference with lifts, roles, andon, the embedded 56-route census and, since #1249, interactive workstation surfaces: the boards, monitors, racks and zone wall boards open the six operating walls (Architecture, Portfolio, Project, Kanban, Coach, Kata) plus the Programme, Council, Runtime and Strategy panels, and the retired single-floor page's archive is no longer embedded or loadable. It is not the client; the client still owes the destinations | `docs/design/game.html`, `docs/design/scripts/check-game.cjs` |
 | Governance | ADR 0013/D64 say the app is the UI and reject a second frontend; ADR 0021 supersedes them **in part** for this client | `docs/decisions/0013-real-v2-ui.md`, `docs/SPEC_V2.md` §10.5.10, D64 |
 
 The baseline counts are frozen by W0 into `docs/evidence/walk-census.json`. The gate is compared to
@@ -340,9 +340,9 @@ actions (U2, 2026-12-01), and `--gate=P6` still waits on S4's `/boards` and `/ca
 
 **Building matrix (2026-12-02).** The nine-floor map in SPEC §4.1 gives every census route a home
 room. The measured inventory at `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`
-(#1223) records, per capability, the required surface, the registry citations and the proposed
-unit; the rows below are its verdicts, and a surface the server already serves no longer renders
-the gate:
+(#1223; extended by #1246 on 2026-12-02) records, per capability, the required surface, the registry
+citations, the primary-UI and game surfaces and the proposed unit; the rows below are its verdicts,
+and a surface the server already serves no longer renders the gate:
 
 | Surface | Home floor | State |
 |---|---|---|
@@ -353,7 +353,22 @@ the gate:
 | Role assumption | the HUD and every floor | reads exist (`departments.list`, `positions.*`, `roles.policy_get`); define exists (`job_catalogue.create`); a seat's binding is set only at create, so re-binding/hire is the inventory's U4 |
 | Presence | the building | absent — no stream or read; the walk renders its own avatar only (inventory U2) |
 
-The inventory's proposed units (U1–U7) are the measured P7 backlog, in the order it records.
+**The owner's 2026-12-02 re-scope.** The inventory also records the five core mechanics: agent
+collaboration, meetings and agent-to-agent tasking (SPEC_V2 §6.6/§6.8; T20 U4); first-class
+portfolios with programmes and solo projects, which supersedes D49's computed portfolio; full-stack
+kata control and operations monitoring over the deployed dependencies; presence with stop and the
+pause-inject-resume nudge; and an andon whose tenant-global cord is modelled with
+tenant-configurable local scopes. The proposed units are **U1–U16**, the measured P7 backlog in the
+order it records.
+
+**The review and the schedule (2026-12-02).**
+`docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md` (#1251) is the review step the
+inventory promises: every U1–U16 row carries its existing work (#1169 claimed and diverged 6/6;
+#1182/#1183/#1194 blocked; T20 U1–U3, T4, T5 and T7 delivered), the rework D78 forces on built code
+is registered (the computed `portfolio.in_flight`, the `andon_state` singleton, the position
+`scope_kind` enum, the kata `Surface` enum and the five-department seed), and the units are ordered
+T1–T5. T1 is #1169 (U14) plus U8 (#1257), U15 (#1258) and U2 (#1259); T2 the operations reads; T3
+the client and model extensions; T4 the walk's P7 B1–B3; T5 the owner's strategy plans (U1).
 
 ## 10. Risks
 

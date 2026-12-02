@@ -217,6 +217,9 @@ jobs:
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
+      - name: PR contract fixtures
+        run: bash scripts/ci/tests/pr_contract.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
@@ -476,15 +479,18 @@ jobs:
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
-    # WALL CLOCK, which caching alone does not. Both shards run on GitHub-hosted runners in
-    # parallel, and both compile the whole workspace — the wall clock is the slower shard, not
-    # the sum. The static checks (fmt, clippy, doctests, the audit, the contract fixtures) live
-    # in `checks-fast`.
+    # FOUR SHARDS (#1268). The shard wall is compile + tests: every shard compiles the whole
+    # workspace (a fixed cost it cannot avoid — rust-cache restores dependencies, not the
+    # workspace's own crates) and `--partition count:N/4` divides the test cases evenly. Measured
+    # 2026-12-02: a two-shard job was 24.3 min = 10.9 min compile + 12.2 min tests (run
+    # 46828299402), so a fourth of the tests buys ~9 min. The shards run on GitHub-hosted runners
+    # in parallel; the required `checks` context is the aggregator below, deliberately independent
+    # of the shard count. The static checks (fmt, clippy, doctests, the audit, the contract
+    # fixtures) live in `checks-fast`.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       # Four jobs and four test threads match the four CPUs of a GitHub-hosted runner, and are
@@ -580,7 +586,7 @@ jobs:
       - name: disk headroom
         run: df -h /
 
-      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 2)
+      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
         env:
           # Through the environment, not interpolated into the script: `run:` text built from an
           # expression is zizmor's template-injection finding, and this workflow's own `lint` job
@@ -592,10 +598,10 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # `count:M/N` partitions by TEST CASE, so both shards do real work; `--no-tests=fail`
+          # `count:M/N` partitions by TEST CASE, so every shard does real work; `--no-tests=fail`
           # keeps a shard that selected nothing visible as a red rather than a silent pass.
           "$RUNNER_TEMP/cargo-nextest" nextest run --no-tests=fail --color never --locked \
-            --partition "count:${SHARD}/2"
+            --partition "count:${SHARD}/4"
 
       # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
       # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
@@ -659,15 +665,59 @@ jobs:
           python3 scripts/check-registers.py --self-test
           python3 scripts/check-registers.py --check --only issue
 
+  # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
+  # proves the brief; this job proves the pull request used it — the story, the Gherkin
+  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The
+  # required context stays `checks`; this job is one of its needs. It runs on `pull_request`
+  # only: a merge-group ref has no PR body of its own, so there the job is `skipped` and the
+  # aggregator treats that as not applicable rather than a failure.
+  pr-contract:
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pr-contract"
+          mkdir -p "$work"
+          printf '%s' "$PR_BODY" > "$work/pr.md"
+          # The contract is the unit issue named by the PR's closing reference. A small fix
+          # names none and is not applicable: the template allows that, and the parser says so.
+          issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
+          if [ -z "$issue" ]; then
+            echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
+            exit 0
+          fi
+          gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
+          created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
+          python3 scripts/ci/pr_contract.py \
+            --pr-body "$work/pr.md" \
+            --issue-body "$work/issue.md" \
+            --issue-number "$issue" \
+            --issue-created "$created"
+
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
-  # verdict for the fast gate, every shard and the evidence ratchet, so the ruleset never has to
-  # know how many shards exist or which event runs what.
+  # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
+  # ruleset never has to know how many shards exist or which event runs what.
   #
   # `always()` so a failed job still produces a red `checks` rather than a missing context —
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -682,6 +732,7 @@ jobs:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
+          PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
@@ -697,6 +748,19 @@ jobs:
           # reason: the catalogue is docs/data, and a docs-only change must still be checked.
           if [ "${GOVERNANCE_RESULT}" != "success" ]; then
             echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The PR contract is read before the docs-only/generated short-circuit on purpose: a
+          # docs-only unit PR still carries a body, and that is exactly when the story, the
+          # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
+          # `pull_request` only, so on the queue and on main `skipped` is the expected value.
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
+              exit 1
+            fi
+          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+            echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
@@ -819,10 +883,16 @@ jobs:
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
       # is a fresh builder every time — that, not the compile itself, is why this job measured
-      # 1121 s. `cache-to: type=gha` exports LAYERS, so what survives between runs is everything
-      # before the first `COPY . .`: apt and the pinned rustup toolchain, which were being paid
-      # once per stage. Exported on main only — a PR's entry is branch-scoped and would only
-      # evict the default branch's.
+      # 1121 s. A registry-backed BuildKit cache exports LAYERS to a ghcr tag, so what survives
+      # between runs is everything before the first `COPY . .`: apt, the pinned rustup toolchain,
+      # the cargo-leptos/wasm-bindgen/binaryen install and the third-party release compile.
+      #
+      # ⛔ NOT `type=gha`: the repository's 10 GB Actions cache is shared with rust-cache and
+      # CodeQL, and on 2026-12-02 it held 9860 MB with no buildx entry at all — the export was
+      # evicted, the restore returned nothing, and every build ran cold (0 CACHED layers; build
+      # step 1506 s, of which the web tool install was 1167 s). The registry cache has no such
+      # budget. Exported on main only: it seeds main's next build, which is the deploy that pays
+      # for the unchanged work; a PR build reads the same tag and never writes it.
       - name: build
         # The merge queue re-validates a tree; it does not release one. Building the deployable
         # here cost ~924 s per merge (measured on #473). A job whose steps are all skipped still
@@ -831,11 +901,12 @@ jobs:
         # the image, so only the PR and queue runs may skip the build.
         if: ${{ github.event_name == 'push' || (github.event_name != 'merge_group' && needs.classify.outputs.generated_only != 'true') }}
         env:
-          CACHE_TO: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=image' || '' }}
+          CACHE_REF: ghcr.io/${{ github.repository }}:buildcache
+          CACHE_EXPORT: ${{ github.ref == 'refs/heads/main' && 'true' || '' }}
         run: |
           set -euo pipefail
-          # Every element is quoted: an unquoted `type=gha,scope=image` reads to shellcheck as a
-          # comma-separated array element (SC2054), which actionlint fails this repository's lint
+          # Every element is quoted: an unquoted `type=registry,ref=…` would read to shellcheck as
+          # a comma-separated array element (SC2054), which actionlint fails this repository's lint
           # job on. The conditional append is an `if`, not `[ -n ] && …`, because the `&&` form
           # returns 1 when the test fails and `set -e` would abort a green build.
           args=(--file Dockerfile
@@ -843,8 +914,8 @@ jobs:
                 --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 --tag "$IMG"
                 --load
-                --cache-from "type=gha,scope=image")
-          if [ -n "${CACHE_TO:-}" ]; then args+=(--cache-to "$CACHE_TO"); fi
+                --cache-from "type=registry,ref=$CACHE_REF")
+          if [ -n "${CACHE_EXPORT:-}" ]; then args+=(--cache-to "type=registry,ref=$CACHE_REF,mode=max"); fi
           docker buildx build "${args[@]}" .
 
       # The default smoke would start the server, which exits on the missing DATABASE_URL /
@@ -938,9 +1009,10 @@ jobs:
   # #1201: the row set and its constraints below now live in `scripts/ci/service-images-affected.py`
   # (the single source); this job publishes the rows `classify` selected for the push.
   #
-  # The smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak to
-  # serve, and `--check-lock` runs before configuration is read and fails on contract drift — so
-  # an image that disagrees with the captured lock can never be published.
+  # The default smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak
+  # to serve, and `--check-lock` runs before configuration is read and fails on contract drift. A
+  # service whose lock was retired declares its own `smoke:` (licences: `--print-openapi`,
+  # conveyor#1209).
   #
   # ⛔ A MATRIX ROW MAY ONLY NAME A PACKAGE THAT IS ON `main`. Every absorbed service is merged
   # before it is deployed, so its row lands with (or after) its absorption, never before — a row
@@ -970,6 +1042,7 @@ jobs:
       # workflow carries no second copy). An empty include cannot expand a matrix, so the
       # job-level `if` above skips the job when no row applies — skipped, never red.
       matrix: ${{ fromJSON(needs.classify.outputs.service_matrix) }}
+
     env:
       IMG: conveyor-service:ci
       GH_ACTOR: ${{ github.actor }}
