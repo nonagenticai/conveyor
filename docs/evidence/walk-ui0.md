@@ -1,8 +1,8 @@
 # The F-UI0 record — the nine-floor Bevy world
 
 Measured 2026-12-02 for #1283 (part P1, `bevy/world`) on the reference M4 Pro against the
-artifact of bevy run [46927895265](https://github.com/nonagenticai/conveyor/actions/runs/46927895265)
-(`bevy/world@87be3c46e`), in headed Chrome (`channel: chrome`) under the machine-wide browser
+artifact of bevy run [46933265186](https://github.com/nonagenticai/conveyor/actions/runs/46933265186)
+(`bevy/world@b227efb7f`), in headed Chrome (`channel: chrome`) under the machine-wide browser
 lease: **ANGLE Metal Renderer: Apple M4 Pro, WebGL2, no WebGPU**. Each run was a fresh browser
 and context with the HTTP cache disabled (`Network.setCacheDisabled`); the host pre-compressed
 the wasm and glue, as a real host serves them.
@@ -33,8 +33,8 @@ went **14.52 MB → 10.46 MB gzip**.
 mid-measurement:
 
 ```bash
-FUI0_RUNS=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs     # × 5
-FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs
+FUI0_RUNS=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs     # × 5
+FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs
 ```
 
 - five cold runs; median with min–max
@@ -50,30 +50,34 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs
 
 | Run | cold load → first interactive (ms) | bytes gzip | requests | p50 (ms) | p95 (ms) | long tasks | soak heap (MB) | soak ratio | 20-change heap (MB) | 20-change ratio |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 51 980.7 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.04 | 1.178 | 11.83 | 1.158 |
-| 2 | 51 666.8 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.11 | 1.185 | 11.91 | 1.165 |
-| 3 | 51 673.3 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.00 | 1.174 | 12.56 | 1.229 |
-| 4 | 51 654.4 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.10 | 1.184 | 11.88 | 1.163 |
-| 5 | 51 657.3 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.16 | 1.190 | 11.96 | 1.170 |
+| 1 | 51 755.1 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.13 | 1.187 | 11.91 | 1.166 |
+| 2 | 51 671.2 | 10 438 752 | 2 | 16.7 | 16.8 | 0 | 12.16 | 1.190 | 11.95 | 1.170 |
+| 3 | 51 820.9 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.07 | 1.181 | 11.86 | 1.161 |
+| 4 | 51 611.9 | 10 438 752 | 2 | 16.7 | 16.7 | 0 | 12.13 | 1.187 | 11.93 | 1.167 |
+| 5 | 51 699.2 | 10 438 752 | 2 | 16.7 | 16.8 | 0 | 12.16 | 1.190 | 11.94 | 1.169 |
 
 | Metric | Median (min–max) | Pre-registered ceiling (ADR 0026) | Verdict |
 |---|---|---|---|
 | wasm + glue bytes, gzip | 10 438 752 B | ≤ 6 291 456 B (6.0 MB) | **MISS** (1.66×) |
 | request count | 2 (2–2) | ≤ 6 | PASS |
-| cold load → first interactive | 51 666.8 ms (51 654.4–51 980.7) | ≤ 4 000 ms | **MISS** (12.9×) |
+| cold load → first interactive | 51 699.2 ms (51 611.9–51 820.9) | ≤ 4 000 ms | **MISS** (12.9×) |
 | steady frame p50 | 16.7 ms (16.7–16.7) | ≤ 16.9 ms | PASS (vsync-capped) |
-| steady frame p95 | 16.7 ms (16.7–16.7) | ≤ 33 ms | PASS |
+| steady frame p95 | 16.7 ms (16.7–16.8) | ≤ 33 ms | PASS |
 | long tasks after the first frames | 0 (0–0) | 0 | PASS |
-| heap after 5 minutes | 1.184× first-load (1.174–1.190) | ≤ 1.5× | PASS |
-| heap after 20 floor changes | 1.165× first-load (1.158–1.229) | ≤ 1.5× | PASS |
+| heap after 5 minutes | 1.187× first-load (1.181–1.190) | ≤ 1.5× | PASS |
+| heap after 20 floor changes | 1.167× first-load (1.161–1.170) | ≤ 1.5× | PASS |
 | browser requirement | WebGL2 (ANGLE Metal); no WebGPU | record | recorded |
 | CI release build + bindgen | cold 4 min 12 s; warm 65 s (native 37–48 s) | ≤ 40 min cold; ≤ 10 min cached | PASS |
+
+An earlier five-run set on byte-identical wasm (the artifact of run 46927895265, before the
+docs-only commits) measured within noise of this one: cold load 51 666.8 ms median, soak
+1.184×, 20 floor changes 1.165×. The two independent sets agree; this table is the record.
 
 ## The Go/No-Go
 
 **Two gate rows miss, so under ADR 0026's pre-registered rule the verdict is No-Go: the JS
 client stays and the Bevy build stops.** The engine itself did not miss: every runtime row
-passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.18×/1.17× after
+passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.19×/1.17× after
 five minutes and 20 floor changes (the per-floor load/unload frees; no measurable leak), and the
 artifact is two requests.
 

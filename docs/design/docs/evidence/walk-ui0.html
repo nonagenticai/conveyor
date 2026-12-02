@@ -24,7 +24,7 @@
       >
     </header>
     <main class="doc-body"><h1 id="the-f-ui0-record--the-nine-floor-bevy-world">The F-UI0 record — the nine-floor Bevy world</h1>
-<p>Measured 2026-12-02 for #1283 (part P1, <code>bevy/world</code>) on the reference M4 Pro against the artifact of bevy run <a href="https://github.com/nonagenticai/conveyor/actions/runs/46927895265">46927895265</a> (<code>bevy/world@87be3c46e</code>), in headed Chrome (<code>channel: chrome</code>) under the machine-wide browser lease: <strong>ANGLE Metal Renderer: Apple M4 Pro, WebGL2, no WebGPU</strong>. Each run was a fresh browser and context with the HTTP cache disabled (<code>Network.setCacheDisabled</code>); the host pre-compressed the wasm and glue, as a real host serves them.</p>
+<p>Measured 2026-12-02 for #1283 (part P1, <code>bevy/world</code>) on the reference M4 Pro against the artifact of bevy run <a href="https://github.com/nonagenticai/conveyor/actions/runs/46933265186">46933265186</a> (<code>bevy/world@b227efb7f</code>), in headed Chrome (<code>channel: chrome</code>) under the machine-wide browser lease: <strong>ANGLE Metal Renderer: Apple M4 Pro, WebGL2, no WebGPU</strong>. Each run was a fresh browser and context with the HTTP cache disabled (<code>Network.setCacheDisabled</code>); the host pre-compressed the wasm and glue, as a real host serves them.</p>
 <p>The subject is the reference scene: floor O1 of the nine-floor building (16 rooms), the third-person world, and the room work sheet; the heap row exercises 20 floor changes (ten PageDown/PageUp pairs, ending on O1).</p>
 <h2 id="artifact">Artifact</h2>
 <table>
@@ -56,8 +56,8 @@
 <p>The prune that produced it, measured in this order: the LLVM <strong>name section</strong> was 50,523,518 B of the 100,465,953 B artifact — <code>scripts/ci/strip-wasm.py</code> removes it after <code>wasm-bindgen</code> (idempotent; no index changes). The camera now sets <code>Tonemapping::None</code>, so <code>tonemapping_luts</code> with its ktx2/zstd backends leave the build; <code>bevy_state</code>, <code>bevy_scene</code>, <code>bevy_camera_controller</code> and <code>png</code> were probe-set features the part never used. The artifact went <strong>14.52 MB → 10.46 MB gzip</strong>.</p>
 <h2 id="protocol">Protocol</h2>
 <p><code>crates/walk-game/e2e/fui0.mjs</code>, one run per browser-lease session so the lease never lapses mid-measurement:</p>
-<pre class="bash"><code>FUI0_RUNS=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs     # × 5
-FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
+<pre class="bash"><code>FUI0_RUNS=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs     # × 5
+FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs</code></pre>
 <ul>
 <li>five cold runs; median with min–max</li>
 <li>4× CPU throttling (<code>Emulation.setCPUThrottlingRate</code>) and Slow 4G (1.6 Mbps down / 750 kbps up / 150 ms RTT) for the load metrics only</li>
@@ -85,68 +85,68 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
 <tbody>
 <tr>
 <td>1</td>
-<td>51 980.7</td>
+<td>51 755.1</td>
 <td>10 438 752</td>
 <td>2</td>
 <td>16.7</td>
 <td>16.7</td>
 <td>0</td>
-<td>12.04</td>
-<td>1.178</td>
-<td>11.83</td>
-<td>1.158</td>
-</tr>
-<tr>
-<td>2</td>
-<td>51 666.8</td>
-<td>10 438 752</td>
-<td>2</td>
-<td>16.7</td>
-<td>16.7</td>
-<td>0</td>
-<td>12.11</td>
-<td>1.185</td>
+<td>12.13</td>
+<td>1.187</td>
 <td>11.91</td>
-<td>1.165</td>
+<td>1.166</td>
 </tr>
 <tr>
-<td>3</td>
-<td>51 673.3</td>
+<td>2</td>
+<td>51 671.2</td>
 <td>10 438 752</td>
 <td>2</td>
 <td>16.7</td>
-<td>16.7</td>
-<td>0</td>
-<td>12.00</td>
-<td>1.174</td>
-<td>12.56</td>
-<td>1.229</td>
-</tr>
-<tr>
-<td>4</td>
-<td>51 654.4</td>
-<td>10 438 752</td>
-<td>2</td>
-<td>16.7</td>
-<td>16.7</td>
-<td>0</td>
-<td>12.10</td>
-<td>1.184</td>
-<td>11.88</td>
-<td>1.163</td>
-</tr>
-<tr>
-<td>5</td>
-<td>51 657.3</td>
-<td>10 438 752</td>
-<td>2</td>
-<td>16.7</td>
-<td>16.7</td>
+<td>16.8</td>
 <td>0</td>
 <td>12.16</td>
 <td>1.190</td>
-<td>11.96</td>
+<td>11.95</td>
 <td>1.170</td>
+</tr>
+<tr>
+<td>3</td>
+<td>51 820.9</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>12.07</td>
+<td>1.181</td>
+<td>11.86</td>
+<td>1.161</td>
+</tr>
+<tr>
+<td>4</td>
+<td>51 611.9</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>12.13</td>
+<td>1.187</td>
+<td>11.93</td>
+<td>1.167</td>
+</tr>
+<tr>
+<td>5</td>
+<td>51 699.2</td>
+<td>10 438 752</td>
+<td>2</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>12.16</td>
+<td>1.190</td>
+<td>11.94</td>
+<td>1.169</td>
 </tr>
 </tbody>
 </table>
@@ -174,7 +174,7 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
 </tr>
 <tr>
 <td>cold load → first interactive</td>
-<td>51 666.8 ms (51 654.4–51 980.7)</td>
+<td>51 699.2 ms (51 611.9–51 820.9)</td>
 <td>≤ 4 000 ms</td>
 <td><strong>MISS</strong> (12.9×)</td>
 </tr>
@@ -186,7 +186,7 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
 </tr>
 <tr>
 <td>steady frame p95</td>
-<td>16.7 ms (16.7–16.7)</td>
+<td>16.7 ms (16.7–16.8)</td>
 <td>≤ 33 ms</td>
 <td>PASS</td>
 </tr>
@@ -198,13 +198,13 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
 </tr>
 <tr>
 <td>heap after 5 minutes</td>
-<td>1.184× first-load (1.174–1.190)</td>
+<td>1.187× first-load (1.181–1.190)</td>
 <td>≤ 1.5×</td>
 <td>PASS</td>
 </tr>
 <tr>
 <td>heap after 20 floor changes</td>
-<td>1.165× first-load (1.158–1.229)</td>
+<td>1.167× first-load (1.161–1.170)</td>
 <td>≤ 1.5×</td>
 <td>PASS</td>
 </tr>
@@ -222,8 +222,9 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-results.json node fui0.mjs</code></pre>
 </tr>
 </tbody>
 </table>
+<p>An earlier five-run set on byte-identical wasm (the artifact of run 46927895265, before the docs-only commits) measured within noise of this one: cold load 51 666.8 ms median, soak 1.184×, 20 floor changes 1.165×. The two independent sets agree; this table is the record.</p>
 <h2 id="the-gono-go">The Go/No-Go</h2>
-<p><strong>Two gate rows miss, so under ADR 0026's pre-registered rule the verdict is No-Go: the JS client stays and the Bevy build stops.</strong> The engine itself did not miss: every runtime row passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.18×/1.17× after five minutes and 20 floor changes (the per-floor load/unload frees; no measurable leak), and the artifact is two requests.</p>
+<p><strong>Two gate rows miss, so under ADR 0026's pre-registered rule the verdict is No-Go: the JS client stays and the Bevy build stops.</strong> The engine itself did not miss: every runtime row passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.19×/1.17× after five minutes and 20 floor changes (the per-floor load/unload frees; no measurable leak), and the artifact is two requests.</p>
 <p>Both misses are transfer size, and the two ceilings cannot both hold for any non-trivial wasm: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load, 7.5× the 4 000 ms row (even read at a 4 Mbps "Slow 4G", 6 MB is 12 s — still 3× the row); a build that meets 4 000 ms would have to be ≈ 0.8 MB. The measured 10.44 MB gives the measured 51.7 s. The ADR's basis text ("the wasm is a lazy asset, never in the sign-in path") and its 4 s row were written independently of its byte ceiling.</p>
 <p>Consequently, this record does not decide the programme: it decides the pre-registered rule. Either the rule stands (No-Go; the JS client stays) or change control re-baselines the two transfer gates to a wasm reality — e.g. bytes ≤ 12 MB and cold load ≤ 60 s on Slow 4G, with the wasm lazy and outside the sign-in path — in which case this exact build passes every row as measured. Both the measured numbers and the inconsistency are recorded here so that decision is made with them, not around them.</p>
 </main>

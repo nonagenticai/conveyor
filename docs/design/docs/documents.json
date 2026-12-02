@@ -276,8 +276,8 @@
       "path": "docs/decisions/0026-nine-floor-renderer.html",
       "source": "docs/decisions/0026-nine-floor-renderer.md",
       "section": "Decisions",
-      "sha256": "857f654f2954e3603c06ad0f318a03a410fcc198129ce3f1a0232346240bb00f",
-      "bytes": 12803,
+      "sha256": "27600e6fff6b0598f37463450f786458853290ffc68df4b656e1ceb348db8857",
+      "bytes": 13024,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
     },
     {
@@ -7314,8 +7314,8 @@
       "path": "docs/evidence/walk-ui0.html",
       "source": "docs/evidence/walk-ui0.md",
       "section": "Evidence",
-      "sha256": "272b2747ad7abf57e16f9e0a7dc9f9d91ac7f0725cbcd7ccdef8fc833b7fa5dc",
-      "bytes": 5286,
+      "sha256": "f9ca0a6c730a972690cf1b5e6e2cf1be2588771679fd80ecc37e93807f6e572f",
+      "bytes": 5555,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-ui0.md"
     },
     {

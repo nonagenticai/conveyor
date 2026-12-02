@@ -161,13 +161,17 @@ Five cold runs, median (min–max), measured against this ADR's pre-registration
 |---|---|---|---|
 | wasm + glue bytes, gzip | 10 438 752 B | ≤ 6 291 456 B | **MISS** (1.66×) |
 | request count | 2 | ≤ 6 | PASS |
-| cold load → first interactive (4× CPU, Slow 4G) | 51 666.8 ms (51 654.4–51 980.7) | ≤ 4 000 ms | **MISS** (12.9×) |
+| cold load → first interactive (4× CPU, Slow 4G) | 51 699.2 ms (51 611.9–51 820.9) | ≤ 4 000 ms | **MISS** (12.9×) |
 | steady frame p50 / p95 | 16.7 / 16.7 ms | ≤ 16.9 / ≤ 33 ms | PASS |
 | long tasks over 50 ms after the first frames | 0 | 0 | PASS |
-| heap after 5 minutes | 1.184× first-load (1.174–1.190) | ≤ 1.5× | PASS |
-| heap after 20 floor changes | 1.165× first-load (1.158–1.229) | ≤ 1.5× | PASS |
+| heap after 5 minutes | 1.187× first-load (1.181–1.190) | ≤ 1.5× | PASS |
+| heap after 20 floor changes | 1.167× first-load (1.161–1.170) | ≤ 1.5× | PASS |
 | browser requirement | WebGL2; no WebGPU | record | recorded |
 | CI release build + bindgen | cold 4 min 12 s; warm 65 s | ≤ 40 min cold; ≤ 10 min cached | PASS |
+
+A second five-run set on the same bytes (before the docs-only commits) measured within noise
+(load 51 666.8 ms, soak 1.184×, changes 1.165×); the two sets agree. The full per-run record is
+`docs/evidence/walk-ui0.md`.
 
 **The verdict under this ADR's rule is No-Go**: two Gate rows miss, and the rule says a miss on
 any Gate row stops the Bevy build and keeps the JS client.
