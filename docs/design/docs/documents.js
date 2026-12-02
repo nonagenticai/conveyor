@@ -348,8 +348,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/data/conformance.html",
       "source": "docs/design/data/conformance.md",
       "section": "Design",
-      "sha256": "81bb184c1b8c773912e0491a651b2102097cc2064e12f81f4a4d027b42fb61bf",
-      "bytes": 2391,
+      "sha256": "4389b22f5f1cc1627914cbe65f50b220456cd184e952ff78a1b020855a31630a",
+      "bytes": 2604,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/data/conformance.md"
     },
     {
@@ -744,8 +744,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/conformance-gap-register.html",
       "source": "docs/evidence/conformance-gap-register.md",
       "section": "Evidence",
-      "sha256": "81bb184c1b8c773912e0491a651b2102097cc2064e12f81f4a4d027b42fb61bf",
-      "bytes": 2391,
+      "sha256": "4389b22f5f1cc1627914cbe65f50b220456cd184e952ff78a1b020855a31630a",
+      "bytes": 2604,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/conformance-gap-register.md"
     },
     {
@@ -7764,8 +7764,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/asset-authoring.html",
       "source": "docs/plans/asset-authoring.md",
       "section": "Plans",
-      "sha256": "de7c71f0e59295dfff97e0f2c1f46682966962e8deaa123c6dcc7b2bd170866a",
-      "bytes": 16250,
+      "sha256": "fcbacbeccb452ec7b026fc52d8aa3142ea84559b4193ce6db8904c2762658016",
+      "bytes": 15098,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },
     {

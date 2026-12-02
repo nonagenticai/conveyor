@@ -306,10 +306,11 @@
           1259,
           1283,
           1288,
-          1308
+          1308,
+          1317
         ],
-        "open": 5,
-        "ready": 0,
+        "open": 6,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -1687,18 +1688,17 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 5,
+        "claimed": 4,
         "numbers": [
           34,
           1235,
           1274,
-          1277,
           1285,
           1293,
           1304,
           1312
         ],
-        "open": 7,
+        "open": 6,
         "ready": 1,
         "unknown": 0
       }
@@ -2359,17 +2359,16 @@
       "track": "v2",
       "tranche": 5,
       "units": {
-        "blocked": 2,
-        "claimed": 1,
+        "blocked": 1,
+        "claimed": 0,
         "numbers": [
           1070,
           1182,
           1183,
-          1194,
           1256
         ],
-        "open": 4,
-        "ready": 0,
+        "open": 3,
+        "ready": 1,
         "unknown": 0
       }
     },

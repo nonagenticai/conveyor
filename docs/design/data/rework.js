@@ -1,6 +1,6 @@
 window.CONVEYOR_REWORK = {
   "generated_at": "2026-12-02T16:52:06.552183+00:00",
-  "git_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+  "git_sha": "1a7d1b6552ab41b919c5a28263dccb3737db2f1f",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check project_in_unauthorised_tranche:T12",

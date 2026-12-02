@@ -3,15 +3,444 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-02T16:57:42Z"
+    "generated_at": "2026-12-02T21:00:53Z"
   },
   "issues": [
+    {
+      "number": 1317,
+      "title": "runtime: the lease, the build identity and the driving job \u2014 U5",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1317",
+      "updatedAt": "2026-12-02T20:58:09Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        },
+        {
+          "name": "GEMBA-WALK",
+          "color": "1D76DB"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a platform operator, I want the lease, the driving job and the build identity readable in the app and the walk, so that a running or stalled delivery can be inspected where it is rather than reconstructed from logs.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a live lease lists its deadline, attempts and runner",
+            "part": "P1",
+            "given": [
+              "a claimed job with a lease and one runner attempt"
+            ],
+            "when": [
+              "workers.leases is invoked"
+            ],
+            "then": [
+              "the row carries its lease_until, attempts and the attempt's image and status",
+              "the response contains no lease_token field"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "an expired lease is not a live lease",
+            "part": "P1",
+            "given": [
+              "a job whose lease has expired and no renewal"
+            ],
+            "when": [
+              "workers.leases is invoked"
+            ],
+            "then": [
+              "the row is absent from the live page"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "a run's driving job names the run",
+            "part": "P1",
+            "given": [
+              "a claimed run.execute job for a run"
+            ],
+            "when": [
+              "workers.leases is invoked"
+            ],
+            "then": [
+              "the row carries that run's id"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the read reports the process's build",
+            "part": "P2",
+            "given": [
+              "CONVEYOR_GIT_SHA and CONVEYOR_BUILD_TIME in the process environment"
+            ],
+            "when": [
+              "the runtime read is invoked"
+            ],
+            "then": [
+              "the build object carries exactly those values"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "an unset variable is null, not a guess",
+            "part": "P2",
+            "given": [
+              "the environment variables absent"
+            ],
+            "when": [
+              "the runtime read is invoked"
+            ],
+            "then": [
+              "the build fields are null and the read still answers 200"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the driving job travels with the run",
+            "part": "P3",
+            "given": [
+              "a run whose run.execute job is claimed"
+            ],
+            "when": [
+              "runs.get is invoked"
+            ],
+            "then": [
+              "its output carries the job's id, status and lease deadline"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "a run with no task is null, never a fabricated job",
+            "part": "P3",
+            "given": [
+              "a run with no matching job"
+            ],
+            "when": [
+              "runs.get is invoked"
+            ],
+            "then": [
+              "the job field is null and the run still renders"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the app's Workers tab lists a lease and the build",
+            "part": "P4",
+            "given": [
+              "a claimed job and a build in the environment"
+            ],
+            "when": [
+              "/settings/admin's Workers tab loads"
+            ],
+            "then": [
+              "it lists the lease and the build sha and time"
+            ]
+          },
+          {
+            "key": "P4.2",
+            "name": "the walk's runtime surface lists them",
+            "part": "P4",
+            "given": [
+              "the same tenant"
+            ],
+            "when": [
+              "the walk's runtime surface loads"
+            ],
+            "then": [
+              "it lists the lease and the build, and a refused read is the problem panel"
+            ]
+          },
+          {
+            "key": "P4.3",
+            "name": "an absent action is a named gap, not an empty table",
+            "part": "P4",
+            "given": [
+              "a role whose manifest lacks the lease read"
+            ],
+            "when": [
+              "either surface loads"
+            ],
+            "then": [
+              "the table is absent and the surface names the read"
+            ]
+          },
+          {
+            "key": "P5.1",
+            "name": "the registry mirrors agree",
+            "part": "P5",
+            "given": [
+              "the new runtime read"
+            ],
+            "when": [
+              "the registry invariants and the lock check run"
+            ],
+            "then": [
+              "the registry count, the api literal, the parity samples and the dump agree"
+            ]
+          },
+          {
+            "key": "P5.2",
+            "name": "the census is re-frozen",
+            "part": "P5",
+            "given": [
+              "the new read"
+            ],
+            "when": [
+              "the walk coverage freeze runs"
+            ],
+            "then": [
+              "the census carries the new action count and the walk test's pins match it"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "a new read, two additive outputs and two client panels; no `blocked-by`; the mirrors are regenerated at merge.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (lease, build and job visible); the action name and the output shapes settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "a stalled or live delivery is inspected where it runs; the build identity names the code of record.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@86adde91b`, every file named, the tables and the screens cited.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; no migration.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a `Verify:`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.2",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.3",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P5.1",
+            "evidence": "pending",
+            "evidenced": true
+          },
+          {
+            "scenario": "P5.2",
+            "evidence": "pending",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1313,
+      "title": "programme: the last tranche can be closed by its review \u2014 stop is not a terminal close",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1313",
+      "updatedAt": "2026-12-02T17:03:04Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme manager, I want the last tranche's review to close it terminally, so that ending the programme does not retro-invalidate the prior continue or red every closed project in the last tranche.",
+        "scenarios": [
+          {
+            "key": "TC.1",
+            "name": "a terminal close on the last tranche",
+            "part": "P1",
+            "given": [
+              "a programme whose last tranche has a green exit and no next tranche"
+            ],
+            "when": [
+              "the end-of-tranche review records its terminal decision"
+            ],
+            "then": [
+              "the tranche state is closed",
+              "no next tranche is required or created"
+            ]
+          },
+          {
+            "key": "TC.2",
+            "name": "a non-terminal tranche keeps its existing transitions",
+            "part": "P1",
+            "given": [
+              "a tranche that is not the last one"
+            ],
+            "when": [
+              "the review decides continue, pause or stop"
+            ],
+            "then": [
+              "the existing next-tranche authorisation and state transitions are unchanged"
+            ]
+          },
+          {
+            "key": "TC.3",
+            "name": "the tranche-13 record with a terminal close",
+            "part": "P2",
+            "given": [
+              "tranche 13 recorded closed by its terminal review and T12 closed in it"
+            ],
+            "when": [
+              "the conformance audit runs on the record"
+            ],
+            "then": [
+              "neither tranche_review_without_authorisation nor project_in_unauthorised_tranche is raised for this cause"
+            ]
+          },
+          {
+            "key": "TC.4",
+            "name": "the strict publish after the terminal close",
+            "part": "P3",
+            "given": [
+              "the terminal close is live on tranche 13"
+            ],
+            "when": [
+              "the strict publish runs with the baseline"
+            ],
+            "then": [
+              "the two entries are named stale by --stale-baseline-check",
+              "the accepted baseline carries no entry for this cause"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the model fix lands without another unit's files. The record reconciliation (P3) executes after P1/P2 are live.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the last tranche closes terminally and the audit accepts it) is fixed; the decision's name and the store/audit split settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "ending the programme stops manufacturing a false P0 on its own closed member project.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@a4eba0ce3`; `review_tranche_tx`, `tranche_authorisation` and `project_tranche` are named; the live record and review ids are known.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one state transition, one audit rule, one record reconciliation; no UI.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "TC.1\u2013TC.4 by the store tests, the audit self-test/fixture and the strict publish.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "TC.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TC.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TC.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TC.4",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
     {
       "number": 1312,
       "title": "architecture: the programme's three delivery processes are published BPMN process flows on SPEC-V2",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1312",
-      "updatedAt": "2026-12-02T16:42:26Z",
+      "updatedAt": "2026-12-02T17:12:56Z",
       "labels": [
         {
           "name": "unit",
@@ -186,17 +615,18 @@
           },
           {
             "key": "P4.2",
-            "name": "the register and design pack record the determination",
+            "name": "the register and the live coverage record the determination",
             "part": "P4",
             "given": [
               "the regenerated docs/plans/asset-authoring.md"
             ],
             "when": [
-              "the register is read at row 34"
+              "the register is read at row 34 and the live coverage is read"
             ],
             "then": [
-              "the three process_flow keys are authored and backed",
               "the determination names BPMN required with the cited sources",
+              "the process_flow key is authored and evidenced",
+              "the live coverage marks process_flow backed for SPEC-V2",
               "build-docs.py --check and model-artefacts.py --coverage --check exit 0"
             ]
           },
@@ -229,6 +659,36 @@
               "the evidence README lists every discrepancy found, with its evidence and disposition",
               "no discrepancy outside this unit's files is repaired inside it",
               "no-private-refs.sh over the new sources and evidence exits 0"
+            ]
+          },
+          {
+            "key": "P6.1",
+            "name": "two process flows of one type pass the check and a duplicate key is refused",
+            "part": "P6",
+            "given": [
+              "a project with two process bindings of type process_flow and distinct authoring keys"
+            ],
+            "when": [
+              "the harness checks the project"
+            ],
+            "then": [
+              "no second-binding problem is reported",
+              "a binding that reuses the other's authoring_key is refused"
+            ]
+          },
+          {
+            "key": "P6.2",
+            "name": "the live measure reads the steps and the verify ignores sibling artefacts",
+            "part": "P6",
+            "given": [
+              "the three approved process_flow rows on SPEC-V2"
+            ],
+            "when": [
+              "the live coverage and the project verify run"
+            ],
+            "then": [
+              "--coverage --live marks process_flow backed for SPEC-V2",
+              "--verify --project SPEC-V2 reports three OK and no un-retired prose row"
             ]
           }
         ],
@@ -267,68 +727,78 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`check SPEC-V2: ok`, exit 0 at `35346fe9b`",
+            "evidenced": true
           },
           {
             "scenario": "P1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`plan SPEC-V2: no writes`; the plan named the three processes and three artefacts",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "ingest responses: procedure `01a237a6-0da7\u2026`, `01a237a6-a020\u2026`, `01a237a7-1e7e\u2026`; source assets `01a237a6-0d09\u2026`, `01a237a6-9f80\u2026`, `01a237a7-1dd8\u2026`",
+            "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`valid: true` for all three; no step-graph or tool-request failure",
+            "evidenced": true
           },
           {
             "scenario": "P2.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "each source read back approved; the reviewer is the designated `conveyor-approver` seat under the standing delegation",
+            "evidenced": true
           },
           {
             "scenario": "P2.4",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "approvals `01a237a8-64b2\u2026`, `01a237a8-7c11\u2026`, `01a237a8-93ef\u2026` approved with a **human** decision; each `procedures.publish` succeeded and read back published",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`OK process_flow` \u00d73, exit 0; artefacts `01a237aa-0fdc\u2026`, `01a237aa-c726\u2026`, `01a237ab-c400\u2026`; meta carries renderer `none`, process/source/procedure ids, converter `bpmn@1`",
+            "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "entries 20 / 15 / 19, one per step, no gap or duplicate; each value carries the element id",
+            "evidenced": true
           },
           {
             "scenario": "P3.3",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the composed step-table documents carry 20 / 15 / 19 rows in procedure order; each row names the ordinal, action text and `computed`",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "three second applies: `writes=0`; no artefact version changed",
+            "evidenced": true
           },
           {
             "scenario": "P4.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "register row 34 determination `uml: not required; bpmn: required (process_flow)`; `--coverage --check` matches (114 typed, 20 backed); `check-docs: 931 sources, 0 failure(s)`; live coverage `backed: [\"process_flow\"]`",
+            "evidenced": true
           },
           {
             "scenario": "P5.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`docs/evidence/asset-authoring/spec-v2/` holds the act dirs, `verify-final.txt`, `coverage-live-spec-v2.txt`, the three idempotence logs, the approvals receipts and `README.md`",
+            "evidenced": true
           },
           {
             "scenario": "P5.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "README names four discrepancies; `no-private-refs.sh` \u2192 `OK: no private infrastructure references in 12705 tracked files (44 allowlisted)`",
+            "evidenced": true
+          },
+          {
+            "scenario": "P6.1",
+            "evidence": "`self-test: ok` with the new two-process fixture and the duplicate-key refusal",
+            "evidenced": true
+          },
+          {
+            "scenario": "P6.2",
+            "evidence": "`--coverage --live` reads SPEC-V2 `backed: [\"process_flow\"]`; `--verify` reports three OK with no prose-row failure",
+            "evidenced": true
           }
         ]
       }
@@ -338,7 +808,7 @@
       "title": "improve: the coach queue, the lesson reads and the kata topic \u2014 U10",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1308",
-      "updatedAt": "2026-12-02T16:46:30Z",
+      "updatedAt": "2026-12-02T20:43:33Z",
       "labels": [
         {
           "name": "unit",
@@ -813,7 +1283,7 @@
       "title": "architecture: author DESIGN-PUBLISH's model-backed ArchiMate diagrams",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1304",
-      "updatedAt": "2026-12-02T16:46:23Z",
+      "updatedAt": "2026-12-02T20:43:29Z",
       "labels": [
         {
           "name": "unit",
@@ -1433,7 +1903,7 @@
       "title": "release: the delivery standard is visible live in the game and studio",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1293",
-      "updatedAt": "2026-12-02T16:46:44Z",
+      "updatedAt": "2026-12-02T17:06:37Z",
       "labels": [
         {
           "name": "unit",
@@ -2149,7 +2619,7 @@
       "title": "walk: the Bevy game UI build \u2014 the crate, the nine-floor world and the F-UI0 gate",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1283",
-      "updatedAt": "2026-12-02T16:21:39Z",
+      "updatedAt": "2026-12-02T17:27:03Z",
       "labels": [
         {
           "name": "unit",
@@ -2691,9 +3161,9 @@
     {
       "number": 1277,
       "title": "architecture: author T17's model-backed ArchiMate diagrams",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1277",
-      "updatedAt": "2026-12-02T16:54:10Z",
+      "updatedAt": "2026-12-02T18:42:33Z",
       "labels": [
         {
           "name": "unit",
@@ -4095,7 +4565,7 @@
       "title": "walk: presence and live run interaction \u2014 stop, nudge and agent-to-agent (U2)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1259",
-      "updatedAt": "2026-12-02T16:41:41Z",
+      "updatedAt": "2026-12-02T20:13:07Z",
       "labels": [
         {
           "name": "unit",
@@ -4286,47 +4756,47 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "the design record exists and names every element",
+            "evidence": "exit 0 at c0b4c8071: the doc names the store, stream, boundary and bound",
             "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "the presence test passes at the PR head",
+            "evidence": "7 passed; 0 failed at c0b4c8071",
             "evidenced": true
           },
           {
             "scenario": "P2.2",
-            "evidence": "the stream test passes at the PR head",
+            "evidence": "6 passed; 0 failed at c0b4c8071",
             "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "the stop test passes at the PR head",
+            "evidence": "10 passed; 0 failed at c0b4c8071",
             "evidenced": true
           },
           {
             "scenario": "P3.2",
-            "evidence": "the nudge test passes at the PR head",
+            "evidence": "10 passed; 0 failed at c0b4c8071",
             "evidenced": true
           },
           {
             "scenario": "P3.3",
-            "evidence": "the refusal test passes at the PR head",
+            "evidence": "10 passed; 0 failed at c0b4c8071",
             "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "the collaboration test passes at the PR head",
+            "evidence": "7 passed; 0 failed at c0b4c8071 (`--test messages`: the seat note lands in the thread and no decision row is written; #1169 delivered the layer)",
             "evidenced": true
           },
           {
             "scenario": "P5.1",
-            "evidence": "both specs pass at the PR head",
+            "evidence": "web 1 passed / walk 1 passed against real servers at 368a295f7; the specs run in CI (E2E_PRESENCE_CLAIM wired at bf9aae776)",
             "evidenced": true
           },
           {
             "scenario": "P6.1",
-            "evidence": "both checks exit 0 at the PR head",
+            "evidence": "677 actions consistent; coverage and walk-coverage --check 0; standards pack current at c0b4c8071",
             "evidenced": true
           }
         ]
@@ -8558,7 +9028,7 @@
       "title": "kata: derived state belongs to the build \u2014 stage 2, the design pack",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1215",
-      "updatedAt": "2026-12-02T16:10:24Z",
+      "updatedAt": "2026-12-02T20:50:13Z",
       "labels": [
         {
           "name": "unit",
@@ -9111,7 +9581,7 @@
       "title": "record: the served record is derived from live state by event, not a scheduled republish",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1212",
-      "updatedAt": "2026-12-02T16:57:23Z",
+      "updatedAt": "2026-12-02T20:43:32Z",
       "labels": [
         {
           "name": "unit",
@@ -10751,9 +11221,9 @@
     {
       "number": 1194,
       "title": "organisation: one human, every seat \u2014 the chain resolves benefits accountability (T20 U7)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1194",
-      "updatedAt": "2026-12-02T16:55:55Z",
+      "updatedAt": "2026-12-02T20:03:50Z",
       "labels": [
         {
           "name": "unit",
@@ -10942,47 +11412,47 @@
         "dod": [
           {
             "scenario": "U7.1",
-            "evidence": "14 passed; 0 failed at 5137c3140",
+            "evidence": "14 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.2",
-            "evidence": "14 passed; 0 failed at 5137c3140",
+            "evidence": "14 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.3",
-            "evidence": "14 passed; 0 failed at 5137c3140",
+            "evidence": "14 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.4",
-            "evidence": "14 passed; 0 failed at 5137c3140",
+            "evidence": "14 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.5",
-            "evidence": "15 passed; 0 failed at 5137c3140",
+            "evidence": "15 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.6",
-            "evidence": "15 passed; 0 failed at 5137c3140",
+            "evidence": "15 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.7",
-            "evidence": "15 passed; 0 failed at 5137c3140",
+            "evidence": "15 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.8",
-            "evidence": "15 passed; 0 failed at 5137c3140",
+            "evidence": "15 passed; 0 failed at b2e147b4a",
             "evidenced": true
           },
           {
             "scenario": "U7.9",
-            "evidence": "675 actions consistent; coverage + walk-coverage --check 0; seed_programme 6 passed at 5137c3140",
+            "evidence": "675 actions consistent; coverage + walk-coverage --check 0; seed_programme 6 passed at b2e147b4a",
             "evidenced": true
           }
         ]
@@ -12266,15 +12736,15 @@
       "title": "organisation: the chart, RACI and seat destinations in the web and the walk (T20 U5)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1182",
-      "updatedAt": "2026-12-01T20:40:16Z",
+      "updatedAt": "2026-12-02T20:04:14Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:ready",
+          "color": "0E8A16"
         },
         {
           "name": "programme",
