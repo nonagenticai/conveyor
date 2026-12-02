@@ -237,6 +237,8 @@ The remaining work after C, with the same standard: one issue, one branch, one P
 | U2 | #1098 | the live publish: every package carries the four artefacts, and the pack carries `work.progress` | merged (#1131, `66b9479f5`) |
 | U3 | #1099 | runs and steps carry the scenario keys they execute and verify | merged (#1134, `6043705ba`) |
 | U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | merged (#1146, `934628f27`) |
+| U5 | #1160 | a work-package page resolves only its own register package (the materialiser's key, never rule equality) | merged (#1161, `811b15874`) |
+| U6 | #1191 | the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs | in flight |
 
 **Live acceptance, measured 2026-12-01** against the deployed snapshot (`git_sha 9c3298876`,
 `deployed_at 2026-12-01T12:34Z`):
@@ -252,9 +254,14 @@ The remaining work after C, with the same standard: one issue, one branch, one P
 - Live `work.runs` carry `scenario_keys` and `work_package_spec_version` (empty until a spec-bound
   run).
 
-**Residual, recorded not invented:** `#1160` fixes the work-package resolver matching a register
+**Residual — the fourth round.** `#1160` fixed the work-package resolver matching a register
 package by rule rather than by the materialiser's key (observed live: the `[programme]` card
-rendering the GEMBA-WALK package). Two external observations stay open: the issues registry's file
-fallback (`source: file, stale: true`, #1145) and `delivery.json`'s zero unit rows (no
-`development_project` rows are published; the unit page states it honestly). The deployed design
-pack was the acceptance for U1–U4: a merge is not that proof; the image roll is.
+rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in
+`check-console`. `#1191` closes the remaining gap at the card level: the snapshot publishes each
+card's `work_package_spec` read (`work.cards[].spec` — story, parsed scenarios, INVEST rows and
+derived DoD), the studio's L4 page renders it, and the four PLATFORM work packages carry live
+specs. One observation stays open and belongs to another lane: `delivery.json`'s zero unit rows
+(no `development_project` rows are published; the unit page states it honestly). The issues
+registry's file fallback (#1145) was fixed by the Link-aware sweep and serves `source: github`
+measured 2026-12-01. The deployed design pack was the acceptance for U1–U4: a merge is not that
+proof; the image roll is.

@@ -42,33 +42,37 @@ else bad(`game.html is only ${bytes} bytes`);
 if (/<title>[^<]*Gemba Walk/i.test(game)) ok("the page is the Gemba Walk game");
 else bad("the page title does not name the Gemba Walk");
 
+// The nine-floor page (2026-12-01) is a different implementation from the retired single-floor
+// mock, so this list holds ITS invariants. The retired #1129/#1146 project-room markers
+// (cardProgress, the project/tranche/programme rollups, projectTimeline, done_unproven,
+// scenario_keys, "Work package spec", kanbanBoard), the wallState/portfolioRegister load-order
+// check and the project Kanban variants no longer describe the page. The client still owes those
+// destination features (SPEC §4, the parity matrix) — the mock is a design reference, not the
+// client — and the gap is recorded in the GEMBA-WALK plan's mock row.
 for (const marker of [
-  "cardProgress",
-  "projectRollup",
-  "trancheRollup",
-  "programmeRollup",
-  "projectTimeline",
-  "done_unproven",
-  "scenario_keys",
-  "Work package spec",
-  // #1129: each project's plan and board sit together. `kanbanBoard` is the one project-scoped
-  // board renderer, used by the Kanban room, the Project room and the portfolio project sheet.
-  "kanbanBoard",
-  'data-board="project"',
-  "Kanban · ",
-  "PROJECT KANBAN",
-  "kanbanBoard(p)+form('newCard'",
+  "const census={",
+  "Strategic floor 2",
+  "Strategic floor 1",
+  "Tactical floor 2",
+  "Tactical floor 1",
+  "Operations floor 2",
+  "Operations floor 1",
+  "Kata tower",
+  "Andon cord",
+  "walkTick",
+  "walkFrame",
+  "startLift",
+  "takeRole",
+  "setupGL",
 ]) {
   if (game.includes(marker)) ok(`carries ${marker}`);
   else bad(`missing ${marker}`);
 }
 
-// The load-order regression from #160: the register read wallState before it existed. The fixed
-// page initialises wallState first; a file that regresses fails here.
-const wall = game.indexOf("const wallState=");
-const register = game.indexOf("const portfolioRegister=buildRegister()");
-if (wall >= 0 && register > wall) ok("the derived register initialises after wallState");
-else bad("the derived register does not initialise after wallState (load-order regression)");
+// The embedded census is the frozen 56-route census.
+const patterns = (game.match(/"pattern":/g) || []).length;
+if (patterns >= 56) ok(`embeds the census (${patterns} route patterns)`);
+else bad(`embeds only ${patterns} census route patterns; the frozen census has 56`);
 
 const external = [
   [/<script[^>]+\bsrc\s*=\s*["']https?:/i, "script"],

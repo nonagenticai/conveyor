@@ -2577,7 +2577,10 @@ async fn invoke_external(
     let (status, body) = match result {
         Err(_) => return failure(ActionError::timeout(call.name, timeout_ms), false).await,
         Ok(Err(error)) => {
-            tracing::warn!(%error, action = call.name, "external call failed");
+            // Debug, not Display: reqwest's Display is the generic "error sending request for
+            // url (...)"; the Debug form carries the source chain (connect vs send vs reset),
+            // which is the only evidence that tells a refused connection from a lost one (gh #476).
+            tracing::warn!(error = ?error, action = call.name, "external call failed");
             // Distinct from `upstream_failed`: the service never ANSWERED, so a caller cannot
             // tell a refused connection from a reset after delivery. It must not retry this the
             // way it retries a 5xx (the request may already have been served and billed).

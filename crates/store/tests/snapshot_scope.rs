@@ -233,6 +233,36 @@ async fn fixture() -> (common::TestDb, Fixture) {
         tx.commit().await.expect("commit the bare project");
         bare.id
     };
+    // #1191: the initiative's card carries a work-package spec — the story, a Gherkin feature
+    // with a `@verify` scenario and the six INVEST criteria — so the public pack can carry it.
+    // The bound and incident cards stay spec-less: a card with no spec must publish none.
+    {
+        let mut tx = store::begin_scoped(&db.owner, tenant)
+            .await
+            .expect("scoped tx");
+        store::work_package_spec::upsert_tx(
+            &mut tx,
+            tenant,
+            initiative_card,
+            &store::work_package_spec::NewWorkPackageSpec {
+                story_persona: "a programme owner".to_owned(),
+                story_action: "read the work package's spec".to_owned(),
+                story_benefit: "the public record shows the delivery standard".to_owned(),
+                feature: SPEC_FEATURE.to_owned(),
+                dor: serde_json::json!({
+                    "independent": {"met": true, "evidence": "no dependency"},
+                    "negotiable": {"met": true, "evidence": "the layout settles at delivery"},
+                    "valuable": {"met": true, "evidence": "the gap is the missing panel"},
+                    "estimable": {"met": true, "evidence": "the baseline and files are named"},
+                    "small": {"met": true, "evidence": "one card, one projection"},
+                    "testable": {"met": true, "evidence": "@verify=SPEC.1"},
+                }),
+            },
+        )
+        .await
+        .expect("insert the work-package spec");
+        tx.commit().await.expect("commit the spec");
+    }
     (
         db,
         Fixture {
@@ -583,4 +613,97 @@ async fn the_work_section_carries_the_scenario_binding() {
         serde_json::json!(["the-first-part"]),
         "the step's keys reach the public work section"
     );
+}
+
+/// The authored feature the initiative card carries (#1191): one tagged scenario.
+const SPEC_FEATURE: &str = "Feature: the published spec
+
+  @verify=SPEC.1
+  Scenario: the spec is published
+    Given a card with a spec
+    When the snapshot is assembled
+    Then the card row carries it
+";
+
+/// #1191 (SPEC_V2 §5.8): the public pack carries a work package's spec — the story, its parsed
+/// scenarios with their `@verify` ids, the six INVEST rows and one derived DoD row per
+/// scenario — and a card without one carries none, never another card's.
+#[tokio::test]
+async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
+    let (db, f) = fixture().await;
+    let data = snapshot(&db, f.tenant).await;
+    let cards = data.work["cards"].as_array().expect("cards");
+    let card_row = |id: Uuid| {
+        cards
+            .iter()
+            .find(|row| row.get("id").and_then(Value::as_str) == Some(id.to_string().as_str()))
+            .cloned()
+            .expect("the card is public")
+    };
+
+    let spec = card_row(f.initiative_card)
+        .get("spec")
+        .cloned()
+        .expect("the initiative card carries its spec");
+    assert_eq!(
+        spec["story"]["persona"],
+        serde_json::json!("a programme owner"),
+        "the story's persona clause is published"
+    );
+    assert_eq!(
+        spec["story"]["action"],
+        serde_json::json!("read the work package's spec"),
+        "the story's action clause is published"
+    );
+    assert_eq!(
+        spec["story"]["benefit"],
+        serde_json::json!("the public record shows the delivery standard"),
+        "the story's benefit clause is published"
+    );
+    assert_eq!(
+        spec["feature"],
+        serde_json::json!(SPEC_FEATURE),
+        "the authored feature is published verbatim"
+    );
+    let scenarios = spec["scenarios"].as_array().expect("the parsed scenarios");
+    assert_eq!(scenarios.len(), 1, "one scenario parsed");
+    assert_eq!(
+        scenarios[0]["key"],
+        serde_json::json!("the-spec-is-published"),
+        "the scenario key is the stable slug"
+    );
+    assert_eq!(
+        scenarios[0]["verify"],
+        serde_json::json!("SPEC.1"),
+        "the scenario carries its @verify id"
+    );
+    assert_eq!(
+        scenarios[0]["given"],
+        serde_json::json!(["a card with a spec"]),
+        "the scenario's Given step is published as typed fields"
+    );
+    assert!(
+        spec["dor"].get("independent").is_some(),
+        "the INVEST rows are published: {}",
+        spec["dor"]
+    );
+    let dod = spec["dod"].as_array().expect("the derived DoD");
+    assert_eq!(dod.len(), 1, "one DoD row per scenario");
+    assert_eq!(
+        dod[0]["scenario"],
+        serde_json::json!("the-spec-is-published"),
+        "the DoD row names the scenario key"
+    );
+    assert_eq!(
+        dod[0]["verified"],
+        serde_json::json!(false),
+        "no approved card_done evidence verifies it yet"
+    );
+
+    for other in [f.bound_card, f.initiative_incident] {
+        assert!(
+            card_row(other).get("spec").is_none(),
+            "a card without a spec carries none"
+        );
+    }
 }

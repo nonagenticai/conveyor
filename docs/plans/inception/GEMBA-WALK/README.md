@@ -1,15 +1,19 @@
 # GEMBA-WALK — inception record
 
-The durable MSP/TOGAF/SAFe set for the Gemba Walk, the separate client authorised by ADR 0021 as a
-candidate primary UI. It is modelled on the T19 precedent (`docs/plans/T19/`) and the standard in
+The durable MSP/TOGAF/SAFe set for the Gemba Walk, the game client: a **permanent second UI** beside
+the Leptos operator app, for a different audience and with the same core feature set (ADR 0025). It
+is modelled on the T19 precedent (`docs/plans/T19/`) and the standard in
 `docs/plans/inception/README.md`.
 
 ## Status
 
 Drafted 2026-11-26 under the owner's direction; amended 2026-11-27 by CR-WALK-001 and ADR 0024
-(the game host and its own public client). ADR 0021 and ADR 0024 are **Accepted** as delegated rule
-decisions (the build's approver under the published delegation, 2026-11-22, expiry 2027-02-18);
-`apps/web` remains normative until the P6 gate. The documents are drafts until the Architecture
+(the game host and its own public client), and 2026-12-01 by CR-WALK-002, ADR 0025 and ADR 0026
+(two permanent clients; the nine-floor building; the 3D renderer re-decision). ADR 0021 and ADR
+0024 are **Accepted** as delegated rule decisions (the build's approver under the published
+delegation, 2026-11-22, expiry 2027-02-18); ADR 0025 is **Accepted** on the owner's 2026-12-01
+direction; ADR 0026 is **Proposed** pending its nine-floor spike. `apps/web` and the walk are
+permanent peers; there is no primacy decision. The documents are drafts until the Architecture
 Board reviews them (target 2026-12-03, after the P0 spike) and this unit publishes them on the
 project. The live publication ids are recorded on issue #792.
 
@@ -25,6 +29,8 @@ project. The live publication ids are recorded on issue #792.
 8. `07-governance-and-evidence.md` — WBS, baseline, registers, change control, evidence, closure.
 9. `08-change-request-001-host-and-identity.md` — CR-WALK-001: the host and identity change, its
    options, impact, decision and rollback.
+10. `10-change-request-002-nine-floor-building.md` — CR-WALK-002: the nine-floor building, the two
+    permanent UIs, role assumption, the andon cord and the 3D renderer re-decision.
 
 Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 `docs/design/GEMBA-WALK-SPEC.md` for the client architecture.
@@ -42,6 +48,7 @@ Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 | `06-statement-of-architecture-work.md` | `statement-of-architecture-work` |
 | `07-governance-and-evidence.md` | `project-wbs`, `project-baseline`, `project-registers`, `change-control`, `evidence`, `closure-review` |
 | `08-change-request-001-host-and-identity.md` | `change-control` (the MSP change request) |
+| `10-change-request-002-nine-floor-building.md` | `change-control` (the MSP change request) |
 
 `candidate-solutions`, `gap-analysis` and the migration plan are sections of the phase-E/F views
 inside `02-architecture-design.md`; they are not separate outputs. `statement-of-intent` and
@@ -55,11 +62,14 @@ completion.
 - A capability the server does not expose is an honest gate; no new table, action, event or port.
 - No session writes a human approval, owner or SRO signature. The Board act is a rule decision
   under the published delegation, with a distinct approver identity.
-- The mock (`docs/Conveyor-Gemba-Walk.html`) is a local reference and is not committed.
+- The mock is the committed design-pack page `docs/design/game.html` (the nine-floor page, replaced
+  2026-12-01); it is a design reference, never the client and never a source of programme state.
+  The spec and ADRs are normative.
 
 ## Links
 
-- Direction: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0024-gemba-walk-host-and-identity.md`
+- Direction: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0024-gemba-walk-host-and-identity.md`;
+  `docs/decisions/0025-two-client-uis.md`; `docs/decisions/0026-nine-floor-renderer.md`
 - Spec: `docs/design/GEMBA-WALK-SPEC.md`
 - Plan: `docs/plans/GEMBA-WALK.md`
 - Standard: `docs/plans/P0-programme-definition.md` §4–§6; `.claude/skills/{business-analyst,programme-architect,benefits-manager,quality-manager}`

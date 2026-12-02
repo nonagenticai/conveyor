@@ -1,5 +1,10 @@
 # 0023 — The Gemba Walk's renderer is canvas-2D
 
+> **Superseded in part 2026-12-01 by ADR 0026.** The renderer must be 3D for the nine-floor
+> building; ADR 0026 re-opens the selection (canvas-2D baseline, WebGL2 recommended, Bevy-render
+> measured). The simulation decision (ADR 0022) and the `WorldView` port stand, and the canvas
+> baseline is retained as the fallback and comparison vector.
+
 **Status:** Accepted · 2026-11-27 · **Approved:** delegated rule decision under the published
 delegation of 2026-11-22 (expiry 2027-02-18) — not a human signature · **Owner direction:**
 2026-11-26 · **Evidence:** walk-spike run

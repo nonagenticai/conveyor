@@ -11,9 +11,9 @@
       "sha256": "af821f73b2a20f8edb2d3fc98949348eaac2a59ab472767b9756c916b0401c6a"
     },
     {
-      "bytes": 228269,
+      "bytes": 228552,
       "path": "docs/SPEC_V2.md",
-      "sha256": "ea85cd59d4cb5551d30fe6b6d192710d677dd7e6829b638a7d9a4da58c24718f"
+      "sha256": "0ca3287a073de25e6bf6857b561af5dbc11fbcd0597b9b99e28708a64b8cf2bc"
     },
     {
       "bytes": 11057,
@@ -168,7 +168,7 @@
     {
       "bytes": 2391,
       "path": "docs/design/data/conformance.md",
-      "sha256": "e33b1570c71450b9c24deba69e1e07a8e320502156d23403d65737041a95e575"
+      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45"
     },
     {
       "bytes": 10927,
@@ -518,7 +518,7 @@
     {
       "bytes": 2391,
       "path": "docs/evidence/conformance-gap-register.md",
-      "sha256": "e33b1570c71450b9c24deba69e1e07a8e320502156d23403d65737041a95e575"
+      "sha256": "0657235d0eb1f63733124918a5c090fc28eafa57e45e7b4706bbc94fa4b91f45"
     },
     {
       "bytes": 33072,
@@ -4096,9 +4096,9 @@
       "sha256": "16b6910f7805ff530b8a75c1d7211a2d1df5789d0188145d0b84ba41c56822ad"
     },
     {
-      "bytes": 16441,
+      "bytes": 17173,
       "path": "docs/plans/07-BDD-DELIVERY.md",
-      "sha256": "626c1921b12f104219ec2a8b8b6303c46a1696d237beb0dfaeb3a307cc187604"
+      "sha256": "1183a050bf3c555e65e810f2cfe090412a0ad408f18b7d5137053c72d3c3d793"
     },
     {
       "bytes": 34375,

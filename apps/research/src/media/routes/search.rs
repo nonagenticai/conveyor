@@ -32,7 +32,9 @@ pub async fn search(
 ) -> Result<Json<SearchResponse>, ApiError> {
     let started = Instant::now();
 
-    let raw: Value = serde_json::from_slice(&body).unwrap_or(Value::Object(Default::default()));
+    let raw: Value = axum::Json::<Value>::from_bytes(&body)
+        .map(|axum::Json(value)| value)
+        .unwrap_or(Value::Object(Default::default()));
 
     let Some(query) = raw.get("query").and_then(Value::as_str) else {
         return Err(ApiError::validation(missing_field("query", &raw)));

@@ -17,28 +17,39 @@ review_date: 2026-12-03
 > no-host dev/CI shape. The action count is 598 (572 attributes + 26 manual registrations). Read
 > "`/walk/X`" in the analysis sections below as the app path `/X` on the game host.
 
+> **Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).** The walk is a **permanent second UI**
+> beside the Leptos operator app, for a different audience and with the same core feature set;
+> there is no primacy decision and neither client is retired. The game is a nine-level building
+> (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3), first/third person with stairs
+> and lifts, roles assumed from the tenant's configuration, and an andon cord on every change-side
+> floor. The renderer must be 3D; ADR 0026 measures canvas-2D, a WebGL2 adapter and a Bevy-render
+> wasm on the nine-floor scene. The parity gate is relabelled the completeness gate.
+
 ## Outcome
 
-A signed-in tenant member can complete every operator task in a separate, game-style client at
-`https://game.nonagentic.ai/` — the same reads, writes, gates and refusals as `apps/web` — and the parity is measured by
-an instrument, so the owner can decide whether the walk becomes the primary UI on evidence rather
-than on a mock.
+A signed-in tenant member can complete every operator task in the game client at
+`https://game.nonagentic.ai/` — the same reads, writes, gates and refusals as `apps/web` — as one of
+the conveyor's **two permanent UIs**, each serving a different audience over one contract. The game
+world is a nine-level building the player walks and rides through, with role assumption and the
+andon cord; coverage is measured by an instrument, and neither UI replaces the other.
 
 ## Boundary
 
 **In:** a static client at `https://game.nonagentic.ai/` (same image and service, a second host;
 the operator origin's `/walk/*` redirects to it); route parity with the 52 `apps/web` route patterns
-at the host root; reachability and schema-rendering of the 598 registered actions; the
-seven wings and their rooms; seats as view presets; DOM sheets as the only work surface; the
-`WorldView` port and the canvas-2D baseline; the parity instrument and its frozen census; Playwright
-specs per destination; the host dispatch, the `/walk` 308 and the game-host boundary; its own
-public Keycloak client `conveyor-game` and the live sign-in proof; accessibility and performance
-budgets; deployment; the P6 primacy runbook.
+at the host root; reachability and schema-rendering of the 598 registered actions; the nine-floor
+building (Strategic 2/1, Tactical 2/1, Operations 2/1, Basements −1/−2/−3), the Kata tower, stairs
+and lifts; roles assumed from the tenant's configuration; the andon cord; DOM sheets as the only
+work surface; the `WorldView` port and the 3D renderer re-decision (ADR 0026); the parity instrument
+and its frozen census; Playwright specs per destination; the host dispatch, the `/walk` 308 and the
+game-host boundary; its own public Keycloak client `conveyor-game` and the live sign-in proof;
+accessibility and performance budgets; deployment; the two-client operating model.
 
 **Out:** no table, action, event, port or decision store; no second backend or read model; no SSR;
-no native mobile, chat, audio or video; no calendar/AV dependency; no fixture or embedded snapshot;
-the mock is not committed and never the client's source; the design pack at `/design/` is unchanged;
-`apps/web` is not retired before the P6 gate; primacy is not claimed from prose.
+no native mobile, free-form chat, audio or video; no calendar/AV dependency; no fixture or embedded
+snapshot; the mock is a design reference, never the client's source; the design pack at `/design/`
+is unchanged; neither client is retired or made primary; the backend features the building needs
+(presence, strategy, cluster and hardware reads) are not invented here.
 
 **It must not fork:** the action registry, the decision store, the read models, the auth flow's
 identity provider, or the Playwright contract. A capability the server does not expose is an honest
@@ -91,21 +102,28 @@ acceptance.
 - **Retained V1 (P4).** Given the frozen census, when the instrument runs, then every route has a
   walk route and a spec, and every action is reachable and schema-rendered.
   Verify: `python3 scripts/build-walk-coverage.py --check` (to create at P0).
-- **P6 gate.** Given the instrument green, when the accessibility, performance and primacy checks
-  run, then the owner signs the primacy decision — or the walk stays an alternative client.
-  Verify: the P6 runbook (to create).
+- **P6 completeness gate.** Given the instrument green, when the accessibility, performance and
+  building-map checks run, then the owner signs the game UI's acceptance; `apps/web` stays the
+  operator UI and no primacy decision is taken.
+  Verify: the completeness gate (to create).
+- **P7 building.** Given the nine-floor map, when the world is built, then floors, stairs, lifts,
+  role assumption, the andon cord and the 3D adapter are measured against the P7 exit gates.
+  Verify: the P7 stage gates (to create).
 
 ## Capabilities
 
-The owner/sponsoring group (primacy decision), the programme manager (tranche and issue queue), the
-programme architect (ADM and contract), the delivery seats (Product owner, Programme, Owner,
-Reviewer presets), platform/security (serving, identity, headers), and accessibility/UX (keyboard
-and contrast). The customer is not a seat: the external stakeholder reads the public pack (D48).
+The owner/sponsoring group (acceptance of the game UI), the programme manager (tranche and issue
+queue), the programme architect (ADM and contract), the delivery roles (the tenant's configured
+roles, with the fixed strategic, staff, change-management, Kanban Coach and Kata cores), the Kanban
+Coach and Kata roles (flow inspection and improvement), platform/security (serving, identity,
+headers), and accessibility/UX (keyboard and contrast). The customer is not a seat: the external
+stakeholder reads the public pack (D48).
 
 ## Plan
 
-`docs/plans/GEMBA-WALK.md` — stages P0–P6, work packages W0–W8, the approved five-issue build split
-(G0 + S1–S4). Implementation issues are created only after this inception is published.
+`docs/plans/GEMBA-WALK.md` — stages P0–P7, work packages W0–W8 plus the P7 building packages
+B1–B6, the approved five-issue build split (G0 + S1–S4). Implementation issues are created only
+after this inception is published.
 
 ## Risks
 
@@ -113,7 +131,9 @@ and contrast). The customer is not a seat: the external stakeholder reads the pu
 |---|---|
 | 598 actions and 52 routes is multi-session | the schema-driven action sheet gives early reachability; the frozen census and per-destination specs make gaps visible |
 | A second shell/auth/test harness drifts from the app | one contract, one census, behavioural trace parity on named flows, a contract test per write |
-| Bevy on the web misses the budgets | canvas-2D baseline first; the P0 spike measures both; ADR 0022 decides |
+| The 3D renderer misses the budgets | the nine-floor spike measures canvas-2D, WebGL2 and Bevy-render; the canvas baseline stays; ADR 0026 decides |
+| The building outgrows the per-floor entity and render budgets | per-floor load/unload; the nine-floor spike sets the renderer budget |
+| Presence, strategy, cluster and hardware reads have no backend | the rooms render the honest gate; the next-session inventory names the need |
 | No local Rust builds | wasm builds on GitHub preflight; the baseline needs no Rust |
 | Deep links render the operator app | the scoped `web.rs` fallback and its Rust test land in P1, before any link is published |
 | The game host leaks an operator surface | a router-level host gate, a host-aware static dispatch and `app()` matrix tests; `/mcp` and `/design` are refused on the game host |
@@ -131,7 +151,8 @@ exist until then. The game host and its client are delivered by CR-WALK-001; the
 
 - Plan: `docs/plans/GEMBA-WALK.md`
 - Spec: `docs/design/GEMBA-WALK-SPEC.md`
-- ADR: `docs/decisions/0021-gemba-walk-client.md`
+- ADR: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0025-two-client-uis.md`;
+  `docs/decisions/0026-nine-floor-renderer.md`
 - Analysis: `01-inception-analysis.md`
 - Architecture: `02-architecture-design.md`
 - Register: `03-artifact-register.md`

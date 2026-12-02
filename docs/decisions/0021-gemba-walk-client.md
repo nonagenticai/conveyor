@@ -128,3 +128,11 @@ ADR 0001 (CSR by measurement) · ADR 0013 and D64 (the app is the UI) · SPEC_V2
 §15.1 D66/D67 · `docs/design/GEMBA-WALK-SPEC.md` · `docs/plans/GEMBA-WALK.md` ·
 `docs/plans/inception/GEMBA-WALK/` (the published inception set) · accepted 2026-11-26; the
 inception unit #792 publishes the set and the build issues are created after it.
+
+## Superseded in part 2026-12-01
+
+ADR 0025 keeps the separate client (decision 1), the shared contract (3), the identity (4, as
+amended by ADR 0024), the port (5), the deep-link rule (6) and the reversibility principle (8), and
+**supersedes decisions 2 and 7**: the walk is a permanent second UI beside `apps/web`, not a
+candidate primary; the primacy gate is replaced by the completeness gate. The host and identity
+decisions remain as ADR 0024 records them.
