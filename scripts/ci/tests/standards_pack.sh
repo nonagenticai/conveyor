@@ -146,4 +146,50 @@ cmp "$tmp/run1/standards-findings.json" "$tmp/run2/standards-findings.json"
 diff -r "$tmp/run1/data" "$tmp/run2/data"
 diff -r "$tmp/run1/docs" "$tmp/run2/docs"
 
+# #1232: the work-package-spec computed source is the card's published spec. A card with no spec
+# yields no rows (the artefact is absent with the 422 refusal); a non-work-package card is not a
+# subject, so it never receives the artefact.
+python3 - <<'PY'
+import importlib.util
+from pathlib import Path
+
+path = Path("scripts/generate-standards.py")
+spec = importlib.util.spec_from_file_location("generate_standards", path)
+gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gen)
+
+for part in ("story", "scenarios", "dor", "dod"):
+    assert gen.work_package_spec_rows({"spec": None}, {"part": part}) == [], part
+
+full = {"spec": {
+    "story": {"persona": "a programme owner", "action": "see the spec", "benefit": "the record shows it"},
+    "scenarios": [{"key": "S.1", "name": "one", "given": ["g"], "when": ["w"], "then": ["t"], "verify": "S.1"}],
+    "dor": {"independent": {"met": True, "evidence": "no dependency"}},
+    "dod": [{"scenario": "one", "verified": False, "evidence": []}],
+}}
+story = gen.work_package_spec_rows(full, {"part": "story"})
+assert len(story) == 1 and story[0]["text"].startswith("As a programme owner, I want see the spec")
+assert len(gen.work_package_spec_rows(full, {"part": "scenarios"})) == 1
+assert len(gen.work_package_spec_rows(full, {"part": "dor"})) == 1
+assert len(gen.work_package_spec_rows(full, {"part": "dod"})) == 1
+
+snapshot = {
+    "programme": {
+        "programme": [{"id": "p", "name": "P"}],
+        "projects": [{"id": "pr", "key": "PR", "programme_id": "p"}],
+    },
+    "work": {
+        "boards": [{"id": "b", "project_id": "pr"}],
+        "card_types": [{"id": "d", "code": "delivery"}, {"id": "m", "code": "meeting"}],
+        "cards": [
+            {"id": "c1", "board_id": "b", "card_type_id": "d", "name": "WP"},
+            {"id": "c2", "board_id": "b", "card_type_id": "m", "name": "Meeting"},
+        ],
+    },
+}
+subjects = gen.build_subjects(snapshot)
+assert [row["id"] for row in subjects["work_package"]] == ["c1"], subjects["work_package"]
+print("work_package_spec source: 4/4 parts; non-work-package cards excluded")
+PY
+
 echo "standards_pack: OK — the committed pack is a valid published record and register"
