@@ -1,0 +1,15 @@
+[package]
+name = "walk-game"
+description = "The Gemba Walk game: the Bevy-only web client for the nine-floor building (wasm; native holds the shared model only)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The browser build is a cdylib consumed by wasm-bindgen; the rlib keeps the native
+# type-check of the model half (`cargo clippy --all-targets`).
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]

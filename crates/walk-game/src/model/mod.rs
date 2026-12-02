@@ -1,0 +1,7 @@
+//! The native model: plain data shared by the wasm app and the headless tests.
+
+/// The id of the canvas element the host page provides for the game.
+pub const CANVAS_ID: &str = "walk-game-canvas";
+
+/// The game's display title.
+pub const TITLE: &str = "Gemba Walk";

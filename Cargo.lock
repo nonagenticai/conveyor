@@ -6633,6 +6633,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "walk-game"
+version = "0.1.0"
+
+[[package]]
 name = "walk-world"
 version = "0.1.0"
 dependencies = [

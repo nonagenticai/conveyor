@@ -1,0 +1,13 @@
+//! The Gemba Walk game: the Bevy-only web client for the nine-floor building.
+//!
+//! The crate is the wasm-only sibling of `walk-world` (ECS §2): the native simulation stays
+//! render-free, and the Bevy app modules here are gated to `wasm32` so a host build never
+//! links a renderer. The native half is `model`, the plain data the app and the tests share.
+//!
+//! Part map (plan §7.1): `world` is this part (app entry, scene, camera, picking); `building`,
+//! `ui`, `platform`, `destinations` and `verify` are separate file-disjoint part branches.
+
+pub mod model;
+
+#[cfg(target_arch = "wasm32")]
+pub mod app;
