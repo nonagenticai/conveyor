@@ -13,6 +13,7 @@ on:
       - "crates/walk-game/**"
       - "crates/walk-world/**"
       - "web/**"
+      - "scripts/ci/strip-wasm.py"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/bevy.yml"
@@ -119,6 +120,14 @@ jobs:
           "$tools/wasm-bindgen" --target web --no-typescript \
             --out-dir web/pkg --out-name walk_game \
             target/wasm32-unknown-unknown/release/walk_game.wasm
+
+      - name: strip the name section
+        # LLVM's name section is debug metadata the browser never reads, and on the 2026-12-02
+        # build it was 48.55 MB of the 97.7 MB artifact (14.52 MB gzip -> 10.72 MB gzip
+        # measured). The bytes gate is a transfer budget, so it is stripped before the record.
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
 
       - name: record the artifact bytes
         run: |

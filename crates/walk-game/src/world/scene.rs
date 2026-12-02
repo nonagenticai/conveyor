@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::prelude::*;
 
 use crate::model::building::{Building, hex_to_srgb};
@@ -89,6 +90,9 @@ pub(super) fn setup(
     ));
     commands.spawn((
         Camera3d::default(),
+        // No filmic curve: the flat-shaded direction needs none, and `Tonemapping::None`
+        // keeps the LUT assets (and their ktx2/zstd backends) out of the wasm build.
+        Tonemapping::None,
         Projection::Perspective(PerspectiveProjection {
             fov: 50_f32.to_radians(),
             ..default()

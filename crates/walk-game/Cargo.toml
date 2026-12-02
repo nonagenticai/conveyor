@@ -39,12 +39,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_window",
   "bevy_render",
   "bevy_core_pipeline",
-  # Default Camera3d tonemapping (TonyMcMapFace) needs its LUTs; without the feature the PBR
-  # material falls back to magenta and Bevy logs an error (measured in the first browser smoke).
-  "tonemapping_luts",
-  # tonemapping_luts pulls ktx2, which compile_errors without a zstd backend; the pure-Rust
-  # one is the wasm-safe choice (bevy's own 3d_api enables zstd_rust).
-  "zstd_rust",
+  # The camera sets `Tonemapping::None`: the flat-shaded direction needs no filmic curve, so
+  # the TonyMcMapFace/AgX LUT assets (ktx2, ~5 MB of incompressible data) and their ktx2/
+  # zstd backends stay out of the build. Measured as part of the F-UI0 byte prune.
   "bevy_pbr",
   "bevy_light",
   "bevy_asset",
@@ -58,14 +55,13 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # `MeshPickingPlugin` type does not exist (the pointer pipeline alone still compiles).
   "mesh_picking",
   "bevy_log",
-  "bevy_state",
-  "bevy_scene",
+  # `bevy_state`, `bevy_scene`, `bevy_camera_controller` and `png` were in the probe set and are
+  # unused by the world part (plain resources, a hand-written boom, no scene files, no textures);
+  # the F-UI0 byte prune removed them rather than shipping their code and data.
   "bevy_camera",
-  "bevy_camera_controller",
   "bevy_color",
   "bevy_mesh",
   "bevy_shader",
-  "png",
 ] }
 wasm-bindgen = "=0.2.130"
 console_error_panic_hook = "0.1.7"
