@@ -3459,6 +3459,12 @@ def generator_api() -> types.SimpleNamespace:
         skeleton_bodies=skeleton_bodies,
         normalise=normalise,
         resolve_section=resolve_section,
+        # `compose()` builds the class-based due set through these three; omitting them
+        # left every `--check-category` run that reached composition with an
+        # AttributeError instead of a verdict.
+        build_subjects=build_subjects,
+        project_class=project_class,
+        load_declared_phases=load_declared_phases,
     )
 
 
@@ -3557,6 +3563,7 @@ def check_instance(
     instance: dict[str, Any],
     snapshot: dict[str, Any],
     snapshot_dir: Path,
+    outputs_dir: Path,
 ) -> list[str]:
     subject = instance.get("subject") or {}
     where = str(instance.get("id") or "")
@@ -3565,12 +3572,26 @@ def check_instance(
         wanted = str(template.get("document_category") or category)
         return [f"{where}: no published {wanted} document in the snapshot"]
     document = documents[-1]
+    kind = str(subject.get("kind") or "")
+    key = str(subject.get("key") or subject.get("id") or "")
+    composed: dict[str, Any] | None = None
     headings = document_heading_set(document)
     if headings is None:
-        return [
-            f"{where}: document {document.get('id')} carries no body or headings; "
-            "required-heading coverage cannot be confirmed"
-        ]
+        # The public snapshot projection is a white-list: it deliberately carries no
+        # document body, content hash or free metadata (crates/store/src/snapshot.rs).
+        # The composer's body is the one the publish path writes for this template, so
+        # its headings are the only coverage the record can prove.
+        try:
+            composed = composer.compose(gen, std, snapshot, outputs_dir, category, kind, key)
+        except (composer.Refusal, composer.Abort) as exc:
+            return [f"{where}: composition refused ({exc.code}): {exc.message}"]
+        text = composed.get("body")
+        if not isinstance(text, str) or not text.strip():
+            return [
+                f"{where}: document {document.get('id')} carries no body or headings; "
+                "required-heading coverage cannot be confirmed"
+            ]
+        headings = text_headings(text)
     missing = [
         str(heading) for heading in (template.get("required") or [])
         if normalise(str(heading)) not in headings
@@ -3580,12 +3601,11 @@ def check_instance(
             f"{where}: document {document.get('id')} misses required heading(s): "
             f"{', '.join(missing)}"
         ]
-    kind = str(subject.get("kind") or "")
-    key = str(subject.get("key") or subject.get("id") or "")
-    try:
-        composed = composer.compose(gen, std, snapshot, snapshot_dir, category, kind, key)
-    except (composer.Refusal, composer.Abort) as exc:
-        return [f"{where}: composition refused ({exc.code}): {exc.message}"]
+    if composed is None:
+        try:
+            composed = composer.compose(gen, std, snapshot, outputs_dir, category, kind, key)
+        except (composer.Refusal, composer.Abort) as exc:
+            return [f"{where}: composition refused ({exc.code}): {exc.message}"]
     meta = document.get("meta") if isinstance(document.get("meta"), dict) else {}
     recorded = meta.get("sha256")
     if not isinstance(recorded, str) or not recorded:
@@ -3631,6 +3651,7 @@ def check_category(
     for instance in rows:
         problems.extend(check_instance(
             gen, composer, std, template, category, instance, snapshot, snapshot_dir,
+            outputs_dir,
         ))
     if problems:
         return 1, [], [f"check-category {category}: {problem}" for problem in problems]
