@@ -596,7 +596,7 @@ def build_subjects(
         if isinstance(row, dict) and row.get("id")
     }
     wbs_work_packages = {
-        str(row.get("card_id"))
+        str(row.get("card_id")): str(row.get("project_id") or "")
         for row in (snapshot.get("msp") or {}).get("wbs_nodes") or []
         if isinstance(row, dict)
         and row.get("kind") == "work_package"
@@ -613,6 +613,7 @@ def build_subjects(
         project_id = str(
             card.get("project_id")
             or board_project.get(str(card.get("board_id") or ""))
+            or wbs_work_packages.get(card_id)
             or ""
         )
         project = project_by_id.get(project_id)

@@ -164,8 +164,7 @@ for part in ("story", "scenarios", "dor", "dod"):
 
 full = {"spec": {
     "story": {"persona": "a programme owner", "action": "see the spec", "benefit": "the record shows it"},
-    "scenarios": [{"key": "S.1", "name": "one", "given": ["g"], "when": ["w"], "then": ["t"], "verify": "S.1"}],
-    "dor": {"independent": {"met": True, "evidence": "no dependency"}},
+    "scenarios": [{"key": "S.1", "name": "one", "given": ["g"], "when": ["w"], "then": ["t"], "verify": "S.1"}],    "dor": {"independent": {"met": True, "evidence": "no dependency"}},
     "dod": [{"scenario": "one", "verified": False, "evidence": []}],
 }}
 story = gen.work_package_spec_rows(full, {"part": "story"})
@@ -173,6 +172,9 @@ assert len(story) == 1 and story[0]["text"].startswith("As a programme owner, I 
 assert len(gen.work_package_spec_rows(full, {"part": "scenarios"})) == 1
 assert len(gen.work_package_spec_rows(full, {"part": "dor"})) == 1
 assert len(gen.work_package_spec_rows(full, {"part": "dod"})) == 1
+assert gen.work_package_spec_rows(full, {"part": "scenarios"})[0]["title"].startswith("@verify=S.1")
+assert gen.work_package_spec_rows(full, {"part": "dor"})[0]["title"].startswith("independent · met")
+assert gen.work_package_spec_rows(full, {"part": "dod"})[0]["title"].startswith("one · open")
 
 snapshot = {
     "programme": {
