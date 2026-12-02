@@ -32,6 +32,11 @@ export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXX
 DATA=(
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
+  # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
+  # consistency with the record, and the skills' drift check. One source, both local gates.
+  "python3 -I scripts/model-artefacts.py --self-test"
+  "python3 -I scripts/model-artefacts.py --coverage --check"
+  "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
@@ -64,6 +69,8 @@ DATA=(
   "node docs/design/scripts/check-game.cjs"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
+  # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
+  "bash scripts/ci/tests/image_cache_auth.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

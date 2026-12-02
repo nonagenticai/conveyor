@@ -1,0 +1,3 @@
+# cap-administer on T18 — Business capability map
+
+Action `view_objects.create`.
