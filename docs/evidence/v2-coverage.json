@@ -14,9 +14,9 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 71,
+    "exists": 73,
     "extend": 2,
-    "new": 3
+    "new": 1
   },
   "rows": [
     {
@@ -508,9 +508,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "collaboration",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: collaboration.* absent"
+        "actions: collaboration.* found (collaboration.answer, collaboration.list, collaboration.request)"
       ]
     },
     {
@@ -520,7 +520,7 @@
       "concept": "messages",
       "verdict": "exists",
       "evidence": [
-        "actions: messages.* found (messages.send)"
+        "actions: messages.* found (messages.list, messages.open_thread, messages.post…)"
       ]
     },
     {
@@ -528,9 +528,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "queues",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: queues.* absent"
+        "actions: queues.* found (queues.position, queues.team, queues.working_set)"
       ]
     },
     {
