@@ -1,0 +1,3 @@
+# T17 — Solution concept (A / PSA)
+
+Action `models.create` for project T17, archimate 3.2 at a/psa. Source docs/architecture/t17/models/a_psa.archimate.json (83bf7a401a22).
