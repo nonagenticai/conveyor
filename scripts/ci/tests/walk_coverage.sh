@@ -38,8 +38,9 @@ fi
 
 # 3. The frozen census reproduces the measured set: 56 routes, 631 attributes + 28 manual = 659.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
-#    covered #1141's four raci.* actions); --freeze is the instrument's own maintenance path, and
-#    the drift check fails P6 until the census and the code agree.
+#    covered #1141's four raci.* actions), then for #1243's architecture.artifacts_retire;
+#    --freeze is the instrument's own maintenance path, and the drift check fails P6 until the
+#    census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "e0361e390",
+    "git_sha": "3a8b6415b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,8 +17,8 @@
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "54191d3f743ee505b56a241cc71676bc5275834f40d1200c55fa7e72aee54303",
-    "actions_json_sha256": "b517d4116de0d44dca7dfc219da39931134779e974ed0b1610c8416bdd00f1db",
+    "actions_sha256": "e5525e84b244535c1f143018fc81ca4a3a77715e874572e0aa214431d899257c",
+    "actions_json_sha256": "7d926f897584b4c99fe70852e424c8a2d75ce524f2b57b6ba434a481469a0980",
     "scope_map_entries": 76
   },
   "routes": [
@@ -889,6 +889,21 @@
       "status": "absent"
     },
     {
+      "name": "architecture.artifacts_retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "architecture.artifacts_supersede",
       "source": "attr",
       "kind": "internal",
@@ -1265,21 +1280,6 @@
     },
     {
       "name": "architecture.skills_list",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "projects:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "architecture.waivers_list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

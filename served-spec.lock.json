@@ -48,6 +48,7 @@
     "POST /api/actions/architecture.artifacts_link/invocations": "571871cc6672ab2aa5c5e57dcd75b2b43c7b615c74958e449d90f350e05d83c7",
     "POST /api/actions/architecture.artifacts_links/invocations": "c000aebfbc5d9f4cd7a65f6481062a56085cbc9ce3ecee938b65bfab5463bd7f",
     "POST /api/actions/architecture.artifacts_list/invocations": "caa60859539deee095b37744bd3cf14bf7454641a1c454a58e9bf297f6ac15ab",
+    "POST /api/actions/architecture.artifacts_retire/invocations": "7cb55da0c6d0ad47f4a432ead033d911a064fbd1433b069c2cd7952b5866468f",
     "POST /api/actions/architecture.artifacts_supersede/invocations": "35621c44e61dfbcf04d47c7b42b09f7d295589e0a8ee0bd79023aff3cd20acb7",
     "POST /api/actions/architecture.artifacts_update/invocations": "8e6295d0fcab7570794b1ed15b8468cc16e1c29d26525d47b5d834b12b607a73",
     "POST /api/actions/architecture.board_decide/invocations": "203ba659ec2c0b03a60f2b35db1427a6526f16f1e0c7c5870ff860edc2f51231",

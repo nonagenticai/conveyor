@@ -563,6 +563,59 @@ async fn architecture_artifacts_supersede(
     Ok(HandlerOutput::created(artifact_out(&record)))
 }
 
+/// `architecture.artifacts_retire`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactRetireIn {
+    /// The legacy row to retire.
+    pub id: Uuid,
+    /// The approved, typed artefact that already replaces it.
+    pub replaced_by_id: Uuid,
+    /// Why the row is retired.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `architecture.artifacts_retire` — closes a legacy row against its typed replacement.
+///
+/// A supersede copies the row's `artifact_type_id`, so a row created before the type binding
+/// was mandatory can never acquire one that way. This retires the old row to `superseded`
+/// against the typed row that already exists; no new row is written and the type is untouched.
+#[crate::action(
+    name = "architecture.artifacts_retire",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_artifacts_retire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ArtifactRetireIn,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let current = store::architecture::get_artifact_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    let record = store::architecture::retire_artifact_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+        input.replaced_by_id,
+        input.reason.as_deref(),
+        ctx.actor_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+}
+
 /// `architecture.artifacts_link`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ArtifactLinkIn {
