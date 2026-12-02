@@ -658,19 +658,19 @@ pub async fn update_programme_tx(
     let record: ProgrammeRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
     // A project belongs to its programme's portfolio: moving the programme moves its projects,
     // in the same transaction, so no project is left in the old portfolio.
-    if let Some(portfolio_id) = patch.portfolio_id {
-        if portfolio_id != current.portfolio_id {
-            sqlx::query(
-                "UPDATE project
-                    SET portfolio_id = $3, version = version + 1, updated_at = now()
-                  WHERE tenant_id = $1 AND programme_id = $2",
-            )
-            .bind(tenant.as_uuid())
-            .bind(id)
-            .bind(portfolio_id)
-            .execute(&mut *conn)
-            .await?;
-        }
+    if let Some(portfolio_id) = patch.portfolio_id
+        && portfolio_id != current.portfolio_id
+    {
+        sqlx::query(
+            "UPDATE project
+                SET portfolio_id = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND programme_id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(portfolio_id)
+        .execute(&mut *conn)
+        .await?;
     }
     Ok(record)
 }

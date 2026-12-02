@@ -255,13 +255,13 @@ pub async fn resolve_project_portfolio_tx(
             programme_portfolio.ok_or(ProjectStoreError::Parent(ParentError::NotFound {
                 parent: Parent::Programme,
             }))?;
-        if let Some(explicit) = explicit {
-            if explicit != programme_portfolio {
-                return Err(ProjectStoreError::PortfolioMismatch {
-                    explicit,
-                    programme: programme_portfolio,
-                });
-            }
+        if let Some(explicit) = explicit
+            && explicit != programme_portfolio
+        {
+            return Err(ProjectStoreError::PortfolioMismatch {
+                explicit,
+                programme: programme_portfolio,
+            });
         }
         return Ok(programme_portfolio);
     }
