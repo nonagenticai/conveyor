@@ -426,6 +426,14 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
+      # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
+      # gate dependency. ubuntu-latest ships it; the install is the explicit fallback.
+      - name: pandoc (the pages are rendered from source)
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
       # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
       # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
@@ -433,6 +441,9 @@ jobs:
       - name: the pack's data and claims
         run: bash scripts/ci/design-pack.sh --data
       - name: the pack's surfaces
+        env:
+          # The data step built the pack in this workspace; a second build would only re-render.
+          DESIGN_PACK_PREBUILT: "1"
         run: bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
@@ -792,6 +803,18 @@ jobs:
 
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The design pack is a build output (#1215): the Dockerfile copies docs/design/{data,docs}
+      # into the image, so materialise the published ref and regenerate the source-derived files
+      # before the build context is assembled. The tracked inputs are already in the checkout.
+      - name: the design pack from its build output
+        run: |
+          set -euo pipefail
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+          bash scripts/ci/build-design-pack.sh
 
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
