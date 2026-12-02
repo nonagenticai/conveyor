@@ -1036,7 +1036,7 @@ function normaliseState(raw){
  return raw;
 }
 function wallProject(){return S.projects.find(p=>p.id===wallUi.scope)||S.projects[0]||{id:'',name:'No project',wbs:[],baseline:[],limits:{DOING:2,QA:2}}}
-function wallProgramme(){return S.programmes.find(g=>g.id===wallUi.scope)||S.programmes[0]||{id:'',name:'No programme'}}
+function currentProgramme(){return S.programmes.find(g=>g.id===wallUi.scope)||S.programmes[0]||{id:'',name:'No programme'}}
 function wallRoom(){return getRoom(wallUi.scope)||getRoom('run')||getRoom('ceo')}
 function jobLane(j){if(j.blocked)return 'BLOCKED';return ['READY','DOING','QA','DONE'][j.stage]||'READY'}
 function jobProgress(j){
@@ -1101,7 +1101,7 @@ function wallPortfolio(tab){
  return wallRecords('portfolio');
 }
 function wallProgramme(tab){
- const g=wallProgramme(),projects=S.projects.filter(p=>p.g===g.id),benefits=S.benefits.filter(b=>projects.some(p=>p.id===b.project));
+ const g=currentProgramme(),projects=S.projects.filter(p=>p.g===g.id),benefits=S.benefits.filter(b=>projects.some(p=>p.id===b.project));
  if(tab===0)return wallMetrics([[g.name,'Programme'],[projects.length,'Projects'],[S.tranches.length,'Tranches'],[benefits.length,'Benefits']])+'<h3>Benefits &amp; tranches</h3>'+benefits.map(b=>'<div class="wallSpec"><b>'+esc(b.title)+'</b> · baseline '+esc(b.base)+' → target '+esc(b.target)+'<br><small>'+b.readings.length+' readings · '+esc(b.owner)+'</small></div>').join('')+S.tranches.map(t=>'<div class="wallSpec"><b>'+esc(t.title)+'</b> · '+esc(t.status)+' · '+esc(t.criteria)+'</div>').join('');
  if(tab===1)return wallOrg();
  if(tab===2)return wallPortfolio(3);
@@ -1149,7 +1149,7 @@ function wallRuntime(tab){
 }
 function wallStrategy(tab){
  const room=getRoom(wallUi.scope)||getRoom('bmc'),strategic={bmc:['Business Model Canvas','Customer segments · value propositions · key partners · revenue and cost structure.'],om:['Operating model','Capabilities · decision rights · operating structure · measures of performance.'],gtm:['Go-to-market strategy','Target segments · positioning · channels · launch measures.']};
- const key=room?.id?.startsWith('bmc')?'bmc':room?.id?.startsWith('om')?'om':room?.id?.startsWith('gtm')?'gtm':tab===1?'om':tab===2?'gtm':'bmc',s=strategic[key];
+ const key=['bmc','om','gtm'][tab]||'bmc',s=strategic[key];
  if(tab===3)return '<h3>Decisions</h3>'+S.log.slice(0,10).map(e=>'<div class="wallSpec"><b>'+esc(e.text)+'</b><small>'+esc(e.by)+' · '+fmt(e.at)+'</small></div>').join('');
  return '<div class="wallSpec"><b>'+esc(s[0])+'</b><br><small>'+esc(s[1])+'</small></div><p>'+para('The strategy slices are not built; this room is an honest planning gate. The shape is named here so the future slice has a destination.')+'</p>'+wallForm('strategy',{op:'strategy',project:key},txt('title','Decision title')+memo('body','The decision and its evidence'),'Record strategy decision');
 }
@@ -1165,7 +1165,7 @@ function wallPanel(w,tab){
  if(w.id==='runtime')return wallRuntime(tab);
  return wallStrategy(tab);
 }
-function wallScopeLabel(w){if(w.id==='council'){const r=wallRoom();return r?r.label:F[floor][1]}if(w.id==='runtime'){const r=wallRoom();return r?r.label:'Runtime'}if(w.id==='programme')return wallProgramme().name;if(w.id==='portfolio')return (S.portfolios.find(p=>p.id===wallUi.scope)||{}).name||'Portfolio';if(w.id==='kanban'||w.id==='project')return wallProject().name;return F[floor][1]}
+function wallScopeLabel(w){if(w.id==='council'){const r=wallRoom();return r?r.label:F[floor][1]}if(w.id==='runtime'){const r=wallRoom();return r?r.label:'Runtime'}if(w.id==='programme')return currentProgramme().name;if(w.id==='portfolio')return (S.portfolios.find(p=>p.id===wallUi.scope)||{}).name||'Portfolio';if(w.id==='kanban'||w.id==='project')return wallProject().name;return F[floor][1]}
 function renderWall(){
  const w=wallById(wallUi.id);wallUi.id=w.id;wallUi.tab=bound(+wallUi.tab||0,0,w.tabs.length-1);
  dialogName='wall';dialogArg=w.id+'~'+wallUi.scope+'~'+wallUi.tab;

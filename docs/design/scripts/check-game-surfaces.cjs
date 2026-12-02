@@ -71,9 +71,12 @@ function serve() {
 async function openWall(page, id, scope = "") {
   await page.evaluate((arg) => window.__gemba.openSurface("wall:" + arg), `${id}~${scope}~0`);
   await page.waitForFunction(() => document.querySelector("#sheet")?.open === true);
-  const title = await page.evaluate(() => document.querySelector("#dt")?.textContent || "");
-  assert.match(title, /Operating wall|wall/i, `wall ${id} did not open (title: ${title})`);
-  return title;
+  const [kicker, title] = await page.evaluate(() => [
+    document.querySelector("#dk")?.textContent || "",
+    document.querySelector("#dt")?.textContent || "",
+  ]);
+  assert.match(kicker, /Operating wall/i, `wall ${id} did not open (kicker: ${kicker}; title: ${title})`);
+  return `${kicker} · ${title}`;
 }
 
 async function clickTab(page, index) {
@@ -152,8 +155,8 @@ async function state(page) {
     assert.ok(has, "the room sheet has no surface control");
     await page.evaluate(() => document.querySelector('[data-do="surface"]').click());
     await page.waitForFunction(() => document.querySelector("#sheet")?.open === true);
-    const title = await page.evaluate(() => document.querySelector("#dt")?.textContent || "");
-    assert.match(title, /Operating wall/i);
+    const kicker = await page.evaluate(() => document.querySelector("#dk")?.textContent || "");
+    assert.match(kicker, /Operating wall/i);
   });
 
   await passes("P1.3", "the floor plan keeps the surfaces pickable", async () => {
@@ -166,8 +169,8 @@ async function state(page) {
     });
     await page.mouse.click(rect.left + hit.x, rect.top + hit.y);
     await page.waitForFunction(() => document.querySelector("#sheet")?.open === true);
-    const title = await page.evaluate(() => document.querySelector("#dt")?.textContent || "");
-    assert.match(title, /Operating wall/i);
+    const kicker = await page.evaluate(() => document.querySelector("#dk")?.textContent || "");
+    assert.match(kicker, /Operating wall/i);
     await page.evaluate(() => window.__gemba.view("walk"));
   });
 
