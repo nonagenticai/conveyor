@@ -43043,7 +43043,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "4bc34fc0589bff2bbb7cf1cb512d542cba52f8c86a2847bbd9c70723e8759ae1"
+        "sha256": "076ddf0aba51df105adc1ebed3a352ae403c8170fa524e8252f771b7873157a3"
       },
       "due_state": "due",
       "gate": {
@@ -43143,7 +43143,7 @@
           "severity": "",
           "sources": [
             {
-              "count": 659,
+              "count": 660,
               "items": [
                 {
                   "id": "",
@@ -113425,11 +113425,10 @@
     },
     {
       "category": "architecture-governance-log",
-      "covered_key": "",
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "49e31e9da99d325f1f23819ebf0abba444347a8e350c842edab61ccc37c10601"
+        "sha256": "f6b00df579fda9463ae9308cdcbc1ec2ba937308734a2aafae6442fcd7ad514c"
       },
       "due_state": "due",
       "gate": {
@@ -113442,7 +113441,6 @@
       "mandatory": true,
       "owner_project": "PLATFORM",
       "package_key": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
-      "package_published": true,
       "sections": [
         {
           "cause": "record",
@@ -113621,33 +113619,29 @@
         {
           "cause": "record",
           "heading": "Waivers",
-          "missing": [
-            "No row or document satisfies 'Waivers'"
-          ],
+          "missing": [],
           "required": true,
           "severity": "",
           "sources": [
             {
-              "count": 0,
-              "file": "architecture.json",
-              "items": [],
-              "kind": "rows",
-              "pointer": "/waivers"
-            },
-            {
-              "count": 0,
-              "file": "architecture.json",
-              "items": [],
-              "kind": "rows",
-              "pointer": "/waivers"
+              "count": 1,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "None recorded — 0 waivers for this capability"
+                }
+              ],
+              "kind": "computed",
+              "name": "waiver_status"
             }
           ],
-          "status": "absent"
+          "status": "evidenced"
         }
       ],
       "spec": "§8.1",
       "standard": "TOGAF",
-      "status": "partial",
+      "status": "evidenced",
       "subject": {
         "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
         "key": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
@@ -325210,32 +325204,32 @@
     "TOGAF": {
       "absent": 134,
       "artefacts": 1140,
-      "evidenced": 984,
-      "partial": 22
+      "evidenced": 985,
+      "partial": 21
     }
   },
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
-  "payload_sha256": "a493a27ad6631a3f149914bb61ee380e6ef4d7d78873cf892a2acfe071967441",
+  "payload_sha256": "ff4fd648492144c6d642db769a8a6ed1d6b4921381ef7253f274b00ad40ef83c",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 148,
     "artefacts": 1759,
     "due": 1522,
     "due_absent": 128,
-    "due_evidenced": 1252,
-    "due_partial": 142,
-    "evidenced": 1429,
+    "due_evidenced": 1253,
+    "due_partial": 141,
+    "evidenced": 1430,
     "excluded": 0,
-    "findings": 24,
+    "findings": 23,
     "mandatory": 1495,
     "optional_absent": 127,
     "optional_due": 214,
-    "partial": 182,
+    "partial": 181,
     "required_absent": 1,
     "required_due": 1308,
-    "required_evidenced": 1166,
-    "required_partial": 141,
+    "required_evidenced": 1167,
+    "required_partial": 140,
     "scheduled": 237,
     "scope_through_tranche": 8,
     "standard_version": 4
