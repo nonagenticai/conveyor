@@ -188,7 +188,8 @@ route or screen does not, so the feature is not usable in `apps/web` yet.
 | U16 | Company organisation template: the nine staff departments, C-level, staff, change, Kanban and Kata seats and the fixed role set as seed data | programme office and HR configuration | 16 |
 
 No follow-on issues are created here; the inventory proposes and a review step schedules. U2, U8 and
-U15 are design-first units.
+U15 are design-first units. The review is `12-unit-rework-and-schedule.md` (2026-12-02, #1251): it
+maps every unit above to its existing work and schedules them in tranches T1–T5.
 
 ## 8. What needs no new backend
 

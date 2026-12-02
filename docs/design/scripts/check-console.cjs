@@ -714,11 +714,11 @@ const STANDARDS = {
   schema: "design-standards/v1",
   generated_at: "2026-11-18T00:00:00Z",
   git_sha: "0".repeat(40),
-  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
+  summary: { artefacts: 4, mandatory: 4, evidenced: 2, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
   by_standard: {
     MSP: { artefacts: 1, evidenced: 0, partial: 1, absent: 0 },
     TOGAF: { artefacts: 1, evidenced: 0, partial: 0, absent: 1 },
-    Delivery: { artefacts: 1, evidenced: 1, partial: 0, absent: 0 },
+    Delivery: { artefacts: 2, evidenced: 2, partial: 0, absent: 0 },
   },
   artefacts: [
     {
@@ -776,6 +776,34 @@ const STANDARDS = {
         project_key: "DLV",
       },
       document: { path: "docs/standards/std-delivery-evidence-card.html", sha256: "0".repeat(64) },
+    },
+    {
+      id: "std-delivery-work-package-spec-ci",
+      standard: "Delivery",
+      level: "work_package",
+      subject_kind: "work_package",
+      category: "work-package-spec",
+      status: "evidenced",
+      mandatory: true,
+      package_key: "",
+      package_published: true,
+      subject: {
+        id: "01a227b1-fcf6-719d-a0ad-26c75cf12b86",
+        key: "ci-and-runners-available",
+        title: "CI and runners available",
+        programme_id: "11111111-1111-7111-8111-111111111111",
+        project_key: "PLATFORM",
+      },
+      sections: [
+        { heading: "User story", status: "evidenced" },
+        { heading: "Acceptance criteria", status: "evidenced" },
+        { heading: "Definition of ready", status: "evidenced" },
+        { heading: "Definition of done", status: "evidenced" },
+      ],
+      document: {
+        path: "docs/standards/std-delivery-work-package-spec-ci.html",
+        sha256: "0".repeat(64),
+      },
     },
   ],
 };
@@ -3898,7 +3926,7 @@ function readBody(req, done) {
       const standardsSummary = await page.locator("#main .std-rail").first().innerText();
       assert.match(
         standardsSummary,
-        /Required 1\/3 evidenced/,
+        /Required 2\/4 evidenced/,
         "L1 leads with the required coverage",
       );
       assert.match(
@@ -3911,6 +3939,10 @@ function readBody(req, done) {
         /TOGAF 0\/1 required evidenced/,
         "L1 counts the TOGAF artefacts",
       );
+      // #1232: the work-package-spec artefact is proven at the record level by
+      // `check-standards.cjs`. The `#standards` route is wired by #1214 (the studio router's
+      // CONSOLE_PAGES does not carry it today), so the page-reachability assertion is that
+      // lane's, not this one's.
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
       // #997: the record states its standard, scope and generation tree; a record generated

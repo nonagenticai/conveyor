@@ -361,6 +361,15 @@ pause-inject-resume nudge; and an andon whose tenant-global cord is modelled wit
 tenant-configurable local scopes. The proposed units are **U1–U16**, the measured P7 backlog in the
 order it records.
 
+**The review and the schedule (2026-12-02).**
+`docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md` (#1251) is the review step the
+inventory promises: every U1–U16 row carries its existing work (#1169 claimed and diverged 6/6;
+#1182/#1183/#1194 blocked; T20 U1–U3, T4, T5 and T7 delivered), the rework D78 forces on built code
+is registered (the computed `portfolio.in_flight`, the `andon_state` singleton, the position
+`scope_kind` enum, the kata `Surface` enum and the five-department seed), and the units are ordered
+T1–T5. T1 is #1169 (U14) plus U8 (#1257), U15 (#1258) and U2 (#1259); T2 the operations reads; T3
+the client and model extensions; T4 the walk's P7 B1–B3; T5 the owner's strategy plans (U1).
+
 ## 10. Risks
 
 | Risk | Mitigation |
