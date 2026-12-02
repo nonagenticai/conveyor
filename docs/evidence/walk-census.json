@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-01",
-    "git_sha": "18e829940",
+    "date": "2026-12-02",
+    "git_sha": "3a8b6415b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 658,
-    "attrs": 630,
+    "actions": 659,
+    "attrs": 631,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "4553408b9e2b72272f2c331d6937e1ac89b03c01a3f434294313eb40977b0809",
-    "actions_json_sha256": "e04a86ae18449303bd34f4cec70c43682c2f2e41dded38c97be474813538eb88",
+    "actions_sha256": "e5525e84b244535c1f143018fc81ca4a3a77715e874572e0aa214431d899257c",
+    "actions_json_sha256": "7d926f897584b4c99fe70852e424c8a2d75ce524f2b57b6ba434a481469a0980",
     "scope_map_entries": 76
   },
   "routes": [
@@ -884,6 +884,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "architecture.artifacts_retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

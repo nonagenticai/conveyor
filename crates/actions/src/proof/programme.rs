@@ -34,12 +34,13 @@ use super::render;
 /// D68's met in `docs/SPEC_V2.md`, again for D69 (§5.8, the delivery-item standard), again
 /// for T20 (§4.7 and D70–D76, owner 2026-11-30), again for the 2026-11-30 owner direction
 /// on §5.8 (the run/attempt binding and the public artefact record), again for D77 (the
-/// sole-holder waiver, owner 2026-12-01), and again at the #1237 merge, where this lane's
-/// §5.8 public-record edit and main's walk-coverage publication edit met. The Lean model
-/// (`DeliveryModel.lean`) is unchanged,
+/// sole-holder waiver, owner 2026-12-01), again for the walk-coverage build output (#1196),
+/// again for D78 (the owner's 2026-12-02 core mechanics), and again at the #1237 merge,
+/// where this lane's §5.8 public-record edit met main's walk-coverage and D78 spec edits.
+/// The Lean model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "4699e7487f775d44415a347fddd9daf4676a3ac65f702211eef9be87f629b7bc";
+pub const SPEC_V2_SHA256: &str = "64fb3eafabc4472203f791ffc49d0aae7e8d2af27a7b91756a8e3dfa651564ea";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

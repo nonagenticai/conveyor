@@ -340,9 +340,9 @@ actions (U2, 2026-12-01), and `--gate=P6` still waits on S4's `/boards` and `/ca
 
 **Building matrix (2026-12-02).** The nine-floor map in SPEC §4.1 gives every census route a home
 room. The measured inventory at `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`
-(#1223) records, per capability, the required surface, the registry citations and the proposed
-unit; the rows below are its verdicts, and a surface the server already serves no longer renders
-the gate:
+(#1223; extended by #1246 on 2026-12-02) records, per capability, the required surface, the registry
+citations, the primary-UI and game surfaces and the proposed unit; the rows below are its verdicts,
+and a surface the server already serves no longer renders the gate:
 
 | Surface | Home floor | State |
 |---|---|---|
@@ -353,7 +353,13 @@ the gate:
 | Role assumption | the HUD and every floor | reads exist (`departments.list`, `positions.*`, `roles.policy_get`); define exists (`job_catalogue.create`); a seat's binding is set only at create, so re-binding/hire is the inventory's U4 |
 | Presence | the building | absent — no stream or read; the walk renders its own avatar only (inventory U2) |
 
-The inventory's proposed units (U1–U7) are the measured P7 backlog, in the order it records.
+**The owner's 2026-12-02 re-scope.** The inventory also records the five core mechanics: agent
+collaboration, meetings and agent-to-agent tasking (SPEC_V2 §6.6/§6.8; T20 U4); first-class
+portfolios with programmes and solo projects, which supersedes D49's computed portfolio; full-stack
+kata control and operations monitoring over the deployed dependencies; presence with stop and the
+pause-inject-resume nudge; and an andon whose tenant-global cord is modelled with
+tenant-configurable local scopes. The proposed units are **U1–U16**, the measured P7 backlog in the
+order it records.
 
 ## 10. Risks
 

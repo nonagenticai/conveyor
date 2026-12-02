@@ -2277,7 +2277,14 @@ window.CONVEYOR_DELIVERY = (function () {
           row.project.key,
         )}</b> ${row.evidenced}/${row.total} evidenced · ${row.absent} absent</a>`,
     );
-    if (rows.length > 12) shown.push(`<span class="rail-chip">+${rows.length - 12} projects</span>`);
+    // #1214 P2: the remainder is a destination, never a dead count. The standards destination
+    // has no project filter, so the most specific existing destination is the full record: every
+    // remaining project's artefacts are rows there, each titled by its subject.
+    if (rows.length > 12) {
+      shown.push(
+        `<a class="rail-chip" href="#standards">+${rows.length - 12} projects · full artefact record</a>`,
+      );
+    }
     return `<div class="delivery-rail std-rail"><span class="rail-label">Project artefact record</span><div class="rail-chips">${shown.join(
       "",
     )}</div></div>`;
@@ -2351,14 +2358,26 @@ window.CONVEYOR_DELIVERY = (function () {
       partial: rows.filter((artefact) => artefact.status === "partial").length,
       absent: rows.filter((artefact) => artefact.status === "absent").length,
     });
+    // #1214 P1: every count on this rail is a destination, or it is an aggregate the reader
+    // cannot audit. The route's segments are the destination's own (`v2.js` `standardsPage`):
+    // standard / status / due / class, each `all` when the chip does not filter it, so the
+    // destination's "Showing N" is exactly the rows the chip counted.
+    const href = (standard, status, dueState, mandatory) =>
+      `#standards/${[standard, status, dueState, mandatory]
+        .map((part) => encodeURIComponent(part || "all"))
+        .join("/")}`;
     const due = artefacts.filter(isDue);
     const required = due.filter(isRequired);
     const optional = due.filter((artefact) => !isRequired(artefact));
     const all = stat(required);
     const optionalAbsent = stat(optional).absent;
-    const lead = `<span class="rail-chip std-chip"><b>Required</b> ${all.evidenced}/${all.total} evidenced · ${all.partial} partial · ${all.absent} absent</span>`;
+    const scheduled = artefacts.filter((artefact) => artefact.due_state === "scheduled").length;
+    const lead = `<a class="rail-chip std-chip" href="${href("", "", "due", "required")}"><b>Required</b> ${all.evidenced}/${all.total} evidenced · ${all.partial} partial · ${all.absent} absent</a>`;
     const optionalChip = optional.length
-      ? `<span class="rail-chip"><b>Optional</b> ${optionalAbsent} absent · ${optional.length} due</span>`
+      ? `<a class="rail-chip" href="${href("", "", "due", "optional")}"><b>Optional</b> ${optionalAbsent} absent · ${optional.length} due</a>`
+      : "";
+    const scheduledChip = scheduled
+      ? `<a class="rail-chip" href="${href("", "", "scheduled", "")}"><b>Scheduled</b> ${scheduled} not due</a>`
       : "";
     const chips = [...new Set(artefacts.map((artefact) => artefact.standard))]
       .sort()
@@ -2366,11 +2385,11 @@ window.CONVEYOR_DELIVERY = (function () {
         const row = stat(
           required.filter((artefact) => artefact.standard === standard),
         );
-        return `<span class="rail-chip std-chip"><b>${esc(standard)}</b> ${row.evidenced}/${row.total} required evidenced · ${row.partial} partial · ${row.absent} absent</span>`;
+        return `<a class="rail-chip std-chip" href="${href(standard, "", "due", "required")}"><b>${esc(standard)}</b> ${row.evidenced}/${row.total} required evidenced · ${row.partial} partial · ${row.absent} absent</a>`;
       })
       .join("");
     const stamp = standardsStamp(standards);
-    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="#standards">full record</a> · <a href="docs/standards/index.html">index</a>${stamp}</span><div class="rail-chips">${lead}${optionalChip}${chips}</div></div>`;
+    return `<div class="delivery-rail std-rail"><span class="rail-label">Standards artefacts · <a href="#standards">full record</a> · <a href="docs/standards/index.html">index</a>${stamp}</span><div class="rail-chips">${lead}${optionalChip}${scheduledChip}${chips}</div></div>`;
   }
 
   function artefactRail(standards, options = {}) {

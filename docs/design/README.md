@@ -58,11 +58,11 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Execution, Documents, Contribute, System architecture**. The V2 product-design study (Organisation,
-Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1 surfaces) is the
-operator console's; a signed-out direct hash is a sign-in gate, and a reviewer can open it
-explicitly with `?design=1`. The pack still loads the fixture scripts, but no public page renders
-them.
+Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
+(Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
+surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
+can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
+page renders them.
 
 **Programme definition** (`programme`) is the MSP layer of SPEC_V2 §8.3: the definition set,
 the benefits map and benefit profiles, tranches with end-of-tranche reviews, stakeholder profiles,
