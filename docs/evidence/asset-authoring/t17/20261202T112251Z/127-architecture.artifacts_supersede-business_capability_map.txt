@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T17 Tenant Asset Authoring (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

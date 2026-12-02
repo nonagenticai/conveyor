@@ -1,0 +1,404 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T17",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t17-tenant-asset-authoring-archimate-a-psa-v1",
+  "title": "T17 — Solution concept (A / PSA)",
+  "description": "Tenant asset authoring at a glance: an author records a brief and its documents, the authoring actions draft one asset from that intake, a human reviewer decides the review approval, the publish act makes one row per (kind, key), and the catalogue screen reads the live set. Source: migrations/0064_authoring.sql, crates/actions/src/authoring/mod.rs, docs/plans/T17/evidence.md and the record's solution concept entries. The authoring job drafts but can never publish its own asset, and a payload can never grant a tool or widen a ceiling.",
+  "elements": [
+    {
+      "key": "ba-author",
+      "kind": "business_actor",
+      "name": "The author",
+      "documentation": "A tenant member who records the brief and its source documents and drafts assets from an intake; holds organisation:write."
+    },
+    {
+      "key": "ba-reviewer",
+      "kind": "business_actor",
+      "name": "The reviewer",
+      "documentation": "Decides the asset's review approval as a human; holds governance:write. The chat surface does not decide and a non-human decision cannot complete the gate."
+    },
+    {
+      "key": "ba-reader",
+      "kind": "business_actor",
+      "name": "The catalogue reader",
+      "documentation": "A tenant member reading the live catalogue of published assets; holds organisation:read."
+    },
+    {
+      "key": "bs-tenant-asset-authoring",
+      "kind": "business_service",
+      "name": "Tenant asset authoring",
+      "documentation": "Record a brief and its documents, draft one asset from it, review the asset through a human decision, publish it and read the live catalogue."
+    },
+    {
+      "key": "ac-authoring-actions",
+      "kind": "application_component",
+      "name": "The authoring actions",
+      "documentation": "authoring.intake, intakes, draft, review, publish and assets: the writes and reads that drive the lifecycle and the catalogue."
+    },
+    {
+      "key": "ac-authoring-store",
+      "kind": "application_component",
+      "name": "The authoring store",
+      "documentation": "authoring_intake and authoring_asset under RLS: the draft to reviewed or rejected to published lifecycle, the dependency-order refusal and the one-published-row-per-(kind, key) index."
+    },
+    {
+      "key": "ac-authoring-job",
+      "kind": "application_component",
+      "name": "The authoring job",
+      "documentation": "Drafts assets from an intake on the durable job runner; it cannot publish its own asset."
+    },
+    {
+      "key": "ac-catalogue",
+      "kind": "application_component",
+      "name": "The catalogue screen",
+      "documentation": "authoring.assets plus the web screen that shows the live catalogue."
+    },
+    {
+      "key": "as-invocation",
+      "kind": "application_service",
+      "name": "S04's invocation engine",
+      "documentation": "The one path the chat, the copilot and the screen invoke the authoring actions through."
+    },
+    {
+      "key": "as-approval",
+      "kind": "application_service",
+      "name": "S06's approval",
+      "documentation": "The review gate: an approval carrying a human decision for this exact asset row, enforced by the store."
+    },
+    {
+      "key": "as-jobs",
+      "kind": "application_service",
+      "name": "S06's job runner",
+      "documentation": "The durable runner the authoring job drafts on; a job can never publish its own asset."
+    },
+    {
+      "key": "as-documents",
+      "kind": "application_service",
+      "name": "S09's document store",
+      "documentation": "The intake's source documents, named by the brief and referenced by the draft."
+    },
+    {
+      "key": "do-intake",
+      "kind": "data_object",
+      "name": "The intake",
+      "documentation": "authoring_intake: the tenant's brief and its sources, open or closed."
+    },
+    {
+      "key": "do-asset",
+      "kind": "data_object",
+      "name": "The asset",
+      "documentation": "authoring_asset: one draft of one asset with its kind, key, payload, review approval and publication; the payload refuses any tool grant or widened ceiling."
+    },
+    {
+      "key": "do-dependency",
+      "kind": "data_object",
+      "name": "The dependency set",
+      "documentation": "depends_on: the published asset ids a draft cites; the store refuses a dependency that is not a published asset in the same tenant."
+    },
+    {
+      "key": "do-approval",
+      "kind": "data_object",
+      "name": "The review approval",
+      "documentation": "approval: the human decision the review cites; a non-human decision cannot complete the asset gate."
+    },
+    {
+      "key": "do-document",
+      "kind": "data_object",
+      "name": "The source document",
+      "documentation": "document, from S09: a brief's backing document."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres",
+      "documentation": "The intake and asset rows and their RLS."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "bs-tenant-asset-authoring",
+      "target": "ba-author"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "bs-tenant-asset-authoring",
+      "target": "ba-reviewer"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "bs-tenant-asset-authoring",
+      "target": "ba-reader"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ac-authoring-actions",
+      "target": "bs-tenant-asset-authoring"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ac-catalogue",
+      "target": "bs-tenant-asset-authoring"
+    },
+    {
+      "key": "s6",
+      "kind": "serving",
+      "source": "ac-authoring-actions",
+      "target": "ac-authoring-store"
+    },
+    {
+      "key": "s7",
+      "kind": "serving",
+      "source": "ac-authoring-job",
+      "target": "ac-authoring-store"
+    },
+    {
+      "key": "s8",
+      "kind": "serving",
+      "source": "ac-catalogue",
+      "target": "ac-authoring-store"
+    },
+    {
+      "key": "s9",
+      "kind": "serving",
+      "source": "as-invocation",
+      "target": "ac-authoring-actions"
+    },
+    {
+      "key": "s10",
+      "kind": "serving",
+      "source": "as-approval",
+      "target": "ac-authoring-actions"
+    },
+    {
+      "key": "s11",
+      "kind": "serving",
+      "source": "as-jobs",
+      "target": "ac-authoring-job"
+    },
+    {
+      "key": "s12",
+      "kind": "serving",
+      "source": "as-documents",
+      "target": "ac-authoring-actions"
+    },
+    {
+      "key": "s13",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-authoring-store"
+    },
+    {
+      "key": "a1",
+      "kind": "access",
+      "source": "ac-authoring-actions",
+      "target": "do-intake"
+    },
+    {
+      "key": "a2",
+      "kind": "access",
+      "source": "ac-authoring-actions",
+      "target": "do-asset"
+    },
+    {
+      "key": "a3",
+      "kind": "access",
+      "source": "ac-authoring-actions",
+      "target": "do-dependency"
+    },
+    {
+      "key": "a4",
+      "kind": "access",
+      "source": "ac-authoring-actions",
+      "target": "do-approval"
+    },
+    {
+      "key": "a5",
+      "kind": "access",
+      "source": "ac-authoring-actions",
+      "target": "do-document"
+    },
+    {
+      "key": "a6",
+      "kind": "access",
+      "source": "ac-authoring-store",
+      "target": "do-intake"
+    },
+    {
+      "key": "a7",
+      "kind": "access",
+      "source": "ac-authoring-store",
+      "target": "do-asset"
+    },
+    {
+      "key": "a8",
+      "kind": "access",
+      "source": "ac-authoring-store",
+      "target": "do-dependency"
+    },
+    {
+      "key": "a9",
+      "kind": "access",
+      "source": "ac-authoring-store",
+      "target": "do-approval"
+    },
+    {
+      "key": "a10",
+      "kind": "access",
+      "source": "ac-authoring-job",
+      "target": "do-intake"
+    },
+    {
+      "key": "a11",
+      "kind": "access",
+      "source": "ac-authoring-job",
+      "target": "do-asset"
+    },
+    {
+      "key": "a12",
+      "kind": "access",
+      "source": "ac-catalogue",
+      "target": "do-asset"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T17 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-author",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-reviewer",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ba-reader",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-tenant-asset-authoring",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-authoring-actions",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-authoring-store",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ac-authoring-job",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-catalogue",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "as-invocation",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "as-approval",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        },
+        {
+          "element": "as-jobs",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 10
+        },
+        {
+          "element": "as-documents",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 11
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 1080, "y": 320, "w": 220, "h": 80},
+          "position": 12
+        },
+        {
+          "element": "do-intake",
+          "bounds": {"x": 40, "y": 460, "w": 220, "h": 80},
+          "position": 13
+        },
+        {
+          "element": "do-asset",
+          "bounds": {"x": 300, "y": 460, "w": 220, "h": 80},
+          "position": 14
+        },
+        {
+          "element": "do-dependency",
+          "bounds": {"x": 560, "y": 460, "w": 220, "h": 80},
+          "position": 15
+        },
+        {
+          "element": "do-approval",
+          "bounds": {"x": 820, "y": 460, "w": 220, "h": 80},
+          "position": 16
+        },
+        {
+          "element": "do-document",
+          "bounds": {"x": 1080, "y": 460, "w": 220, "h": 80},
+          "position": 17
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11",
+        "s12",
+        "s13",
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "a8",
+        "a9",
+        "a10",
+        "a11",
+        "a12"
+      ]
+    }
+  ]
+}

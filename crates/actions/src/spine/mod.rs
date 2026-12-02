@@ -1129,6 +1129,27 @@ fn benefit_out(record: &BenefitRecord) -> BenefitOut {
     }
 }
 
+/// A benefit's accountable seat as `benefits.accountable_seat` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AccountableSeatOut {
+    /// The resolved seat.
+    pub position_id: String,
+    /// The seat's holder.
+    pub holder_user_id: String,
+    /// The seat's scope kind.
+    pub scope_kind: String,
+    /// The scope row; absent for a tenant seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<String>,
+    /// The seat's title.
+    pub title: String,
+    /// `raci | chain`.
+    pub via: String,
+    /// The escalation depth (`chain` only): 0 is the governing subject's own seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<i32>,
+}
+
 /// `benefits.create`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitCreateIn {
@@ -3089,6 +3110,73 @@ async fn benefits_get(
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
     Ok(HandlerOutput::ok(benefit_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Map the accountable-seat read's refusals to their wire codes.
+fn accountable_seat_error(error: store::spine::AccountableSeatError, action: &str) -> ActionError {
+    match error {
+        store::spine::AccountableSeatError::Plan(error) => spine_error(error, action),
+        store::spine::AccountableSeatError::Position(error) => {
+            crate::positions::position_error(error, action)
+        }
+        store::spine::AccountableSeatError::Raci(error) => crate::raci::raci_error(error, action),
+        store::spine::AccountableSeatError::Vacant => {
+            ActionError::new(409, "position_vacant", "the resolved seat has no holder")
+        }
+        store::spine::AccountableSeatError::NoAuthorityInChain {
+            decision_class,
+            root,
+        } => {
+            let detail = match root {
+                Some(root) => format!(
+                    "decision class {decision_class} has no holder in the chain whose root is \
+                     {root}"
+                ),
+                None => format!(
+                    "decision class {decision_class} has no holder: the benefit's governing \
+                     subject has no change-chain seat"
+                ),
+            };
+            ActionError::new(409, "no_authority_in_chain", detail)
+        }
+        store::spine::AccountableSeatError::Ambiguous => ActionError::new(
+            422,
+            "position_ambiguous",
+            "several change-chain roots resolve to different seats",
+        ),
+    }
+}
+
+/// Resolve one benefit to its accountable seat: the RACI `A` over the governing subject, else the
+/// change chain's lowest seat holding the `approve` class (SPEC_V2 §4.7; T20 U7).
+#[crate::action(
+    name = "benefits.accountable_seat",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_accountable_seat(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<AccountableSeatOut, ActionError> {
+    let seat = store::spine::benefit_accountable_seat_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| accountable_seat_error(error, ctx.action))?;
+    Ok(AccountableSeatOut {
+        position_id: seat.position_id.to_string(),
+        holder_user_id: seat.holder_user_id.to_string(),
+        scope_kind: seat.scope_kind,
+        scope_id: seat.scope_id.map(|id| id.to_string()),
+        title: seat.title,
+        via: seat.via.to_owned(),
+        depth: seat.depth,
+    })
 }
 
 /// Record one measurement of a benefit: the baseline, an interim reading or the post-transition

@@ -133,6 +133,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # registry) ship too: without them the console's Documents destination and data links 404.
     # `index.html` is a build-time copy of studio.html so the static handler's directory index
     # resolves /design/.
+    # The pack is a build output (#1215): scripts/ci/build-design-pack.sh materialises
+    # docs/design/{data,docs} before the build context is assembled (the CI image job runs it; a
+    # local docker build must run it first). A checkout without it fails the COPY below by design.
     && mkdir -p /out/site/design/assets /out/site/design/architecture/diagrams \
        /out/site/design/data /out/site/design/docs \
     && cp docs/design/*.html docs/design/*.css docs/design/*.js /out/site/design/ \
@@ -185,7 +188,9 @@ COPY --from=build /out/conveyor /usr/local/bin/conveyor
 COPY --from=web /out/site /srv/site
 # The record worker's repo-shaped root (#1212). The worker validates these paths at start:
 # the Python pipeline, the output standard and programme seed, the conformance gap register,
-# and the issue/rework registries the snapshot reads. It writes only to its own temp dir.
+# and the issue registry the snapshot reads (the rework register is optional). The rest of
+# `docs/design` is a build output (#1215), fetched by the checks, never copied here. It writes
+# only to its own temp dir.
 COPY scripts /srv/repo/scripts
 COPY seed /srv/repo/seed
 COPY docs/evidence /srv/repo/docs/evidence
