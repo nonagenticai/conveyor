@@ -5479,7 +5479,7 @@
       "version": 1
     }
   ],
-  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "generated_at": "2026-12-02T16:52:06.552183+00:00",
   "procedures": [
     {
       "acceptance_criteria": [
@@ -11146,6 +11146,82 @@
     {
       "acceptance_criteria": [
         {
+          "criterion": "step 1 `assemble_the_closure_pack` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 2 `check_every_declared_output` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 3 `outputs_published` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 4 `block_closure_and_name_the_next_item` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 5 `check_the_cost_baseline_and_registers` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 6 `register_set_complete` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 7 `record_the_register_gap` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 8 `check_benefit_transitions` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 9 `record_retirement_evidence` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 10 `every_transition_closed` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 11 `hold_the_retirement` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 12 `dispatch_the_independent_acceptance` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 13 `acceptance_passed` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 14 `record_the_acceptance_finding` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 15 `prepare_the_closure_decision` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 16 `record_the_closure_decision` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 17 `closure_approved` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 18 `record_the_rejection` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 19 `close_the_project` executes and its declared effect holds"
+        }
+      ],
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "definition_of_done": {},
+      "definition_of_ready": {},
+      "description": "Converted from source 01a237a7-1dd8-72f6-ba21-26c77d917a32 by bpmn@1.",
+      "id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "inspection": {
+        "kind": "checker",
+        "rule": "non_empty"
+      },
+      "key": "close_gate",
+      "outputs": [],
+      "status": "published",
+      "title": "SPEC-V2 — Close gate",
+      "updated_at": "2026-12-02T16:51:50.732703+00:00",
+      "version": 1
+    },
+    {
+      "acceptance_criteria": [
+        {
           "name": "every_finding_cites_evidence",
           "text": "Every quality issue names the metric, tool run or code excerpt that measures it."
         },
@@ -12089,6 +12165,85 @@
       "status": "published",
       "title": "Decoupling refactoring — a computed move has no quality question",
       "updated_at": "2026-11-13T07:56:23.561+00:00",
+      "version": 1
+    },
+    {
+      "acceptance_criteria": [
+        {
+          "criterion": "step 1 `issue_the_unit_brief` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 2 `ready_to_claim` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 3 `revise_the_brief` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 4 `run_the_four_claim_checks` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 5 `already_claimed` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 6 `join_the_existing_claim` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 7 `push_the_claim` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 8 `work_in_the_issue_worktree` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 9 `run_the_local_gate` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 10 `local_gate_green` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 11 `fix_locally` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 12 `open_the_single_pr` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 13 `ci_runs_the_pr_gate` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 14 `ci_green` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 15 `fix_on_the_same_branch` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 16 `enqueue_the_merge` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 17 `merge_landed` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 18 `record_the_blocker_and_handoff` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 19 `deploy_the_merge` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 20 `prove_the_live_acceptance` executes and its declared effect holds"
+        }
+      ],
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "definition_of_done": {},
+      "definition_of_ready": {},
+      "description": "Converted from source 01a237a6-0d09-7965-be25-c07630e14dd8 by bpmn@1.",
+      "id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "inspection": {
+        "kind": "checker",
+        "rule": "non_empty"
+      },
+      "key": "delivery_unit_lifecycle",
+      "outputs": [],
+      "status": "published",
+      "title": "SPEC-V2 — Delivery-unit lifecycle",
+      "updated_at": "2026-12-02T16:49:56.356654+00:00",
       "version": 1
     },
     {
@@ -21295,6 +21450,70 @@
       "status": "published",
       "title": "Testing strategy — a computed move has no quality question",
       "updated_at": "2026-11-13T07:56:23.561+00:00",
+      "version": 1
+    },
+    {
+      "acceptance_criteria": [
+        {
+          "criterion": "step 1 `read_the_live_tranche_state` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 2 `assemble_the_four_evidence_classes` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 3 `reconcile_declared_authorised_delivered` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 4 `every_declared_output_delivered` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 5 `record_the_gap_as_next_work_item` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 6 `check_the_tranche_exit_set` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 7 `exit_set_met` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 8 `prepare_the_review_document` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 9 `hand_the_review_to_the_sponsoring_group` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 10 `record_the_review_decision` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 11 `decision_is_continue` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 12 `authorise_the_next_tranche` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 13 `record_the_pause_or_stop` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 14 `baseline_change_needed` executes and its declared effect holds"
+        },
+        {
+          "criterion": "step 15 `raise_the_change_request` executes and its declared effect holds"
+        }
+      ],
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "definition_of_done": {},
+      "definition_of_ready": {},
+      "description": "Converted from source 01a237a6-9f80-7c6e-8836-5be6b009aa84 by bpmn@1.",
+      "id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "inspection": {
+        "kind": "checker",
+        "rule": "non_empty"
+      },
+      "key": "tranche_review",
+      "outputs": [],
+      "status": "published",
+      "title": "SPEC-V2 — Tranche review",
+      "updated_at": "2026-12-02T16:50:46.76884+00:00",
       "version": 1
     }
   ],
@@ -48403,6 +48622,978 @@
       "process_agent_id": null,
       "process_id": "01a2305b-1812-733b-b7bf-1292b7999074",
       "updated_at": "2026-12-01T06:46:45.489792+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0e48-7e06-b104-7b48cbbe3fdf",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 1,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0e64-7b87-a3fd-b78ffd02e27b",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 2,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0e7e-7d81-b79d-c471d9d7731b",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 3,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0e98-706f-9cc3-722850e8d95f",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 4,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0eb2-7892-a6a0-dc11949b491d",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 5,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0ecc-7971-a933-0e0bd60de1d1",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 6,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0ee6-741c-bae1-7be53489de62",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 7,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0eff-7f55-ade6-76419e725228",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 8,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f19-7aa8-9963-6baf9cd9860f",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 9,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f33-7ebc-ac47-1aec8f87dba1",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 10,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f4d-7c3d-8ded-ad08b8126ca2",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 11,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f67-775c-b74c-33e08ff69905",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 12,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f81-7480-858d-79429c09f1ea",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 13,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0f9a-7eac-a757-b8bbaf9a1bca",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 14,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0fb4-7fa6-ab40-e5920da2cad2",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 15,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0fce-7bdf-a1c2-324db2920986",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 16,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-0fe7-7eca-b441-c9cfbb54ebbd",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 17,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-1001-72a3-9dad-4464d0c3b94a",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 18,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-101b-737e-858b-64fa963cfc5a",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 19,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-1035-7851-9ce7-81ac466ef1fa",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 20,
+      "procedure_id": "01a237a6-0da7-7ba5-bfa2-9a5080be231b",
+      "process_agent_id": null,
+      "process_id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a0c1-7274-811e-725e1748c483",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 1,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a0db-79b1-a697-f16fa3a576f7",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 2,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a0f5-7e61-b86f-d2e38a2bb1b7",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 3,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a110-7523-8b9e-8b78edee7989",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 4,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a129-786f-bb59-b2af672a3901",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 5,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a146-713d-b49d-c7330a85f296",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 6,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a160-7f17-8ff5-2e3514b06e4b",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 7,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a17b-7610-896d-7e7706e597a2",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 8,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a196-7dc8-9e2f-5bdee2e10b25",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 9,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a1b1-7c15-a3ae-69c4fc26194f",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 10,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a1cd-7c7b-86c9-bd93335d79b4",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 11,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a1e8-7c0b-9d1c-5c3521bf81bb",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 12,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a202-7bed-8078-c9fa85e8168f",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 13,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a21c-7eef-998e-f9cc23f868e8",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 14,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "gate_kind": null,
+      "id": "01a237a6-a23b-7123-b5aa-e98add186ee8",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 15,
+      "procedure_id": "01a237a6-a020-71fd-ae64-ce321b812b00",
+      "process_agent_id": null,
+      "process_id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f1c-7616-ad85-7b242e5ff484",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 1,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f36-7bd0-95e2-057ba284814b",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 2,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f50-73ec-8e1e-230eb61d26fd",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 3,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f6a-7684-ac25-49b8669bb247",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 4,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f83-7b2e-8df8-b953b26ab930",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 5,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1f9d-7033-8e77-51b6cf22562e",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 6,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1fb6-709f-8685-71ee54842aaa",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 7,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1fcf-76e5-b72e-8fef74f89a51",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 8,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-1fe9-748c-8dd0-89e56ff1d6c6",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 9,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-2003-7721-9262-312b26cd252e",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 10,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-201c-7930-8656-f6e07761ef26",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 11,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-2036-7b1a-a98f-653258bf8a85",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 12,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-2050-74b6-a3cd-1ddc3ffc560a",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 13,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-2069-70ad-8fbe-9a830747eac2",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 14,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-2081-7c65-b168-7100679a7043",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 15,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-209c-78e8-8995-e4a247c1be6e",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 16,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-20b6-723e-aa72-ff71349df8dd",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 17,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-20cf-73c8-88a3-52587dd6ad04",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 18,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
+    },
+    {
+      "action": null,
+      "actor": "human",
+      "capability_id": null,
+      "child_process_key": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "gate_kind": null,
+      "id": "01a237a7-20e8-758f-a800-a0e5242781d9",
+      "input_template": {},
+      "kind": "computed",
+      "max_attempts": 1,
+      "on_result": "fail",
+      "position": 19,
+      "procedure_id": "01a237a7-1e7e-72d9-a0f0-dc313c979e7d",
+      "process_agent_id": null,
+      "process_id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00"
     }
   ],
   "processes": [
@@ -50651,6 +51842,22 @@
       "version": 1
     },
     {
+      "capability_id": null,
+      "card_type_id": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "description": "Converted from source 01a237a7-1dd8-72f6-ba21-26c77d917a32 by bpmn@1.",
+      "id": "01a237a7-1ee6-7f18-9fef-f3495faf9e01",
+      "key": "close_gate",
+      "list_kind": null,
+      "outputs": [],
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "project_type_id": null,
+      "status": "draft",
+      "title": "SPEC-V2 — Close gate",
+      "updated_at": "2026-12-02T16:47:08.501088+00:00",
+      "version": 1
+    },
+    {
       "capability_id": "01a1d039-0cfa-7ac7-bba6-2394150b788b",
       "card_type_id": "01a1d039-0ce2-7946-95df-6a1b17d8f0b7",
       "created_at": "2026-11-13T07:56:23.561+00:00",
@@ -51019,6 +52226,22 @@
       "status": "published",
       "title": "Decoupling refactoring — ready",
       "updated_at": "2026-11-13T07:56:23.561+00:00",
+      "version": 1
+    },
+    {
+      "capability_id": null,
+      "card_type_id": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "description": "Converted from source 01a237a6-0d09-7965-be25-c07630e14dd8 by bpmn@1.",
+      "id": "01a237a6-0e14-78b5-a2c6-2f25a4933870",
+      "key": "delivery_unit_lifecycle",
+      "list_kind": null,
+      "outputs": [],
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "project_type_id": null,
+      "status": "draft",
+      "title": "SPEC-V2 — Delivery-unit lifecycle",
+      "updated_at": "2026-12-02T16:45:58.669646+00:00",
       "version": 1
     },
     {
@@ -54692,6 +55915,22 @@
       "title": "Testing strategy — ready",
       "updated_at": "2026-11-13T07:56:23.561+00:00",
       "version": 1
+    },
+    {
+      "capability_id": null,
+      "card_type_id": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "description": "Converted from source 01a237a6-9f80-7c6e-8836-5be6b009aa84 by bpmn@1.",
+      "id": "01a237a6-a08c-7495-9f6b-6d060305997e",
+      "key": "tranche_review",
+      "list_kind": null,
+      "outputs": [],
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "project_type_id": null,
+      "status": "draft",
+      "title": "SPEC-V2 — Tranche review",
+      "updated_at": "2026-12-02T16:46:36.163419+00:00",
+      "version": 1
     }
   ],
   "prompt_sections": [
@@ -54789,8 +56028,8 @@
       "enabled": true,
       "id": "01a1cfea-9550-726e-8e16-af765f8cf483",
       "kind": "action_invocation.prune",
-      "last_run_at": "2026-12-01T04:05:06.994988+00:00",
-      "next_run_at": "2026-12-02T04:05:00+00:00",
+      "last_run_at": "2026-12-02T04:05:06.073356+00:00",
+      "next_run_at": "2026-12-03T04:05:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54799,8 +56038,8 @@
       "enabled": true,
       "id": "01a1cfea-9698-7dad-ba27-08d205cb93de",
       "kind": "approval.closed.emit",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54809,8 +56048,8 @@
       "enabled": true,
       "id": "01a1cfea-9680-7085-b8b1-bc6b4dfc114d",
       "kind": "approval.expire",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54819,8 +56058,8 @@
       "enabled": true,
       "id": "01a1cfea-9714-77f1-a50d-3a9f98814339",
       "kind": "benchmark.reap",
-      "last_run_at": "2026-12-01T20:35:04.535788+00:00",
-      "next_run_at": "2026-12-01T20:40:00+00:00",
+      "last_run_at": "2026-12-02T16:55:07.222349+00:00",
+      "next_run_at": "2026-12-02T17:00:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54829,8 +56068,8 @@
       "enabled": true,
       "id": "01a1cfea-95fe-761b-b939-cf0b0f6a56ff",
       "kind": "card.lease_sweep",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54839,8 +56078,8 @@
       "enabled": true,
       "id": "01a1cfea-96fb-7cdc-abe1-4f7bcc24b809",
       "kind": "copilot.proposal.sweep",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54849,8 +56088,8 @@
       "enabled": true,
       "id": "01a1cfea-96e3-7252-a907-0c9e8f8f79e4",
       "kind": "copilot.turn.reap",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54859,8 +56098,8 @@
       "enabled": true,
       "id": "01a1cfea-9581-7e17-a7cc-63ccb799d7d6",
       "kind": "delivery.prune",
-      "last_run_at": "2026-12-01T04:35:02.442752+00:00",
-      "next_run_at": "2026-12-02T04:35:00+00:00",
+      "last_run_at": "2026-12-02T04:35:01.98063+00:00",
+      "next_run_at": "2026-12-03T04:35:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54869,8 +56108,8 @@
       "enabled": true,
       "id": "01a1cfea-9667-70a9-a98d-4c19bc47a118",
       "kind": "eval.prune",
-      "last_run_at": "2026-12-01T03:50:08.18197+00:00",
-      "next_run_at": "2026-12-02T03:50:00+00:00",
+      "last_run_at": "2026-12-02T03:50:09.06663+00:00",
+      "next_run_at": "2026-12-03T03:50:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54879,8 +56118,8 @@
       "enabled": true,
       "id": "01a1cfea-964e-7242-aa07-9aed9cb19879",
       "kind": "eval.reap",
-      "last_run_at": "2026-12-01T20:35:04.535788+00:00",
-      "next_run_at": "2026-12-01T20:40:00+00:00",
+      "last_run_at": "2026-12-02T16:55:07.222349+00:00",
+      "next_run_at": "2026-12-02T17:00:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54889,8 +56128,8 @@
       "enabled": true,
       "id": "01a1cfea-9633-702e-a5fd-e3cc93471bed",
       "kind": "eval.run.tick",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54899,8 +56138,8 @@
       "enabled": true,
       "id": "01a1cfea-951e-72f0-ad9f-bb6b0dd159cc",
       "kind": "event.prune",
-      "last_run_at": "2026-12-01T03:15:05.054944+00:00",
-      "next_run_at": "2026-12-02T03:15:00+00:00",
+      "last_run_at": "2026-12-02T03:15:05.798065+00:00",
+      "next_run_at": "2026-12-03T03:15:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54909,8 +56148,8 @@
       "enabled": true,
       "id": "01a1cfea-95cb-7cd7-8695-58af27214381",
       "kind": "idempotency.sweep",
-      "last_run_at": "2026-12-01T20:10:01.944638+00:00",
-      "next_run_at": "2026-12-01T21:10:00+00:00",
+      "last_run_at": "2026-12-02T16:10:03.536964+00:00",
+      "next_run_at": "2026-12-02T17:10:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54919,8 +56158,8 @@
       "enabled": true,
       "id": "01a1ee61-89fe-7598-b336-323848c2452e",
       "kind": "inference_call.prune",
-      "last_run_at": "2026-12-01T03:55:00.573511+00:00",
-      "next_run_at": "2026-12-02T03:55:00+00:00",
+      "last_run_at": "2026-12-02T03:55:00.474737+00:00",
+      "next_run_at": "2026-12-03T03:55:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54929,8 +56168,8 @@
       "enabled": true,
       "id": "01a1cfea-96ca-7b13-9821-3f041b90bbc4",
       "kind": "interaction.close",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54939,8 +56178,8 @@
       "enabled": true,
       "id": "01a1cfea-96b1-7a01-8554-8dd3ab71dddc",
       "kind": "interaction.dispatch",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54949,8 +56188,8 @@
       "enabled": true,
       "id": "01a1cfea-9537-746f-8e23-60a8ac61c196",
       "kind": "job.prune",
-      "last_run_at": "2026-12-01T03:45:07.411776+00:00",
-      "next_run_at": "2026-12-02T03:45:00+00:00",
+      "last_run_at": "2026-12-02T03:45:07.422477+00:00",
+      "next_run_at": "2026-12-03T03:45:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54959,8 +56198,8 @@
       "enabled": true,
       "id": "01a1cfea-95e5-7c26-afa0-541a0cb74e3d",
       "kind": "licence.sync",
-      "last_run_at": "2026-12-01T20:35:04.535788+00:00",
-      "next_run_at": "2026-12-01T20:40:00+00:00",
+      "last_run_at": "2026-12-02T16:55:07.222349+00:00",
+      "next_run_at": "2026-12-02T17:00:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54969,8 +56208,8 @@
       "enabled": true,
       "id": "01a1cfea-959a-7ccf-acf0-14b765a3bfc6",
       "kind": "model.prune",
-      "last_run_at": "2026-12-01T03:25:05.771102+00:00",
-      "next_run_at": "2026-12-02T03:25:00+00:00",
+      "last_run_at": "2026-12-02T03:25:08.019289+00:00",
+      "next_run_at": "2026-12-03T03:25:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54979,8 +56218,8 @@
       "enabled": true,
       "id": "01a2219e-1c5f-75cb-8259-1186ae912090",
       "kind": "project_request.timeout",
-      "last_run_at": "2026-12-01T20:35:04.535788+00:00",
-      "next_run_at": "2026-12-01T20:40:00+00:00",
+      "last_run_at": "2026-12-02T16:55:07.222349+00:00",
+      "next_run_at": "2026-12-02T17:00:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54989,8 +56228,8 @@
       "enabled": true,
       "id": "01a1ee61-8a18-755b-8309-007d6aeb65e8",
       "kind": "prompt_audit.prune",
-      "last_run_at": "2026-12-01T04:10:00.76229+00:00",
-      "next_run_at": "2026-12-02T04:10:00+00:00",
+      "last_run_at": "2026-12-02T04:10:06.381313+00:00",
+      "next_run_at": "2026-12-03T04:10:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -54999,8 +56238,8 @@
       "enabled": true,
       "id": "01a1cfea-9569-707d-8fef-b76e649aca40",
       "kind": "run.prune",
-      "last_run_at": "2026-12-01T04:20:06.749204+00:00",
-      "next_run_at": "2026-12-02T04:20:00+00:00",
+      "last_run_at": "2026-12-02T04:20:00.174627+00:00",
+      "next_run_at": "2026-12-03T04:20:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -55009,8 +56248,8 @@
       "enabled": true,
       "id": "01a1cfea-9618-7cbb-bf37-15b3872cf99f",
       "kind": "run.reap",
-      "last_run_at": "2026-12-01T20:37:00.4495+00:00",
-      "next_run_at": "2026-12-01T20:38:00+00:00",
+      "last_run_at": "2026-12-02T16:57:00.134466+00:00",
+      "next_run_at": "2026-12-02T16:58:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -55019,8 +56258,8 @@
       "enabled": true,
       "id": "01a1e019-9e2c-705e-9def-ec1b949ab127",
       "kind": "runner.reap",
-      "last_run_at": "2026-12-01T20:30:02.283332+00:00",
-      "next_run_at": "2026-12-01T20:45:00+00:00",
+      "last_run_at": "2026-12-02T16:45:05.83855+00:00",
+      "next_run_at": "2026-12-02T17:00:00+00:00",
       "timezone": "UTC",
       "version": 1
     },
@@ -55029,8 +56268,8 @@
       "enabled": true,
       "id": "01a1cfea-95b3-7742-9936-fcaa851bf384",
       "kind": "validation.prune",
-      "last_run_at": "2026-12-01T03:35:07.635877+00:00",
-      "next_run_at": "2026-12-02T03:35:00+00:00",
+      "last_run_at": "2026-12-02T03:35:05.505612+00:00",
+      "next_run_at": "2026-12-03T03:35:00+00:00",
       "timezone": "UTC",
       "version": 1
     }

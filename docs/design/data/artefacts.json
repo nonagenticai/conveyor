@@ -18797,9 +18797,61 @@
       "title": "T19F — Decision-forum process flow — step table",
       "unit": "T19F",
       "updated_at": "2026-12-01T06:56:09.429852+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "tranche-review",
+      "created_at": "2026-12-02T05:18:43.242278+00:00",
+      "id": "01a23530-d88d-76d3-b66b-0899f91938ab",
+      "kind": "document",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "publishable": true,
+      "published_at": "2026-12-02T05:18:43.242278+00:00",
+      "title": "Tranche 13 — the exit and the terminating review",
+      "unit": "tranche-13",
+      "updated_at": "2026-12-02T05:18:43.242278+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "architecture-artifact-instance",
+      "created_at": "2026-12-02T16:50:05.758593+00:00",
+      "id": "01a237a9-d196-7457-a45b-129390512e73",
+      "kind": "document",
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "publishable": true,
+      "published_at": "2026-12-02T16:50:15.028301+00:00",
+      "title": "SPEC-V2 — Delivery-unit lifecycle — step table",
+      "unit": "SPEC-V2",
+      "updated_at": "2026-12-02T16:50:15.028301+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "architecture-artifact-instance",
+      "created_at": "2026-12-02T16:50:53.877119+00:00",
+      "id": "01a237aa-8d8d-77c9-bfd2-275847a5c432",
+      "kind": "document",
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "publishable": true,
+      "published_at": "2026-12-02T16:51:02.204466+00:00",
+      "title": "SPEC-V2 — Tranche review — step table",
+      "unit": "SPEC-V2",
+      "updated_at": "2026-12-02T16:51:02.204466+00:00"
+    },
+    {
+      "card_id": null,
+      "category": "architecture-artifact-instance",
+      "created_at": "2026-12-02T16:51:57.842018+00:00",
+      "id": "01a237ab-876f-7034-945d-54b667a46b24",
+      "kind": "document",
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "publishable": true,
+      "published_at": "2026-12-02T16:52:06.552183+00:00",
+      "title": "SPEC-V2 — Close gate — step table",
+      "unit": "SPEC-V2",
+      "updated_at": "2026-12-02T16:52:06.552183+00:00"
     }
   ],
-  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "generated_at": "2026-12-02T16:52:06.552183+00:00",
   "governed_assets": [
     {
       "confidence": null,
@@ -21133,6 +21185,105 @@
       "title": "Search gate zzsearch1795162188936",
       "updated_at": "2026-11-20T08:09:49.183993+00:00",
       "version": 1
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-02T16:47:08.501088+00:00",
+      "effort": null,
+      "id": "01a237a7-1dd8-72f6-ba21-26c77d917a32",
+      "impact": null,
+      "key": "spec-v2-close-gate-bpmn-v1",
+      "kind": "sop_source",
+      "links": {},
+      "meta": {
+        "converter_version": "bpmn@1",
+        "filename": "close_gate.bpmn",
+        "knowledge_pack_ref": "",
+        "media_type": "application/xml",
+        "review": {
+          "by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+          "kind": "rule"
+        },
+        "sha256": "8d9d4a46eee7aba7004172908cdb2ba26efe98bd85493f8e3eb4325951b88295",
+        "source_kind": "bpmn"
+      },
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "phase_code": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "SPEC-V2 — Close gate",
+      "updated_at": "2026-12-02T16:47:24.691855+00:00",
+      "version": 4
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-02T16:45:58.669646+00:00",
+      "effort": null,
+      "id": "01a237a6-0d09-7965-be25-c07630e14dd8",
+      "impact": null,
+      "key": "spec-v2-delivery-unit-lifecycle-bpmn-v1",
+      "kind": "sop_source",
+      "links": {},
+      "meta": {
+        "converter_version": "bpmn@1",
+        "filename": "delivery_unit_lifecycle.bpmn",
+        "knowledge_pack_ref": "",
+        "media_type": "application/xml",
+        "review": {
+          "by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+          "kind": "rule"
+        },
+        "sha256": "5424aca07b17f305012167fc7dcc15c26bf51f6db43c00dca06441bc52feac97",
+        "source_kind": "bpmn"
+      },
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "phase_code": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "SPEC-V2 — Delivery-unit lifecycle",
+      "updated_at": "2026-12-02T16:46:12.664801+00:00",
+      "version": 4
+    },
+    {
+      "confidence": null,
+      "created_at": "2026-12-02T16:46:36.163419+00:00",
+      "effort": null,
+      "id": "01a237a6-9f80-7c6e-8836-5be6b009aa84",
+      "impact": null,
+      "key": "spec-v2-tranche-review-bpmn-v1",
+      "kind": "sop_source",
+      "links": {},
+      "meta": {
+        "converter_version": "bpmn@1",
+        "filename": "tranche_review.bpmn",
+        "knowledge_pack_ref": "",
+        "media_type": "application/xml",
+        "review": {
+          "by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+          "kind": "rule"
+        },
+        "sha256": "3f60dcef92ada49ef7febcf86a5bbc5bb66666ec1efe762741532daca3389d02",
+        "source_kind": "bpmn"
+      },
+      "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "phase_code": null,
+      "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+      "reach": null,
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "SPEC-V2 — Tranche review",
+      "updated_at": "2026-12-02T16:46:50.400871+00:00",
+      "version": 4
     },
     {
       "confidence": null,

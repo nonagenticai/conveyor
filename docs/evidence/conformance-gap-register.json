@@ -1,12 +1,28 @@
 {
   "counts": {
-    "P0": 0,
+    "P0": 2,
     "P1": 0,
     "P2": 1,
     "P3": 0
   },
   "excluded_test_projects": [],
   "gaps": [
+    {
+      "detail": "project is closed in tranche 13 whose state is 'stopped'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P0",
+      "subject": "T12"
+    },
+    {
+      "detail": "continue did not authorise tranche 13: state is 'stopped'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 12 review"
+    },
     {
       "detail": "168 declared dependency edge(s) carry no blocks|needs|supersedes|informs kind",
       "disposition": "rework",
@@ -17,8 +33,8 @@
     }
   ],
   "snapshot": {
-    "generated_at": "2026-12-01T06:56:09.429852+00:00",
-    "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+    "generated_at": "2026-12-02T16:52:06.552183+00:00",
+    "git_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
     "path": "data",
     "tenant": "nonagentic"
   },

@@ -1,10 +1,10 @@
 # MSP/TOGAF conformance gap register
 
-Snapshot: `da629a9579ce91ab3138a2198e7dae6ba018c17c` generated `2026-12-01T06:56:09.429852+00:00` from `docs/design/data`.
+Snapshot: `b81b904acfa0c0f5600748153c7c9940d8d67321` generated `2026-12-02T16:52:06.552183+00:00` from `docs/design/data`.
 
 | Severity | Count |
 |---|---:|
-| P0 | 0 |
+| P0 | 2 |
 | P1 | 0 |
 | P2 | 1 |
 | P3 | 0 |
@@ -13,7 +13,8 @@ Snapshot: `da629a9579ce91ab3138a2198e7dae6ba018c17c` generated `2026-12-01T06:56
 
 | Rule | Subject | Severity | Detail |
 |---|---|---|---|
-| — | — | — | none |
+| `project_in_unauthorised_tranche` | `T12` | P0 | project is closed in tranche 13 whose state is 'stopped' |
+| `tranche_review_without_authorisation` | `tranche 12 review` | P0 | continue did not authorise tranche 13: state is 'stopped' |
 
 ## Projects
 
@@ -54,7 +55,7 @@ Snapshot: `da629a9579ce91ab3138a2198e7dae6ba018c17c` generated `2026-12-01T06:56
 | T1 | closed | 1 | 0 | 0 | 0 | 0 |
 | T10 | closed | 4 | 0 | 0 | 0 | 0 |
 | T11 | closed | 1 | 0 | 0 | 0 | 0 |
-| T12 | closed | 13 | 0 | 0 | 0 | 0 |
+| T12 | closed | 13 | 1 | 0 | 0 | 0 |
 | T13 | closed | 3 | 0 | 0 | 0 | 0 |
 | T14 | closed | 4 | 0 | 0 | 0 | 0 |
 | T15 | closed | 12 | 0 | 0 | 0 | 0 |

@@ -23,7 +23,7 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="6ace06654da501ec8b643c2da40ba83aaf1e335e"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>6ace06654da501ec8b643c2da40ba83aaf1e335e</dd></div></dl><h1>Architecture Analysis — S20 Eval hillclimb (retrospective, Phase G)</h1>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="unrecorded"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>689dfa4789f1e03fcd34d4c33813b5751a9710a484473a2fcd1eed176a91fd3a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>unrecorded</dd></div></dl><h1>Architecture Analysis — S20 Eval hillclimb (retrospective, Phase G)</h1>
 <h2>Current state</h2>
 <p>The eval runner already ships eval, eval_version, eval_case, eval_metric, eval_runs with variant, round, change_md, change_patch, summary and narrative_md, the case runner, four grader kinds, the report with mean, CI, noise floor and cost, and a split drawn once with a digest. It has no notion of a proposed change and no keep or revert rule. S20 adds exactly that layer: one climb state, a round protocol on the existing tick, comparison, stall triage, a cost goal and a final report.</p>
 <h2>Options considered</h2>
@@ -34,7 +34,7 @@
 <p>The climb depends inward on the eval runner for its tables, tick and split, and on the benchmark slice for the exact McNemar, called not copied; it depends outward on the screens slice, which owns the hillclimb screen's read model. The record's only linked issue #14 is closed. Inside the pack the order is climb state, actions, round, compare, stall triage, cost goal and final report, which is the order the eight suites exercise.</p>
 <p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
     <footer class="doc-footer">
-      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-01T06:56:09.429852+00:00 · conveyor-e2e</code> at publish time.</span>
+      <span>Rendered from <code>Eval hillclimb · conveyor output · published 2026-12-02T16:52:06.552183+00:00 · conveyor-e2e</code> at publish time.</span>
       <a href="../studio.html#documents">All documents</a>
     </footer>
   </body>

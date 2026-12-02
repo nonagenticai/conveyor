@@ -7540,7 +7540,7 @@
     "unknown_targets": [],
     "untyped": 168
   },
-  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "generated_at": "2026-12-02T16:52:06.552183+00:00",
   "lessons": [
     {
       "cadence_id": "01a1ff21-8b3b-7d8c-a94f-7ea0e53dbe66",
@@ -53797,6 +53797,37 @@
       "version": 1
     },
     {
+      "baseline_ref": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+      "body": "Purpose: accept the two new P0 gaps the terminal tranche-13 review created, so the delivery-standard design pack can publish (#1293).\n\nEvidence:\n- The tranche-13 review was recorded 2026-12-02T06:17:23+01 (reviewed_by conveyor-approver, approval-backed) with decision 'stop'; its exit verdict was green (16 checks, member T12, exit source docs/evidence/rework/tranche-13/tranche-exit.json, snapshot 2540de504ae5d7ed729b22fb720cb0d6f105f5f7), with one open risk.\n- `tranches.review` closes a tranche only on 'continue', which requires a next tranche to authorise. The terminal tranche has no next tranche, so it can only pause/stop, and 'stop' sets its state to 'stopped' (not a state the standard counts as authorising delivery: authorised, in_review, closed).\n- The audit therefore reports two P0s: `tranche_review_without_authorisation` tranche 12 review (continue did not authorise tranche 13: state 'stopped') and `project_in_unauthorised_tranche` T12 (project closed in tranche 13 whose state is 'stopped').\n\nDecision sought: accept these two P0s as time-boxed, rework-owned entries in docs/evidence/conformance-baseline.json (owner 'programme owner', expiry 2027-02-18), the same ledger mechanism the tranche-chain debt was accepted under previously. This is a ledger acceptance, not a waiver: both packages stay open in the rework register, visibly, and the terminal-tranche close gap gets its own follow-up unit.\n\nImpact: scope none; conformance ledger only, no delivery scope change.",
+      "code": "",
+      "created_at": "2026-12-02T16:56:29.696685+00:00",
+      "id": "01a237af-ae6d-732e-a20d-2edfdaabde7e",
+      "impact": null,
+      "kind": "change",
+      "links": {
+        "cards": [],
+        "decisions": [],
+        "requirements": []
+      },
+      "meta": {
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "impact": {
+          "scope": "none - conformance ledger acceptance only; no delivery scope change"
+        }
+      },
+      "owner_job_id": null,
+      "probability": null,
+      "programme_id": null,
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "response": null,
+      "review_at": null,
+      "severity": null,
+      "status": "approved",
+      "title": "Accept the conformance baseline at the terminal tranche-13 review",
+      "updated_at": "2026-12-02T16:56:50.421635+00:00",
+      "version": 1
+    },
+    {
       "baseline_ref": null,
       "body": "docs/evidence/v2-coverage.json is stale: it reports seven destination rows as exists and four as extend (Architecture, Improve, Operations, Tools) while build-v2-coverage.py --check exits 1. The Phase-G review and the evidence Gap both record the stale record, so no acceptance claim may rest on it until it is regenerated from apps/web/src/app.rs and the present specs.",
       "code": "T18-R1",
@@ -55860,9 +55891,8 @@
     },
     {
       "authorised": false,
-      "declared_state": "authorised",
+      "declared_state": "stopped",
       "flags": [
-        "review_missing",
         "projects_closed_before_authorisation"
       ],
       "number": 13,
@@ -55872,7 +55902,10 @@
         "closed": 1,
         "total": 1
       },
-      "review": null
+      "review": {
+        "decided_at": "2026-12-02T05:17:23.283254+00:00",
+        "decision": "stop"
+      }
     }
   ],
   "tranche_reviews": [
@@ -58149,6 +58182,234 @@
       "reviewer_name": "conveyor-approver",
       "tranche_id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
       "version": 1
+    },
+    {
+      "decision": "stop",
+      "evidence": {
+        "baselines": [
+          "01a1fba9-d095-757c-91ed-afd21ecfa960",
+          "01a1fba9-9afd-72e3-b41b-dc4287153c35",
+          "01a1fba9-308c-7cde-9d00-edb7f483f3af"
+        ],
+        "benefit_status": [
+          "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+          "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+          "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+          "01a1e9df-1592-79a5-839e-037d8fe4251b",
+          "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+          "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+          "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+          "01a21af9-cfcd-73ab-8eff-39cab33f7525"
+        ],
+        "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+        "detail": {
+          "benefit": {
+            "in_transition": 4,
+            "not_realised": 4,
+            "profiles": 8,
+            "realised": 0,
+            "source": "benefit_realisation rows B1-B8 at the 2026-12-01 snapshot"
+          },
+          "cadences": [
+            {
+              "id": "01a22d25-697e-780c-be60-76b0c3ddc522",
+              "kind": "pi",
+              "state": "awaiting_approval"
+            },
+            {
+              "id": "01a22d25-6fee-7876-8066-70a3b36dfefd",
+              "kind": "refinement",
+              "state": "materialised"
+            },
+            {
+              "id": "01a22d25-7650-7db0-b050-ff358e7eab89",
+              "kind": "demo",
+              "state": null
+            },
+            {
+              "id": "01a22d25-7c93-78f3-8ad9-4f22885f35cf",
+              "kind": "retro",
+              "state": null
+            }
+          ],
+          "exit": {
+            "checks": 16,
+            "member": "T12",
+            "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7",
+            "source": "docs/evidence/rework/tranche-13/tranche-exit.json",
+            "verdict": "green"
+          },
+          "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+          "risk": {
+            "open_issues": 94,
+            "open_risks": 127,
+            "risk_rows_cited": 140
+          },
+          "tranche_12": {
+            "id": "01a1e9e1-3c15-7bd6-9249-1327c195635d",
+            "review_at": "2026-11-30T12:49:24.212083Z",
+            "state": "closed"
+          },
+          "tranche_13": {
+            "id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+            "state": "authorised"
+          },
+          "zero_open": {
+            "member": "T12",
+            "open_packages": 0,
+            "source": "T12-product, T12-artefact-standard and T12-rework checks at the exit snapshot"
+          }
+        },
+        "risk_register": [
+          "01a2275c-e500-7d69-8f0c-9706aeca454a",
+          "01a22778-20f4-720c-b25e-6dd03cc1047a",
+          "01a22778-2be7-7c27-a6ce-9da58de8f069",
+          "01a22778-355c-7cb8-bc17-575c24ee9635",
+          "01a2275e-94b8-7ce3-be68-c60c2d56c160",
+          "01a2275e-b68e-7238-9dfa-5e0efa7e306e",
+          "01a2275e-d2e9-7ee4-81ca-1d6ad4270e17",
+          "01a22220-5b1a-76e8-961c-9af58f47756b",
+          "01a22220-624e-723c-a4be-4bdeca90e3cb",
+          "01a223e8-5851-7198-a7ad-b7fe2a66761b",
+          "01a223e8-5e27-7d84-b26c-82615f7b9047",
+          "01a2282c-e601-75ec-acfd-4e7a8c180fef",
+          "01a2282c-f1e6-7caa-b0eb-734d5c7756e6",
+          "01a22863-f44b-700d-b994-15210acf3230",
+          "01a22863-fb1a-74b9-a138-2a08ba09e569",
+          "01a2290c-c5b9-7e3c-bf1b-093ac31a5554",
+          "01a2290c-cd1b-7e6f-aebd-9afa965f72bc",
+          "01a2290c-d4b8-728a-85b6-56989a2769e9",
+          "01a2292f-553c-7fbc-a1fb-d907aa78c5b3",
+          "01a2292f-5ceb-7b03-9e9a-713f8df5ea93",
+          "01a2292f-64ec-75b0-93c2-5379d5e46701",
+          "01a223ec-9369-7350-b644-5e766bb38ab3",
+          "01a223ec-9969-7b60-83b0-88592a3068e5",
+          "01a223ec-9ebd-7130-bbc2-8bc86c794fad",
+          "01a22836-8a11-7a6b-8f31-2df3f14f2ae2",
+          "01a22836-95e3-7849-8ae4-06c35dc1dd13",
+          "01a223f2-8a43-7b7f-8941-07170f6055d2",
+          "01a223f2-9005-7c8d-9d30-b1469a438dcb",
+          "01a223f2-959b-7237-89a9-21acb7712e7f",
+          "01a22868-71d5-7064-a730-566e901bd53e",
+          "01a22868-78bb-747d-bf81-b776b8031766",
+          "01a22868-80d1-7d0c-9392-9060ed10fdea",
+          "01a22868-8831-7566-90f9-f3d284c15904",
+          "01a2286d-7a39-7b7f-a6e7-39b22da02ff2",
+          "01a2286d-8199-710c-b3d6-f499f683c3a3",
+          "01a2286d-8827-7113-860a-115e7357b117",
+          "01a22b5a-bdb6-7976-b527-3716523fdac9",
+          "01a22b5a-c96d-7691-9b6e-4ff9662d7bb7",
+          "01a22b5a-d5a2-79d6-aeeb-80182c89fc27",
+          "01a22938-85a4-75c6-a431-0217c4a6a434",
+          "01a22938-8d03-72bf-8b6f-0ecce502751e",
+          "01a22938-9380-7a49-bf8a-e440175919ee",
+          "01a22b9c-4f89-70f0-96b6-f36ef13bfa22",
+          "01a22b9c-5b75-76f6-a41f-ccb012038b3e",
+          "01a22911-de1c-7121-99c0-606e3b97dd5c",
+          "01a22911-e465-7299-9f7b-eed7b8137261",
+          "01a22911-eb58-7de3-9e93-6252ad391e21",
+          "01a22918-e230-7ca5-a325-53ed1604d3da",
+          "01a22918-e9bc-7ce1-ba59-11586f6b041a",
+          "01a22918-f211-78f6-b69d-01363f1339cd",
+          "01a22841-b298-7b0d-b751-68ea456b2d54",
+          "01a22841-be49-7a5a-87a2-b93c7a398797",
+          "01a22b24-91f6-7647-8b27-06d26d4c869d",
+          "01a22b24-a428-7851-a82a-6f8524d70504",
+          "01a22b24-b368-7394-95bf-1be1f469f887",
+          "01a22b24-c271-7210-b1ca-d793613807b0",
+          "01a22941-1c45-7205-83e1-081fd4adc585",
+          "01a22941-2273-70d5-8c45-b362fd34f4f7",
+          "01a22941-35af-783d-97e9-4df72a1e0db0",
+          "01a22941-4f76-7349-b6bb-a77ae3060cec",
+          "01a22b2e-d75a-7335-87f6-6f14d5d26d83",
+          "01a22b2e-e61a-7991-bb79-1d97620ac686",
+          "01a22b2e-f3fd-7a77-82bc-3511fb611740",
+          "01a22b2f-0323-7352-afb9-565a738ea474",
+          "01a22b3c-0257-767d-9bf0-102fa7541ade",
+          "01a22b3c-1172-7b90-8f9b-3294b54272c4",
+          "01a22b3c-2022-774d-8729-db09f58b6d62",
+          "01a2275f-15d2-768e-a64d-de1caaccc2e0",
+          "01a2275f-38c2-7890-9191-fedcbab384e9",
+          "01a2275f-76a1-7d76-918a-13e47b3eae8d",
+          "01a2221c-b67f-774e-a2fa-4809d6cc636f",
+          "01a2222c-b1d8-76cd-a28c-9856521b74d6",
+          "01a2222c-b941-7889-8a80-e6929fb45b82",
+          "01a2222c-c065-76a0-96d2-f166365da6f1",
+          "01a2222c-c74e-7e93-9ce7-9bd67ed9ce44",
+          "01a22410-0457-7b08-8d10-fbfbc1663393",
+          "01a22410-0a1a-7a68-8e2a-ac2c7d99de65",
+          "01a22b67-535c-734c-940f-1c414aceceac",
+          "01a22b67-5fb1-7554-add4-ecafbdb955ef",
+          "01a22b67-6c10-7579-8453-b316a0730c25",
+          "01a22ba5-cf31-7b6d-b549-404e6c6c6636",
+          "01a22ba5-daf8-7138-b479-f98a79187be4",
+          "01a22852-4452-711d-9a53-9953a698ace3",
+          "01a22852-5050-7ca7-8a94-ac5f529f0651",
+          "01a22bb1-b335-7baa-8596-cd8edf6feeec",
+          "01a22417-1010-7b1e-9a4a-4e3ea3224e16",
+          "01a22417-14f5-709e-b687-6ab2839067dd",
+          "01a223f8-3d15-71ed-a7c4-5d60995340cd",
+          "01a223f8-4331-742f-b991-91d7b51eecfa",
+          "01a2275f-5b29-7119-94f2-185abe0e4135",
+          "01a22d2a-37e4-78e8-a997-c11677dd13c8",
+          "01a22d2a-4481-7928-96d4-41a9e9818b4e",
+          "01a22d2a-50bc-77e0-8cef-d4380481e4bf",
+          "01a22d2a-5cb5-7a98-b750-c8eb24840aa1",
+          "01a22d2a-6962-7096-a41f-ff0b1c496656",
+          "01a2221c-a0d3-787e-b484-8d0b8231b14f",
+          "01a2221c-a426-7138-9a9e-0aa9ccc65fc7",
+          "01a2221c-a800-7903-84ad-ba5e1ce3a037",
+          "01a22225-9650-73c7-882f-c35eeeb5c1c4",
+          "01a22225-9f0c-759b-9c62-28c5dd705b4b",
+          "01a22225-a740-7e3b-9797-4d99b5d504d3",
+          "01a2239f-9fc2-7385-a870-b8df1b8af0e6",
+          "01a2239f-ae8b-7a31-8a3a-8dea7acaaeae",
+          "01a22c6f-61a1-7535-ad4a-193aa70ce875",
+          "01a22c6f-6d80-792c-b0ae-4f14c5327d8b",
+          "01a22c6f-795e-746a-b03f-9e2c3da54556",
+          "01a22c6f-8550-7825-8235-9ae66caab372",
+          "01a22c6f-911b-75c7-955a-ff569deea7ea",
+          "01a22c6f-9d01-7132-a339-10ac71e42741",
+          "01a22400-b7de-7046-bbca-b634544ecaee",
+          "01a22400-bd91-757b-bba6-b6d79600758a",
+          "01a22849-cca5-7e81-bfc5-9dc0f433f634",
+          "01a22849-d8e5-7b85-baa1-ef8fa5f1668e",
+          "01a2275e-45f5-7268-b55d-4656bde47b19",
+          "01a22792-5834-7772-b00b-8ff7e75f8530",
+          "01a22792-5f01-7b7a-bb7a-badb0b693078",
+          "01a1ffa9-032a-7792-98c3-a85aa9bad193",
+          "01a1ffa9-1b48-7f8b-974a-c8d8e5366922",
+          "01a1ffa9-3907-7c8d-a6c0-819281d6c050",
+          "01a22211-0256-7b7c-9720-542a4a196b94",
+          "01a22211-0a1c-76fe-a7c0-67f6cc9f4b6c",
+          "01a22211-1272-7232-b2d2-cd852d65c43b",
+          "01a227ad-8795-79cc-a4ea-48b52187bcfd",
+          "01a227ad-8ea3-7ab8-b295-943df6c82c54",
+          "01a2275e-f3dd-7acb-9a94-ae5cec0eff69",
+          "01a227a6-3773-7131-8bd7-a154d01db578",
+          "01a227a6-3e0b-73c1-8da4-e09d3fb2f2f0",
+          "01a227a6-4488-7070-a42b-f8b73e509c7a",
+          "01a227a6-4b0b-7b52-a677-f46ae7a76f31",
+          "01a2275e-5f9c-7135-bffe-61825be10a1e",
+          "01a2279c-3ab3-7be0-b157-4457151f3127",
+          "01a2279c-428f-739f-96aa-1c8b2d7e62b2",
+          "01a22404-ea59-7191-b5dc-ef8b574593e5",
+          "01a22404-f043-7edc-8da2-cfbf76625489",
+          "01a22409-2795-74a9-803b-8f432d0a0b42",
+          "01a22409-2d90-7837-a72c-19ce7a88a95d",
+          "01a22872-28e6-7c75-9e52-eb6e92969297",
+          "01a22872-3031-7394-8e59-ecd04920293a",
+          "01a227cc-8857-70be-ba35-d1ec90ae7565",
+          "01a227cc-8e47-7145-93c2-3d8ec3b488d7"
+        ],
+        "snapshot_sha": "2540de504ae5d7ed729b22fb720cb0d6f105f5f7"
+      },
+      "id": "01a2352f-b32a-717a-994c-8778789ef5ca",
+      "reviewed_at": "2026-12-02T05:17:23.283254+00:00",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "reviewer_name": "conveyor-approver",
+      "tranche_id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
+      "version": 1
     }
   ],
   "tranches": [
@@ -58357,10 +58618,10 @@
       "id": "01a1e9e1-4449-7360-b3fa-0a1345d1c6ae",
       "number": 13,
       "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-      "review_at": null,
-      "state": "authorised",
-      "updated_at": "2026-11-30T12:49:24.212083+00:00",
-      "version": 3
+      "review_at": "2026-12-02T05:17:23.283254+00:00",
+      "state": "stopped",
+      "updated_at": "2026-12-02T05:17:23.283254+00:00",
+      "version": 4
     }
   ],
   "wbs_nodes": [

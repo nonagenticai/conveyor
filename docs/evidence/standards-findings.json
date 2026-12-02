@@ -1,11 +1,11 @@
 {
-  "audited_at": "2026-12-01",
-  "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+  "audited_at": "2026-12-02",
+  "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
   "findings": [
     {
       "acceptance": "std-msp-benefit-transition-b8: evidence the missing section(s) Baseline measurement, Readiness, Transition, Post-transition measurement, Legacy retirement of Benefit Transition — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-transition",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "benefit-transition",
       "evidence": [
         {
@@ -124,7 +124,7 @@
     {
       "acceptance": "std-msp-benefit-evaluation-b8: evidence the missing section(s) Actuals and variance, Decision of Benefit Evaluation — Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change. from msp.json#/benefit_transitions, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "benefit-evaluation",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "benefit-evaluation",
       "evidence": [
         {
@@ -179,7 +179,7 @@
     {
       "acceptance": "std-pmp-project-registers-gemba-walk: evidence the missing section(s) Benefits of Project Registers — Programme-level unit (plan: docs/plans/GEMBA-WALK.md) from msp.json#/register_items, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "project-registers",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "project-registers",
       "evidence": [
         {
@@ -221,7 +221,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23054-bb7b-781e-aa85-02b035ddfd90: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Solution concept diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -263,7 +263,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23057-8111-7ac8-88fb-268994d34200: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -305,7 +305,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2305a-ff28-7fed-af26-643b0d6dcc4a: evidence the missing section(s) Document of Architecture Artifact Instance — T19F — Business use-case diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -347,7 +347,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -415,7 +415,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a231cc-8a4e-763c-84f3-c1c7f7c41211: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle derivation from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -457,7 +457,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a231cc-dca0-7ddd-aad5-d77bf591c4cf: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Principle realization from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -499,7 +499,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a231d5-3330-774b-8e9a-0e4ace2fa4c2: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -541,7 +541,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a231da-400d-7265-b210-7c14e3f7f488: evidence the missing section(s) Document of Architecture Artifact Instance — GEMBA-WALK — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -583,7 +583,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -625,7 +625,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -667,7 +667,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -709,7 +709,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -751,7 +751,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2329c-ddc0-75a5-bf10-ca4568965df4: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -793,7 +793,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a2329e-5f7f-76ed-bfe6-3309f2203bd5: evidence the missing section(s) Document of Architecture Artifact Instance — S05 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -835,7 +835,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a232f3-2df7-7548-8f41-053f1f072b17: evidence the missing section(s) Document of Architecture Artifact Instance — S06 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -877,7 +877,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a232f4-a983-770d-80d9-42924a33124b: evidence the missing section(s) Document of Architecture Artifact Instance — S06 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -919,7 +919,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23305-9e39-7f8b-b7f9-39eeb1885293: evidence the missing section(s) Document of Architecture Artifact Instance — S14 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -961,7 +961,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23306-4296-772d-a5d3-44b4d760751b: evidence the missing section(s) Document of Architecture Artifact Instance — S14 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -1003,7 +1003,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23346-3cf8-7f75-9366-ea8c6cbf2155: evidence the missing section(s) Document of Architecture Artifact Instance — S15 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -1045,7 +1045,7 @@
     {
       "acceptance": "std-togaf-architecture-artifact-instance-01a23348-3b03-784c-855c-a0a7544b27b3: evidence the missing section(s) Document of Architecture Artifact Instance — S15 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
       "area": "architecture-artifact-instance",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
       "category": "architecture-artifact-instance",
       "evidence": [
         {
@@ -1081,6 +1081,804 @@
         "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
         "project_key": "S15",
         "title": "S15 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a233a9-f62d-7fc7-8180-5e8171d0333d: evidence the missing section(s) Document of Architecture Artifact Instance — S17 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a233a9-f62d-7fc7-8180-5e8171d0333d",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a233a9-f62d-7fc7-8180-5e8171d0333d",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S17",
+      "package_key": "std-togaf-architecture-artifact-instance-01a233a9-f62d-7fc7-8180-5e8171d0333d:S17",
+      "problem": "The architecture-artifact-instance artefact for S17 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a233a9-f62d-7fc7-8180-5e8171d0333d",
+        "key": "01a233a9-f62d-7fc7-8180-5e8171d0333d",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S17",
+        "title": "S17 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a233b2-b810-7cbd-a613-a2dfb42ae548: evidence the missing section(s) Document of Architecture Artifact Instance — S17 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a233b2-b810-7cbd-a613-a2dfb42ae548",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a233b2-b810-7cbd-a613-a2dfb42ae548",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S17",
+      "package_key": "std-togaf-architecture-artifact-instance-01a233b2-b810-7cbd-a613-a2dfb42ae548:S17",
+      "problem": "The architecture-artifact-instance artefact for S17 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a233b2-b810-7cbd-a613-a2dfb42ae548",
+        "key": "01a233b2-b810-7cbd-a613-a2dfb42ae548",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S17",
+        "title": "S17 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a2352b-0761-700e-ac11-67dab1239202: evidence the missing section(s) Document of Architecture Artifact Instance — S18 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a2352b-0761-700e-ac11-67dab1239202",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a2352b-0761-700e-ac11-67dab1239202",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S18",
+      "package_key": "std-togaf-architecture-artifact-instance-01a2352b-0761-700e-ac11-67dab1239202:S18",
+      "problem": "The architecture-artifact-instance artefact for S18 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a2352b-0761-700e-ac11-67dab1239202",
+        "key": "01a2352b-0761-700e-ac11-67dab1239202",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S18",
+        "title": "S18 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a2352d-67e8-75c1-b279-1811e3d825fc: evidence the missing section(s) Document of Architecture Artifact Instance — S18 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a2352d-67e8-75c1-b279-1811e3d825fc",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a2352d-67e8-75c1-b279-1811e3d825fc",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S18",
+      "package_key": "std-togaf-architecture-artifact-instance-01a2352d-67e8-75c1-b279-1811e3d825fc:S18",
+      "problem": "The architecture-artifact-instance artefact for S18 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a2352d-67e8-75c1-b279-1811e3d825fc",
+        "key": "01a2352d-67e8-75c1-b279-1811e3d825fc",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S18",
+        "title": "S18 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a235c4-8734-7894-88dd-f4fa056ed8ee: evidence the missing section(s) Document of Architecture Artifact Instance — S19 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a235c4-8734-7894-88dd-f4fa056ed8ee",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a235c4-8734-7894-88dd-f4fa056ed8ee",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S19",
+      "package_key": "std-togaf-architecture-artifact-instance-01a235c4-8734-7894-88dd-f4fa056ed8ee:S19",
+      "problem": "The architecture-artifact-instance artefact for S19 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a235c4-8734-7894-88dd-f4fa056ed8ee",
+        "key": "01a235c4-8734-7894-88dd-f4fa056ed8ee",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S19",
+        "title": "S19 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a235c6-fd84-715a-bcce-5a4c0886d560: evidence the missing section(s) Document of Architecture Artifact Instance — S19 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a235c6-fd84-715a-bcce-5a4c0886d560",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a235c6-fd84-715a-bcce-5a4c0886d560",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S19",
+      "package_key": "std-togaf-architecture-artifact-instance-01a235c6-fd84-715a-bcce-5a4c0886d560:S19",
+      "problem": "The architecture-artifact-instance artefact for S19 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a235c6-fd84-715a-bcce-5a4c0886d560",
+        "key": "01a235c6-fd84-715a-bcce-5a4c0886d560",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S19",
+        "title": "S19 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a235d9-1373-708a-85b6-bad4a3b5b64b: evidence the missing section(s) Document of Architecture Artifact Instance — S21 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a235d9-1373-708a-85b6-bad4a3b5b64b",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a235d9-1373-708a-85b6-bad4a3b5b64b",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S21",
+      "package_key": "std-togaf-architecture-artifact-instance-01a235d9-1373-708a-85b6-bad4a3b5b64b:S21",
+      "problem": "The architecture-artifact-instance artefact for S21 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a235d9-1373-708a-85b6-bad4a3b5b64b",
+        "key": "01a235d9-1373-708a-85b6-bad4a3b5b64b",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S21",
+        "title": "S21 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a235db-d996-77fd-a083-a227b7c1d667: evidence the missing section(s) Document of Architecture Artifact Instance — S21 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a235db-d996-77fd-a083-a227b7c1d667",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a235db-d996-77fd-a083-a227b7c1d667",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "S21",
+      "package_key": "std-togaf-architecture-artifact-instance-01a235db-d996-77fd-a083-a227b7c1d667:S21",
+      "problem": "The architecture-artifact-instance artefact for S21 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a235db-d996-77fd-a083-a227b7c1d667",
+        "key": "01a235db-d996-77fd-a083-a227b7c1d667",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "S21",
+        "title": "S21 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23685-0a51-7461-86c9-08a2c40a6d06: evidence the missing section(s) Document of Architecture Artifact Instance — T17 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23685-0a51-7461-86c9-08a2c40a6d06",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23685-0a51-7461-86c9-08a2c40a6d06",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T17",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23685-0a51-7461-86c9-08a2c40a6d06:T17",
+      "problem": "The architecture-artifact-instance artefact for T17 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23685-0a51-7461-86c9-08a2c40a6d06",
+        "key": "01a23685-0a51-7461-86c9-08a2c40a6d06",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T17",
+        "title": "T17 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23687-c61d-706a-869b-099f409b8597: evidence the missing section(s) Document of Architecture Artifact Instance — T17 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23687-c61d-706a-869b-099f409b8597",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23687-c61d-706a-869b-099f409b8597",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T17",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23687-c61d-706a-869b-099f409b8597:T17",
+      "problem": "The architecture-artifact-instance artefact for T17 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23687-c61d-706a-869b-099f409b8597",
+        "key": "01a23687-c61d-706a-869b-099f409b8597",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T17",
+        "title": "T17 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a2372d-d58f-770d-91d0-7d1d19a84e15: evidence the missing section(s) Document of Architecture Artifact Instance — T18 — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a2372d-d58f-770d-91d0-7d1d19a84e15",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a2372d-d58f-770d-91d0-7d1d19a84e15",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T18",
+      "package_key": "std-togaf-architecture-artifact-instance-01a2372d-d58f-770d-91d0-7d1d19a84e15:T18",
+      "problem": "The architecture-artifact-instance artefact for T18 — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a2372d-d58f-770d-91d0-7d1d19a84e15",
+        "key": "01a2372d-d58f-770d-91d0-7d1d19a84e15",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T18",
+        "title": "T18 — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23731-42ed-77e4-aff1-b0b975f13608: evidence the missing section(s) Document of Architecture Artifact Instance — T18 — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23731-42ed-77e4-aff1-b0b975f13608",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23731-42ed-77e4-aff1-b0b975f13608",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "T18",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23731-42ed-77e4-aff1-b0b975f13608:T18",
+      "problem": "The architecture-artifact-instance artefact for T18 — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23731-42ed-77e4-aff1-b0b975f13608",
+        "key": "01a23731-42ed-77e4-aff1-b0b975f13608",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "T18",
+        "title": "T18 — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23779-40ab-7866-a409-f785bf1a9a14: evidence the missing section(s) Document of Architecture Artifact Instance — DESIGN-PUBLISH — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23779-40ab-7866-a409-f785bf1a9a14",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23779-40ab-7866-a409-f785bf1a9a14",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "DESIGN-PUBLISH",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23779-40ab-7866-a409-f785bf1a9a14:DESIGN-PUBLISH",
+      "problem": "The architecture-artifact-instance artefact for DESIGN-PUBLISH — Solution concept is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23779-40ab-7866-a409-f785bf1a9a14",
+        "key": "01a23779-40ab-7866-a409-f785bf1a9a14",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "DESIGN-PUBLISH",
+        "title": "DESIGN-PUBLISH — Solution concept"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a2377c-1f46-7c37-9257-3194e49d285f: evidence the missing section(s) Document of Architecture Artifact Instance — DESIGN-PUBLISH — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a2377c-1f46-7c37-9257-3194e49d285f",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a2377c-1f46-7c37-9257-3194e49d285f",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "DESIGN-PUBLISH",
+      "package_key": "std-togaf-architecture-artifact-instance-01a2377c-1f46-7c37-9257-3194e49d285f:DESIGN-PUBLISH",
+      "problem": "The architecture-artifact-instance artefact for DESIGN-PUBLISH — Business capability map is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a2377c-1f46-7c37-9257-3194e49d285f",
+        "key": "01a2377c-1f46-7c37-9257-3194e49d285f",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "DESIGN-PUBLISH",
+        "title": "DESIGN-PUBLISH — Business capability map"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23784-0fcd-75e5-a8a7-27ebbe5bee08: evidence the missing section(s) Document of Architecture Artifact Instance — DESIGN-PUBLISH — Benefits from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23784-0fcd-75e5-a8a7-27ebbe5bee08",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23784-0fcd-75e5-a8a7-27ebbe5bee08",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "DESIGN-PUBLISH",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23784-0fcd-75e5-a8a7-27ebbe5bee08:DESIGN-PUBLISH",
+      "problem": "The architecture-artifact-instance artefact for DESIGN-PUBLISH — Benefits is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23784-0fcd-75e5-a8a7-27ebbe5bee08",
+        "key": "01a23784-0fcd-75e5-a8a7-27ebbe5bee08",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "DESIGN-PUBLISH",
+        "title": "DESIGN-PUBLISH — Benefits"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a23784-6593-7fc1-9ccc-cc4adfd6e68b: evidence the missing section(s) Document of Architecture Artifact Instance — DESIGN-PUBLISH — Project context from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a23784-6593-7fc1-9ccc-cc4adfd6e68b",
+          "section": "Document",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a23784-6593-7fc1-9ccc-cc4adfd6e68b",
+      "kind": "RECORD",
+      "missing": [
+        "Document"
+      ],
+      "owner_project": "DESIGN-PUBLISH",
+      "package_key": "std-togaf-architecture-artifact-instance-01a23784-6593-7fc1-9ccc-cc4adfd6e68b:DESIGN-PUBLISH",
+      "problem": "The architecture-artifact-instance artefact for DESIGN-PUBLISH — Project context is partial; missing required sections: Document.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a23784-6593-7fc1-9ccc-cc4adfd6e68b",
+        "key": "01a23784-6593-7fc1-9ccc-cc4adfd6e68b",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "DESIGN-PUBLISH",
+        "title": "DESIGN-PUBLISH — Project context"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a237aa-0fdc-775c-8a92-2b0eebfda7f2: evidence the missing section(s) Links of Architecture Artifact Instance — SPEC-V2 — Delivery-unit lifecycle from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a237aa-0fdc-775c-8a92-2b0eebfda7f2",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a237aa-0fdc-775c-8a92-2b0eebfda7f2",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "SPEC-V2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a237aa-0fdc-775c-8a92-2b0eebfda7f2:SPEC-V2",
+      "problem": "The architecture-artifact-instance artefact for SPEC-V2 — Delivery-unit lifecycle is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a237aa-0fdc-775c-8a92-2b0eebfda7f2",
+        "key": "01a237aa-0fdc-775c-8a92-2b0eebfda7f2",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "SPEC-V2",
+        "title": "SPEC-V2 — Delivery-unit lifecycle"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a237aa-c726-7601-b4dd-f9aeb1faad0e: evidence the missing section(s) Links of Architecture Artifact Instance — SPEC-V2 — Tranche review from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "SPEC-V2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a237aa-c726-7601-b4dd-f9aeb1faad0e:SPEC-V2",
+      "problem": "The architecture-artifact-instance artefact for SPEC-V2 — Tranche review is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+        "key": "01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "SPEC-V2",
+        "title": "SPEC-V2 — Tranche review"
+      },
+      "title": "TOGAF artefact partial: architecture-artifact-instance"
+    },
+    {
+      "acceptance": "std-togaf-architecture-artifact-instance-01a237ab-c400-70d2-973b-4ac4cde3b687: evidence the missing section(s) Links of Architecture Artifact Instance — SPEC-V2 — Close gate from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "architecture-artifact-instance",
+      "audited_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+      "category": "architecture-artifact-instance",
+      "evidence": [
+        {
+          "artefact": "std-togaf-architecture-artifact-instance-01a237ab-c400-70d2-973b-4ac4cde3b687",
+          "section": "Links",
+          "snapshot": [
+            [
+              null,
+              null,
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-togaf-architecture-artifact-instance-01a237ab-c400-70d2-973b-4ac4cde3b687",
+      "kind": "RECORD",
+      "missing": [
+        "Links"
+      ],
+      "owner_project": "SPEC-V2",
+      "package_key": "std-togaf-architecture-artifact-instance-01a237ab-c400-70d2-973b-4ac4cde3b687:SPEC-V2",
+      "problem": "The architecture-artifact-instance artefact for SPEC-V2 — Close gate is partial; missing required sections: Links.",
+      "severity": "P2",
+      "source": "artefact",
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "subject": {
+        "id": "01a237ab-c400-70d2-973b-4ac4cde3b687",
+        "key": "01a237ab-c400-70d2-973b-4ac4cde3b687",
+        "kind": "artifact",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "SPEC-V2",
+        "title": "SPEC-V2 — Close gate"
       },
       "title": "TOGAF artefact partial: architecture-artifact-instance"
     }

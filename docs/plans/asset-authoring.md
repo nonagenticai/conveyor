@@ -55,9 +55,9 @@ the command that re-runs it.
 
 <!-- register:generated -->
 
-Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
+Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 30 satisfied (backed or authored+evidenced), 84 outstanding; 8 legacy null-type.** Projects: 52 (39 with work outstanding); 12 authored, 12 evidenced; 1 with a recorded determination (50 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 39 satisfied (backed or authored+evidenced), 78 outstanding; 0 legacy null-type.** Projects: 52 (37 with work outstanding); 12 authored, 12 evidenced; 1 with a recorded determination (50 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -68,13 +68,13 @@ Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/m
 | 5 | S06 — Control plane — claims, runs, approvals, andon, comms and notifications | active | `01a1d039-0d2a-7007-bcd8-29bb24f36b54` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 6 | S14 — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka | active | `01a1d039-0d2f-75f2-a1fb-aa95893aa206` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
+| 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 4/4 | missing |
 | 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
 | 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
@@ -94,7 +94,7 @@ Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/m
 | 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
+| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 0/5 | — | 1/5 | missing |
 | 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
@@ -116,18 +116,10 @@ Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/m
 
 ### Anomalies — named, never silently skipped
 
-**Null-type approved diagrams (8)** — no standard type, so no model can bind them; the typed duplicate on the same project carries the modelling obligation. Disposition: named to `programme-architect` (Unit 1).
+**Null-type approved diagrams (0)** — no standard type, so no model can bind them; the typed duplicate on the same project carries the modelling obligation. Disposition: named to `programme-architect` (Unit 1).
 
 | Row | Title | Project |
 |---|---|---|
-| `01a20218-bf6f-7a43-be88-f32af148b851` | Solution Concept Diagram — DESIGN-PUBLISH | `01a1d039-0d39-7414-b43c-450de170ffe1` |
-| `01a20219-979d-7dec-8003-607131640ee5` | Solution Concept Diagram — S02 Skeleton (retrospective, 2026-11-21) | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` |
-| `01a2021c-094d-7de4-b2d7-5527fb9b2519` | Solution Concept Diagram — T1 Plan spine (Phase A) | `01a1d039-0d32-7c81-8365-371217d16ef7` |
-| `01a2021b-96cd-7557-a691-69e74d718053` | Solution Concept Diagram — T11 Metrics, metering and maturity (Phase A) | `01a1d039-0d36-782b-8b18-ff07a64dedbe` |
-| `01a2023b-20c8-7fd2-be29-311752bc241a` | Business Capability Map — S02 Skeleton (retrospective, 2026-11-21) | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` |
-| `01a2023e-a2b1-75a0-be60-db63bb552acd` | Business Capability Map — T1 Plan spine (Phase B) | `01a1d039-0d32-7c81-8365-371217d16ef7` |
-| `01a2023d-f152-7714-a99c-08f8bc43c2ae` | Business Capability Map — T11 Metrics, metering and maturity (Phase B) | `01a1d039-0d36-782b-8b18-ff07a64dedbe` |
-| `01a2023f-eb1d-7fe6-b629-3f40a2957641` | Business Capability Map — DESIGN-PUBLISH | `01a1d039-0d39-7414-b43c-450de170ffe1` |
 
 **Project-less approved diagrams (2)** — the harness is project-scoped, so these cannot be applied; named to `programme-architect` (Unit 1).
 

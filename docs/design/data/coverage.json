@@ -293,7 +293,7 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 1,
+        "claimed": 4,
         "numbers": [
           792,
           806,
@@ -302,9 +302,13 @@
           815,
           816,
           817,
-          1175
+          1258,
+          1259,
+          1283,
+          1288,
+          1308
         ],
-        "open": 1,
+        "open": 5,
         "ready": 0,
         "unknown": 0
       }
@@ -427,7 +431,7 @@
           803,
           819
         ],
-        "open": 3,
+        "open": 2,
         "ready": 0,
         "unknown": 0
       }
@@ -1448,13 +1452,12 @@
       "tranche": 9,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 1,
         "numbers": [
           12,
-          30,
-          1187
+          30
         ],
-        "open": 2,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -1684,14 +1687,19 @@
       "tranche": 0,
       "units": {
         "blocked": 0,
-        "claimed": 2,
+        "claimed": 5,
         "numbers": [
           34,
-          1185,
-          1189
+          1235,
+          1274,
+          1277,
+          1285,
+          1293,
+          1304,
+          1312
         ],
-        "open": 2,
-        "ready": 0,
+        "open": 7,
+        "ready": 1,
         "unknown": 0
       }
     },
@@ -1903,15 +1911,18 @@
       "tranche": 3,
       "units": {
         "blocked": 0,
-        "claimed": 0,
+        "claimed": 2,
         "numbers": [
           76,
           556,
           557,
           630,
-          778
+          778,
+          1212,
+          1215,
+          1287
         ],
-        "open": 0,
+        "open": 3,
         "ready": 0,
         "unknown": 0
       }
@@ -2349,15 +2360,16 @@
       "tranche": 5,
       "units": {
         "blocked": 2,
-        "claimed": 0,
+        "claimed": 1,
         "numbers": [
           1070,
-          1169,
           1182,
-          1183
+          1183,
+          1194,
+          1256
         ],
-        "open": 3,
-        "ready": 1,
+        "open": 4,
+        "ready": 0,
         "unknown": 0
       }
     },
@@ -2669,9 +2681,10 @@
         "claimed": 0,
         "numbers": [
           81,
-          503
+          503,
+          1286
         ],
-        "open": 0,
+        "open": 1,
         "ready": 0,
         "unknown": 0
       }
@@ -2953,8 +2966,8 @@
       },
       "total": 53,
       "uncovered": [],
-      "with_open_units": 5,
-      "without_open_units": 48
+      "with_open_units": 7,
+      "without_open_units": 46
     },
     "screens": {
       "actions_invoked": 40,

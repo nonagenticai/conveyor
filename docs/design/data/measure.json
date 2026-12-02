@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "generated_at": "2026-12-02T16:52:06.552183+00:00",
   "inference": {
     "by_caller": [
       {
         "caller_kind": "agent_run",
-        "calls": 752,
-        "total_tokens": 11043307
+        "calls": 780,
+        "total_tokens": 11472277
       },
       {
         "caller_kind": "other",
@@ -92,11 +92,11 @@
       },
       {
         "cache_hits": 0,
-        "calls": 678,
-        "completion_tokens": 527275,
+        "calls": 706,
+        "completion_tokens": 676562,
         "model": "local-llm",
-        "prompt_tokens": 9547771,
-        "total_tokens": 10075046
+        "prompt_tokens": 9827454,
+        "total_tokens": 10504016
       },
       {
         "cache_hits": 0,
@@ -147,15 +147,15 @@
     ],
     "totals": {
       "cache_hit_calls": 0,
-      "cache_miss_calls": 758,
+      "cache_miss_calls": 786,
       "cache_write_calls": 0,
-      "calls": 771,
-      "completion_tokens": 536868,
-      "cost_usd": 1.68513,
+      "calls": 799,
+      "completion_tokens": 686155,
+      "cost_usd": 1.766086,
       "non_ok_calls": 0,
-      "prompt_tokens": 10509157,
+      "prompt_tokens": 10788840,
       "tool_cost_usd": 0.00036,
-      "total_tokens": 11046025,
+      "total_tokens": 11474995,
       "unknown_cache_calls": 13,
       "unpriced_calls": 84
     }

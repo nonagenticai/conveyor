@@ -1,5 +1,5 @@
 {
-  "categories": 79,
+  "categories": 80,
   "classes": [
     {
       "declared": 1,
@@ -1634,21 +1634,8 @@
       ]
     }
   ],
-  "gaps": {
-    "by_rule": [
-      {
-        "count": 1,
-        "rule": "dependency_untyped",
-        "severity": "P2"
-      }
-    ],
-    "counts": {
-      "P2": 1
-    },
-    "source": "docs/evidence/conformance-gap-register.json",
-    "total": 1
-  },
-  "generated_at": "2026-12-01T06:56:09.429852+00:00",
+  "gaps": null,
+  "generated_at": "2026-12-02T16:52:06.552183+00:00",
   "projects": [
     {
       "class": "programme",
@@ -3888,6 +3875,15 @@
           "path": "docs/output-01a22d25-94a5-7754-a61f-eba32cfa1c1a.html",
           "status": "active",
           "title": "PI plan — tranche 13 (retrospective, 2026-11-28)",
+          "version": 1
+        },
+        {
+          "hash": "c3497901dc325f9db2a315730496ecc95eb33aa10db98038fb47c38a032b2400",
+          "id": "01a23530-d88d-76d3-b66b-0899f91938ab",
+          "kind": "tranche-review",
+          "path": "docs/output-01a23530-d88d-76d3-b66b-0899f91938ab.html",
+          "status": "active",
+          "title": "Tranche 13 — the exit and the terminating review",
           "version": 1
         }
       ],
@@ -15553,6 +15549,33 @@
           "status": "active",
           "title": "Gap Analysis — SPEC-V2 (retrospective, 2026-11-26)",
           "version": 1
+        },
+        {
+          "hash": "9c3ab02f16501d70b416b0b334547968864e84741cdaa8ce4b88e43efb6be0cc",
+          "id": "01a237a9-d196-7457-a45b-129390512e73",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a237a9-d196-7457-a45b-129390512e73.html",
+          "status": "active",
+          "title": "SPEC-V2 — Delivery-unit lifecycle — step table",
+          "version": 1
+        },
+        {
+          "hash": "49fcc2873d342ce2e41076a71732ec93d2d55b19eeef6d361a17bb564e17c660",
+          "id": "01a237aa-8d8d-77c9-bfd2-275847a5c432",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a237aa-8d8d-77c9-bfd2-275847a5c432.html",
+          "status": "active",
+          "title": "SPEC-V2 — Tranche review — step table",
+          "version": 1
+        },
+        {
+          "hash": "cff1d558394b4e3f894fd4dfc568edb96d22d0d39fa7235f6242f03dff5a8782",
+          "id": "01a237ab-876f-7034-945d-54b667a46b24",
+          "kind": "architecture-artifact-instance",
+          "path": "docs/output-01a237ab-876f-7034-945d-54b667a46b24.html",
+          "status": "active",
+          "title": "SPEC-V2 — Close gate — step table",
+          "version": 1
         }
       ],
       "due_state": "due",
@@ -24826,7 +24849,7 @@
   "standard_version": 4,
   "totals": {
     "declared": 891,
-    "documents": 1441,
+    "documents": 1445,
     "evidenced": 945,
     "missing": 119,
     "projects": 52,
