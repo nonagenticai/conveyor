@@ -26,6 +26,10 @@
 name: queue-alarm
 
 on:
+  # zizmor: ignore[dangerous-triggers] — the checkout below is this workflow's own default-branch
+  # code (workflow_run checks out the base repository by default); the only run-derived inputs
+  # are a run id and an integer PR number passed as argv, never interpolated into a shell, and no
+  # untrusted PR code is fetched or executed.
   workflow_run:
     workflows: ["ci"]
     types: [completed]
@@ -69,6 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       # The quarantine is per head: a synchronize event means a commit landed, so the label the
       # alarm applied for the old head has done its job. `hold` is never touched — that is the
