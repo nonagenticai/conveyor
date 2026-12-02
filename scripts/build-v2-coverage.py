@@ -416,7 +416,11 @@ def self_test() -> None:
         except Contradiction:
             continue
         raise AssertionError(f"the guard accepted a contradiction: {override}")
-    # Honest curations pass: `exists` → `extend` (the department table) and `extend` → `new`.
+    # Honest curations pass: an accurate destination note, `exists` → `extend` (the department
+    # table) and `extend` → `new`.
+    accurate = "The /alpha route renders the destination's table."
+    verdict, note, _ = apply_override("destination:Alpha", "exists", present, {"note": accurate})
+    assert (verdict, note) == ("exists", accurate), (verdict, note)
     verdict, note, _ = apply_override(
         "table:department",
         "exists",
