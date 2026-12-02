@@ -123,7 +123,13 @@ async fn documents_publish(
     // advances its version and leaves the durable refresh in the same transaction (#1212).
     store::record::bump_tx(&mut *tx, ctx.tenant)
         .await
-        .map_err(|error| document_error(error, action))?;
+        .map_err(|_| {
+            ActionError::new(
+                500,
+                "record_version_failed",
+                "the record version could not be advanced",
+            )
+        })?;
     let etag = etag(updated.version.get());
     Ok(
         HandlerOutput::ok(document_out_with_names(&mut *tx, updated, action).await?)
