@@ -145,7 +145,9 @@ async fn a_tenant_and_a_programme_scope_are_distinct_rows() {
 #[tokio::test]
 async fn the_migration_backfills_an_existing_tenant_row() {
     // The schema generation before 0125: the andon row exists, the scope columns do not.
-    let db = support::TestDb::fresh_at(122).await;
+    // 124 (not 122) because the shared seed now creates the tenant's default portfolio, which
+    // #1257 added at 0123/0124; stopping earlier would seed a table the schema does not have.
+    let db = support::TestDb::fresh_at(124).await;
     let seed = support::seed_tenant(&db.super_pool, "andon-backfill").await;
 
     let columns: Vec<String> = sqlx::query_scalar(
