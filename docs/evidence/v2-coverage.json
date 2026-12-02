@@ -446,7 +446,7 @@
       "concept": "benefits",
       "verdict": "exists",
       "evidence": [
-        "actions: benefits.* found (benefits.create, benefits.delete, benefits.get…)"
+        "actions: benefits.* found (benefits.accountable_seat, benefits.create, benefits.delete…)"
       ]
     },
     {

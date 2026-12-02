@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "620d51299bdb4f1eb8c61d40d8e1a7e8daa71a02bafae32df3c1d18ff3d259a7",
-      "bytes": 235234,
+      "sha256": "9bd6c8d6bb2bc36a21381dc79322c59ed57a72d3328b1b25d2962867f293df9c",
+      "bytes": 236808,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -7233,8 +7233,8 @@
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "d4618e9aaa3c5de0cef660b1bf57043aebded4081a22cfa7e2824f11785b916b",
-      "bytes": 16243,
+      "sha256": "924898aa7500d3c6f4406e34f947a4e8fd016c911bb87da7e28843c5006b8298",
+      "bytes": 16256,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -7692,8 +7692,8 @@
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "154fdc1fc28f9f4c736849dbb28c9557cdbdb3ef6f77378bb9b6bc3886ad91a6",
-      "bytes": 13915,
+      "sha256": "86f39df1aac333baebc7b1d7c548765d76db21c5a03aa8864808ae7cdc5d8171",
+      "bytes": 14259,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
@@ -7764,7 +7764,7 @@
       "path": "docs/plans/asset-authoring.html",
       "source": "docs/plans/asset-authoring.md",
       "section": "Plans",
-      "sha256": "42e49c684baa7f06b802d5b7abcc14672955e1daf618f31dc30293779c6e7c4f",
+      "sha256": "de7c71f0e59295dfff97e0f2c1f46682966962e8deaa123c6dcc7b2bd170866a",
       "bytes": 16250,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },

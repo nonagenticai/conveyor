@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "de7c9cbc91137a1f10d944ed08b9cb453a44b606",
+    "git_sha": "86adde91bf16ca7d55564f22e7a48fcd962c275b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 676,
-    "attrs": 648,
+    "actions": 677,
+    "attrs": 649,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "64c1bea29b159bbbdb8042fc9d917ebfc665b8ffaf14d6c50ffd47c598c0881a",
-    "actions_json_sha256": "5d6438cbf0feb5dfe5501081d6381710dd223678922a78b70b15e7db9b9aa287",
+    "actions_sha256": "ef8d5cacd2c5734b677fb94c84733ce4415cebe76d2e585042ef71c5d35f05f5",
+    "actions_json_sha256": "77ad7664b19ae26824c3b9c10c2b44777ead0f990cbd55c0f850ef32ab8582b0",
     "scope_map_entries": 76
   },
   "routes": [
@@ -1664,6 +1664,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "benchmarks:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benefits.accountable_seat",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "absent"
