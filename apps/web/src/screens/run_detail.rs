@@ -303,9 +303,11 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
     let nudge_message = RwSignal::new(String::new());
     let nudge_busy = RwSignal::new(false);
     let can_nudge = move || ctx.has_action("runs.nudge") && live;
-    let nudge_id = run.id.clone();
+    // Copy captures only: the handler is rendered inside `<Show>`'s `Fn` children, so a
+    // captured `String` (non-Copy) would make the handler `FnOnce` and fail E0525.
+    let nudge_id = StoredValue::new(run.id.clone());
     let on_nudge = move |_| {
-        let id = nudge_id.clone();
+        let id = nudge_id.get_value();
         let message = nudge_message.get_untracked();
         let ctx = ctx;
         nudge_busy.set(true);
