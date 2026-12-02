@@ -29,6 +29,8 @@ struct ApprovalsData {
     policies: BTreeMap<String, (String, String)>,
     /// The caller's own principal id, so a self-gate is recognisable.
     me: String,
+    /// Whether the caller may record the sole-holder waiver (D77) on a gate's policy.
+    can_write_policies: bool,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
@@ -66,6 +68,7 @@ fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
             rows: page.items,
             policies,
             me,
+            can_write_policies: ctx.has_action("approval_policies.set"),
         })
     })
 }
@@ -100,6 +103,30 @@ pub fn Approvals() -> impl IntoView {
                         "approve" => "Approved.".to_owned(),
                         _ => "Rejected.".to_owned(),
                     }));
+                    data.refetch();
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+
+    // D77: a holder of `approvals:write` records the sole-holder waiver on a gate's policy here.
+    // The server is the judge — a multi-human tenant, a destructive action or an ungoverned gate
+    // is refused, and the notice shows the server's field error.
+    let set_waiver = move |gate: String| {
+        let ctx = ctx;
+        leptos::task::spawn_local(async move {
+            let input = json!({
+                "action": gate.clone(),
+                "approval": "required",
+                "self_approval": "allowed",
+            });
+            match ctx
+                .invoke("approval_policies.set", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    notice.set(Some(format!("Sole-holder waiver recorded for {gate}.")));
                     data.refetch();
                 }
                 Err(error) => notice.set(Some(error.to_string())),
@@ -143,6 +170,7 @@ pub fn Approvals() -> impl IntoView {
                     Some(Ok(loaded)) => {
                         let me = loaded.me.clone();
                         let policies = loaded.policies.clone();
+                        let can_write_policies = loaded.can_write_policies;
                         let rows = loaded.rows.iter().cloned().map(|row| {
                             let (.., self_approval) = policies
                                 .get(&row.gate)
@@ -154,6 +182,8 @@ pub fn Approvals() -> impl IntoView {
                             // allows it; say why, do not hide the control.
                             let refusal =
                                 crate::approvals::self_gate_refusal(mine, &self_approval);
+                            let waive_gate = row.gate.clone();
+                            let can_waive = can_write_policies && self_approval != "allowed";
                             // A requires-answer question gets a box, and its note travels with
                             // the decision; the writer refuses an empty one with a 422 that the
                             // notice line shows. A normal gate keeps the bare approve/reject.
@@ -204,6 +234,9 @@ pub fn Approvals() -> impl IntoView {
                                         {row.required_decisions}
                                         " decisions"
                                     </p>
+                                    <p class="muted" data-testid="policy-self-approval">
+                                        {"Self-approval: "}{self_approval.clone()}
+                                    </p>
                                     {row.description.clone().map(|text| view! { <p>{text}</p> })}
                                     {row.proposed_input.clone().map(|input| view! {
                                         <pre class="mono proposed">{pretty(&input)}</pre>
@@ -245,6 +278,14 @@ pub fn Approvals() -> impl IntoView {
                                         >"Reject"</button>
                                         {refusal.clone().map(|reason| view! {
                                             <span class="muted refusal">{reason}</span>
+                                        })}
+                                        {can_waive.then(|| view! {
+                                            <button
+                                                class="btn small ghost"
+                                                data-testid="record-sole-holder-waiver"
+                                                title="Record the sole-holder waiver for this gate (a tenant with one active human member only)"
+                                                on:click=move |_| set_waiver(waive_gate.clone())
+                                            >"Allow sole-holder self-approval"</button>
                                         })}
                                     </div>
                                 </article>
