@@ -129,8 +129,8 @@ function seedCapabilityAgent(): void {
       ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
       RETURNING id
     )
-    INSERT INTO capability_agent (tenant_id, capability_id, key, status, model_ref)
-    SELECT (SELECT id FROM tenant WHERE slug = 'dev-a'), cap.id, 'e2e_presence_agent', 'active', 'local-llm'
+    INSERT INTO capability_agent (tenant_id, capability_id, key, status, model_ref, role)
+    SELECT (SELECT id FROM tenant WHERE slug = 'dev-a'), cap.id, 'e2e_presence_agent', 'active', 'local-llm', 'tool_agent'
     FROM cap
     ON CONFLICT (tenant_id, key) DO NOTHING`;
   execFileSync("psql", [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql], { encoding: "utf8" });
