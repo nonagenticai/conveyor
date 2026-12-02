@@ -106,7 +106,7 @@ SLICE_EVIDENCE = {
         "evidence": [
             "docs/plans/GEMBA-WALK.md",
             "apps/walk/src",
-            "docs/evidence/walk-coverage.json",
+            ".github/workflows/walk.yml",
             "seed/programme.json",
         ],
         "gap": None,

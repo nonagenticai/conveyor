@@ -8690,16 +8690,16 @@
       "sha256": "81bb184c1b8c773912e0491a651b2102097cc2064e12f81f4a4d027b42fb61bf"
     },
     {
-      "bytes": 30364,
+      "bytes": 30358,
       "path": "coverage.js",
       "records": 0,
-      "sha256": "3aeeed0ab3e68c6fe8d117985ebf26284f94009378788a172099ee04034c5708"
+      "sha256": "b76d3c6ef4aa25b375b5c002af1be7f0e5e20dddf6b8dd0aae1ba684a2664976"
     },
     {
-      "bytes": 56020,
+      "bytes": 56014,
       "path": "coverage.json",
       "records": 0,
-      "sha256": "096d88a570d9d8d631dc747c3dfae0dbd83327ec68d3ef42e2c050af49d00033"
+      "sha256": "9ee8a67c543e06ceb2b56cca334ded715fc1f03523f33791192268379ab7e272"
     },
     {
       "bytes": 106,

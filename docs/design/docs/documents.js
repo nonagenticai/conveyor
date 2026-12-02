@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "bf2c9e3dbc4079d2560ae4323b65fa5219f4566a2e080e57baa09c79fc26d0d9",
-      "bytes": 232599,
+      "sha256": "8d04fee1a2278ac4d22001f39c489786122d57e5e6b489a43010d5443b75db46",
+      "bytes": 232661,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -294,8 +294,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "93b8993eef28fee2078c6c8d7e695a66439ea4c6f09548670c528a3d90a3df6d",
-      "bytes": 41577,
+      "sha256": "2a2b680477361230a0c10501aa67eb29785424c0099b72542dd51717d8deff1a",
+      "bytes": 41675,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
