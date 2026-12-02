@@ -468,15 +468,18 @@ jobs:
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # TWO SHARDS, because the suite was 729 s of a 917 s job: splitting the tests shortens the
-    # WALL CLOCK, which caching alone does not. Both shards run on GitHub-hosted runners in
-    # parallel, and both compile the whole workspace — the wall clock is the slower shard, not
-    # the sum. The static checks (fmt, clippy, doctests, the audit, the contract fixtures) live
-    # in `checks-fast`.
+    # FOUR SHARDS (#1268). The shard wall is compile + tests: every shard compiles the whole
+    # workspace (a fixed cost it cannot avoid — rust-cache restores dependencies, not the
+    # workspace's own crates) and `--partition count:N/4` divides the test cases evenly. Measured
+    # 2026-12-02: a two-shard job was 24.3 min = 10.9 min compile + 12.2 min tests (run
+    # 46828299402), so a fourth of the tests buys ~9 min. The shards run on GitHub-hosted runners
+    # in parallel; the required `checks` context is the aggregator below, deliberately independent
+    # of the shard count. The static checks (fmt, clippy, doctests, the audit, the contract
+    # fixtures) live in `checks-fast`.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       # Four jobs and four test threads match the four CPUs of a GitHub-hosted runner, and are
@@ -572,7 +575,7 @@ jobs:
       - name: disk headroom
         run: df -h /
 
-      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 2)
+      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
         env:
           # Through the environment, not interpolated into the script: `run:` text built from an
           # expression is zizmor's template-injection finding, and this workflow's own `lint` job
@@ -584,10 +587,10 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # `count:M/N` partitions by TEST CASE, so both shards do real work; `--no-tests=fail`
+          # `count:M/N` partitions by TEST CASE, so every shard does real work; `--no-tests=fail`
           # keeps a shard that selected nothing visible as a red rather than a silent pass.
           "$RUNNER_TEMP/cargo-nextest" nextest run --no-tests=fail --color never --locked \
-            --partition "count:${SHARD}/2"
+            --partition "count:${SHARD}/4"
 
       # Doctests are invisible to nextest, so they cannot be partitioned: shard 1 owns them.
       # They run here, not in `checks-fast`, because they need the Postgres/Redis above.
