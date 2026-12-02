@@ -2300,6 +2300,21 @@
       ]
     },
     {
+      "table": "portfolio",
+      "context": "delivery",
+      "created_in": "0122_portfolio_hierarchy.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "first-class portfolio (D78): holds programmes and solo projects; membership is stored on programme and project",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "position",
       "context": "organisation",
       "created_in": "0119_organisation_position.sql",
@@ -2326,6 +2341,10 @@
         },
         {
           "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
           "kind": "foreign_key"
         },
         {
@@ -2529,6 +2548,10 @@
         {
           "to": "app_user",
           "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -2658,6 +2681,10 @@
       "relationships": [
         {
           "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
           "kind": "foreign_key"
         },
         {

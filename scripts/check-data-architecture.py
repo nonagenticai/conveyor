@@ -79,7 +79,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
     (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^process|"
      r"^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
-    (r"^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
+    (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$", "delivery"),
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
      r"^raci_", "organisation"),

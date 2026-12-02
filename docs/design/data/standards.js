@@ -43043,7 +43043,7 @@ window.CONVEYOR_STANDARDS = {
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "076ddf0aba51df105adc1ebed3a352ae403c8170fa524e8252f771b7873157a3"
+        "sha256": "bca68e32bff06ab5ff7f21d38d80d1cdff35333a4a8ec27fb16dcd95c8d26d2d"
       },
       "due_state": "due",
       "gate": {
@@ -43143,7 +43143,7 @@ window.CONVEYOR_STANDARDS = {
           "severity": "",
           "sources": [
             {
-              "count": 660,
+              "count": 664,
               "items": [
                 {
                   "id": "",
@@ -325210,7 +325210,7 @@ window.CONVEYOR_STANDARDS = {
   },
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
-  "payload_sha256": "ff4fd648492144c6d642db769a8a6ed1d6b4921381ef7253f274b00ad40ef83c",
+  "payload_sha256": "e2da53908f70c7cad9055a91b76bba15bf18a27482dee316aeadefe06c65aada",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 148,
