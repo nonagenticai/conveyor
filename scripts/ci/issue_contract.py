@@ -68,6 +68,18 @@ CONTRACT_SECTIONS = (
     "Definition of done",
 )
 SECTION_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*#*\s*$")
+# A heading may carry a descriptive suffix after a separator that starts a new phrase:
+# `Definition of Ready — INVEST`, `Acceptance criteria (Gherkin)`,
+# `Definition of Done: one row per scenario`. The separator must follow whitespace, so
+# `Definition of donegal` is not the `Definition of done` section.
+HEADING_SEPARATOR_RE = re.compile(r"\s+(?:[(\[—–\-:/])")
+
+
+def canonical_heading(text: str) -> str:
+    """The section name without a descriptive suffix, lowercased."""
+    text = text.strip().lower()
+    match = HEADING_SEPARATOR_RE.search(text)
+    return text[: match.start()].strip() if match else text
 # A scenario's acceptance line, however it is emphasised: `Verify:` in the template, `**Verify:**`
 # in most authored bodies. The leading emphasis markers are not part of the token.
 VERIFY_RE = re.compile(r"^\s*[*_`]*verify\s*:", re.IGNORECASE)
@@ -140,12 +152,23 @@ TEMPLATE_DOR_PHRASES = (
 )
 
 
-def _criterion_line(line: str, criterion: str):
+def _criterion_line(line: str, criterion: str, *, table: bool = False):
     """The DoR label for `criterion`, anchored to the bold label at the row's start.
 
     The prose inside another criterion's evidence may contain the ordinary word (`…changes are
     small`); matching anywhere would attribute that row to the Small criterion.
+
+    `table` is the PR contract's mode: a Markdown table's first cell (`| Independent | …`)
+    carries the label. The issue parser keeps the bold-label rule, so its readiness detail and
+    the Rust port stay exact.
     """
+    if table:
+        return re.search(
+            rf"^\s*(?:[-*]\s*\[[ xX]\]\s*)?(?:\*\*{re.escape(criterion)}\*\*"
+            rf"|\|\s*\*{{0,2}}{re.escape(criterion)}\*{{0,2}}\s*\|)",
+            line,
+            re.IGNORECASE,
+        )
     return re.search(
         rf"^\s*(?:[-*]\s*\[[ xX]\]\s*)?\*\*{re.escape(criterion)}\*\*", line, re.IGNORECASE
     )
@@ -165,18 +188,27 @@ def story_required(created: dt.date, number: int) -> bool:
     return created >= STORY_SINCE and number not in STORY_EXEMPT
 
 
-def section_lines(body: str, heading: str) -> list[str] | None:
+def section_lines(
+    body: str, heading: str, *, suffix: bool = False
+) -> list[str] | None:
     """The lines under a `## Heading` or `### Heading`, or None when it is absent.
 
     The section ends at the next heading of the same or a shallower level, so an h3 section ends
     at the next `###` or `##`, and an h2 section ends at the next `##` or `#`.
+
+    `suffix` is the PR contract's mode: it also accepts a heading that carries a descriptive
+    suffix after a phrase separator (`Definition of Ready — INVEST`). The issue parser keeps the
+    exact match, so its public readiness detail and the Rust port cannot drift.
     """
     lines = body.splitlines()
     wanted = heading.strip().lower()
     known = set(KNOWN_SECTIONS)
     for index, line in enumerate(lines):
         match = SECTION_RE.match(line)
-        if not match or match.group(2).strip().lower() != wanted:
+        if not match:
+            continue
+        name = match.group(2).strip().lower()
+        if name != wanted and not (suffix and canonical_heading(name) == wanted):
             continue
         level = len(match.group(1))
         content: list[str] = []
@@ -184,10 +216,12 @@ def section_lines(body: str, heading: str) -> list[str] | None:
             next_match = SECTION_RE.match(following)
             if next_match:
                 next_level = len(next_match.group(1))
-                next_name = next_match.group(2).strip().lower()
+                next_name = canonical_heading(next_match.group(2))
                 # A shallower heading always ends the section. A heading at the same level ends
                 # it only when it names another contract section: the issue form renders
                 # `### Parts…` and the author's `### P1 — …` subheadings inside it must stay.
+                # The canonical form makes a suffixed contract heading end the previous
+                # section too (`Definition of Done — …` after `Definition of Ready — …`).
                 if next_level < level or (next_level == level and next_name in known):
                     break
             content.append(following)
@@ -226,8 +260,15 @@ def programme_gaps(body: str) -> list[str]:
     return gaps
 
 
-def _dor_evidence(line: str, criterion: str) -> str:
-    """The text after the criterion's name and separator, or '' when the row has none."""
+def _dor_evidence(line: str, criterion: str, *, table: bool = False) -> str:
+    """The text after the criterion's name and separator, or '' when the row has none.
+
+    A PR table row's evidence is its second cell; an issue bullet's evidence is the rest after
+    the criterion and its separator.
+    """
+    if table and line.strip().startswith("|"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        return cells[1] if len(cells) >= 2 else ""
     match = re.search(rf"\b{criterion}\b", line, re.IGNORECASE)
     rest = line[match.end():] if match else line
     separator = re.search(r"[—–:\-]", rest)
@@ -240,7 +281,9 @@ def _normalise_evidence(text: str) -> str:
     return text.strip(" .;:")
 
 
-def _dor_states(body: str) -> dict[str, str]:
+def _dor_states(
+    body: str, *, suffix: bool = False, table: bool = False
+) -> dict[str, str]:
     """Per INVEST criterion: `missing`, `restatement` or `evidence`.
 
     The one derivation both the claim gate (`invest_gaps`) and the public readiness summary
@@ -249,17 +292,17 @@ def _dor_states(body: str) -> dict[str, str]:
     template's generic text (or its `<…>` placeholder), and `evidence` only when every labelled
     row names this unit's own facts.
     """
-    content = section_lines(body, "Definition of ready")
+    content = section_lines(body, "Definition of ready", suffix=suffix)
     states = {criterion: "missing" for criterion in INVEST_CRITERIA}
     if content is None:
         return states
     for criterion, phrases in TEMPLATE_DOR_PHRASES:
-        rows = [line for line in content if _criterion_line(line, criterion)]
+        rows = [line for line in content if _criterion_line(line, criterion, table=table)]
         if not rows:
             continue
         state = "evidence"
         for line in rows:
-            evidence = _dor_evidence(line, criterion)
+            evidence = _dor_evidence(line, criterion, table=table)
             normalised = _normalise_evidence(evidence)
             if (
                 not normalised
@@ -284,7 +327,9 @@ def dor_criteria(body: str) -> dict[str, bool]:
     }
 
 
-def invest_gaps(body: str) -> list[str]:
+def invest_gaps(
+    body: str, *, suffix: bool = False, table: bool = False
+) -> list[str]:
     """The INVEST criteria the `## Definition of ready` section does not name, or only restates.
 
     A missing section is the larger defect `contract_gaps` already reports; this names the
@@ -292,9 +337,9 @@ def invest_gaps(body: str) -> list[str]:
     instead of this unit's own facts. A row may state the definition and then append the unit's
     facts — only the definition alone (or the template's `<…>` placeholder) is a gap.
     """
-    if section_lines(body, "Definition of ready") is None:
+    if section_lines(body, "Definition of ready", suffix=suffix) is None:
         return []
-    states = _dor_states(body)
+    states = _dor_states(body, suffix=suffix, table=table)
     missing = [criterion for criterion in INVEST_CRITERIA if states[criterion] == "missing"]
     gaps = [f"the DoR does not name INVEST: {', '.join(missing)}"] if missing else []
     for criterion in INVEST_CRITERIA:

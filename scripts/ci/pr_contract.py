@@ -66,11 +66,39 @@ def _normalise_text(text: str) -> str:
 
 
 def _section_text(body: str, *names: str) -> str | None:
-    """The joined content of the first heading in `names` that the body carries."""
+    """The joined content of the first heading in `names` that the body carries.
+
+    The PR mode accepts a descriptive suffix (`Acceptance criteria (Gherkin)`); the issue
+    parser's exact mode is unchanged.
+    """
     for name in names:
-        content = contract.section_lines(body, name)
+        content = contract.section_lines(body, name, suffix=True)
         if content is not None:
             return "\n".join(content)
+    return None
+
+
+def _section_text_any_heading(body: str, name: str) -> str | None:
+    """The content under `name`, ended by the next heading of the same or a shallower level.
+
+    The PR side needs this stricter boundary: `## Scenario evidence` and `## Checks` are not
+    contract sections, and the DoD check must not read a later evidence table as its own. A DoD
+    row missing from the DoD table is not satisfied by a row in `## Scenario evidence`.
+    """
+    lines = body.splitlines()
+    wanted = name.strip().lower()
+    for index, line in enumerate(lines):
+        match = contract.SECTION_RE.match(line)
+        if not match or contract.canonical_heading(match.group(2)) != wanted:
+            continue
+        level = len(match.group(1))
+        content: list[str] = []
+        for following in lines[index + 1 :]:
+            next_match = contract.SECTION_RE.match(following)
+            if next_match and len(next_match.group(1)) <= level:
+                break
+            content.append(following)
+        return "\n".join(content)
     return None
 
 
@@ -163,9 +191,9 @@ def scenario_gaps(pr_body: str, issue_ids: list[str]) -> list[str]:
 
 def invest_gaps(pr_body: str) -> list[str]:
     """The six INVEST rows, each with this unit's own evidence (the issue contract's rule)."""
-    if contract.section_lines(pr_body, "Definition of ready") is None:
+    if contract.section_lines(pr_body, "Definition of ready", suffix=True) is None:
         return ["`Definition of ready` section with the six INVEST rows"]
-    return contract.invest_gaps(pr_body)
+    return contract.invest_gaps(pr_body, suffix=True, table=True)
 
 
 def _evidence_index(header: list[str]) -> int:
@@ -187,12 +215,12 @@ def _is_unfilled(value: str) -> bool:
 
 def dod_gaps(pr_body: str, issue_ids: list[str]) -> list[str]:
     """One `## Definition of done` row per issue `@verify` id, its evidence cell filled."""
-    content = contract.section_lines(pr_body, "Definition of done")
-    if content is None:
+    section = _section_text_any_heading(pr_body, "Definition of done")
+    if section is None:
         return ["`Definition of done` section with one evidence row per scenario"]
     found: dict[str, bool] = {}
     header: list[str] | None = None
-    for line in content:
+    for line in section.splitlines():
         stripped = line.strip()
         if not stripped.startswith("|"):
             header = None
