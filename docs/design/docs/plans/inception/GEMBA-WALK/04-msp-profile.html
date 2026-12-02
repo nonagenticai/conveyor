@@ -27,8 +27,11 @@
 <blockquote>
 <p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> The client is served at <code>https://game.nonagentic.ai/</code> with its own public client <code>conveyor-game</code>; the identity is owned delivery work, not an external redirect. The business case and the risk profile below are updated: R-WALK-4 (external redirect) is closed, and R-WALK-6..9 carry the host and identity risks.</p>
 </blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> The owner has fixed <strong>two permanent UIs</strong> for different audiences with the same core feature set; there is no primacy decision. The game is a nine-floor, 3D, multi-player building with role assumption and the andon cord. B-WALK-1's observable outcome becomes two live clients rather than a promotion, and the cost line gains P7.</p>
+</blockquote>
 <h2 id="1-business-case-addendum">1. Business case addendum</h2>
-<p><strong>Why now.</strong> The conveyor has one operator UI, a Leptos console, and one local mock of a different interaction model. The owner is considering the walk as the primary UI, but the mock has no auth, no registry and no live rows: it cannot be measured, and it cannot be promoted. The programme also cannot answer a basic architectural question — is the action contract genuinely UI-independent? — by assertion. A second client built on the same contract answers it, and the parity instrument makes the answer falsifiable.</p>
+<p><strong>Why now.</strong> The conveyor has one operator UI, a Leptos console, and a design mock of a different interaction model. The owner has fixed a second, permanent UI for a different audience: a nine-floor, 3D, multi-player building in which a player assumes a role, works through the same records and can pull the andon cord. The mock has no auth, no registry and no live rows, so it cannot demonstrate the product; the programme also cannot answer a basic architectural question — is the action contract genuinely UI-independent? — by assertion. A second client built on the same contract answers both, and the completeness instrument makes the answer falsifiable.</p>
 <p><strong>Options.</strong></p>
 <table>
 <thead>
@@ -40,29 +43,29 @@
 </thead>
 <tbody>
 <tr>
-<td>Do nothing — the mock stays local</td>
+<td>Do nothing — the mock stays a pack page</td>
 <td>a design reference</td>
-<td>no evidence, no live client, the primacy question stays open</td>
+<td>no evidence, no live client, no second audience served</td>
 </tr>
 <tr>
-<td>Promote the mock</td>
+<td>Ship the mock</td>
 <td>speed</td>
 <td>no auth, no registry, fixtures — the coverage record would lie; rejected by ADR 0013/D64</td>
 </tr>
 <tr>
 <td>A game mode inside <code>apps/web</code></td>
 <td>one bundle</td>
-<td>a frame loop (and possibly a WASM engine) in the operator bundle; one release cadence for two surfaces; the engine spike unmeasurable</td>
+<td>a frame loop and a 3D renderer in the operator bundle; one release cadence for two surfaces; the engine spike unmeasurable</td>
 </tr>
 <tr>
 <td><strong>A separate client at <code>game.nonagentic.ai</code> (GEMBA-WALK)</strong></td>
-<td>a real, measurable second client with its own product URL and identity client; a reversible primacy path</td>
-<td>a second shell, auth flow and browser suite; the parity instrument and specs are the control</td>
+<td>a real, measurable second UI with its own product URL and identity client; two audiences served</td>
+<td>a second shell, auth flow and browser suite; the completeness instrument and specs are the control</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Cost and effort.</strong> One static tree, one router registry, one sheet/action-sheet system, one world port and canvas baseline, one Playwright suite, one instrument, one public Keycloak client and one host route on the existing service. The work is staged P0–P6 and split across five build issues; no new backend, table, action or port. The recurring cost is the maintenance of two clients, owned by the same contract and the same registry.</p>
-<p><strong>Investment appraisal.</strong> The benefit is measured by the decision-task instrument in §2, not by the capability's existence. The case is accepted provisionally: the baseline is <code>unmeasured</code> until the P0 spike measures the same scripted task in <code>apps/web</code>; the P6 review decides whether the instrument shows a real improvement. An unmeasured baseline is reported <code>unmeasured</code>, never zero. No token-spend KPI is used (owner decision 2026-11-25).</p>
+<p><strong>Cost and effort.</strong> One static tree, one router registry, one sheet/action-sheet system, one world port, a 3D adapter and its canvas baseline, one Playwright suite, one instrument, one public Keycloak client and one host route on the existing service, then the P7 building (floors, roles, andon, basements, presence gated). The work is staged P0–P7 and split across the approved build issues; no new backend, table, action or port. The recurring cost is the maintenance of two clients, owned by the same contract and the same registry.</p>
+<p><strong>Investment appraisal.</strong> The benefit is measured by the decision-task instrument in §2, not by the capability's existence. The case is accepted provisionally: the baseline is <code>unmeasured</code> until the P0 spike measures the same scripted task in <code>apps/web</code>. An unmeasured baseline is reported <code>unmeasured</code>, never zero. No token-spend KPI is used (owner decision 2026-11-25).</p>
 <h2 id="2-benefit-profile-b-walk-1">2. Benefit profile B-WALK-1</h2>
 <table>
 <thead>
@@ -74,15 +77,15 @@
 <tbody>
 <tr>
 <td>Identification and purpose</td>
-<td><strong>reference</strong> B-WALK-1 · <strong>description</strong> Faster, contract-faithful governance tasks in the operator surface · <strong>category</strong> operational · <strong>objectives</strong> G1 every operator task is reachable in the walk; G2 the action contract is proven UI-independent · <strong>observable outcome</strong> a seat completes the named decision tasks (find the item, read its evidence, record the decision) in the walk in the same or less time than in <code>apps/web</code>, with the same refusals, and the owner can choose either client without a backend change</td>
+<td><strong>reference</strong> B-WALK-1 · <strong>description</strong> Faster, contract-faithful governance tasks in the game UI · <strong>category</strong> operational · <strong>objectives</strong> G1 every operator task is reachable in the game; G2 the action contract is proven UI-independent · <strong>observable outcome</strong> a player completes the named decision tasks (find the item, read its evidence, record the decision) in the game in the same or less time than in <code>apps/web</code>, with the same refusals, and both clients stay live without a backend change</td>
 </tr>
 <tr>
 <td>Performance</td>
-<td><strong>KPIs</strong> scripted-task completion time for the five named decision flows; actions reachable and schema-rendered (census); destinations with a green spec; first-contentful paint and interaction latency per destination · <strong>baseline</strong> <code>unmeasured — the same scripted tasks have not been timed in apps/web; the P0 spike measures them before P1</code> · <strong>target</strong> fixed at the first measured cycle; the P6 gate requires no regression and the owner's primacy decision weighs the delta · <strong>measurement method</strong> the Playwright task harness times the same scripted flow against both clients and records the trace of action invocations; the instrument reads the census, not a live manifest · <strong>financial value</strong> not expressed; the cost side is the maintenance of two clients</td>
+<td><strong>KPIs</strong> scripted-task completion time for the five named decision flows; actions reachable and schema-rendered (census); destinations with a green spec; first-contentful paint and interaction latency per destination · <strong>baseline</strong> <code>unmeasured — the same scripted tasks have not been timed in apps/web; the P0 spike measures them before P1</code> · <strong>target</strong> fixed at the first measured cycle; the completeness gate requires no regression · <strong>measurement method</strong> the Playwright task harness times the same scripted flow against both clients and records the trace of action invocations; the instrument reads the census, not a live manifest · <strong>financial value</strong> not expressed; the cost side is the maintenance of two clients</td>
 </tr>
 <tr>
 <td>Cost</td>
-<td>the GEMBA-WALK build (P0–P6) and the business change: seats learn a second surface, the delivery team maintains two clients, the team operates one more public client and host route</td>
+<td>the GEMBA-WALK build (P0–P7) and the business change: users learn a second surface, the delivery team maintains two clients, the team operates one more public client and host route</td>
 </tr>
 <tr>
 <td>Conditions</td>
@@ -109,7 +112,7 @@
 <tbody>
 <tr>
 <td>output_ref</td>
-<td>GEMBA-WALK — the game client at <code>game.nonagentic.ai</code> and its parity instrument</td>
+<td>GEMBA-WALK — the game client at <code>game.nonagentic.ai</code>, its nine-floor world and its completeness instrument</td>
 </tr>
 <tr>
 <td>capability_ref</td>
@@ -117,7 +120,7 @@
 </tr>
 <tr>
 <td>operational_outcome</td>
-<td>O-WALK-1 the primary UI can change without a backend change; governance tasks complete in the walk with the same gates</td>
+<td>O-WALK-1 two UIs serve different audiences over one contract; governance tasks complete in the game with the same gates</td>
 </tr>
 <tr>
 <td>benefit</td>
@@ -146,7 +149,7 @@
 </tr>
 <tr>
 <td>Event</td>
-<td>the walk is promoted while the census still has <code>absent</code> rows or unreachable actions</td>
+<td>the game is accepted while the census still has <code>absent</code> rows or unreachable actions</td>
 </tr>
 <tr>
 <td>Effect</td>
@@ -220,7 +223,7 @@
 <tbody>
 <tr>
 <td>Cause</td>
-<td>Bevy's WASM bundle and startup, WebGL requirements, limited text/table widgets</td>
+<td>the 3D renderer's bundle, startup, WebGL requirements and nine-floor scene cost</td>
 </tr>
 <tr>
 <td>Event</td>
@@ -240,11 +243,11 @@
 </tr>
 <tr>
 <td>Mitigation</td>
-<td>the P0 spike measures canvas vs Bevy; ADR 0022 records the winner and budgets; the <code>WorldView</code> port keeps the baseline</td>
+<td>the nine-floor spike measures canvas-2D vs WebGL2 vs Bevy-render; ADR 0026 records the winner and budgets; the <code>WorldView</code> port keeps the baseline</td>
 </tr>
 <tr>
 <td>Review date</td>
-<td>2026-12-03 (ADR 0022)</td>
+<td>the P7 spike (ADR 0026)</td>
 </tr>
 </tbody>
 </table>
@@ -421,16 +424,16 @@
 <tbody>
 <tr>
 <td>Owner / sponsoring group</td>
-<td>the walk may become primary; the parity claim is measurable and reversible</td>
+<td>both UIs stay live; the game's coverage is measurable</td>
 <td>high</td>
 <td>high</td>
 <td>high</td>
 <td>high</td>
 <td>support</td>
-<td>P6 decision; reviews the instrument</td>
+<td>signs the game's acceptance; reviews the instrument</td>
 </tr>
 <tr>
-<td>Product owner seat</td>
+<td>Product owner role</td>
 <td>board and delivery tasks are complete and fast</td>
 <td>high</td>
 <td>high</td>
@@ -440,7 +443,7 @@
 <td>Portfolio/plan wing; write flows</td>
 </tr>
 <tr>
-<td>Programme office seat</td>
+<td>Programme office role</td>
 <td>programme, tranche, benefits and ADM tasks are visible</td>
 <td>high</td>
 <td>high</td>
@@ -450,7 +453,7 @@
 <td>Programme/design wings</td>
 </tr>
 <tr>
-<td>Tenant owner seat</td>
+<td>Tenant owner role</td>
 <td>approvals, members and settings are governed; destructive actions refuse</td>
 <td>high</td>
 <td>high</td>
@@ -460,7 +463,7 @@
 <td>approvals/settings; refusal tests</td>
 </tr>
 <tr>
-<td>Reviewer seat</td>
+<td>Reviewer role</td>
 <td>read-only evidence and decisions are legible</td>
 <td>medium</td>
 <td>medium</td>
@@ -468,6 +471,16 @@
 <td>low</td>
 <td>support</td>
 <td>read parity; no write affordance</td>
+</tr>
+<tr>
+<td>Kanban Coach and Kata roles</td>
+<td>flow interruptions are inspected, and Kata improvements are commissioned</td>
+<td>medium</td>
+<td>high</td>
+<td>high</td>
+<td>medium</td>
+<td>support</td>
+<td>the andon cord; the Kata tower and basements</td>
 </tr>
 <tr>
 <td>Architecture Board</td>
@@ -522,9 +535,9 @@
 </tbody>
 </table>
 <h2 id="6-tranche-authorisation">6. Tranche authorisation</h2>
-<p>GEMBA-WALK is a <strong>cross-cutting programme unit under tranche 0</strong> (the <code>CROSS_CUTTING</code> convention used by P0, PLATFORM and DESIGN-PUBLISH), not a new tranche. Its entry is the accepted ADR 0021 and the published inception set; its exit is the P6 parity gate and the closure review, not a tranche review. The P6 decision is the owner's primacy decision; a re-baseline of the census is a signed commit that states what changed, and a scope change is a change request (§7).</p>
+<p>GEMBA-WALK is a <strong>cross-cutting programme unit under tranche 0</strong> (the <code>CROSS_CUTTING</code> convention used by P0, PLATFORM and DESIGN-PUBLISH), not a new tranche. Its entry is the accepted ADR 0021 and ADR 0025 and the published inception set; its exit is the completeness gate, the P7 building gates and the closure review, not a tranche review. The acceptance is the owner's; a re-baseline of the census is a signed commit that states what changed, and a scope change is a change request (§7).</p>
 <h2 id="7-transition-and-measurement">7. Transition and measurement</h2>
-<p>The old practice is <code>apps/web</code> only; the baseline is measured while it is still the only live client (the P0 spike times the five named decision flows in <code>apps/web</code>, and records the census). GEMBA-WALK enacts the new practice: the walk reaches parity, the seats use it for the named flows, and the same scripted tasks are timed in both clients. Post-transition the BCM measures the five flows and the census, reports the delta against the <code>apps/web</code> baseline, and keeps measuring until the realization plan names who continues after programme closure. The BCM is the benefit owner; the programme manager is accountable for the instrument's operation. Primacy does not retire <code>apps/web</code>: retirement is a separate decision after a stabilisation period.</p>
+<p>The old practice is <code>apps/web</code> only; the baseline is measured while it is still the only live client (the P0 spike times the five named decision flows in <code>apps/web</code>, and records the census). GEMBA-WALK enacts the new practice: the game reaches completeness, its audience uses it for the named flows, and the same scripted tasks are timed in both clients. Post-transition the BCM measures the five flows and the census, reports the delta against the <code>apps/web</code> baseline, and keeps measuring until the realization plan names who continues after programme closure. The BCM is the benefit owner; the programme manager is accountable for the instrument's operation. The two clients remain peers: neither is retired by this transition.</p>
 <h2 id="8-links">8. Links</h2>
 <ul>
 <li>Brief: <code>00-project-brief.md</code></li>
@@ -534,7 +547,8 @@
 <li>Seed: <code>seed/programme-definition.json</code> (the benefit profile and the cross-cutting project)</li>
 <li>Spec: <code>docs/SPEC_V2.md</code> §8.3, §10.5.11, D67/D68</li>
 <li>ADR 0024: <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code></li>
-<li>Change request: <code>08-change-request-001-host-and-identity.md</code></li>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>Change requests: <code>08-change-request-001-host-and-identity.md</code>, <code>10-change-request-002-nine-floor-building.md</code></li>
 </ul>
 </main>
     <footer class="doc-footer">

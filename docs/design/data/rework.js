@@ -1,6 +1,6 @@
 window.CONVEYOR_REWORK = {
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
-  "git_sha": "3cfa836576cdfe68cbc7ac5c87260b49621bd739",
+  "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
   "packages": [
     {
       "acceptance_command": "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --findings [redacted-path] --findings docs/evidence/standards-findings.json --deep-review [redacted-path] --deep-review [redacted-path] --deep-review [redacted-path] --rework-check std-msp-benefit-transition-b8:PLATFORM",

@@ -24,6 +24,9 @@
       >
     </header>
     <main class="doc-body"><h1 id="0023--the-gemba-walks-renderer-is-canvas-2d">0023 — The Gemba Walk's renderer is canvas-2D</h1>
+<blockquote>
+<p><strong>Superseded in part 2026-12-01 by ADR 0026.</strong> The renderer must be 3D for the nine-floor building; ADR 0026 re-opens the selection (canvas-2D baseline, WebGL2 recommended, Bevy-render measured). The simulation decision (ADR 0022) and the <code>WorldView</code> port stand, and the canvas baseline is retained as the fallback and comparison vector.</p>
+</blockquote>
 <p><strong>Status:</strong> Accepted · 2026-11-27 · <strong>Approved:</strong> delegated rule decision under the published delegation of 2026-11-22 (expiry 2027-02-18) — not a human signature · <strong>Owner direction:</strong> 2026-11-26 · <strong>Evidence:</strong> walk-spike run <a href="https://github.com/nonagenticai/conveyor/actions/runs/45953201576">45953201576</a> at <code>ce63d718f</code>, recorded in <a href="../evidence/walk-spike.html"><code>docs/evidence/walk-spike.md</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-spike-results.json"><code>walk-spike-results.json</code></a>.</p>
 <h2 id="context">Context</h2>
 <p>ADR 0022 decided the simulation: <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code>, behind the <code>WorldView</code> port. The renderer was left open: SPEC §6.3 names a canvas-2D baseline and a WebGL2 candidate, both consuming the same <code>FrameView</code>; the P0 spike was to measure them and this ADR was to record the winner and the budgets. The baseline ships first; the port is the reversibility.</p>
