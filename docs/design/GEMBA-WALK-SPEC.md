@@ -457,9 +457,11 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
   `/walk` 308 with the query preserved, and a hostile `Host` cannot change the redirect target.
 - **Parity instrument** — `scripts/build-walk-coverage.py` compares the frozen census, the composed
   route registry (`src/router/registry.js` fed by `src/router/routes/*.js`) and the walk specs; it
-  emits `docs/evidence/walk-coverage.json` and exits non-zero on a missing destination, an expired
-  exemption or a reachability gap. Exemptions live in `docs/evidence/walk-exemptions.json`. The
-  census schema and gate are in `docs/plans/GEMBA-WALK.md` §6.
+  emits the coverage as a build output (on main the walk workflow publishes it to the rolling
+  `walk-live` ref; branches never commit it) and exits non-zero on a missing destination, an
+  expired exemption or a reachability gap. Exemptions live in
+  `docs/evidence/walk-exemptions.json`. The census schema and gate are in `docs/plans/GEMBA-WALK.md`
+  §6.
 - **Building map** — a check that every census route has exactly one home room in the §4.1 map, on
   one of the nine levels.
 - **Accessibility** — a keyboard-only navigation spec; focus/name assertions; a manual screen-reader

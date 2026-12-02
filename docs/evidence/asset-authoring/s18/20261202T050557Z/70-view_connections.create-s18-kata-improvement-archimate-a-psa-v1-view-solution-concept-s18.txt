@@ -1,0 +1,3 @@
+# s18 on S18 — Solution concept
+
+Action `view_connections.create`.
