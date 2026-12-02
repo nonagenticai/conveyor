@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-180 tables in 13 bounded contexts; 28 core entities.
+182 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -353,6 +353,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `feedback` | operations | force | mutable (updated in place) | `0080_feedback.sql` |
 | `metric_reconciliation` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
 | `metric_threshold` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
+| `collaboration_request` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
 | `department` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
 | `industry` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
 | `job` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
@@ -366,6 +367,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `meeting_attendance` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
 | `meeting_position` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
 | `meeting_type` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
+| `message_thread` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
 | `organisation_layer` | organisation | force | mutable (updated in place) | `0074_organisation_layers.sql` |
 | `organisation_layer_setting` | organisation | force | mutable (updated in place) | `0109_release_layers.sql` |
 | `position` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
