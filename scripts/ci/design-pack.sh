@@ -56,9 +56,12 @@ DATA=(
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
+  "bash scripts/ci/tests/game_standard.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
+  "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-docs.cjs"
@@ -72,6 +75,7 @@ DATA=(
 )
 
 SURFACES=(
+  "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
   "node docs/design/scripts/check-studio.cjs"

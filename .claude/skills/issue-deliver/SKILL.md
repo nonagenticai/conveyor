@@ -46,9 +46,12 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
    gh pr create --base main --head issue/N-<slug> \
      --title "#N <issue title>" --body-file -
    ```
-   Body: `Closes #N`, What, Why/source, acceptance evidence (one row per scenario key: command →
-   result → sha), Resume, Risks — the shape in `.github/pull_request_template.md`. Never a draft,
-   never a second PR, never a push "to see CI".
+   Body: `Closes #N`, What, Why/source, the issue's story and Gherkin, the six INVEST rows, the
+   per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result
+   → sha), Resume, Risks — the shape in `.github/pull_request_template.md`. The required `checks`
+   context runs `scripts/ci/pr_contract.py` over the body and the linked issue; a missing scenario
+   or an unfilled evidence cell fails the PR, so copy the artefacts from the issue verbatim. Never
+   a draft, never a second PR, never a push "to see CI".
 6. **CI**: one run should follow (the budget is two: the PR run and the merge run). A docs-only PR
    is the ~1-minute path — checks and build skipped; its **merge run is still a full suite until
    #32**. Red → **run that exact failing test locally through `cargo-guard.py` first**, fix, then

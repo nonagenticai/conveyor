@@ -37,7 +37,8 @@ async fn project(pool: &PgPool, tenant: Uuid, programme: Option<Uuid>, key: &str
     .expect("insert the project")
 }
 
-/// A contract, a compliance review and its waiver for one project.
+/// A contract, a compliance review and its waivers — one live, one already lapsed — for one
+/// project. The projection publishes both (a lapsed waiver is visible as expired, not hidden).
 async fn architecture_tree(
     pool: &PgPool,
     tenant: Uuid,
@@ -82,6 +83,17 @@ async fn architecture_tree(
     .execute(pool)
     .await
     .expect("insert the waiver");
+    sqlx::query(
+        "INSERT INTO architecture_waiver
+             (tenant_id, review_id, owner_user_id, reason, reassessment_at)
+         VALUES ($1, $2, $3, 'pilot acceptance', now() - interval '1 day')",
+    )
+    .bind(tenant)
+    .bind(review)
+    .bind(reviewer)
+    .execute(pool)
+    .await
+    .expect("insert the lapsed waiver");
     (contract, review)
 }
 
@@ -199,8 +211,12 @@ async fn the_snapshot_carries_the_tranche_link_reviews_and_waivers() {
         "only the programme-bound project's review is public"
     );
     let waivers = data.architecture["waivers"].as_array().expect("waivers");
-    assert_eq!(waivers.len(), 1);
-    // The bound review and its waiver survive the programme boundary; the unbound pair does not.
+    assert_eq!(
+        waivers.len(),
+        2,
+        "the live and the lapsed waiver are both published"
+    );
+    // The bound review and its waivers survive the programme boundary; the unbound pair does not.
     assert!(
         reviews
             .iter()
@@ -211,6 +227,22 @@ async fn the_snapshot_carries_the_tranche_link_reviews_and_waivers() {
     assert_eq!(reviews[0]["reviewed_by_name"], "Reviewer");
     assert!(waivers[0]["reassessment_at"].is_string());
     assert_eq!(waivers[0]["owner_name"], "Reviewer");
+    // A waiver names the project its review governs, and a lapsed one reads expired.
+    assert!(
+        waivers
+            .iter()
+            .all(|row| row["project_id"] == f.bound_project.to_string()),
+        "{waivers:?}"
+    );
+    let statuses: Vec<&str> = waivers
+        .iter()
+        .filter_map(|row| row["status"].as_str())
+        .collect();
+    assert!(statuses.contains(&"active"), "{statuses:?}");
+    assert!(
+        statuses.contains(&"expired"),
+        "a lapsed waiver is visible as expired, not hidden: {statuses:?}"
+    );
 
     // The keys the pack already published are still there.
     for key in [

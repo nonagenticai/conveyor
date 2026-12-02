@@ -1083,53 +1083,6 @@
         "title": "S15 — Business capability map"
       },
       "title": "TOGAF artefact partial: architecture-artifact-instance"
-    },
-    {
-      "acceptance": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac: evidence the missing section(s) Waivers of Architecture Governance Log — Architecture capability — conveyor buildout from architecture.json#/waivers, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
-      "area": "architecture-governance-log",
-      "audited_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
-      "category": "architecture-governance-log",
-      "evidence": [
-        {
-          "artefact": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac",
-          "section": "Waivers",
-          "snapshot": [
-            [
-              "architecture.json",
-              "/waivers",
-              0
-            ],
-            [
-              "architecture.json",
-              "/waivers",
-              0
-            ]
-          ],
-          "source": "artefact"
-        }
-      ],
-      "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
-      "id": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac",
-      "kind": "RECORD",
-      "missing": [
-        "Waivers"
-      ],
-      "owner_project": "PLATFORM",
-      "package_key": "std-togaf-architecture-governance-log-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM",
-      "problem": "The architecture-governance-log artefact for Architecture capability — conveyor buildout is partial; missing required sections: Waivers.",
-      "severity": "P2",
-      "source": "artefact",
-      "spec": "§8.1",
-      "standard": "TOGAF",
-      "subject": {
-        "id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-        "key": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-        "kind": "capability",
-        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
-        "project_key": "",
-        "title": "Architecture capability — conveyor buildout"
-      },
-      "title": "TOGAF artefact partial: architecture-governance-log"
     }
   ],
   "method": "generate-standards.py resolves every declared source and every section of every applicable standards artefact against the published snapshot, its documents and the artefact standard; an unresolvable source or an unresolved mandatory section becomes a finding.",

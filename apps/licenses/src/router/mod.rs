@@ -1,8 +1,8 @@
 //! The HTTP surface.
 //!
-//! `ROUTES` is the single declaration of what this service exposes: `router()` builds axum from it
-//! and `--check-lock` compares it to the captured contract. A route that exists in one and not the
-//! other is a failure, so a handler cannot be added or dropped silently.
+//! `ROUTES` is the single declaration of what this service exposes, and `router()` builds axum from
+//! it. A handler reachable in one and not the other is a defect: the route set and the served
+//! document are generated from the same handlers.
 //!
 //! The auth middleware is attached to the whole router and decides by path: public endpoints and
 //! paths outside the reference's protected prefixes pass through untouched; everything else needs
@@ -23,6 +23,7 @@ pub mod licenses;
 pub mod observability;
 pub mod schemas;
 pub mod tenant_byo;
+pub mod tenant_erase;
 pub mod tenant_offerings;
 pub mod tenants_crud;
 pub mod tokens;
@@ -60,6 +61,8 @@ pub const ROUTES: &[(&str, &str)] = &[
         "POST",
         "/internal/tenants/{tenant_id}/bundles/{bundle_key}/ensure",
     ),
+    ("GET", "/internal/tenants/{tenant_id}/erase"),
+    ("POST", "/internal/tenants/{tenant_id}/erase"),
     ("GET", "/licenses"),
     ("GET", "/licenses/active"),
     ("GET", "/licenses/admin/all"),
@@ -136,6 +139,8 @@ pub const ROUTES: &[(&str, &str)] = &[
         internal_reads::internal_list_licenses,
         internal_reads::internal_list_tenants,
         internal_seat::internal_tenant_seat_count,
+        tenant_erase::internal_tenant_erase_execute,
+        tenant_erase::internal_tenant_erase_plan,
         tenant_byo::clear_tenant_app_byo_mode,
         tenant_byo::get_tenant_app_byo_mode,
         tenant_byo::get_tenant_byo_mode,
@@ -203,6 +208,10 @@ pub const ROUTES: &[(&str, &str)] = &[
         MeteringReconcileResult,
         schemas::HTTPValidationError,
         schemas::ValidationError,
+        tenant_erase::ErasedCounts,
+        tenant_erase::TenantErasePlanResponse,
+        tenant_erase::TenantEraseRequest,
+        tenant_erase::TenantEraseResultResponse,
         tenant_byo::TenantAppByoModeClearResponse,
         tenant_byo::TenantAppByoModeResponse,
         tenant_byo::TenantByoModeResponse,
@@ -237,7 +246,7 @@ pub const ROUTES: &[(&str, &str)] = &[
 )]
 pub struct ApiDoc;
 
-/// The document the service publishes (and `--check-lock` compares to the capture).
+/// The document the service publishes.
 pub fn openapi() -> utoipa::openapi::OpenApi {
     <ApiDoc as utoipa::OpenApi>::openapi()
 }
@@ -311,6 +320,11 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/internal/tenants/{tenant_id}/bundles/{bundle_key}/ensure",
             post(internal_ensure::internal_ensure_tenant_bundle),
+        )
+        .route(
+            "/internal/tenants/{tenant_id}/erase",
+            get(tenant_erase::internal_tenant_erase_plan)
+                .post(tenant_erase::internal_tenant_erase_execute),
         )
         .route("/licenses", get(licence_admin::list_licenses))
         .route(
@@ -404,7 +418,7 @@ pub fn router(state: AppState) -> Router {
         // with `include_in_schema=False`), so it is registered here but is not in `ROUTES`.
         .route("/licenses/health", get(health::health))
         // `/metrics` is a Prometheus scrape endpoint, not a documented JSON operation: no
-        // `ROUTES` entry, no `OpenApi` path. `--check-lock` must not see it.
+        // `ROUTES` entry, no `OpenApi` path.
         .route("/metrics", get(observability::metrics))
         .with_state(state.clone())
         .layer(axum::middleware::from_fn_with_state(

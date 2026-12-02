@@ -1,0 +1,3 @@
+# Validate S19 — Solution concept (A / PSA)
+
+Action `models.validate` for model 01a235b3-a197-7741-b967-01377303a0a0.
