@@ -85,6 +85,8 @@ impl FromStr for ListKind {
 pub struct Programme {
     /// The row id.
     pub id: uuid::Uuid,
+    /// The first-class portfolio this programme belongs to (D78).
+    pub portfolio_id: uuid::Uuid,
     /// Display name; unique per tenant.
     pub name: String,
     /// Free text status (`active` by default); no vocabulary is fixed for it.
@@ -110,6 +112,9 @@ pub struct Project {
     pub status: String,
     /// The programme this project rolls up to.
     pub programme_id: Option<uuid::Uuid>,
+    /// The first-class portfolio this project belongs to, through its programme or as a solo
+    /// project (D78).
+    pub portfolio_id: uuid::Uuid,
     /// The project-type code; the matrix row is `catalogue_entry(kind='project_type').code`.
     pub project_type_code: Option<String>,
     /// The current delivery phase.

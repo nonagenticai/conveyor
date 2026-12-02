@@ -1206,28 +1206,55 @@ pub async fn in_flight_set_tx(
     Ok(set)
 }
 
-/// List the portfolio in flight: the projects and the programmes whose status is in the
-/// tenant's configured in-flight set. Membership is derived for both kinds (SPEC_V2 §5.1), so
-/// an in-flight programme appears on its own status even with zero projects. Read only.
+/// List one portfolio in flight: its programmes and its solo projects whose status is in the
+/// tenant's configured in-flight set. A project under a programme is listed through that
+/// programme, not twice (SPEC_V2 §5.1, D78); a programme appears on its own status even with
+/// zero projects. `None` reads the tenant's default portfolio. Read only.
 pub async fn in_flight_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    portfolio_id: Option<Uuid>,
 ) -> Result<InFlight, PlanStoreError> {
+    let portfolio_id: Uuid = match portfolio_id {
+        Some(id) => {
+            let present: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if !present {
+                return Err(PlanStoreError::NotFound { what: "portfolio" });
+            }
+            id
+        }
+        None => {
+            sqlx::query_scalar("SELECT id FROM portfolio WHERE tenant_id = $1 AND key = 'default'")
+                .bind(tenant.as_uuid())
+                .fetch_optional(&mut *conn)
+                .await?
+                .ok_or(PlanStoreError::NotFound { what: "portfolio" })?
+        }
+    };
     let set = in_flight_set_tx(&mut *conn, tenant).await?;
     let projects_sql = "SELECT id, key, name, status, programme_id, version FROM project
-                WHERE tenant_id = $1 AND status = ANY($2)
+                WHERE tenant_id = $1 AND portfolio_id = $3 AND programme_id IS NULL
+                  AND status = ANY($2)
                 ORDER BY updated_at DESC, id DESC";
     let projects: Vec<InFlightRecord> = sqlx::query_as(AssertSqlSafe(projects_sql))
         .bind(tenant.as_uuid())
         .bind(&set)
+        .bind(portfolio_id)
         .fetch_all(&mut *conn)
         .await?;
     let programmes_sql = "SELECT id, name, status, version FROM programme
-                WHERE tenant_id = $1 AND status = ANY($2)
+                WHERE tenant_id = $1 AND portfolio_id = $3 AND status = ANY($2)
                 ORDER BY updated_at DESC, id DESC";
     let programmes: Vec<InFlightProgrammeRecord> = sqlx::query_as(AssertSqlSafe(programmes_sql))
         .bind(tenant.as_uuid())
         .bind(&set)
+        .bind(portfolio_id)
         .fetch_all(&mut *conn)
         .await?;
     Ok(InFlight {
