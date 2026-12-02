@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T18 The real V2 UI (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

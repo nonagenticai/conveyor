@@ -1,0 +1,204 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T18",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t18-real-v2-ui-archimate-b-hld-v1",
+  "title": "T18 — Business capability map (B / HLD)",
+  "description": "The nine capabilities the real V2 UI exposes, their owning slices and their measured state at the retrospective snapshot. Source: docs/plans/T18-real-v2-ui.md § 4.1, § 5–§ 9, docs/SPEC_V2.md § 10.5, § 12 T18 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-v2-ui",
+      "kind": "capability",
+      "name": "The real V2 UI",
+      "documentation": "One application shell, one route registry and one action registry drive every V2 destination from the tenant's live rows; the design pack is reference, never the operator surface."
+    },
+    {
+      "key": "cap-portfolio",
+      "kind": "capability",
+      "name": "Operate the portfolio and the L1–L4 delivery view",
+      "documentation": "/portfolio and /portfolio/:programme_id; owner slices T1 and T10; state exists — portfolio.spec.ts present, the delivery view derived from programme, work and measure."
+    },
+    {
+      "key": "cap-programme",
+      "kind": "capability",
+      "name": "Govern the programme, tranches and benefits",
+      "documentation": "/programme; owner slice T10; state exists — programme.spec.ts present."
+    },
+    {
+      "key": "cap-organisation",
+      "kind": "capability",
+      "name": "Configure the organisation, releases and bindings",
+      "documentation": "/organisation; owner slices T0 and T2; state exists — organisation.spec.ts present, the authority matrix and binding staleness are spec cases."
+    },
+    {
+      "key": "cap-author-publish",
+      "kind": "capability",
+      "name": "Author and publish procedures and tenant assets",
+      "documentation": "/procedures and /authoring; owner slices T16 and T17; state exists — procedures.spec.ts and authoring.spec.ts present, the two publication gates exercised."
+    },
+    {
+      "key": "cap-execute",
+      "kind": "capability",
+      "name": "Execute jobs and read the run provenance",
+      "documentation": "/execution; owner slices T0, T4, T13 and S21; state partial — execution.spec.ts present, the executor kind, binding pin and tool ledger are named gaps on the screen."
+    },
+    {
+      "key": "cap-improve",
+      "kind": "capability",
+      "name": "Improve with coach, kata and lessons",
+      "documentation": "/improve; owner slices T4 and T5; state exists — improve.spec.ts present, the coverage record still reports extend until regenerated."
+    },
+    {
+      "key": "cap-operations",
+      "kind": "capability",
+      "name": "Operate incidents, runbooks and postmortems",
+      "documentation": "/operations; owner slice T7; state exists — operations.spec.ts present, gated writes wait on T7's mechanism."
+    },
+    {
+      "key": "cap-administer",
+      "kind": "capability",
+      "name": "Administer tools and the architecture practice",
+      "documentation": "/tools and /design/adm; owner slices T13–T15 and T9; state gate — ToolsGate and AdmGate, no tools.spec.ts or admin destination spec, coverage reports extend."
+    },
+    {
+      "key": "cap-t12-loop",
+      "kind": "capability",
+      "name": "Run the T12 organisation loop from the application",
+      "documentation": "The final acceptance spec; owner slice T12; state absent — no spec, issue #566 open and blocked."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "k-c1",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-portfolio"
+    },
+    {
+      "key": "k-c2",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-programme"
+    },
+    {
+      "key": "k-c3",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-organisation"
+    },
+    {
+      "key": "k-c4",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-author-publish"
+    },
+    {
+      "key": "k-c5",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-execute"
+    },
+    {
+      "key": "k-c6",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-improve"
+    },
+    {
+      "key": "k-c7",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-operations"
+    },
+    {
+      "key": "k-c8",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-administer"
+    },
+    {
+      "key": "k-c9",
+      "kind": "composition",
+      "source": "cap-v2-ui",
+      "target": "cap-t12-loop"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T18 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-v2-ui",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-portfolio",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-programme",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-organisation",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-author-publish",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-execute",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-improve",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "cap-operations",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "cap-administer",
+          "bounds": {"x": 560, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "cap-t12-loop",
+          "bounds": {"x": 820, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "k-c1",
+        "k-c2",
+        "k-c3",
+        "k-c4",
+        "k-c5",
+        "k-c6",
+        "k-c7",
+        "k-c8",
+        "k-c9"
+      ]
+    }
+  ]
+}
