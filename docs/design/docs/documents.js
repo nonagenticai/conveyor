@@ -7224,8 +7224,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "e8653c8969a25c636452a5a94bf10796d40dfc35fc28d8632148c3c377149312",
-      "bytes": 15992,
+      "sha256": "3380bdf19eb079f57416a958c6c0cd89a140c5bbd117fbdc846b93daee8b66d7",
+      "bytes": 16082,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
