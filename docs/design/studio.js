@@ -1666,6 +1666,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       "benchmarks",
       "portfolio",
       "delivery",
+      "standards",
       "plan",
       "contribute",
       "organisation",

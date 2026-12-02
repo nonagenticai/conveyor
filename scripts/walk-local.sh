@@ -2,7 +2,7 @@
 # scripts/walk-local.sh — run the walk's Playwright suite against a local stack.
 #
 # The values here are the walk CI job's (.github/workflows/walk.yml): the images, the ports,
-# the two database roles, the app env and the P6 instrument command. `up` leaves Postgres 18,
+# the two database roles, the app env and the P6 instrument command. `up` leaves Postgres 19,
 # Redis and the conveyor server running on loopback; `test` runs the suite and the instrument;
 # `down` removes the three containers this script owns.
 #
@@ -24,7 +24,7 @@ readonly PG_VOLUME=conveyor-walk-local-pgdata
 readonly PG_PORT=55432
 readonly REDIS_PORT=56379
 readonly APP_PORT=8930
-readonly PG_IMAGE=postgres:18
+readonly PG_IMAGE=postgres:19
 readonly REDIS_IMAGE=library/redis:8.10.1-alpine
 # The server under test. `latest` can lag the pod, so a local green would then certify a build
 # that is not the code of record; pin it with WALK_IMAGE (e.g. the deployed `sha-<main short>`
@@ -59,7 +59,7 @@ walk-local — run the walk's Playwright suite against a local stack.
 Usage: scripts/walk-local.sh <command> [playwright args...]
 
 Commands:
-  up       Start Postgres 18 (127.0.0.1:55432), Redis (127.0.0.1:56379) and the conveyor
+  up       Start Postgres 19 (127.0.0.1:55432), Redis (127.0.0.1:56379) and the conveyor
            server (127.0.0.1:8930); create the e2e database and roles; migrate + dev-seed;
            fetch the published wasm into apps/walk/pkg/.
   test     Run the Playwright suite in apps/walk, then the P6 coverage instrument.

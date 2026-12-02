@@ -1,0 +1,1063 @@
+{
+  "items": [
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278a-2643-771f-8f05-ef482a370b65",
+      "id": "01a2278a-33bc-7b0f-a496-140bf7546bb0",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Name the formats, disciplines and instruments the plan spine fixes for every later slice, and where each one is enforced.",
+      "reviewed_at": "2026-11-29T13:41:40.424272Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Postgres and row-level security, the migration set, the action registry, WSJF arithmetic, the cycle check, the error vocabulary and verification.",
+      "stakeholders": {
+        "consumers": [
+          "the delivery teams",
+          "auditors",
+          "the estate operator"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Technology standards — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278a-06cb-76e9-832a-afc5452542f9",
+      "id": "01a2278a-172e-7d93-8da4-1b81df6d2dab",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Name the stored entities the plan spine adds or extends, each with its owner and its one invariant.",
+      "reviewed_at": "2026-11-29T13:41:32.875321Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql, the programme shared configuration and the computed WSJF component.",
+      "stakeholders": {
+        "consumers": [
+          "the PM job",
+          "the delivery teams",
+          "auditors",
+          "the estate operator"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Data entity catalog — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a22789-e8ef-71b6-922a-f9a4646b8d28",
+      "id": "01a22789-f7d2-754f-814a-f88dfa4a46e6",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Name the capabilities the plan spine delivers and how far each is live, including the parts that other slices still own.",
+      "reviewed_at": "2026-11-29T13:41:24.915883Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Baseline and change control, dual control, prioritisation, the portfolio, dependencies, the MSP rows, benefit measurement and the tranche gate.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the benefit owner",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Business capability map — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a22789-cb3d-705a-a9fd-8fb7adcebbf1",
+      "id": "01a22789-d9a2-7baf-909b-a93cdfdca6c8",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Show the rows, the programme shared configuration and the one gate primitive that carry the plan spine, with the edges that bind them.",
+      "reviewed_at": "2026-11-29T13:41:17.080814Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql, the programme shared_config, the spine action families and the requester-aware approvals.decide.",
+      "stakeholders": {
+        "consumers": [
+          "the PM job",
+          "the delivery teams",
+          "the estate operator"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Solution concept — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a22789-a696-7218-a065-45f9e875e49b",
+      "id": "01a22789-bceb-746a-b5c8-3d4bdef4435d",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "State the requirements the T1 gate and its contracts must satisfy, each with the named test or invariant that carries it.",
+      "reviewed_at": "2026-11-29T13:41:09.829225Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The ten issue-#72 scenarios, the tenant-isolation invariant, the project-type and DoD rules and the one-gate exclusion.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the PM job",
+          "the delivery teams",
+          "the programme owner who signs"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Requirements catalog — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a22789-3c02-75db-8eec-499975b5235b",
+      "id": "01a22789-6371-76e6-8bca-a273f2c6d510",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Trace why the plan spine exists and the objective each driver installs, from the frozen baseline through to the DoD and the requester exclusion.",
+      "reviewed_at": "2026-11-29T13:40:51.981445Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Baseline and change control, dual control, WSJF, the portfolio read, dependency edges, the MSP rows, project typing and the DoD gate.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Driver/goal/objective — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a22789-1522-73cf-95be-2e62a8eacca3",
+      "id": "01a22789-225a-7b2f-bc4b-c376308b2533",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Name the actors the plan spine serves, what each needs from the rows and the refusals, and how the rework engages them.",
+      "reviewed_at": "2026-11-29T13:40:29.924015Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The stakeholders of the plan-spine capability delivered by issue #72 and of the tranche-1 governance around it.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the benefit owner",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Stakeholder map — T1 plan spine",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20248-5c36-72b4-adf5-8ad395290738",
+      "id": "01a20248-50e6-7fa8-855c-3bc3f72a4618",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The standards T1's rows and actions fix for every later slice.",
+      "reviewed_at": "2026-11-22T08:03:55.421996Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Postgres, the migration set, the action registry, WSJF arithmetic, the cycle check and the error vocabulary.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff99-ff78-7f6c-80f9-97a728b26d45",
+      "title": "Technology Standards Catalog — T1 Plan spine (Phase D)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20244-944d-70a7-a8b9-df0589ee4b24",
+      "id": "01a20244-86e2-7ab3-9ab7-c7cf4a5fc695",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The entities T1 adds or extends, each with its owner and its one invariant.",
+      "reviewed_at": "2026-11-22T07:59:50.962426Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql and the computed WSJF component.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff99-c5a5-798e-a669-29d3ed2d3332",
+      "title": "Data Entity/Data Component Catalog — T1 Plan spine (Phase C)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2023e-bacc-73c7-9a76-5b3da43a10cf",
+      "id": "01a2023e-a2b1-75a0-be60-db63bb552acd",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retirement": {
+          "at": "2026-12-02T15:36:20.871784+00:00",
+          "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+        },
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The capabilities T1 installs and how far each is live at the 2026-11-21 rework.",
+      "reviewed_at": "2026-11-22T07:53:26.972393Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, prioritisation, portfolio, dependencies, MSP definition and benefit measurement.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a22789-f7d2-754f-814a-f88dfa4a46e6",
+      "supersedes_id": "01a1ff99-8813-7c96-8cd1-0a7c292659c0",
+      "title": "Business Capability Map — T1 Plan spine (Phase B)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20236-8de6-71dc-af74-a733c76c03bc",
+      "id": "01a20236-809a-71c0-9751-c179f716e891",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Who is affected by the plan spine and the MSP rows, what each needs, and how the rework engages them.",
+      "reviewed_at": "2026-11-22T07:44:31.631104Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the plan-spine and programme-definition capability delivered by issue #72, and the tranche-1 governance around it.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff98-9ac8-743e-b81c-efe44d2336b6",
+      "title": "Stakeholder Map — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2021c-15a5-7754-8169-6f4dbdd4467a",
+      "id": "01a2021c-094d-7de4-b2d7-5527fb9b2519",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retirement": {
+          "at": "2026-12-02T15:36:18.807356+00:00",
+          "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+          "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+        },
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The rows, actions and edges that carry the plan spine, and the one gate primitive it changes.",
+      "reviewed_at": "2026-11-22T07:15:46.504442Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql, the spine action families and approvals.decide.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a22789-d9a2-7baf-909b-a93cdfdca6c8",
+      "supersedes_id": "01a1ff99-4b11-754f-a366-d4c345e3621e",
+      "title": "Solution Concept Diagram — T1 Plan spine (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20215-0012-73e6-acdd-816a35a0226a",
+      "id": "01a20214-f276-7517-8c31-5f77725576d6",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The requirements the T1 gate and its contracts must satisfy, each with an executable acceptance.",
+      "reviewed_at": "2026-11-22T07:07:52.359464Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the ten issue-#72 scenarios and the tenant-scoping invariant of the plan-spine tables.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff99-118b-7f0f-b759-c6fe0f20c7cd",
+      "title": "Requirements Catalog — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2020e-030e-74dd-a454-e081a15063d7",
+      "id": "01a2020d-f1ec-72be-9ac1-b24c1135cbe3",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The drivers behind the plan spine, the goals it serves and the objective each row installs.",
+      "reviewed_at": "2026-11-22T07:00:14.897522Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, WSJF, the portfolio read, dependency edges and the MSP rows.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff98-d4ea-76e4-a949-6c9e57601247",
+      "title": "Driver/Goal/Objective Catalog — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff99-ff78-7f6c-80f9-97a728b26d45",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The standards T1's rows and actions fix for every later slice.",
+      "reviewed_at": "2026-11-21T19:34:14.903977Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Postgres, the migration set, the action registry, WSJF arithmetic, the cycle check and the error vocabulary.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a20248-50e6-7fa8-855c-3bc3f72a4618",
+      "supersedes_id": "01a1ff8a-4400-74c3-a502-7fe6416fe3ec",
+      "title": "Technology Standards Catalog — T1 Plan spine (Phase D)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff99-c5a5-798e-a669-29d3ed2d3332",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The entities T1 adds or extends, each with its owner and its one invariant.",
+      "reviewed_at": "2026-11-21T19:33:59.917297Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql and the computed WSJF component.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a20244-86e2-7ab3-9ab7-c7cf4a5fc695",
+      "supersedes_id": "01a1ff8a-1a24-7755-a5dd-a5238bc1d8d4",
+      "title": "Data Entity/Data Component Catalog — T1 Plan spine (Phase C)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff99-8813-7c96-8cd1-0a7c292659c0",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The capabilities T1 installs and how far each is live at the 2026-11-21 rework.",
+      "reviewed_at": "2026-11-21T19:33:44.394844Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, prioritisation, portfolio, dependencies, MSP definition and benefit measurement.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a2023e-a2b1-75a0-be60-db63bb552acd",
+      "supersedes_id": "01a1ff89-f352-796c-bbc9-b815484fd6d0",
+      "title": "Business Capability Map — T1 Plan spine (Phase B)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff99-4b11-754f-a366-d4c345e3621e",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The rows, actions and edges that carry the plan spine, and the one gate primitive it changes.",
+      "reviewed_at": "2026-11-21T19:33:28.501929Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql, the spine action families and approvals.decide.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a2021c-094d-7de4-b2d7-5527fb9b2519",
+      "supersedes_id": "01a1ff89-c883-7f41-b561-014ec13fc047",
+      "title": "Solution Concept Diagram — T1 Plan spine (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff99-118b-7f0f-b759-c6fe0f20c7cd",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The requirements the T1 gate and its contracts must satisfy, each with an executable acceptance.",
+      "reviewed_at": "2026-11-21T19:33:13.674891Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the ten issue-#72 scenarios and the tenant-scoping invariant of the plan-spine tables.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a20214-f276-7517-8c31-5f77725576d6",
+      "supersedes_id": "01a1ff89-9ec5-7836-9065-5080c2d41e23",
+      "title": "Requirements Catalog — T1 Plan spine (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff98-d4ea-76e4-a949-6c9e57601247",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The drivers behind the plan spine, the goals it serves and the objective each row installs.",
+      "reviewed_at": "2026-11-21T19:32:58.831434Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, WSJF, the portfolio read, dependency edges and the MSP rows.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a2020d-f1ec-72be-9ac1-b24c1135cbe3",
+      "supersedes_id": "01a1ff89-7791-787e-a414-0d720c669445",
+      "title": "Driver/Goal/Objective Catalog — T1 Plan spine (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff98-9ac8-743e-b81c-efe44d2336b6",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Who is affected by the plan spine and the MSP rows, what each needs, and how the rework engages them.",
+      "reviewed_at": "2026-11-21T19:32:43.428235Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the plan-spine and programme-definition capability delivered by issue #72, and the tranche-1 governance around it.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a20236-809a-71c0-9751-c179f716e891",
+      "supersedes_id": "01a1ff89-4d05-7e2a-8dd2-2a29fb97a954",
+      "title": "Stakeholder Map — T1 Plan spine (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8a-4400-74c3-a502-7fe6416fe3ec",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The standards T1's rows and actions fix for every later slice.",
+      "reviewed_at": "2026-11-21T19:16:59.047373Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Postgres, the migration set, the action registry, WSJF arithmetic, the cycle check and the error vocabulary.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff99-ff78-7f6c-80f9-97a728b26d45",
+      "supersedes_id": null,
+      "title": "Technology Standards Catalog — T1 Plan spine (Phase D)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8a-1a24-7755-a5dd-a5238bc1d8d4",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The entities T1 adds or extends, each with its owner and its one invariant.",
+      "reviewed_at": "2026-11-21T19:16:48.859855Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql and the computed WSJF component.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff99-c5a5-798e-a669-29d3ed2d3332",
+      "supersedes_id": null,
+      "title": "Data Entity/Data Component Catalog — T1 Plan spine (Phase C)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff89-f352-796c-bbc9-b815484fd6d0",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The capabilities T1 installs and how far each is live at the 2026-11-21 rework.",
+      "reviewed_at": "2026-11-21T19:16:38.264130Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, prioritisation, portfolio, dependencies, MSP definition and benefit measurement.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff99-8813-7c96-8cd1-0a7c292659c0",
+      "supersedes_id": null,
+      "title": "Business Capability Map — T1 Plan spine (Phase B)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff89-c883-7f41-b561-014ec13fc047",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The rows, actions and edges that carry the plan spine, and the one gate primitive it changes.",
+      "reviewed_at": "2026-11-21T19:16:27.489871Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0044_plan_spine.sql, the spine action families and approvals.decide.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff99-4b11-754f-a366-d4c345e3621e",
+      "supersedes_id": null,
+      "title": "Solution Concept Diagram — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff89-9ec5-7836-9065-5080c2d41e23",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The requirements the T1 gate and its contracts must satisfy, each with an executable acceptance.",
+      "reviewed_at": "2026-11-21T19:16:17.215518Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the ten issue-#72 scenarios and the tenant-scoping invariant of the plan-spine tables.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff99-118b-7f0f-b759-c6fe0f20c7cd",
+      "supersedes_id": null,
+      "title": "Requirements Catalog — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff89-7791-787e-a414-0d720c669445",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "The drivers behind the plan spine, the goals it serves and the objective each row installs.",
+      "reviewed_at": "2026-11-21T19:16:06.348533Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "baseline and change control, dual control, WSJF, the portfolio read, dependency edges and the MSP rows.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff98-d4ea-76e4-a949-6c9e57601247",
+      "supersedes_id": null,
+      "title": "Driver/Goal/Objective Catalog — T1 Plan spine (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff89-4d05-7e2a-8dd2-2a29fb97a954",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "purpose": "Who is affected by the plan spine and the MSP rows, what each needs, and how the rework engages them.",
+      "reviewed_at": "2026-11-21T19:15:55.987386Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "the plan-spine and programme-definition capability delivered by issue #72, and the tranche-1 governance around it.",
+      "stakeholders": {
+        "consumers": [
+          "the sponsoring group",
+          "the SRO",
+          "the BCM",
+          "the PM job",
+          "the delivery teams"
+        ],
+        "owner": "programme architect (conveyor-e2e)",
+        "reviewer": "the Architecture Board (conveyor-architecture-board)"
+      },
+      "status": "superseded",
+      "superseded_by_id": "01a1ff98-9ac8-743e-b81c-efe44d2336b6",
+      "supersedes_id": null,
+      "title": "Stakeholder Map — T1 Plan spine (Phase A)",
+      "version": 3
+    }
+  ]
+}

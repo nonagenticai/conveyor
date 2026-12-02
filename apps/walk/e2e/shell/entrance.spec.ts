@@ -20,5 +20,5 @@ test("the palette is the route-and-action path", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Palette" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: /\/portfolio/ }).first().click();
-  await expect(page.getByRole("heading", { name: "Portfolio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
 });
