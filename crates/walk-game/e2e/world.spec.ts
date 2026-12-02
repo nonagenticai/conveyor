@@ -89,7 +89,13 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
   );
   expect(travelled).toBeGreaterThan(0.3);
 
-  // The camera follows: still on its boom, close to the avatar.
+  // The camera follows: it moved with the avatar (not just stayed on a boom), and its planar
+  // distance from the avatar is still the boom's.
+  const cameraMoved = Math.hypot(
+    moved.camera[0] - before.camera[0],
+    moved.camera[2] - before.camera[2],
+  );
+  expect(cameraMoved).toBeGreaterThan(0.5);
   const boom = Math.hypot(moved.camera[0] - moved.avatar[0], moved.camera[2] - moved.avatar[1]);
   expect(boom).toBeGreaterThan(2.5);
   expect(boom).toBeLessThan(15.5);

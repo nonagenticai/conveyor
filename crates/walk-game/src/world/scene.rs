@@ -78,7 +78,9 @@ pub(super) fn setup(
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.95, -0.55, 0.0)),
     ));
 
-    let start = Vec3::new(0.0, floor_base(active.level) + AVATAR_Y, 5.6);
+    // In the aisle, clear of the andon post at (0, 5.65): the first smoke showed the red bar
+    // passing through a capsule spawned there.
+    let start = Vec3::new(0.0, floor_base(active.level) + AVATAR_Y, 4.6);
     commands.spawn((
         Avatar,
         Mesh3d(meshes.add(Capsule3d::new(0.26, 1.1))),
