@@ -731,6 +731,15 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/analysis-capture-2026-11-15.md"
     },
     {
+      "title": "SPEC-V2 — the three delivery processes, live",
+      "path": "docs/evidence/asset-authoring/spec-v2/README.html",
+      "source": "docs/evidence/asset-authoring/spec-v2/README.md",
+      "section": "Evidence",
+      "sha256": "452722cd99a01af9abdad89cfd39a5a4f82d74390d82ff28512101d10785f0c3",
+      "bytes": 4465,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/spec-v2/README.md"
+    },
+    {
       "title": "Token spend per accepted deliverable — pre-transition baseline",
       "path": "docs/evidence/benefits/token-spend-baseline.html",
       "source": "docs/evidence/benefits/token-spend-baseline.md",
