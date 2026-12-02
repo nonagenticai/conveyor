@@ -6,22 +6,22 @@
       "command": "python3 scripts/generate-standards.py --snapshot docs/design/data --outputs-dir docs/design/docs --register docs/design/data/rework.json --data-out $TMP --findings-out $TMP/findings.json",
       "summary": {
         "absent": 148,
-        "artefacts": 1755,
-        "due": 1518,
+        "artefacts": 1759,
+        "due": 1522,
         "due_absent": 128,
-        "due_evidenced": 1248,
-        "due_partial": 142,
-        "evidenced": 1425,
+        "due_evidenced": 1253,
+        "due_partial": 141,
+        "evidenced": 1430,
         "excluded": 0,
-        "findings": 24,
-        "mandatory": 1491,
+        "findings": 23,
+        "mandatory": 1495,
         "optional_absent": 127,
         "optional_due": 214,
-        "partial": 182,
+        "partial": 181,
         "required_absent": 1,
-        "required_due": 1304,
-        "required_evidenced": 1162,
-        "required_partial": 141,
+        "required_due": 1308,
+        "required_evidenced": 1167,
+        "required_partial": 140,
         "scheduled": 237,
         "scope_through_tranche": 8,
         "standard_version": 4
@@ -30,12 +30,12 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "6c3354685067f8e7706339c63a85fad9c7ef7aa50f5fc7fb825fa957976f4233",
+        "sha256": "780c3be9059f3606d5cf1917577fc6272af62dd55ecbb1caa39b08359251aa66",
         "role": "post-close snapshot; absent set"
       },
       {
         "path": "docs/design/docs",
-        "sha256": "ac26535d531fea8d3cf702141bfd6fa1852750c0340b10960b1136a2e90bf038",
+        "sha256": "75d3fe74cbf73613cc2eeb1a2a5d4a75efda60967ad09ae790e100573dc95075",
         "role": "published pages the record resolves document headings from"
       },
       {
