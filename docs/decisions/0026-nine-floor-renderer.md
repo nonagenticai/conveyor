@@ -1,9 +1,8 @@
 # 0026 — The nine-floor renderer: 3D, selected by measurement
 
 Status: Proposed · Date: 2026-12-01 · Owner direction: 2026-12-01 (the game will be 3D like the
-mock) · **Amended 2026-12-02 by ADR 0027** (owner direction: the real game UI is a full Bevy UI;
-the Bevy-render wasm is the target, the DOM client the accessible fallback, WebGL2 the renderer
-fallback) · Spec:
+mock) · **Amended 2026-12-02 by ADR 0027** (owner direction: the game UI is Bevy-only; the
+normal web UI is Leptos; the Bevy-render wasm is the target, WebGL2 the renderer fallback) · Spec:
 `docs/design/GEMBA-WALK-SPEC.md` §6.3, §9, §12 · Plan: `docs/plans/GEMBA-WALK.md` §7, §7.1
 Supersedes in part: ADR 0023 (canvas-2D as the selected renderer)
 
@@ -92,17 +91,17 @@ headless and tested; the port was designed so the renderer can change without to
 
 ## Amendment — 2026-12-02 (ADR 0027)
 
-The owner has directed that the **real game UI is a full Bevy UI** — the Sims-like game, with the
-world and the work surfaces in the engine — and not a Bevy world wrapped in the existing DOM sheets.
-This ADR's measurement protocol stands; the **Bevy-render wasm is the target**, and the WebGL2
-adapter is the fallback and comparison, with canvas-2D still the baseline. The DOM client is
-retained as the **accessible fallback** (screen readers, keyboard, WCAG), not as the primary work
-surface.
+The owner has directed that the **game UI is Bevy-only** — the Sims-like full web game, with the
+world and the work surfaces in the engine — and that the **normal web UI is Leptos** (`apps/web`),
+not a DOM game client. This ADR's measurement protocol stands; the **Bevy-render wasm is the
+target**, the WebGL2 adapter is the renderer fallback/comparison, and canvas-2D is the baseline. The
+JS walk client is the porting source and the comparison; it is retired at parity, not kept as a
+DOM fallback inside the game.
 
-ADR 0027 records the scope, the effort (**75–121 person-weeks**, **90–145 with contingency**: 18–30
-months for one engineer, 9–15 months for three or four), the UI framework and the 49-destination
-port, and the accessible-fallback decision. The nine-floor spike still decides: if the full Bevy UI
-misses the budgets, the hybrid (Bevy world + DOM sheets) or the DOM client is funded. Nothing in
+ADR 0027 records the scope, the human effort (**75–121 person-weeks**, **90–145 with contingency**)
+and the agent execution model: five file-disjoint shards, 5–8 concurrent Claude Code sessions, a
+**10–14 calendar-day target** with a 3–4 week contingency. The nine-floor spike still decides: if
+the Bevy UI misses the budgets, the game stays on the JS client and the Bevy build stops. Nothing in
 this ADR's simulation, fallback or no-renderer-dependency-ahead-of-decision rules is weakened; the
 dependency admission is now the `render`/UI feature in the ECS §2 contract.
 

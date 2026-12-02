@@ -860,7 +860,7 @@ render = []</code></pre>
 <ul>
 <li><code>multi_threaded</code> off; the executor is single-threaded. No <code>std::thread</code>.</li>
 <li><strong>Simulation-only build</strong> (<code>default</code> + <code>wasm</code>): <code>App::new()</code> + <code>TimePlugin</code> only (<code>MinimalPlugins</code> is a <code>bevy</code> umbrella group, not a <code>bevy_app</code> export): no window, no renderer, no asset server. <code>ScheduleRunnerPlugin</code> is <strong>not</strong> used; the shell owns the frame loop and calls <code>advance(dt)</code> from <code>requestAnimationFrame</code>.</li>
-<li><strong>Render build</strong> (<code>render</code>, wasm32 only; ADR 0027): a Bevy application with <code>bevy_winit</code>/<code>bevy_render</code>/<code>bevy_asset</code> and the UI framework hosts the simulation, draws the nine-floor scene <strong>and renders the work surfaces</strong> (sheets, lists, tables, schema forms, confirmations, refusals, HUD, palette, floor directory). It owns the wasm frame loop and the canvas. The DOM client is the accessible fallback and keeps the JSON <code>view</code>/<code>context</code> surface; the two modes share the contract and the manifest cache.</li>
+<li><strong>Render build</strong> (<code>render</code>, wasm32 only; ADR 0027): a Bevy application with <code>bevy_winit</code>/<code>bevy_render</code>/<code>bevy_asset</code> and the UI framework hosts the simulation, draws the nine-floor scene <strong>and renders the work surfaces</strong> (sheets, lists, tables, schema forms, confirmations, refusals, HUD, palette, floor directory). It owns the wasm frame loop and the canvas; there is no DOM game fallback. The JS client is the porting source and the comparison and keeps the JSON <code>view</code>/<code>context</code> surface until it is retired at parity; the Leptos app is the normal web UI.</li>
 <li>The host-side surface is JSON at the edge, serde inside:</li>
 </ul>
 <table>
@@ -945,7 +945,7 @@ render = []</code></pre>
 </tbody>
 </table>
 <ul>
-<li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9). The render feature adds the app entry (canvas mount), the full UI surface, the pick/selection event and the platform bridge; the simulation's JSON surface stays for the DOM fallback. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).</li>
+<li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9). The render feature adds the app entry (canvas mount), the full UI surface, the pick/selection event and the platform bridge; the simulation's JSON surface stays for the JS porting source until retirement. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).</li>
 <li><code>panic = "abort"</code> in the wasm profile; <code>console_error_panic_hook</code> installed in <code>new</code>.</li>
 <li>No <code>Instant</code>: <code>bevy_platform</code>'s web time is used by <code>bevy_time</code>; the shell supplies the delta.</li>
 <li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9).</li>
@@ -1046,7 +1046,7 @@ InputIn   ◀──push_input──         ◀──on(pointer/key)──</code
 </tbody>
 </table>
 <p>Rules: no draw-list entry carries long text, a table or a form (SPEC §2); the adapter never mutates the world — it returns <code>InputIn</code>; picking is <code>pointer → node id</code> in the adapter, resolved against <code>InteractableId</code> on the active floor, never a second ray-cast implementation in the ECS, and never across floors.</p>
-<p>The renderer target is 3D (SPEC §6.3, ADR 0026/0027): the canvas-2D baseline is retained as the fallback and the comparison vector; the <strong>full Bevy UI</strong> is the target (ADR 0027) — the world and the work surfaces in the engine — with the DOM client as the accessible fallback and the WebGL2 adapter as the renderer fallback. This document fixes only what the renderers consume — the scene list above — and the port keeps the choice reversible. In the Bevy path the app may pick in the renderer and return the <code>InteractableId</code>; the ECS still never ray-casts and never authors the mirror.</p>
+<p>The renderer target is 3D (SPEC §6.3, ADR 0026/0027): the canvas-2D baseline is retained as the fallback and the comparison vector; the <strong>Bevy-only game UI</strong> is the target (ADR 0027) — the world and the work surfaces in the engine — with the JS client as the porting source and the WebGL2 adapter as the renderer fallback; the Leptos app is the normal web UI. This document fixes only what the renderers consume — the scene list above — and the port keeps the choice reversible. In the Bevy path the app may pick in the renderer and return the <code>InteractableId</code>; the ECS still never ray-casts and never authors the mirror.</p>
 <h2 id="14-testing">14. Testing</h2>
 <p>Headless is the default: <code>WalkWorld::new</code> builds <code>App::new()</code> + <code>TimePlugin</code> + <code>WalkWorldPlugin</code>; <code>advance(dt)</code> runs <code>First</code>, the clamped <code>FixedUpdate</code> ticks and <code>Update</code>; no browser, no canvas, no network.</p>
 <table>
@@ -1122,7 +1122,7 @@ InputIn   ◀──push_input──         ◀──on(pointer/key)──</code
 <td><code>role_assumption_changes_no_authority</code></td>
 </tr>
 <tr>
-<td>Given the full Bevy UI, when built for wasm and loaded, then the nine-floor world and a destination sheet render, a write round-trips, and the DOM fallback reaches the same record</td>
+<td>Given the Bevy-only game, when built for wasm and loaded, then the nine-floor world and a destination sheet render, a write round-trips, and the JS porting source reaches the same record</td>
 <td><code>bevy_ui_spec</code> (Playwright, F-UI8)</td>
 </tr>
 <tr>

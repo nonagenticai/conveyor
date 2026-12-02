@@ -353,8 +353,9 @@ native/wasm is the test.
   `bevy_winit`/`bevy_render`/`bevy_asset` and the UI framework hosts the simulation, draws the
   nine-floor scene **and renders the work surfaces** (sheets, lists, tables, schema forms,
   confirmations, refusals, HUD, palette, floor directory). It owns the wasm frame loop and the
-  canvas. The DOM client is the accessible fallback and keeps the JSON `view`/`context` surface;
-  the two modes share the contract and the manifest cache.
+  canvas; there is no DOM game fallback. The JS client is the porting source and the comparison and
+  keeps the JSON `view`/`context` surface until it is retired at parity; the Leptos app is the
+  normal web UI.
 - The host-side surface is JSON at the edge, serde inside:
 
 | Export | Signature | Notes |
@@ -376,8 +377,8 @@ native/wasm is the test.
 
 - The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
   (SPEC §9). The render feature adds the app entry (canvas mount), the full UI surface, the
-  pick/selection event and the platform bridge; the simulation's JSON surface stays for the DOM
-  fallback. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).
+  pick/selection event and the platform bridge; the simulation's JSON surface stays for the JS
+  porting source until retirement. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).
 - `panic = "abort"` in the wasm profile; `console_error_panic_hook` installed in `new`.
 - No `Instant`: `bevy_platform`'s web time is used by `bevy_time`; the shell supplies the delta.
 - The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
@@ -429,9 +430,9 @@ the world — it returns `InputIn`; picking is `pointer → node id` in the adap
 across floors.
 
 The renderer target is 3D (SPEC §6.3, ADR 0026/0027): the canvas-2D baseline is retained as the
-fallback and the comparison vector; the **full Bevy UI** is the target (ADR 0027) — the world and
-the work surfaces in the engine — with the DOM client as the accessible fallback and the WebGL2
-adapter as the renderer fallback. This document fixes only what the renderers consume — the scene
+fallback and the comparison vector; the **Bevy-only game UI** is the target (ADR 0027) — the world and
+the work surfaces in the engine — with the JS client as the porting source and the WebGL2 adapter as
+the renderer fallback; the Leptos app is the normal web UI. This document fixes only what the renderers consume — the scene
 list above — and the port keeps the choice reversible. In the Bevy path the app may pick in the
 renderer and return the `InteractableId`; the ECS still never ray-casts and never authors the
 mirror.
@@ -460,7 +461,7 @@ network.
 | Given an andon pull, when the receipt has not arrived, then no mirrored state changed and a call left | `andon_engage_is_a_call_not_a_mirror_write` |
 | Given a machine caller, when it releases the cord, then the 403 is surfaced and the mirror is unchanged | `andon_release_refused_for_machine` |
 | Given a role switch, when assumed, then no call leaves and no authority changes | `role_assumption_changes_no_authority` |
-| Given the full Bevy UI, when built for wasm and loaded, then the nine-floor world and a destination sheet render, a write round-trips, and the DOM fallback reaches the same record | `bevy_ui_spec` (Playwright, F-UI8) |
+| Given the Bevy-only game, when built for wasm and loaded, then the nine-floor world and a destination sheet render, a write round-trips, and the JS porting source reaches the same record | `bevy_ui_spec` (Playwright, F-UI8) |
 | Given the wasm module, when loaded in the shell, then `view()` matches the native frame view | Playwright `world.spec.ts` |
 
 Playwright covers what only a browser can: the module loads, the canvas matches the frame view, a
