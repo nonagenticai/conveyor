@@ -3707,7 +3707,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_run(pg, ctx, RunStatus::Queued).await;
             ctx.push("runs.start", id);
         }
-        "runs.finish" | "runs.cancel" | "runs.get" => {
+        "runs.finish" | "runs.cancel" | "runs.get" | "runs.nudge" => {
             let id = seed_run(pg, ctx, RunStatus::Running).await;
             ctx.push(sample.name, id);
         }
@@ -5506,6 +5506,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.cancel"), "reason": "parity"}));
             sample
         },
+        {
+            // #1259 P3: a nudge to a live run is stored pending; the executor injects it at the
+            // next step or tool boundary. The prepare seeds a fresh `running` run per round.
+            let mut sample = plain("runs.nudge", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(
+                |ctx: &Ctx| json!({"run_id": ctx.pop("runs.nudge"), "message": "parity nudge"}),
+            );
+            expecting(sample, 200)
+        },
         plain("runs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("runs.get", json!({}), None);
@@ -5513,6 +5523,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.get")}));
             sample
         },
+        // #1259 P2: the tenant's presence read takes no input; it reports the live runs both
+        // transports see. Two executions are compared through the round's idempotency replay.
+        expecting(plain("presence.list", json!({}), None), 200),
         {
             // A single-approver gate per round: the first approve resolves it.
             let mut sample = plain("approvals.decide", json!({}), None);

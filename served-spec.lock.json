@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "5c04b6aa55feb6713ab87ef0f9925aa767d6e88fc1ea9c48f9f7ab6b1dad5509",
+    "GET /api/actions": "6ab79724891f1cac66b17ee6f82747de751154513cde303ea8420c42c61b2569",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -461,6 +461,7 @@
     "POST /api/actions/positions.list/invocations": "e1b3eb290c0c6324ce6702206431a8097da36df38987f7219498bf610ec76e7f",
     "POST /api/actions/positions.revoke_delegation/invocations": "6895ffd444b23f636925cc771cf374949e134cc62b18d1268aa5965dceaffae7",
     "POST /api/actions/positions.update/invocations": "4c12a1009c69033ef1cce4545edec3c2ed8dff7a968dd441772917186bf335ba",
+    "POST /api/actions/presence.list/invocations": "9a99a7e9969f2066f7ee13836558640a758cb6bbd4468b4f0ed366119b4c7547",
     "POST /api/actions/principles.create/invocations": "272f9ce128ed44593b1b46f7bf8337d0fd4aaa76baf7f5d092edcbe14e30a314",
     "POST /api/actions/principles.dismiss_conflict/invocations": "94f556c2cdd408e2f70286fb1bffad1ce6212dc16dd31257a34920b4cc266244",
     "POST /api/actions/principles.get/invocations": "93432e0f17da27106255f46536a7e2771790e6cf73473fabb62f9b69f22c9982",
@@ -588,6 +589,7 @@
     "POST /api/actions/runs.finish/invocations": "69a73b0330a3712404fb5bec0b7b6967362589c0492e12d0f2817588f3e1c324",
     "POST /api/actions/runs.get/invocations": "ef5188f732a263eb3370395aea3abbae867d84c668abfeb0ab685fe160fe7b31",
     "POST /api/actions/runs.list/invocations": "0e7bc9a3b480ae7a397d74a5c88f144a017fe57232c3dd05127f7f6991dc0639",
+    "POST /api/actions/runs.nudge/invocations": "5beb345c0191a0db3e4edff31dbb1a91632c75d7ee6b3efbbff4e6a65f926669",
     "POST /api/actions/runs.start/invocations": "b2ac49dc2874efe2cc2ebd4612ca319146fe39c0edd2bc9e920b781c52c2e885",
     "POST /api/actions/schedules.list/invocations": "870affccb92434adc318415aa1d2727c4294cd97893191220474b1b9739ff760",
     "POST /api/actions/schedules.upsert/invocations": "3aa028ec5e2aac52cf65b1adab43822d483f37e4ef48ab0ef0f3917885ea7575",

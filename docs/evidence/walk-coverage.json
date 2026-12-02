@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "a7403d2fb91eedb1752a19bd5aaa11a8eda46f2c",
+    "git_sha": "de7c9cbc91137a1f10d944ed08b9cb453a44b606",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 674,
-    "attrs": 646,
+    "actions": 676,
+    "attrs": 648,
     "manual": 28
   },
   "method": {
@@ -25,10 +25,10 @@
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 674,
+    "actions_total": 676,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 674
+    "actions_schema_rendered": 676
   },
   "routes": [
     {
@@ -7193,6 +7193,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "presence.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "principles.create",
       "source": "attr",
       "kind": "internal",
@@ -9096,6 +9111,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "runs.nudge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "runs.start",
       "source": "attr",
       "kind": "internal",
@@ -10729,8 +10759,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 674,
-    "census_actions": 674,
+    "live_actions": 676,
+    "census_actions": 676,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],

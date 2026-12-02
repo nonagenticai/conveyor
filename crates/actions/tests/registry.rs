@@ -147,7 +147,9 @@ use serde_json::{Value, json};
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
 /// portfolio. 670 → 674.
-const EXPECTED: [&str; 674] = [
+/// **#1259 (U2) adds 2 internal**: `presence.list` — the tenant's live-run presence read, and
+/// `runs.nudge` — the pause-inject-resume steering write. 674 → 676.
+const EXPECTED: [&str; 676] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -585,6 +587,7 @@ const EXPECTED: [&str; 674] = [
     "positions.list",
     "positions.revoke_delegation",
     "positions.update",
+    "presence.list",
     "principles.create",
     "principles.dismiss_conflict",
     "principles.get",
@@ -712,6 +715,7 @@ const EXPECTED: [&str; 674] = [
     "runs.finish",
     "runs.get",
     "runs.list",
+    "runs.nudge",
     "runs.start",
     "schedules.list",
     "schedules.upsert",
@@ -939,9 +943,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
-    // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
+    // #1259 (U2) adds two internal actions (`presence.list`, `runs.nudge`): 649 -> 651;
+    // external stays 25.
+    // Measured at the merged head: 676 actions, 651 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (649, 25));
+    assert_eq!((internal, external), (651, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
