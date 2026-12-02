@@ -625,6 +625,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # The scorecard is a build output (#1215): the head file is regenerated from source, while
+      # the base ref still supplies the committed copy from history (fetch-depth: 0 above).
+      - name: the pack's build output (the scorecard is generated now)
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          docs/design/scripts/publish-standards.sh
       - name: the required-evidence ratchet
         run: |
           set -euo pipefail
@@ -651,6 +658,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # The registers read the snapshot data, a build output now (#1215); materialise it before
+      # the checks rather than reading a tree main no longer carries.
+      - name: the pack's build output (the registers read the snapshot)
+        run: bash scripts/ci/fetch-design-pack.sh
       - name: the data-architecture drift gate
         run: |
           set -euo pipefail
