@@ -91,13 +91,21 @@ meta, version)` with the partial unique index `uq_raci_accountable ON (tenant_id
 WHERE letter = 'A'`. That index **is** D72's "exactly one A"; the `R ≠ A` rule is an action refusal because it is a
 join over rows, not a row-level constraint.
 
-`0122_organisation_collaboration.sql` — `collaboration_request`, `message_thread`; `message` (S06) gains nullable
-`from_position_id` / `to_position_id` columns so a note can address a seat.
+`0122_organisation_collaboration.sql` — `collaboration_request`, `message_thread` (with `resolution_kind`,
+`resolution_id`, `resolved_by_position_id`, `resolved_at`); `message` (S06) gains nullable `from_position_id`,
+`to_position_id`, `thread_id` and `intent`. `thread_id` is the sole message→thread membership; `meta` carries
+free-form refs, so no `refs` column is added. A seat is addressable when it has a holder or a binding; only a seat
+with neither is vacant (`409 position_vacant`).
 
 Every table is `ENABLE`/`FORCE ROW LEVEL SECURITY` with `tenant_isolation` on `app_current_tenant()`, as `0074` is.
 
 **The views are not tables.** `chain_of_command`, `position_queue`, `working_set` and `team_queue` are recursive and
-join reads. §4.7 records that storing them would let them disagree with the work.
+join reads. §4.7 records that storing them would let them disagree with the work. Their one membership predicate: a
+card belongs to seat `p` when `card.assignee_id = p.holder_user_id` or `card.job_binding_id = p.binding_id`; the
+project is `board.project_id`; the lease is live while `lease_token` is set and `lease_expires_at > now()`; the run
+is live while `status ∈ queued|running|waiting_approval`. `working_set` adds "leased or live run"; `team_queue` applies
+the predicate to the `chain_of_command` descendants and unions cards whose `board.project_id` has an `R` or `A` held by
+a descendant seat. Archived cards and `done`/`archive` lists are excluded by default.
 
 ## 5. Authority and escalation
 

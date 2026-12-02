@@ -2144,6 +2144,42 @@ def _scenario_slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def _load_rework_receipt() -> tuple[dict[str, Any], set[str]]:
+    """The applied/cleared state from the rework receipt, or empty when it is absent.
+
+    An absent receipt is no evidence; a corrupt one refuses the audit rather than silently
+    reading as absent. The receipt is written by the materialiser; a package's DoD states the
+    receipt it has, never an invented result.
+    """
+    path = ROOT / "docs" / "evidence" / "rework-apply.json"
+    try:
+        data = json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}, set()
+    except (OSError, ValueError) as error:
+        fail(f"the rework receipt {path} is unreadable: {error}")
+        raise  # unreachable: fail exits
+    applied = data.get("applied") if isinstance(data.get("applied"), dict) else {}
+    cleared = {str(item) for item in (data.get("cleared") or [])}
+    return applied, cleared
+
+
+def _receipt_state(key: str, applied: dict[str, Any], cleared: set[str]) -> tuple[str, bool]:
+    """The DoD evidence and met state a package's receipt supports.
+
+    Cleared is the only met state: the next audit reported no gap. Applied names the card and the
+    time but waits for that clear. No receipt is stated as open, never as an empty cell.
+    """
+    if key in cleared:
+        return ("cleared by the rework receipt; the next audit reports no gap", True)
+    entry = applied.get(key)
+    if isinstance(entry, dict):
+        card = str(entry.get("card_id") or "unknown card")
+        at = str(entry.get("at") or "unknown time")
+        return (f"applied to card {card} at {at}; awaiting the audit's clear", False)
+    return ("open — no receipt", False)
+
+
 def _delivery_artefacts(
     *,
     key: str,
@@ -2156,6 +2192,8 @@ def _delivery_artefacts(
     owner: str,
     acceptance: str,
     depends_on: list[str],
+    receipt_applied: dict[str, Any] | None = None,
+    receipt_cleared: set[str] | None = None,
 ) -> dict[str, Any]:
     """The four §5.8 artefacts for one rework package, derived from the package's own fields.
 
@@ -2243,8 +2281,12 @@ def _delivery_artefacts(
             "met": bool(scenarios),
         },
     ]
+    evidence_text, receipt_met = _receipt_state(
+        key, receipt_applied or {}, receipt_cleared or set()
+    )
     done = [
-        {"scenario": scenario["key"], "evidence": "", "met": False} for scenario in scenarios
+        {"scenario": scenario["key"], "evidence": evidence_text, "met": receipt_met}
+        for scenario in scenarios
     ]
     return {
         "story": story,
@@ -2278,6 +2320,9 @@ def build_register(
         for entry in baseline.get("entries", [])
         if isinstance(entry, dict)
     }
+    # #1231: the rework receipt is the only evidence a package's DoD may name. It is loaded once
+    # for the whole register; a package with no receipt says open rather than leaving a blank.
+    receipt_applied, receipt_cleared = _load_rework_receipt()
     groups: dict[str, dict[str, Any]] = {}
 
     def add(key: str, rule: str, row: dict[str, Any], scope: str, gap: dict[str, Any], finding: bool) -> None:
@@ -2486,7 +2531,10 @@ def build_register(
                 owner=owner,
                 acceptance=acceptance_command,
                 depends_on=list(row.get("depends_on") or []),
+                receipt_applied=receipt_applied,
+                receipt_cleared=receipt_cleared,
             )
+            receipt_text, receipt_met = _receipt_state(key, receipt_applied, receipt_cleared)
             packages.append(
                 {
                     "key": key,
@@ -2503,7 +2551,10 @@ def build_register(
                     "subjects": chunk,
                     "subject_count": len(chunk),
                     "evidence": evidence[:REGISTER_MAX_SUBJECTS],
-                    "dod": [{"item": str(item), "met": False} for item in dod],
+                    "dod": [
+                        {"item": str(item), "met": receipt_met, "evidence": receipt_text}
+                        for item in dod
+                    ],
                     "owner_project": owner,
                     "apply_to": apply_to,
                     "depends_on": list(row.get("depends_on") or []),

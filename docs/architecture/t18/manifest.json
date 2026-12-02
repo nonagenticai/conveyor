@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T18",
+  "project_id": "01a20c80-b734-748a-b299-879ea19be681",
+  "order": 13,
+  "sources": [
+    "docs/plans/T18-real-v2-ui.md § 4.1, § 5, § 6, § 7, § 8, § 9",
+    "docs/plans/asset-authoring.md row 13",
+    "docs/SPEC_V2.md § 10.5, § 12 T18, D64, D65",
+    "the record's solution_concept and business_capability_map entries"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}

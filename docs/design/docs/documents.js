@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "5d199b9a6072a5c787f17a8ec2b73e8920373994836f25fe7193e4486e49540e",
-      "bytes": 233308,
+      "sha256": "620d51299bdb4f1eb8c61d40d8e1a7e8daa71a02bafae32df3c1d18ff3d259a7",
+      "bytes": 235234,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -339,8 +339,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/architecture/data-architecture.html",
       "source": "docs/design/architecture/data-architecture.md",
       "section": "Design",
-      "sha256": "b3d067c6a11f2b6b83009ddbabba60e0270709109a730dab4df1749b66c2db23",
-      "bytes": 33588,
+      "sha256": "ba5b5410b92511fe7592efa063437ccc4155b9569224de6f424b6559242b828c",
+      "bytes": 33795,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
     },
     {
@@ -7233,8 +7233,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/evidence/v2-coverage.html",
       "source": "docs/evidence/v2-coverage.md",
       "section": "Evidence",
-      "sha256": "3380bdf19eb079f57416a958c6c0cd89a140c5bbd117fbdc846b93daee8b66d7",
-      "bytes": 16082,
+      "sha256": "d4618e9aaa3c5de0cef660b1bf57043aebded4081a22cfa7e2824f11785b916b",
+      "bytes": 16243,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v2-coverage.md"
     },
     {
@@ -7386,8 +7386,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "bcd87f8ca93cfb1b69987852b713add3d2b7a614dc363237740bfba58ecb8bb1",
-      "bytes": 33660,
+      "sha256": "92747bd0c1ac1e3ac83dff0185d9d0b66cd1f00f1bd0118649dcbc58642bb66e",
+      "bytes": 34504,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {
@@ -7692,8 +7692,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/T20-org-charts-and-chain-of-command.html",
       "source": "docs/plans/T20-org-charts-and-chain-of-command.md",
       "section": "Plans",
-      "sha256": "f130a9a147bb1c1cd7b4c93614076577fe93112a5e278c995605a5bd49283e2b",
-      "bytes": 13021,
+      "sha256": "154fdc1fc28f9f4c736849dbb28c9557cdbdb3ef6f77378bb9b6bc3886ad91a6",
+      "bytes": 13915,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20-org-charts-and-chain-of-command.md"
     },
     {
@@ -7764,7 +7764,7 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/asset-authoring.html",
       "source": "docs/plans/asset-authoring.md",
       "section": "Plans",
-      "sha256": "7d29f3be7a3661ce5328f79578e7ae5e189cf50ff949311406275905b0bfc3f7",
+      "sha256": "42e49c684baa7f06b802d5b7abcc14672955e1daf618f31dc30293779c6e7c4f",
       "bytes": 16250,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },

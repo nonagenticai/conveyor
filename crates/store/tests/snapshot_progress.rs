@@ -283,6 +283,31 @@ async fn the_progress_rolls_up_from_root_work_packages() {
     );
     assert_eq!(project["state"], json!("in_progress"));
     assert_eq!(
+        project["specs"],
+        json!({"authored": 3, "total": 3}),
+        "all three roots carry a spec: {progress}"
+    );
+    assert_eq!(
+        entry(&progress, "programme", seeded.programme)["specs"],
+        json!({"authored": 3, "total": 3}),
+        "the programme sums the spec measure"
+    );
+    assert_eq!(
+        entry(&progress, "tranche", tranche_id)["specs"],
+        json!({"authored": 3, "total": 3}),
+        "the tranche sums the spec measure"
+    );
+    assert_eq!(
+        progress["portfolio"]["specs"],
+        json!({"authored": 3, "total": 3}),
+        "the portfolio sums the spec measure"
+    );
+    assert_eq!(
+        entry(&progress, "card", roots[0])["specs"],
+        json!({"authored": 1, "total": 1}),
+        "a work package with a spec is authored"
+    );
+    assert_eq!(
         entry(&progress, "programme", seeded.programme)["done"],
         json!(2),
         "the programme sums its project"
@@ -388,6 +413,11 @@ async fn a_done_lane_without_its_evidence_is_not_counted() {
         "one of the two scenarios is unevidenced"
     );
     assert_eq!(card_entry["state"], json!("in_progress"));
+    assert_eq!(
+        card_entry["specs"],
+        json!({"authored": 1, "total": 1}),
+        "a work package with a spec is authored even while its DoD is open"
+    );
     assert_eq!(card_entry["unproven"], json!(1));
     let project = entry(&progress, "project", seeded.project);
     assert_eq!(project["done"], json!(0), "the done lane is not counted");
@@ -425,6 +455,16 @@ async fn an_inconsistent_parent_and_an_empty_level_are_named() {
     );
     assert_eq!(project["done"], json!(0));
     assert_eq!(project["inconsistent"], json!(1));
+    assert_eq!(
+        project["specs"],
+        json!({"authored": 0, "total": 2}),
+        "the parent and the child are both work packages with no spec"
+    );
+    assert_eq!(
+        parent_entry["specs"],
+        json!({"authored": 0, "total": 1}),
+        "a work package with no spec is not authored"
+    );
     let empty_entry = entry(&progress, "programme", empty);
     assert_eq!(empty_entry["state"], json!("empty"));
     assert_eq!(empty_entry["done"], json!(0));
@@ -464,6 +504,11 @@ async fn execution_is_counted_and_the_test_project_is_excluded() {
         card_entry["done"],
         json!(0),
         "a succeeded run closes nothing"
+    );
+    assert_eq!(
+        card_entry["specs"],
+        json!({"authored": 0, "total": 1}),
+        "a work package with no spec is not authored"
     );
     assert_eq!(
         entry(&progress, "project", seeded.project)["execution"]["succeeded"],

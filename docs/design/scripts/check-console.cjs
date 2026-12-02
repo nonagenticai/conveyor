@@ -1187,6 +1187,7 @@ const SNAPSHOT = {
         state: "in_progress",
         execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
         scenarios: { evidenced: 2, total: 3 },
+        specs: { authored: 2, total: 4 },
         unproven: 0,
         inconsistent: 0,
       },
@@ -1197,6 +1198,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 2, total: 3 },
+          specs: { authored: 2, total: 4 },
           unproven: 1,
           inconsistent: 0,
         },
@@ -1209,6 +1211,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 1, total: 2 },
+          specs: { authored: 1, total: 2 },
           unproven: 0,
           inconsistent: 0,
         },
@@ -1220,6 +1223,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 0, total: 2 },
+          specs: { authored: 0, total: 1 },
           unproven: 0,
           inconsistent: 0,
         },
@@ -1231,6 +1235,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 0, total: 0 },
+          specs: { authored: 0, total: 1 },
           unproven: 0,
           inconsistent: 0,
         },
@@ -2023,7 +2028,13 @@ const SNAPSHOT = {
             evidence: { path: "docs/design/data/architecture.json" },
           },
         ],
-        dod: [{ item: "the tranche-4 delivery contract is published", met: false }],
+        dod: [
+          {
+            item: "the tranche-4 delivery contract is published",
+            met: false,
+            evidence: "open — no receipt",
+          },
+        ],
         acceptance_command:
           "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
         // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
@@ -2052,7 +2063,11 @@ const SNAPSHOT = {
           { criterion: "Testable", evidence: "each scenario carries @verify", met: true },
         ],
         definition_of_done: [
-          { scenario: "contract_missing:tranche-4.1", evidence: "", met: false },
+          {
+            scenario: "contract_missing:tranche-4.1",
+            evidence: "open — no receipt",
+            met: false,
+          },
         ],
       },
       {
@@ -3880,6 +3895,9 @@ function readBody(req, done) {
       // its unproven work packages — the L1 summary authors none of it.
       assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
       assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
+      // #1231: the delivery standard's own measure, derived by the snapshot and rendered at L1.
+      assert.match(timeline, /2\/3 scenarios/, "L1 carries the portfolio's scenario measure");
+      assert.match(timeline, /2\/4 specs/, "L1 carries the portfolio's spec measure");
       assert.ok(
         (await page.locator("#main .gantt .gantt-row").count()) >= 3,
         "L1 has a row per programme and standalone initiative",
@@ -3989,6 +4007,11 @@ function readBody(req, done) {
         /\d+\/\d+ work packages/,
         "a tranche group without a snapshot entry sums its members",
       );
+      // #1231: the tranche group carries the members' scenario and spec measure.
+      assert.match(trancheGroup, /\d+\/\d+ scenarios/, "the tranche group names its scenario measure");
+      assert.match(trancheGroup, /\d+\/\d+ specs/, "the tranche group names its spec measure");
+      assert.match(programmeTimeline, /2\/3 scenarios/, "L2 carries the programme's scenario measure");
+      assert.match(programmeTimeline, /2\/4 specs/, "L2 carries the programme's spec measure");
       assert.match(programmeTimeline, /MSP tranches/i, "the tranche rail renders");
       assert.match(programmeTimeline, /BEN-P0/, "the measured benefit renders");
       assert.match(programmeTimeline, /BEN-P1/, "the unmeasured benefit renders");
@@ -4044,6 +4067,8 @@ function readBody(req, done) {
         /\d+\/\d+ work packages/,
         "the project Gantt rows carry the derived counts",
       );
+      assert.match(projectGanttText, /1\/2 scenarios/, "the project row carries its scenario measure");
+      assert.match(projectGanttText, /1\/2 specs/, "the project row carries its spec measure");
       assert.match(boardText, /Work package Alpha/, "the work-package tile renders");
       assert.match(boardText, /WORK PACKAGE · 3/, "the tile carries its child count");
       assert.match(boardText, /Loose card/, "a card with no children renders as a card");
@@ -4229,6 +4254,12 @@ function readBody(req, done) {
         reworkPackageText,
         /Definition of Done · per scenario/i,
         "the per-scenario DoD table is shown",
+      );
+      // #1231: a package with no receipt names that state in its DoD, never an empty cell.
+      assert.match(
+        reworkPackageText,
+        /open — no receipt/,
+        "the unapplied package's DoD evidence is stated",
       );
       // #1106: the package's artefact resolves through the standard — a diagram key shows its
       // type card; a non-diagram key says honestly that no diagram artefact is produced.
