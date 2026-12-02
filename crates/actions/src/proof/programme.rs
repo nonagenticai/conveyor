@@ -35,11 +35,13 @@ use super::render;
 /// for T20 (§4.7 and D70–D76, owner 2026-11-30), again for the 2026-11-30 owner direction
 /// on §5.8 (the run/attempt binding and the public artefact record), and again for D77 (the
 /// sole-holder waiver, owner 2026-12-01), again for the walk-coverage build output (#1196),
-/// and again for D78 (the owner's 2026-12-02 core mechanics). The Lean model
+/// again for D78 (the owner's 2026-12-02 core mechanics), and again for #1233 (§5.8, the pull
+/// request carries the four delivery artefacts, owner 2026-12-02), and again at the #1244
+/// merge (the work-package spec artefact and `run.work_package_spec_version`). The Lean model
 /// (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "affd644264926112fcb794da2e17ff3f0bc4a7b7212841b93c230d20a50b683a";
+pub const SPEC_V2_SHA256: &str = "5d199b9a6072a5c787f17a8ec2b73e8920373994836f25fe7193e4486e49540e";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

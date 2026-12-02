@@ -697,7 +697,9 @@ intended behaviour.
 one `## User story`, Gherkin scenarios per part with a `Verify:`, the six INVEST rows with issue-specific evidence, and
 a DoD table with one row per scenario. `board.py --contract/--dor` is the claim gate; the unit certificate adds the
 story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
-package for the application.
+package for the application. The pull request carries the same four artefacts — the issue's story, its Gherkin
+scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario — and the required
+`checks` context refuses a PR body that leaves a scenario's evidence empty.
 
 **The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
 server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
