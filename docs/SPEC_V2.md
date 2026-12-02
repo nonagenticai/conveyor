@@ -425,28 +425,32 @@ V1 already ships `programme` and `project.programme_id`. V2 completes the hierar
 
 ```
 tenant
-  ├── portfolio   — computed: every project and programme in flight for the tenant (no row)
-  └── programme   — a set of projects with shared configuration and project-level dependencies
-        └── project — may also stand alone, outside any programme
+  └── portfolio   — a first-class row; the tenant runs one or more; holds programmes and solo projects
+        ├── programme — a set of projects with shared configuration and project-level dependencies
+        │     └── project
+        └── solo project — a project directly under the portfolio, with no programme
               └── WBS / deliverable → work package (card) → run → step / attempt
 ```
 
-**Owner definition (2026-11-11, D49).** A **portfolio** is *all projects and programmes in flight for a tenant*; a
-**programme** is *a set of projects with shared configuration and project-level dependencies*. The portfolio is a
-read model over `programme` and `project` (P10 — no row); the programme is a real aggregate carrying `shared_config`
-and the project dependency graph.
+**Owner definition (2026-11-11, D49; amended 2026-12-02, D78).** A **programme** is *a set of projects with shared
+configuration and project-level dependencies*. A **portfolio** is a first-class row holding programmes and solo
+projects: a tenant runs one or more portfolios, a programme belongs to exactly one portfolio, and a project belongs
+to exactly one portfolio through its programme or directly as a solo project. The members carry `portfolio_id`; the
+in-flight set is a read over them, not the portfolio itself.
 
 | Level | Meaning | State |
 |---|---|---|
-| **Portfolio** | every project and programme in flight for the tenant — a computed view, never a row | none (read model) |
+| **Portfolio** | a first-class row holding programmes and solo projects; the in-flight set is a read over its members | `active \| paused \| closed` |
 | **Programme** | a set of projects with shared config and project-level dependencies; carries the budget and cadence | `active \| paused \| closed` |
-| **Project** | a temporary endeavour with a charter and a baseline | `draft \| active \| paused \| closed \| archived` |
+| **Project** | a temporary endeavour with a charter and a baseline; belongs to a portfolio, through a programme or as a solo project | `draft \| active \| paused \| closed \| archived` |
 | **WBS node** | phase, deliverable, work package or milestone; a tree under the project | open → accepted / cancelled |
 | **Work package** | the card: one assignment, one owner, one list; its story, Gherkin acceptance, INVEST readiness and DoD are §5.8 | list + `archived_at` (V1: the list is the state) |
 | **Run** | one execution attempt | `queued → running → waiting_approval → running → succeeded \| failed \| cancelled` |
 
-- **Portfolio membership** is derived: a project or programme is in flight when its status is in the tenant's
-  configured in-flight set (default `active` and `paused`); closed and archived work is history and is not listed.
+- **Portfolio membership** is a stored placement: `programme.portfolio_id` and `project.portfolio_id`; a project is
+  solo when its `programme_id` is null and its `portfolio_id` is set. The in-flight read lists a portfolio's
+  programmes and solo projects whose status is in the tenant's configured in-flight set (default `active` and
+  `paused`); closed and archived work is history and is not listed.
 - **Programme shared config** is inherited by its projects: knowledge pins and packs, default job families,
   approval-policy defaults, budget envelope and cadence. A project overrides a key only when the programme does not
   declare it locked; the lock set is tenant policy.
@@ -1021,7 +1025,7 @@ presented at every level of the organisation:
 |---|---|---|
 | Tenant | total tokens, cost, tool spend and budget utilisation | `inference_call`, `tool_call`, `run` |
 | Department / industry | the same, attributed through the job binding's primary department | + `job_binding` |
-| Programme / portfolio | the same over the programme's projects; the portfolio is the in-flight set | + `project`, `project_dependency` |
+| Programme / portfolio | the same over the portfolio's programmes and solo projects; the in-flight set is a read over its members | + `project`, `project_dependency` |
 | Project | cost per job, per card and per accepted artefact | + `card`, `wbs_node` |
 | Job | cost per run, budget status, spend per tool | + `run`, `tool_call` |
 | Run (drill-down) | cost per step and per call | `run_step`, `inference_call`, `tool_call` |
@@ -1175,7 +1179,7 @@ organisation will actually use and measure.
 
 | SAFe concept | V2 implementation |
 |---|---|
-| Portfolio | the computed view of every project and programme in flight for the tenant; budget and strategy sit above it |
+| Portfolio | a first-class row holding programmes and solo projects; budget and strategy sit above it; the in-flight set is a read over its members |
 | Programme / ART | a `programme` with `shared_config`, a project dependency graph, a cadence and a standing backlog |
 | PI planning | a `programme_cadence(kind='pi')` job that materialises the next cadence's draft cards from the backlog, ordered by WSJF, subject to WIP limits; a person approves the plan |
 | Backlog refinement | a scheduled job that re-scores WSJF and flags stale items |
@@ -1351,7 +1355,7 @@ The operations job family closes the loop on the substrate:
   registry declares every verb.
 - **Postmortem** is a `governed_asset`; a systemic finding becomes a kata candidate; a one-off becomes a runbook
   improvement. Blameless, evidence-linked, due within the policy window.
-- **The andon cord** (V1/fr) is an incident-class action: stop new runs for a tenant/programme, keep the record, alert
+- **The andon cord** (V1/fr) is an incident-class action: stop new runs for the tenant (global today; the scope model in D78 allows local scopes later), keep the record, alert
   the on-call; only a person releases it.
 
 ### 9.3 Guardrails — the system cannot grade its own homework
@@ -1571,7 +1575,7 @@ destinations below and rehomes the operator navigation around them.
 | **Organisation** | `/organisation` | departments/jobs, the job catalogue + release, bindings, the authority matrix, approval policies, decision-policy refinements, laya config, job performance and metering | T0, T2 | `organisation.spec.ts` |
 | **Procedures** | `/procedures` (V1: `/build/processes`, `/build/process-map`) | capability → procedure → step, SOP intake (single/batch), RDF/OWL and BPMN/Visio/draw.io intake, the PDDL step workspace, the knowledge-pack pairing, the process map, publish | T16 | `procedures.spec.ts` |
 | **Authoring** | `/authoring` | intake queue (chat + documents), asset draft catalogue, review/publish, asset dependency status | T17 | `authoring.spec.ts` |
-| **Portfolio** | `/portfolio`, `/portfolio/:programme_id` | the in-flight set, programme shared config + dependency graph, WSJF backlog, cadence, capacity, per-project metering; the L1/L2 delivery view | T1, T10 | `portfolio.spec.ts` |
+| **Portfolio** | `/portfolio`, `/portfolio/:programme_id` | the tenant's portfolios, each with its programmes and solo projects, the in-flight set, programme shared config + dependency graph, WSJF backlog, cadence, capacity, per-project metering; the L1/L2 delivery view | T1, T10 | `portfolio.spec.ts` |
 | **Meetings** | `/meetings`, `/meetings/:id` | my invitations and seats; the meeting room (agenda with pre-reads and evidence, participants by department and seat, live positions and the rule's outcome); the asynchronous decision queue; minutes and action items; forum history, decision latency and meeting load | T19 | `meetings.spec.ts` |
 | **Programme** | `/programme` | mandate, brief, blueprint and business case; benefit profiles and the benefits map; projects dossier; tranches and end-of-tranche reviews; stakeholder profiles; transition and realised benefits | T10 | `programme.spec.ts` |
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
@@ -1681,7 +1685,7 @@ kanban of work packages and loose cards, and **L4** a work package's own board
 first observed card or run activity to completion, or to the snapshot time while in flight — and a
 planned window is a dashed track only when the project records both dates; a row with no dated
 activity says so. Spend is the ledger's tokens plus the pinned commercial price; an unpriced row
-renders `—*` with its count, never `$0`. The public boundary is the tenant portfolio; the app shows
+renders `—*` with its count, never `$0`. The public boundary is the tenant; the app shows
 the signed-in tenant's rows. The read model is the same derived `work`/`measure`/programme sections
 the public site publishes, exposed through the owning slices' read actions.
 
@@ -2024,7 +2028,7 @@ not use a V2 aggregate does not ship it (P10).
 
 | | V1 today | V2 target |
 |---|---|---|
-| Work | projects/cards/runs/approvals | the same, plus programme cadence, WBS, baselines, registers; a computed portfolio of everything in flight |
+| Work | projects/cards/runs/approvals | the same, plus programme cadence, WBS, baselines, registers; first-class portfolios of everything in flight |
 | Who does the work | a person creates a project; agents run runs | a conveyor-owned catalogue of jobs; PM/coach/kata/development/operations staff the loop |
 | High-level work | decisions appear as approvals, without the meeting that produced them | **meetings are the decision forum**: cross-department agendas, typed positions, quorum and decision rules, commitments and dissent on the record — and the owner in the room, live or asynchronous |
 | Organisation | none | industry → department(s) → job, immutable releases, tenant-scoped bindings |
@@ -2092,7 +2096,7 @@ decision forum.
 | # | Decision | Answer |
 |---|---|---|
 | **D28** | Organisation model | **Industry → department(s), ordered → job** is first-class; a job is a configured position with a charter, capability binding, procedure, inference config, knowledge/memory pins, tool grants, decision options, limits and gates. Adopted from the agent platform's KH concepts (D106–D115) and **implemented by the conveyor** (D33); there is no external contract |
-| **D29** | Work hierarchy | **Tenant → portfolio (computed) / programme (shared config + project dependency graph) → project → WBS/deliverable → work package (card) → run → step/attempt** (D49 refines the portfolio/programme definition); project types select phase templates, gate sets and job families; programme cadence carries the SAFe rhythm; a work package carries its §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD |
+| **D29** | Work hierarchy | **Tenant → portfolio (first-class row) / programme (shared config + project dependency graph) → project → WBS/deliverable → work package (card) → run → step/attempt** (D49 refines the portfolio/programme definition; D78 makes the portfolio a first-class row); project types select phase templates, gate sets and job families; programme cadence carries the SAFe rhythm; a work package carries its §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD |
 | **D30** | Decision ladder | **Rule → laya → generation → human.** An LLM never selects, routes, classifies or approves; a generated output is a draft and applying it is a gated action. Options and policies are rows; every L1 decision is recorded with its answer, probabilities where the type provides them, and confidence |
 | **D31** | Meta-jobs | **PM, kanban coach, kata, development and operations are ordinary jobs** in the same catalogue and use the same card/run/approval primitives; no hard-coded role logic; the authority matrix is data |
 | **D32** | Executable rigour | **TOGAF ADM, SAFe cadence and PMP artefacts are executable aggregates**, not documents: phases are WBS nodes, artefacts are governed assets, gates are approvals, evidence is traceable. A lean profile, not a certification claim |
@@ -2112,7 +2116,7 @@ decision forum.
 | **D46** | **Procedure and prompt model** | A procedure is a sequence of prompt parts: each step is an action (PDDL), a tool call or a gate. The **internal agent** executes a PDDL action with a prompt assembled at run time from four sources — knowledge (domain/procedural), episodic memory, the PDDL request, and the curated tool list. Two **live** executor kinds: `procedure` and `internal_agent`, behind one internal `Executor` contract with an extensible kind (D61, proposed); no external executor today (V1 D22 amended) |
 | **D47** | **SOP ingestion** | Procedure design and management is a first-class feature: a tenant supplies SOPs (PDF, web URL, other; single or batch); the conveyor harvests and curates the domain knowledge and converts the SOP into **procedural knowledge (the Procedural Knowledge Ontology)** and a **procedure draft with PDDL steps**. The same pipeline designs capabilities, agents and jobs. It uses the web/research tools (and `lean4_prover` where formal checking helps). Every SOP-derived artefact is a draft behind a human gate; an unreviewed SOP never binds a job |
 | **D48** | **Scope** | The conveyor is a **general engine for intelligent work execution** for **project, continuous-line and line-management work**. It starts with a real **IT department — development and operations** — because it must develop and operate itself, then extends to any capability/department in any industry. **It does not do customer care**: that remains the agent platform's own product. Human-in-the-loop is configurable per tenant and may be offloaded to the agent platform over MCP with the agent's own autonomy configuration |
-| **D49** | **Portfolio and programme** | A **portfolio** is *all projects and programmes in flight for a tenant* — a computed read model, never a row. A **programme** is *a set of projects with shared configuration and project-level dependencies*: its `shared_config` (knowledge pins, job families, approval-policy defaults, budget, cadence) is inherited by its projects, and `project_dependency` edges (`blocks \| needs \| supersedes \| informs`) are the dependency graph. A project may stand alone (owner, 2026-11-11) |
+| **D49** | **Portfolio and programme** | A **portfolio** *was* defined as all projects and programmes in flight for a tenant — a read model over the rows with no portfolio row of its own; **superseded in part by D78 (2026-12-02): the portfolio is a first-class row holding programmes and solo projects**. A **programme** is *a set of projects with shared configuration and project-level dependencies*: its `shared_config` (knowledge pins, job families, approval-policy defaults, budget, cadence) is inherited by its projects, and `project_dependency` edges (`blocks \| needs \| supersedes \| informs`) are the dependency graph. A project may stand alone (owner, 2026-11-11) |
 | **D50** | **Tenant configuration over code** | Almost everything is tenant-configurable: policies, thresholds, gate conditions, approval kinds, limits and autonomy. Every such value is a versioned tenant-scoped row with a platform default; the database model, the UI and the code accommodate it, and code implements mechanisms, never policy values (P11). Auto-merge is one instance: its conditions are configuration, not a hard-coded track record (owner, 2026-11-11) |
 | **D51** | **Per-case decision configuration** | Laya thresholds are configured by each tenant per decision case: a platform `decision_policy` defines the case; a tenant `decision_policy_refinement` overrides the threshold/rule, fail action and optionally the laya inference config, and `laya_inference_config` pins model, params and timeout per tenant. Every decision records the policy, refinement and config versions it used (owner, 2026-11-11) |
 | **D52** | **Metering** | Metering is fine-grained and shown at every organisational level: roll-ups at tenant, department/industry, programme and project; job-level cost; drill-down to run, step and individual call. Cost is derived at read time from `inference_call`/`tool_call`; `billing_service` remains the charging system and the conveyor reconciles to it (owner, 2026-11-11) |
@@ -2142,12 +2146,14 @@ decision forum.
 | **D75** | **Messaging is recorded, and never decides** | A `message` is a note attached to a subject, in a thread that resolves into a card or an approval. It amends §6.6 rule 1 (the handoff is still a card) and rule 6 (escalation is the chain). A note to a vacant seat is `409 position_vacant`, a thread spends the work's run budget, and no note moves a card or creates a second decision store (owner, 2026-11-30) |
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
+| **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
 date; no separate `approved_by` or approval row is written. **D77 is adopted by the owner's 2026-12-01 decision**
 ("we have to be able to deal with a 1 user tenant"), recorded from the session's question and answer; it extends
-§5.4/P4 for the one-human tenant only and is built by #1197.
+§5.4/P4 for the one-human tenant only and is built by #1197. **D78 is adopted by the owner's 2026-12-02 direction**
+(the five core mechanics); it supersedes D49 in part and records the requirements the units design.
 
 
 
@@ -2163,9 +2169,9 @@ under D59; AHTAPol and w2v are conveyor-covered, each its own tenant and industr
 (D61, from the independent runtime review; open until accepted):** the runtime split with the agent platform is
 closed — one runtime, two live executor kinds behind an internal seam.
 
-1. ~~Programme vs portfolio.~~ **Resolved (D49):** a **portfolio** is every project and programme in flight for a
-   tenant — a computed read model, no row; a **programme** is a set of projects with shared config and project-level
-   dependencies.
+1. ~~Programme vs portfolio.~~ **Resolved (D49; amended by D78):** a **portfolio** is a first-class row holding
+   programmes and solo projects; the in-flight set is a read over its members; a **programme** is a set of projects
+   with shared config and project-level dependencies.
 2. ~~Catalogue home.~~ **Resolved:** the conveyor owns the catalogue, the release and the binding (D33); there is no
    manifest contract.
 3. ~~Laya model and thresholds.~~ **Resolved (D51):** thresholds are tenant configuration per decision case, with a
@@ -2246,8 +2252,8 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | **Note** | a `message` attached to a subject in a thread; informs, asks, answers or notifies | a handoff (a card), a decision (an approval), a comment on a card |
 | **Commitment** | a promise made by a position in a meeting — what, by whom, by when, under what condition — turned into a dependency edge or a card | an action (assigned work), an approval (a decision) |
 | **Binding** | the join of a job to its immutable release, capability, procedure and executor | the release row itself |
-| **Portfolio** | every project and programme in flight for a tenant — a computed view, never a row | a programme (a set of projects with shared config) |
-| **Programme** | a set of projects with shared configuration and project-level dependencies; carries budget and cadence | a project (a temporary endeavour), the portfolio (a computed view) |
+| **Portfolio** | a first-class row holding programmes and solo projects; the in-flight set is a read over its members | its in-flight view |
+| **Programme** | a set of projects with shared configuration and project-level dependencies; carries budget and cadence | a project (a temporary endeavour), the portfolio row it belongs to |
 | **Kata** | a system-improvement job using the six Gets | a bug fix, a retry |
 | **Coach** | the flow-protection job; triage + bounded remedies | a PM (plan and scope) |
 | **Laya** | the System-1 calibrated choice/score/noul model | an LLM (generation) |

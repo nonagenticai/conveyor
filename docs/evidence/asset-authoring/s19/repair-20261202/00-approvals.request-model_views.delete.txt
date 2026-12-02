@@ -1,0 +1,3 @@
+# Delete the interrupted draft view
+
+Action `approvals.request` for `model_views.delete` on model_view/01a235b9-1555-7a1f-a627-c2a9ca096f41, after the apply transport was killed by the conveyor rollout (exit 137) with 13 of 45 view connections written.
