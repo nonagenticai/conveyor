@@ -13,6 +13,10 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+# The building data and the status snapshot: serde derives and JSON are the model's own
+# dependency, not the renderer's — the native tests parse `data/building.json` with them.
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 # The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
 # native half of this crate is `model`. Exact pin; the feature set was resolved against the
@@ -43,6 +47,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_ui_render",
   "default_font",
   "bevy_picking",
+  # Mesh picking is a bevy_picking feature, not part of the crate feature: without it the
+  # `MeshPickingPlugin` type does not exist (the pointer pipeline alone still compiles).
+  "mesh_picking",
   "bevy_log",
   "bevy_state",
   "bevy_scene",

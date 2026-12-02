@@ -22,12 +22,18 @@
     </style>
   </head>
   <body>
-    <canvas id="walk-game-canvas"></canvas>
+    <canvas id="walk-game-canvas" tabindex="0"></canvas>
     <script type="module">
       // pkg/ is the wasm-bindgen output: built by bevy.yml (the branch compile loop), never
       // committed. `init` is wasm-bindgen's default export; `run` is the app entry.
-      import init, { run } from "./pkg/walk_game.js";
+      import init, { run, state_json, room_screen } from "./pkg/walk_game.js";
       await init();
+      // The read-only status surface the e2e world spec reads: the latest frame's facts and a
+      // room's viewport position. The game itself never reads it back.
+      window.__walkGame = {
+        state: () => JSON.parse(state_json()),
+        roomScreen: (id) => JSON.parse(room_screen(id)),
+      };
       run();
     </script>
   </body>

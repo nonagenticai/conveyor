@@ -7,7 +7,15 @@
 //! Part map (plan §7.1): `world` is this part (app entry, scene, camera, picking); `building`,
 //! `ui`, `platform`, `destinations` and `verify` are separate file-disjoint part branches.
 
+// Bevy's system queries are filter-wrapped by design; the lint fires on the legitimate
+// `(With<A>, Without<B>)` duplication guards that make two queries disjoint.
+#![allow(clippy::type_complexity)]
+
 pub mod model;
 
 #[cfg(target_arch = "wasm32")]
 pub mod app;
+#[cfg(target_arch = "wasm32")]
+pub mod bridge;
+#[cfg(target_arch = "wasm32")]
+pub mod world;
