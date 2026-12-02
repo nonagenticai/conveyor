@@ -31,6 +31,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # Default Camera3d tonemapping (TonyMcMapFace) needs its LUTs; without the feature the PBR
   # material falls back to magenta and Bevy logs an error (measured in the first browser smoke).
   "tonemapping_luts",
+  # tonemapping_luts pulls ktx2, which compile_errors without a zstd backend; the pure-Rust
+  # one is the wasm-safe choice (bevy's own 3d_api enables zstd_rust).
+  "zstd_rust",
   "bevy_pbr",
   "bevy_light",
   "bevy_asset",
