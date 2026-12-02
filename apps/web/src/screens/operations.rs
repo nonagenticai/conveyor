@@ -15,7 +15,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
-use crate::components::{Empty, Planned, StatusPill};
+use crate::components::{Planned, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 
@@ -32,6 +32,16 @@ const TABS: [(Tab, &str); 4] = [
     (Tab::Cluster, "Cluster & host"),
     (Tab::Flags, "Flag changes"),
     (Tab::Andon, "Andon"),
+];
+
+/// The andon scope kinds the screen offers: the tenant cord and D78's modelled local kinds.
+/// The floor, group, agent and portfolio kinds name no row this screen can resolve, so they
+/// are not offered rather than guessed at.
+const ANDON_SCOPES: [(&str, &str); 4] = [
+    ("tenant", "tenant (whole tenant)"),
+    ("programme", "programme"),
+    ("project", "project"),
+    ("work_package", "work package"),
 ];
 
 #[derive(Clone, Copy)]
@@ -61,6 +71,9 @@ struct Form {
     asset_pick: RwSignal<Option<(String, String)>>,
     // Andon
     reason: RwSignal<String>,
+    /// The cord's scope: `tenant` (the whole tenant), or a modelled local kind and its row.
+    scope_kind: RwSignal<String>,
+    scope_id: RwSignal<String>,
 }
 
 impl Form {
@@ -86,7 +99,18 @@ impl Form {
             asset_hits: RwSignal::new(Vec::new()),
             asset_pick: RwSignal::new(None),
             reason: RwSignal::new(String::new()),
+            scope_kind: RwSignal::new("tenant".to_owned()),
+            scope_id: RwSignal::new(String::new()),
         }
+    }
+}
+
+/// The scope line the tab renders: the kind, and the row a local cord stops.
+fn andon_scope_label(state: &Value) -> String {
+    let kind = text(state, "scope_kind");
+    match state.get("scope_id").and_then(Value::as_str) {
+        Some(id) => format!("{kind} {id}"),
+        None => format!("{kind} (whole tenant)"),
     }
 }
 
@@ -95,6 +119,63 @@ fn input_value(event: &web_sys::Event) -> String {
         .target()
         .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
         .map(|input| input.value())
+        .unwrap_or_default()
+}
+
+/// The action input a scope names: the tenant cord carries no id; a local cord names its row.
+fn andon_scope_input(form: &Form) -> Value {
+    let kind = form.scope_kind.get();
+    let id = form.scope_id.get().trim().to_owned();
+    if kind == "tenant" || id.is_empty() {
+        json!({ "scope_kind": kind })
+    } else {
+        json!({ "scope_kind": kind, "scope_id": id })
+    }
+}
+
+/// Re-read the selected scope's state and history: on load, on a scope change and after a pull
+/// or a release. The reads are the engine's own, so the tab never guesses the cord's state.
+fn refresh_andon(
+    ctx: AppCtx,
+    form: Form,
+    andon: RwSignal<Option<Value>>,
+    history: RwSignal<Vec<Value>>,
+    notice: RwSignal<Option<String>>,
+) {
+    let input = andon_scope_input(&form);
+    leptos::task::spawn_local(async move {
+        match ctx
+            .invoke("andon.state", input.clone(), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => andon.set(Some(invocation.output)),
+            Err(error) => notice.set(Some(format!("andon.state refused: {}", error_text(&error)))),
+        }
+        match ctx
+            .invoke("andon.history", input, InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => history.set(
+                invocation
+                    .output
+                    .get("transitions")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
+            ),
+            Err(error) => notice.set(Some(format!(
+                "andon.history refused: {}",
+                error_text(&error)
+            ))),
+        }
+    });
+}
+
+fn select_value(event: &web_sys::Event) -> String {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+        .map(|select| select.value())
         .unwrap_or_default()
 }
 
@@ -721,23 +802,27 @@ fn andon_panel(
     notice: RwSignal<Option<String>>,
     andon: RwSignal<Option<Value>>,
 ) -> AnyView {
+    let history = RwSignal::new(Vec::<Value>::new());
+    Effect::new(move |_| {
+        let _ = (form.scope_kind.get(), form.scope_id.get());
+        refresh_andon(ctx, form, andon, history, notice);
+    });
     let engage = move |_event: web_sys::MouseEvent| {
         let reason = form.reason.get().trim().to_owned();
         if reason.is_empty() {
             notice.set(Some("The cord needs a reason".to_owned()));
             return;
         }
+        let mut input = andon_scope_input(&form);
+        input["reason"] = Value::String(reason);
         leptos::task::spawn_local(async move {
             match ctx
-                .invoke(
-                    "andon.engage",
-                    json!({ "reason": reason }),
-                    InvokeOptions::default(),
-                )
+                .invoke("andon.engage", input, InvokeOptions::default())
                 .await
             {
                 Ok(invocation) => {
                     andon.set(Some(invocation.output));
+                    refresh_andon(ctx, form, andon, history, notice);
                     notice.set(Some("The cord is engaged.".to_owned()));
                 }
                 Err(error) => notice.set(Some(format!(
@@ -748,13 +833,15 @@ fn andon_panel(
         });
     };
     let release = move |_event: web_sys::MouseEvent| {
+        let input = andon_scope_input(&form);
         leptos::task::spawn_local(async move {
             match ctx
-                .invoke("andon.release", json!({}), InvokeOptions::default())
+                .invoke("andon.release", input, InvokeOptions::default())
                 .await
             {
                 Ok(invocation) => {
                     andon.set(Some(invocation.output));
+                    refresh_andon(ctx, form, andon, history, notice);
                     notice.set(Some("The cord is released.".to_owned()));
                 }
                 Err(error) => notice.set(Some(format!(
@@ -768,7 +855,19 @@ fn andon_panel(
     view! {
         <div class="grid-2" style="margin-top:12px">
             <section class="panel" data-testid="operations-andon">
-                <div class="ph"><span>"Andon cord"</span><span class="muted">"tenant-wide stop"</span></div>
+                <div class="ph"><span>"Andon cord"</span><span class="muted">{move || andon_scope_label(&andon.get().unwrap_or(Value::Null))}</span></div>
+                <div class="grid-2">
+                    <label class="field"><span>"Scope"</span>
+                        <select class="inp" aria-label="Andon scope" on:change=move |event| form.scope_kind.set(select_value(&event))>
+                            {ANDON_SCOPES.iter().map(|(kind, label)| view! { <option value=*kind>{*label}</option> }).collect_view()}
+                        </select></label>
+                    {move || (form.scope_kind.get() != "tenant").then(|| view! {
+                        <label class="field"><span>"Scope row id"</span>
+                            <input class="inp" aria-label="Andon scope id" placeholder="the programme, project or work-package id"
+                                prop:value=move || form.scope_id.get()
+                                on:input=move |event| form.scope_id.set(input_value(&event))/></label>
+                    })}
+                </div>
                 <label class="field"><span>"Reason"</span>
                     <textarea class="inp" rows="3" prop:value=move || form.reason.get()
                         on:input=move |event| form.reason.set(area_value(&event))></textarea></label>
@@ -780,6 +879,7 @@ fn andon_panel(
                     let engaged = state.get("engaged").and_then(Value::as_bool).unwrap_or(false);
                     view! {
                         <dl class="kv" data-testid="andon-state">
+                            <dt>"Scope"</dt><dd data-testid="andon-scope">{andon_scope_label(&state)}</dd>
                             <dt>"Engaged"</dt><dd><StatusPill status=(if engaged { "engaged" } else { "released" }).to_owned()/></dd>
                             <dt>"Reason"</dt><dd>{text(&state, "reason")}</dd>
                             <dt>"Since"</dt><dd class="muted">{text(&state, "engaged_at")}</dd>
@@ -787,8 +887,20 @@ fn andon_panel(
                         </dl>
                     }
                 })}
+                {move || (!history.get().is_empty()).then(|| view! {
+                    <div class="ph" style="margin-top:12px"><span>"Transitions"</span></div>
+                    <ul class="steps" data-testid="andon-history">
+                        {history.get().into_iter().map(|transition| {
+                            let kind = text(&transition, "kind");
+                            let at = text(&transition, "at");
+                            let actor = text(&transition, "actor");
+                            let reason = text(&transition, "reason");
+                            view! { <li><span class="muted">{format!("{kind} at {at} by {actor} — {reason}")}</span></li> }
+                        }).collect_view()}
+                    </ul>
+                })}
                 {move || andon.get().is_none().then(|| view! {
-                    <Empty message="No cord state read in this session; pull or release it, and the action's own row is shown.".to_owned()/>
+                    <Empty message="No cord state read yet; the state is read on load and after a pull or a release.".to_owned()/>
                 })}
             </section>
             <section class="panel">
