@@ -971,11 +971,31 @@ def computed_rows(
             ),
         }]
     if name == "waiver_status":
-        project_id = str(subject.get("project_id") or subject.get("id") or "")
-        waivers = [
-            row for row in architecture.get("waivers") or []
-            if isinstance(row, dict) and str(row.get("project_id") or "") == project_id
-        ]
+        # A waiver attaches to a compliance review, and the review names its project. A project
+        # subject lists its own; a programme or capability subject aggregates the waivers of every
+        # project it carries. An empty set still returns one explicit row, so the governance log's
+        # Waivers heading is evidenced by the honest absence instead of staying partial.
+        kind = str(subject.get("kind") or "")
+        if kind in {"programme", "capability"}:
+            programme_id = str(subject.get("programme_id") or subject.get("id") or "")
+            project_ids = {
+                str(row.get("id") or "")
+                for row in programme_doc.get("projects") or []
+                if isinstance(row, dict)
+                and str(row.get("programme_id") or "") == programme_id
+            }
+            waivers = [
+                row for row in architecture.get("waivers") or []
+                if isinstance(row, dict) and str(row.get("project_id") or "") in project_ids
+            ]
+            scope = "programme" if kind == "programme" else "capability"
+        else:
+            project_id = str(subject.get("project_id") or subject.get("id") or "")
+            waivers = [
+                row for row in architecture.get("waivers") or []
+                if isinstance(row, dict) and str(row.get("project_id") or "") == project_id
+            ]
+            scope = "project"
         if waivers:
             return [
                 {
@@ -983,6 +1003,7 @@ def computed_rows(
                     "title": (
                         f"waiver {row.get('reason') or row.get('title') or row.get('id')} "
                         f"until {row.get('reassess_at') or row.get('reassessment_at') or 'no date'}"
+                        f" ({row.get('status') or 'active'}) — prefer conformance"
                     ),
                 }
                 for row in waivers
@@ -990,7 +1011,7 @@ def computed_rows(
         return [{
             "kind": "waiver_status",
             "waivers": 0,
-            "title": "None recorded — 0 waivers for this project",
+            "title": f"None recorded — 0 waivers for this {scope}",
         }]
     if name == "programme_charter":
         projects = programme_doc.get("projects") or []
@@ -3244,6 +3265,36 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     )
     assert rows and rows[0]["id"] == "w1", rows
     assert "legacy import" in rows[0]["title"] and "2026-12-15" in rows[0]["title"], rows
+
+    # A capability (or programme) aggregates its projects' waivers; another programme's waiver
+    # is out of scope, the title names the date and the preference, and an empty set names the
+    # scope rather than a project (conveyor#1213).
+    snap = json.loads(json.dumps(fixture))
+    snap["architecture"]["waivers"] = [
+        {"id": "w1", "project_id": "p1", "reason": "legacy import",
+         "reassess_at": "2026-12-15", "owner_user_id": "u1", "status": "expiring"},
+        {"id": "w9", "project_id": "p9", "reason": "another programme",
+         "reassess_at": "2026-12-20", "owner_user_id": "u2", "status": "active"},
+    ]
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "capability", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["w1"], rows
+    assert "2026-12-15" in rows[0]["title"], rows
+    assert "expiring" in rows[0]["title"] and "prefer conformance" in rows[0]["title"], rows
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "programme", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["w1"], rows
+    snap["architecture"]["waivers"] = []
+    rows = computed_rows(
+        "waiver_status", {}, snap,
+        {"kind": "capability", "id": "pg1", "programme_id": "pg1"}, {},
+    )
+    assert rows and rows[0]["waivers"] == 0, rows
+    assert rows[0]["title"] == "None recorded — 0 waivers for this capability", rows
     print("generate-standards: self-test case computed-sources OK")
 
 

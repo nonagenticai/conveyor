@@ -15,7 +15,7 @@ use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, ArtifactLinkRecord, ArtifactRecord,
     ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, MaturityRecord,
     NewArtifact, NewBody, NewContract, NewEntry, NewProfile, NewReview, NewWaiver, ProfileRecord,
-    ReviewRecord, SkillRecord, WaiverRecord,
+    ReviewRecord, SkillRecord, WaiverListRecord, WaiverRecord,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -1767,6 +1767,11 @@ pub struct WaiverIn {
     /// The reassessment date.
     #[serde(default)]
     pub reassessment_at: Option<DateTime<Utc>>,
+    /// The approved architecture-board decision a high-risk waiver is granted against:
+    /// `architecture.board_decide` with `subject_kind: "compliance_review"`. Low and medium
+    /// risks need no decision; high or unrecognised values do.
+    #[serde(default)]
+    pub approval_id: Option<Uuid>,
 }
 
 /// A waiver as returned.
@@ -1776,6 +1781,9 @@ pub struct WaiverOut {
     pub id: String,
     /// The review.
     pub review_id: String,
+    /// The project the review governs; the list names it, a create's output omits it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
     /// The accepting owner.
     pub owner_user_id: String,
     /// Why.
@@ -1796,6 +1804,7 @@ fn waiver_out(record: &WaiverRecord) -> WaiverOut {
     WaiverOut {
         id: record.id.to_string(),
         review_id: record.review_id.to_string(),
+        project_id: None,
         owner_user_id: record.owner_user_id.to_string(),
         reason: record.reason.clone(),
         cost_impact: record.cost_impact.clone(),
@@ -1804,6 +1813,87 @@ fn waiver_out(record: &WaiverRecord) -> WaiverOut {
         status: record.status.clone(),
         version: record.version,
     }
+}
+
+fn waiver_list_out(record: &WaiverListRecord) -> WaiverOut {
+    WaiverOut {
+        id: record.id.to_string(),
+        review_id: record.review_id.to_string(),
+        project_id: Some(record.project_id.to_string()),
+        owner_user_id: record.owner_user_id.to_string(),
+        reason: record.reason.clone(),
+        cost_impact: record.cost_impact.clone(),
+        risk_impact: record.risk_impact.clone(),
+        reassessment_at: record.reassessment_at,
+        status: record.status.clone(),
+        version: record.version,
+    }
+}
+
+/// `architecture.waivers_list`.
+///
+/// Every waiver of a project (through its compliance reviews) or of one review, with the status
+/// computed at read time: `active`, `expiring` (inside the 30-day reassessment window),
+/// `expired` or `closed`. A lapsed waiver is returned, never hidden.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WaiverListIn {
+    /// Filter by project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Filter by review.
+    #[serde(default)]
+    pub review_id: Option<Uuid>,
+    /// Filter by the computed status: active | expiring | expired | closed.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+#[crate::action(
+    name = "architecture.waivers_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_waivers_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WaiverListIn,
+) -> Result<HandlerOutput<Page<WaiverOut>>, ActionError> {
+    if let Some(status) = input.status.as_deref()
+        && !matches!(status, "active" | "expiring" | "expired" | "closed")
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "must be active, expiring, expired or closed",
+        ));
+    }
+    let rows = store::architecture::list_waivers_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.review_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(Page {
+        items: rows
+            .iter()
+            .filter(|row| {
+                input
+                    .status
+                    .as_deref()
+                    .is_none_or(|status| row.status == status)
+            })
+            .map(waiver_list_out)
+            .collect(),
+        next_cursor: None,
+    }))
 }
 
 #[crate::action(
@@ -1860,6 +1950,47 @@ async fn architecture_reviews_waive(
             )
         })?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, delegation_ref).await?;
+    // A waiver is the exception, not the path (T9 §4.4). A high or unrecognised risk impact
+    // needs the Board's recorded decision about this review, taken before the waiver exists;
+    // low and medium risks stay with the accepting owner.
+    let risk = input.risk_impact.trim().to_ascii_lowercase();
+    if !matches!(risk.as_str(), "low" | "medium") {
+        let approval_id = input.approval_id.ok_or_else(|| {
+            ActionError::new(
+                409,
+                "board_approval_required",
+                "a high-risk waiver is granted only against an approved architecture board \
+                 decision about its compliance review",
+            )
+        })?;
+        let board = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+            .await
+            .map_err(|error| approval_error(error, ctx.action))?
+            .ok_or_else(|| ActionError::resource_not_found("board decision"))?;
+        if board.approval.gate != "architecture_board"
+            || board.approval.status != conveyor_domain::ApprovalStatus::Approved
+        {
+            return Err(ActionError::new(
+                409,
+                "board_approval_invalid",
+                "the approval is not an approved architecture board decision",
+            ));
+        }
+        let subject_id = board
+            .meta
+            .get("subject_id")
+            .and_then(Value::as_str)
+            .and_then(|raw| raw.parse::<Uuid>().ok());
+        if board.meta.get("subject_kind").and_then(Value::as_str) != Some("compliance_review")
+            || subject_id != Some(input.review_id)
+        {
+            return Err(ActionError::new(
+                409,
+                "board_approval_wrong_subject",
+                "the board decision is not about this compliance review",
+            ));
+        }
+    }
     let new = NewWaiver {
         review_id: input.review_id,
         owner_user_id: input.owner_user_id,
@@ -2077,7 +2208,8 @@ pub struct BoardDecideIn {
     /// The evidence the decision was taken on.
     #[serde(default)]
     pub evidence: Value,
-    /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile` or `waiver`.
+    /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile`,
+    /// `compliance_review` or `waiver`.
     /// A decision about the board itself (`board`) with `approved` activates it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject_kind: Option<String>,

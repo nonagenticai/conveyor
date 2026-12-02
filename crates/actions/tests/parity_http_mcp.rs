@@ -7577,6 +7577,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         expecting(plain("architecture.reviews_list", json!({}), None), 200),
+        expecting(plain("architecture.waivers_list", json!({}), None), 200),
         expecting(
             plain(
                 "tool_bindings.list",

@@ -3495,15 +3495,8 @@
         ],
         "Waivers": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers"
+            "kind": "computed",
+            "name": "waiver_status"
           }
         ]
       },
