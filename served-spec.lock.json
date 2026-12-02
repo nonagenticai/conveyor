@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "fde98ccb305f50b8bdb55a35906fc2d46fa38cfd9a9ff532ed867bf315a2592a",
+    "GET /api/actions": "dd844da968d2a439749f1b475eed9a360d0a4a2bd75527f54c138c8430112a30",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -48,6 +48,7 @@
     "POST /api/actions/architecture.artifacts_link/invocations": "571871cc6672ab2aa5c5e57dcd75b2b43c7b615c74958e449d90f350e05d83c7",
     "POST /api/actions/architecture.artifacts_links/invocations": "c000aebfbc5d9f4cd7a65f6481062a56085cbc9ce3ecee938b65bfab5463bd7f",
     "POST /api/actions/architecture.artifacts_list/invocations": "caa60859539deee095b37744bd3cf14bf7454641a1c454a58e9bf297f6ac15ab",
+    "POST /api/actions/architecture.artifacts_retire/invocations": "7cb55da0c6d0ad47f4a432ead033d911a064fbd1433b069c2cd7952b5866468f",
     "POST /api/actions/architecture.artifacts_supersede/invocations": "35621c44e61dfbcf04d47c7b42b09f7d295589e0a8ee0bd79023aff3cd20acb7",
     "POST /api/actions/architecture.artifacts_update/invocations": "8e6295d0fcab7570794b1ed15b8468cc16e1c29d26525d47b5d834b12b607a73",
     "POST /api/actions/architecture.board_decide/invocations": "b5ae34103f4b50b8e7e2dbd80c54bb2aa195625c235423c92e5ef2a631fa51f0",
