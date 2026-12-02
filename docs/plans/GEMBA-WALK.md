@@ -13,8 +13,9 @@ parity_ids: []
 
 # GEMBA-WALK — the Gemba Walk client
 
-Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity) and
-2026-12-01 (two permanent clients; the nine-floor building) · ADR:
+Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity),
+2026-12-01 (two permanent clients; the nine-floor building) and 2026-12-02 (the real Rust/Bevy game
+UI) · ADR:
 `docs/decisions/0021-gemba-walk-client.md` (**Accepted** 2026-11-26 as a delegated rule decision),
 `docs/decisions/0024-gemba-walk-host-and-identity.md` (**Accepted** 2026-11-27; supersedes 0021
 decisions 1 and 4 in part), `docs/decisions/0025-two-client-uis.md` (**Accepted** 2026-12-01;
@@ -22,7 +23,8 @@ supersedes 0021's primacy clause), `docs/decisions/0026-nine-floor-renderer.md` 
 nine-floor spike; amended by 0027) and `docs/decisions/0027-bevy-game-ui.md` (**Proposed**, the real
 Rust/Bevy game UI: scope and effort) · Change request:
 `docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md` and
-`docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md` · Spec:
+`docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md` and
+`docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md` · Spec:
 `docs/design/GEMBA-WALK-SPEC.md` · Procedural set: `docs/plans/inception/GEMBA-WALK/` · Baseline
 re-measured at `main@01544010f` on 2026-11-27; the earlier baselines were `d958824f8`, `0d6db794b`,
 `cedd84980` and `e2507c860`.
