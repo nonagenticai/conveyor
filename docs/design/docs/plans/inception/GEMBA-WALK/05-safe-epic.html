@@ -27,10 +27,13 @@
 <blockquote>
 <p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> The client is served at <code>https://game.nonagentic.ai/</code> with its own public client <code>conveyor-game</code>; F1, the enablers and PI-4 are updated, and the identity is owned delivery work rather than an external redirect.</p>
 </blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> Two permanent UIs, one contract: the game is a peer of the operator app, not a candidate primary. The epic gains the nine-floor building (F9, E14–E15) and PI-9; the P6 primacy item becomes the completeness gate.</p>
+</blockquote>
 <h2 id="epic">Epic</h2>
-<p><strong>Hypothesis.</strong> If the conveyor serves a second, contract-faithful client at <code>https://game.nonagentic.ai/</code> whose every read and write goes through the existing registry, then the programme can measure whether the action contract is UI-independent, and the owner can decide primacy on a frozen census and per-destination evidence instead of a mock.</p>
-<p><strong>Outcome.</strong> The P6 gate: every §10.5 destination and retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the accessibility and performance budgets are met; the owner signs the primacy decision — or the walk remains an alternative client.</p>
-<p><strong>Non-goals.</strong> A second backend, decision store or read model; SSR; native mobile; chat, audio or video; customer care; a replacement for <code>/design/</code>; a public unauthenticated mode; pixel parity with the mock; retiring <code>apps/web</code> before the gate; any new table, action, event or port.</p>
+<p><strong>Hypothesis.</strong> If the conveyor serves a second, contract-faithful client at <code>https://game.nonagentic.ai/</code> whose every read and write goes through the existing registry, then the programme can measure whether the action contract is UI-independent, serve a second audience through a nine-floor building, and prove the game's coverage on a frozen census and per-destination evidence instead of a mock.</p>
+<p><strong>Outcome.</strong> The completeness gate: every §10.5 destination and retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the accessibility and performance budgets are met; the building map covers every route; the owner signs the game UI's acceptance. Both clients stay live.</p>
+<p><strong>Non-goals.</strong> A second backend, decision store or read model; SSR; native mobile; free-form chat, audio or video; customer care; a replacement for <code>/design/</code>; a public unauthenticated mode; pixel parity with the mock; retiring <code>apps/web</code>; a primacy claim; any new table, action, event or port.</p>
 <h2 id="features">Features</h2>
 <table>
 <thead>
@@ -80,15 +83,21 @@
 </tr>
 <tr>
 <td>F7</td>
-<td>Seats, world and accessibility</td>
+<td>Roles, world and accessibility</td>
 <td>W2–W3</td>
 <td>keyboard-only spec; focus return; contrast; 390 px / 200 %</td>
 </tr>
 <tr>
 <td>F8</td>
-<td>The P6 gate and the primacy runbook</td>
+<td>The completeness gate and the two-client model</td>
 <td>W7</td>
-<td>the instrument green, a11y/perf met, the owner's decision</td>
+<td>the instrument green, a11y/perf met, the building map, the owner's acceptance</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>The nine-floor building</td>
+<td>P7 (B1–B6)</td>
+<td>floors, stairs, lifts, roles, andon, basements, the 3D adapter and the ADR 0026 spike</td>
 </tr>
 </tbody>
 </table>
@@ -119,8 +128,18 @@
 </tr>
 <tr>
 <td>E4</td>
-<td>The <code>WorldView</code> port and the canvas-2D adapter</td>
-<td>F7</td>
+<td>The <code>WorldView</code> port and the canvas-2D baseline</td>
+<td>F7, F9</td>
+</tr>
+<tr>
+<td>E14</td>
+<td>The nine-floor building graph, the vertical links (stairs, lifts, the Kata tower) and the per-floor load/unload</td>
+<td>F9</td>
+</tr>
+<tr>
+<td>E15</td>
+<td>The 3D adapter and the ADR 0026 nine-floor spike</td>
+<td>F9</td>
 </tr>
 <tr>
 <td>E8</td>
@@ -139,8 +158,8 @@
 </tr>
 <tr>
 <td>E11</td>
-<td>The <code>FrameView</code> adapter contract shared by canvas-2D and WebGL2</td>
-<td>F7</td>
+<td>The <code>FrameView</code> 3D scene contract shared by the adapters</td>
+<td>F7, F9</td>
 </tr>
 <tr>
 <td>E5</td>
@@ -257,10 +276,17 @@
 </tr>
 <tr>
 <td>PI-8</td>
-<td>P6: the instrument green, budgets met, primacy decided</td>
+<td>P6: the instrument green, budgets met, the building map, the owner's acceptance</td>
 <td>uncommitted</td>
 <td style="text-align: right;">8</td>
-<td>the P6 runbook and the owner's decision</td>
+<td>the completeness gate and the owner's acceptance</td>
+</tr>
+<tr>
+<td>PI-9</td>
+<td>P7: the nine-floor building walked and ridden on the measured 3D adapter, with roles and the andon cord</td>
+<td>uncommitted</td>
+<td style="text-align: right;">13</td>
+<td>the P7 gates and the ADR 0026 spike record</td>
 </tr>
 </tbody>
 </table>
@@ -308,9 +334,9 @@
 </tbody>
 </table>
 <h2 id="demo-evidence">Demo evidence</h2>
-<p>The system demo exhibits: the census reproducing the baseline; the instrument failing on an unreachable action and passing after the fix; the spike's PKCE redirect, SSE update, a read form, a write with <code>If-Match</code>, a destructive action refused without approval, and a deep link; the game host's entry and boundary, the real <code>conveyor-game</code> sign-in, and the <code>/walk</code> 308; the foundation's Portfolio read and one real write; one read and one write per wing; the retained V1 routes; the a11y and performance measurements; the P6 decision. No demo, no credit.</p>
+<p>The system demo exhibits: the census reproducing the baseline; the instrument failing on an unreachable action and passing after the fix; the spike's PKCE redirect, SSE update, a read form, a write with <code>If-Match</code>, a destructive action refused without approval, and a deep link; the game host's entry and boundary, the real <code>conveyor-game</code> sign-in, and the <code>/walk</code> 308; the foundation's Portfolio read and one real write; one read and one write per wing; the retained V1 routes; the a11y and performance measurements; the completeness gate and the owner's acceptance; the nine-floor walk with a lift ride, a role switch and an andon pull rendered from the mirror. No demo, no credit.</p>
 <h2 id="inspect--adapt">Inspect &amp; adapt</h2>
-<p>The retro reads the five scripted decision-task times in both clients, the census's absent/ unreachable counts, the spec pass rate, the accessibility findings and the performance budgets. A systemic contract finding becomes a change request on both clients; a UX finding becomes a kata candidate (T5), not a walk-only patch. A destination that cannot reach parity without backend surface is a stop-and-escalate, never a backend addition.</p>
+<p>The retro reads the five scripted decision-task times in both clients, the census's absent/ unreachable counts, the spec pass rate, the accessibility findings and the performance budgets. A systemic contract finding becomes a change request on both clients; a UX finding becomes a kata candidate (T5), not a walk-only patch. A destination or building surface that cannot reach completeness without backend surface is a stop-and-escalate, never a backend addition.</p>
 <h2 id="links">Links</h2>
 <ul>
 <li>Plan: <code>docs/plans/GEMBA-WALK.md</code></li>
@@ -318,7 +344,8 @@
 <li>Architecture: <code>02-architecture-design.md</code></li>
 <li>Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §11–§13</li>
 <li>ADR 0024: <code>docs/decisions/0024-gemba-walk-host-and-identity.md</code></li>
-<li>Change request: <code>08-change-request-001-host-and-identity.md</code></li>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>Change requests: <code>08-change-request-001-host-and-identity.md</code>, <code>10-change-request-002-nine-floor-building.md</code></li>
 </ul>
 </main>
     <footer class="doc-footer">

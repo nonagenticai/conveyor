@@ -10,610 +10,6 @@
             "name": "unit"
           },
           {
-            "color": "D93F0B",
-            "name": "status:blocked"
-          },
-          {
-            "color": "5319E7",
-            "name": "programme"
-          },
-          {
-            "color": "0E8A16",
-            "name": "T20"
-          }
-        ],
-        "number": 1194,
-        "readiness": {
-          "dod": [
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.3"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.4"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.5"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.6"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.7"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.8"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U7.9"
-            }
-          ],
-          "invest": [
-            {
-              "criterion": "Independent",
-              "evidence": "its own source files are new or narrowly edited (`crates/store/src/raci.rs`,",
-              "met": true
-            },
-            {
-              "criterion": "Negotiable",
-              "evidence": "the outcome is fixed (the seat-level rule and the accountable-seat read);",
-              "met": true
-            },
-            {
-              "criterion": "Valuable",
-              "evidence": "answers the owner's benefit-accountability question and removes the refusal",
-              "met": true
-            },
-            {
-              "criterion": "Estimable",
-              "evidence": "the baseline `main@29dd41cc5`, the 658/56 census, the 669 target, and every",
-              "met": true
-            },
-            {
-              "criterion": "Small",
-              "evidence": "one issue, one branch `issue/<n>-org-accountability`, one PR.",
-              "met": true
-            },
-            {
-              "criterion": "Testable",
-              "evidence": "U7.1–U7.9 each carry a `@verify` and a `Verify:` command.",
-              "met": true
-            }
-          ],
-          "scenarios": [
-            {
-              "given": [
-                "a tenant with exactly one active human member and two active seats that member holds"
-              ],
-              "key": "U7.1",
-              "name": "a one-human tenant completes a subject with two seats",
-              "part": "P1",
-              "then": [
-                "both assignments are accepted",
-                "raci.matrix reports the subject complete with the sole-holder mode named"
-              ],
-              "when": [
-                "raci.assign writes the A on one seat and the R on the other"
-              ]
-            },
-            {
-              "given": [
-                "a tenant with two active human members and a seat whose holder carries R on a subject"
-              ],
-              "key": "U7.2",
-              "name": "a two-human tenant keeps the holder-level rule",
-              "part": "P1",
-              "then": [
-                "it is refused 422 dual_control_same_holder"
-              ],
-              "when": [
-                "raci.assign writes the A for that holder on another seat"
-              ]
-            },
-            {
-              "given": [
-                "any tenant and one seat"
-              ],
-              "key": "U7.3",
-              "name": "one seat is never both accountable and responsible",
-              "part": "P1",
-              "then": [
-                "the second assignment is refused 422 dual_control_same_holder"
-              ],
-              "when": [
-                "raci.assign writes the A and then the R on the same subject for that seat"
-              ]
-            },
-            {
-              "given": [
-                "a one-human tenant whose sole member is a project's implementer"
-              ],
-              "key": "U7.4",
-              "name": "the sole member may be accountable for the project they implement",
-              "part": "P1",
-              "then": [
-                "it is accepted"
-              ],
-              "when": [
-                "raci.assign writes the project's A for that member's seat"
-              ]
-            },
-            {
-              "given": [
-                "a benefit over a programme whose project or programme carries an A seat"
-              ],
-              "key": "U7.5",
-              "name": "the RACI accountable wins when the subject has one",
-              "part": "P2",
-              "then": [
-                "the response names that seat, its holder and its scope with via \"raci\""
-              ],
-              "when": [
-                "benefits.accountable_seat is invoked for that benefit"
-              ]
-            },
-            {
-              "given": [
-                "a benefit whose governing subject has no A and a change-chain root seat whose ancestor holds the approve class"
-              ],
-              "key": "U7.6",
-              "name": "with no RACI letter the chain resolves the seat",
-              "part": "P2",
-              "then": [
-                "the lowest ancestor holding the class is returned with via \"chain\" and its depth"
-              ],
-              "when": [
-                "benefits.accountable_seat is invoked"
-              ]
-            },
-            {
-              "given": [
-                "a one-human tenant whose benefit resolves through two seats that member holds"
-              ],
-              "key": "U7.7",
-              "name": "a one-human tenant resolves, never refuses",
-              "part": "P2",
-              "then": [
-                "the accountable seat is returned and the assignment boundary is not a refusal"
-              ],
-              "when": [
-                "benefits.accountable_seat is invoked"
-              ]
-            },
-            {
-              "given": [
-                "a benefit whose chain holds no seat with the class, and a benefit whose resolved seat has no holder"
-              ],
-              "key": "U7.8",
-              "name": "an empty or vacant chain refuses with the server's code",
-              "part": "P2",
-              "then": [
-                "the first is refused 409 no_authority_in_chain naming the class and the chain's root",
-                "the second is refused 409 position_vacant"
-              ],
-              "when": [
-                "benefits.accountable_seat is invoked for each"
-              ]
-            },
-            {
-              "given": [
-                "the one new action and the amended gate text"
-              ],
-              "key": "U7.9",
-              "name": "the registry and its mirrors agree on the new count",
-              "part": "P3",
-              "then": [
-                "the registry EXPECTED and its internal/external tuple, the api literal, the parity",
-                "build-coverage.py --check and build-walk-coverage.py --check pass",
-                "the spec, the seed's T20 gate and the plan §8 row carry the sole-holder exception and the"
-              ],
-              "when": [
-                "check-registry-invariants and the mirrors run"
-              ]
-            }
-          ],
-          "schema": "unit-readiness-detail/v1",
-          "story": "As a seat holder in a tenant of any size, I want the tenant's configured chain of command to answer who is accountable for a benefit and to let one person hold separate responsible and accountable seats, so that a one-user tenant can run and evidence its organisation loop instead of being refused by rules written for a multi-person office."
-        },
-        "state": "OPEN",
-        "title": "organisation: one human, every seat — the chain resolves benefits accountability (T20 U7)",
-        "updatedAt": "2026-12-01T20:39:15Z",
-        "url": "https://github.com/nonagenticai/conveyor/issues/1194"
-      },
-      {
-        "labels": [
-          {
-            "color": "1D76DB",
-            "name": "unit"
-          },
-          {
-            "color": "FBCA04",
-            "name": "status:claimed"
-          },
-          {
-            "color": "5319E7",
-            "name": "programme"
-          },
-          {
-            "color": "1D76DB",
-            "name": "GEMBA-WALK"
-          }
-        ],
-        "number": 1193,
-        "readiness": {
-          "dod": [
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P1.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P1.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P1.3"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P2.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P2.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P3.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P3.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P3.3"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P3.4"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P4.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P4.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P5.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P5.2"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P6.1"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "P6.2"
-            }
-          ],
-          "invest": [
-            {
-              "criterion": "Independent",
-              "evidence": "no blocked-by; the unit touches `docs/design/game.html`, `docs/design/scripts/check-game.cjs`, the three GEMBA-WALK docs, `docs/plans/inception/GEMBA-WALK/**` and two new ADR files, and overlaps #1175 only in text that Git rebases.",
-              "met": true
-            },
-            {
-              "criterion": "Negotiable",
-              "evidence": "the outcome (nine-floor mock live; the record states the vision) is fixed; the exact wording, section placement and the renderer recommendation's phrasing are settled at delivery.",
-              "met": true
-            },
-            {
-              "criterion": "Valuable",
-              "evidence": "removes the gap where the design pack and the plan still describe a single-floor, candidate-primary walk while the owner has fixed a nine-floor, two-permanent-UI direction; the game's builders get a correct record.",
-              "met": true
-            },
-            {
-              "criterion": "Estimable",
-              "evidence": "baseline `main@29dd41cc5`, blobs recorded, every file named in the parts, and each scenario carries a runnable command.",
-              "met": true
-            },
-            {
-              "criterion": "Small",
-              "evidence": "one branch, one PR: one replaced HTML file, its checker re-base, plus GEMBA-WALK Markdown, two ADRs and one CR; no action, table or migration.",
-              "met": true
-            },
-            {
-              "criterion": "Testable",
-              "evidence": "15 `@verify` ids, each with a `Verify:` command (hash, grep, pack gates) and two live checks deployment-gated.",
-              "met": true
-            }
-          ],
-          "scenarios": [
-            {
-              "given": [
-                "the owner's file with sha256 e21a8b7913910db2dd0309a3635ffe327fe2e3cb5b9e837ee309efee8d3e25f8"
-              ],
-              "key": "P1.1",
-              "name": "the replaced file is the owner's nine-floor mock",
-              "part": "P1",
-              "then": [
-                "the sha256 and the 7,915,742-byte size are equal",
-                "its title is \"Conveyor · Nine-floor Gemba Walk\""
-              ],
-              "when": [
-                "docs/design/game.html is hashed"
-              ]
-            },
-            {
-              "given": [
-                "the replaced docs/design/game.html"
-              ],
-              "key": "P1.2",
-              "name": "the pack checker is re-based to the nine-floor page and passes",
-              "part": "P1",
-              "then": [
-                "it exits 0 on the page's own invariants: the nine floors, the walk loop, the embedded 56-route census and no external asset"
-              ],
-              "when": [
-                "check-game.cjs runs"
-              ]
-            },
-            {
-              "given": [
-                "the retired single-floor markers (cardProgress, the rollups, projectTimeline, done_unproven, scenario_keys, Work package spec, kanbanBoard)"
-              ],
-              "key": "P1.3",
-              "name": "the retired page's feature gap is recorded",
-              "part": "P1",
-              "then": [
-                "the checker names them as no longer asserted",
-                "the plan records that the client still owes those destination features"
-              ],
-              "when": [
-                "the re-based checker and the plan's mock row are read"
-              ]
-            },
-            {
-              "given": [
-                "the merged image is deployed"
-              ],
-              "key": "P2.1",
-              "name": "the live URL serves the new mock bytes",
-              "part": "P2",
-              "then": [
-                "its sha256 equals e21a8b7913910db2dd0309a3635ffe327fe2e3cb5b9e837ee309efee8d3e25f8"
-              ],
-              "when": [
-                "https://conveyor.nonagentic.ai/design/game.html is fetched"
-              ]
-            },
-            {
-              "given": [
-                "the deployed pack index"
-              ],
-              "key": "P2.2",
-              "name": "the live pack index still links the game",
-              "part": "P2",
-              "then": [
-                "it contains a link to game.html"
-              ],
-              "when": [
-                "https://conveyor.nonagentic.ai/design/ is fetched"
-              ]
-            },
-            {
-              "given": [
-                "the updated spec"
-              ],
-              "key": "P3.1",
-              "name": "the nine levels and the two permanent UIs are stated",
-              "part": "P3",
-              "then": [
-                "it names Strategic 2, Strategic 1, Tactical 2, Tactical 1, Operations 2, Operations 1, Basement −1, Basement −2 and Basement −3",
-                "it states two permanent clients with the same contract and feature set",
-                "no current claim calls the walk a candidate primary UI"
-              ],
-              "when": [
-                "its experience and status sections are read"
-              ]
-            },
-            {
-              "given": [
-                "the census at 56 routes"
-              ],
-              "key": "P3.2",
-              "name": "every census route has a home floor",
-              "part": "P3",
-              "then": [
-                "every census route pattern appears in that section"
-              ],
-              "when": [
-                "the spec's Building map section is read"
-              ]
-            },
-            {
-              "given": [
-                "the updated spec"
-              ],
-              "key": "P3.3",
-              "name": "roles and the andon cord are specified",
-              "part": "P3",
-              "then": [
-                "role assumption from the tenant's configured roles is stated as view-only",
-                "andon.engage and andon.release are named with the person-only release rule"
-              ],
-              "when": [
-                "its roles and data-contract sections are read"
-              ]
-            },
-            {
-              "given": [
-                "the updated spec"
-              ],
-              "key": "P3.4",
-              "name": "the renderer direction is a measured 3D re-decision",
-              "part": "P3",
-              "then": [
-                "3D is required for the nine-floor building",
-                "the adapter is selected by the ADR 0026 spike with canvas-2D as the baseline and WebGL2 recommended"
-              ],
-              "when": [
-                "its renderer section is read"
-              ]
-            },
-            {
-              "given": [
-                "the updated architecture description"
-              ],
-              "key": "P4.1",
-              "name": "the world model names the building entities and the vertical set",
-              "part": "P4",
-              "then": [
-                "it names Floor, VerticalLink, AndonCord and AssumedRole",
-                "the fixed schedule order contains a vertical set",
-                "the wall cardinality reads 56"
-              ],
-              "when": [
-                "its entities, components, resources and schedules are read"
-              ]
-            },
-            {
-              "given": [
-                "the updated architecture description"
-              ],
-              "key": "P4.2",
-              "name": "the tests cover the building and the andon",
-              "part": "P4",
-              "then": [
-                "it lists stairs_connect_only_adjacent_floors, lift_stops_all_levels, cross_floor_pick_rejected and andon_release_refused_for_machine"
-              ],
-              "when": [
-                "its test table is read"
-              ]
-            },
-            {
-              "given": [
-                "the updated plan"
-              ],
-              "key": "P5.1",
-              "name": "the plan records the two-UI model and the P7 stage",
-              "part": "P5",
-              "then": [
-                "it states two peer UIs with different audiences",
-                "it adds a P7 nine-floor building stage",
-                "no current claim presents a primacy runbook"
-              ],
-              "when": [
-                "its objective, stage table and operating section are read"
-              ]
-            },
-            {
-              "given": [
-                "the updated inception directory and docs/decisions"
-              ],
-              "key": "P5.2",
-              "name": "the inception set and the decisions exist and link",
-              "part": "P5",
-              "then": [
-                "CR-002 mirrors CR-001's headings",
-                "ADR 0025 is Accepted and ADR 0026 is Proposed",
-                "every path they cite exists at the branch head"
-              ],
-              "when": [
-                "the change request and the two ADRs are read"
-              ]
-            },
-            {
-              "given": [
-                "the updated Markdown and the replaced mock"
-              ],
-              "key": "P6.1",
-              "name": "the design pack builds and checks green",
-              "part": "P6",
-              "then": [
-                "each exits 0",
-                "git status shows only the expected mirrors, documents index and the mock"
-              ],
-              "when": [
-                "build-docs.py, check-docs.cjs and design-pack.sh --data run"
-              ]
-            },
-            {
-              "given": [
-                "the updated record"
-              ],
-              "key": "P6.2",
-              "name": "no stale claim or private reference survives",
-              "part": "P6",
-              "then": [
-                "no current claim calls the walk candidate primary, the seven wings the only model, or canvas-2D the selected renderer",
-                "no private-reference pattern from scripts/ci/no-private-refs.sh matches"
-              ],
-              "when": [
-                "the stale-claim sweep runs"
-              ]
-            }
-          ],
-          "schema": "unit-readiness-detail/v1",
-          "story": "As a programme participant who works the conveyor through the game, I want the design pack, the specs and the plan to carry the nine-floor building and the two-UI direction, so that the game's world, roles and andon cord are built from a record that matches the owner's direction and the mock the team designs against."
-        },
-        "state": "OPEN",
-        "title": "walk: the nine-floor building — the mock, the two-UI model and the record",
-        "updatedAt": "2026-12-01T20:40:37Z",
-        "url": "https://github.com/nonagenticai/conveyor/issues/1193"
-      },
-      {
-        "labels": [
-          {
-            "color": "1D76DB",
-            "name": "unit"
-          },
-          {
             "color": "0E8A16",
             "name": "status:ready"
           },
@@ -1393,11 +789,6 @@
               "evidence": "to fill",
               "evidenced": false,
               "scenario": "U6.4"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U6.5"
             }
           ],
           "invest": [
@@ -1418,7 +809,7 @@
             },
             {
               "criterion": "Estimable",
-              "evidence": "the baselines, the four files and the four commands are named.",
+              "evidence": "the baseline `origin/main@a0b1b986a`, the four files and the four commands are",
               "met": true
             },
             {
@@ -1428,7 +819,7 @@
             },
             {
               "criterion": "Testable",
-              "evidence": "U6.1–U6.5 each carry a `@verify` and a `Verify:` command.",
+              "evidence": "U6.1–U6.4 each carry a `@verify` and a `Verify:` command.",
               "met": true
             }
           ],
@@ -1464,32 +855,17 @@
             },
             {
               "given": [
-                "the loop's benefit over a programme whose RACI A and accountable chain seat are provisioned"
+                "the loop's benefit over a capability whose accountable seat is set"
               ],
               "key": "U6.3",
               "name": "the loop names the accountable seat for the benefit it claims",
               "part": "P2",
               "then": [
-                "benefits.accountable_seat resolves the seat and the test asserts it",
+                "it resolves and asserts the benefit's accountable seat over the chain",
                 "a benefit whose chain holds no accountable seat is refused 409 no_authority_in_chain"
               ],
               "when": [
                 "architecture_and_benefits_acceptance re-runs with the chart"
-              ]
-            },
-            {
-              "given": [
-                "a tenant whose only human member holds the governing seats the benefit resolves through"
-              ],
-              "key": "U6.5",
-              "name": "a one-human tenant resolves the benefit's seat",
-              "part": "P2",
-              "then": [
-                "the accountable seat is returned and the refusal is not raised",
-                "the loop's acceptance names that seat"
-              ],
-              "when": [
-                "benefits.accountable_seat is read"
               ]
             },
             {
@@ -1513,7 +889,7 @@
         },
         "state": "OPEN",
         "title": "organisation: the registration and the acceptance — T12 re-runs with the chart (T20 U6)",
-        "updatedAt": "2026-12-01T20:41:00Z",
+        "updatedAt": "2026-12-01T18:58:19Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1183"
       },
       {
@@ -1617,36 +993,6 @@
               "evidence": "to fill",
               "evidenced": false,
               "scenario": "U5.16"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.17"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.18"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.19"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.20"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.21"
-            },
-            {
-              "evidence": "to fill",
-              "evidenced": false,
-              "scenario": "U5.22"
             }
           ],
           "invest": [
@@ -1667,7 +1013,7 @@
             },
             {
               "criterion": "Estimable",
-              "evidence": "the baseline and amendment heads, the 658/56 census, the 18 T20 actions, the",
+              "evidence": "the baseline `origin/main@a0b1b986a`, the 658/56 census, the 18 T20 actions,",
               "met": true
             },
             {
@@ -1677,7 +1023,7 @@
             },
             {
               "criterion": "Testable",
-              "evidence": "U5.1–U5.22 each carry a `@verify` and a `Verify:` command.",
+              "evidence": "U5.1–U5.16 each carry a `@verify` and a `Verify:` command.",
               "met": true
             }
           ],
@@ -1815,21 +1161,6 @@
             },
             {
               "given": [
-                "raci.matrix answers with the sole-holder mode and a complete two-seat R/A pair"
-              ],
-              "key": "U5.17",
-              "name": "the matrix renders the sole-holder mode a one-human tenant reports",
-              "part": "P2",
-              "then": [
-                "the mode is named on the screen and the pair renders complete",
-                "the screen never adds a duty the server does not report"
-              ],
-              "when": [
-                "/organisation/raci renders the response"
-              ]
-            },
-            {
-              "given": [
                 "a seat with ancestors and one live delegation"
               ],
               "key": "U5.10",
@@ -1923,83 +1254,11 @@
               "name": "the census records 59 routes and every new route maps to its spec",
               "part": "P5",
               "then": [
-                "the census counts 59 routes and the measured action count, and no new route is unmapped",
+                "the census counts 59 routes and 668 actions, and no new route is unmapped",
                 "build-v2-coverage.py --check passes"
               ],
               "when": [
                 "build-walk-coverage.py --freeze re-baselines and --check validates"
-              ]
-            },
-            {
-              "given": [
-                "a programme with benefits whose subjects carry an A seat"
-              ],
-              "key": "U5.18",
-              "name": "the web programme screen lists the benefits with their seats",
-              "part": "P6",
-              "then": [
-                "each benefit row names its accountable seat from benefits.accountable_seat"
-              ],
-              "when": [
-                "/programme selects that programme"
-              ]
-            },
-            {
-              "given": [
-                "a benefit whose chain holds no seat with the class"
-              ],
-              "key": "U5.19",
-              "name": "a benefit with no seat in its chain shows the server's refusal",
-              "part": "P6",
-              "then": [
-                "the row shows 409 no_authority_in_chain with the server's code"
-              ],
-              "when": [
-                "the benefits section reads it"
-              ]
-            },
-            {
-              "given": [
-                "a programme with no benefit and a broken benefits read"
-              ],
-              "key": "U5.20",
-              "name": "an empty programme is the exact message, a failed read the problem panel",
-              "part": "P6",
-              "then": [
-                "the empty message is exact and the failure is the problem panel with the server's code"
-              ],
-              "when": [
-                "the section renders each"
-              ]
-            },
-            {
-              "given": [
-                "the walk's Programme destination with the benefit read available"
-              ],
-              "key": "U5.21",
-              "name": "the walk's programme destination renders the same section",
-              "part": "P6",
-              "then": [
-                "each row names its accountable seat or the exact empty message",
-                "the no-authority refusal shows 409 no_authority_in_chain with the code"
-              ],
-              "when": [
-                "it renders the programme's benefits"
-              ]
-            },
-            {
-              "given": [
-                "the walk's programme spec"
-              ],
-              "key": "U5.22",
-              "name": "the walk's programme spec covers empty, error, happy and one refusal",
-              "part": "P6",
-              "then": [
-                "it asserts the rows or the empty message, the problem panel, and the one refusal",
-                "no production screen renders a fixture"
-              ],
-              "when": [
-                "it runs against the dev server"
               ]
             }
           ],
@@ -2008,7 +1267,7 @@
         },
         "state": "OPEN",
         "title": "organisation: the chart, RACI and seat destinations in the web and the walk (T20 U5)",
-        "updatedAt": "2026-12-01T20:40:16Z",
+        "updatedAt": "2026-12-01T18:57:45Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1182"
       },
       {
@@ -2719,8 +1978,8 @@
             "name": "unit"
           },
           {
-            "color": "FBCA04",
-            "name": "status:claimed"
+            "color": "0E8A16",
+            "name": "status:ready"
           },
           {
             "color": "5319E7",
@@ -2924,7 +2183,7 @@
         },
         "state": "OPEN",
         "title": "standards: author the 127 optional-due absent artefacts by the book",
-        "updatedAt": "2026-12-01T20:42:32Z",
+        "updatedAt": "2026-12-01T17:14:50Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1173"
       },
       {
@@ -3118,8 +2377,8 @@
             "name": "unit"
           },
           {
-            "color": "FBCA04",
-            "name": "status:claimed"
+            "color": "0E8A16",
+            "name": "status:ready"
           },
           {
             "color": "5319E7",
@@ -3325,7 +2584,7 @@
         },
         "state": "OPEN",
         "title": "organisation: the collaboration layer — requests, threads and the three computed queues (T20 U4)",
-        "updatedAt": "2026-12-01T20:42:30Z",
+        "updatedAt": "2026-12-01T17:01:34Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/1169"
       },
       {
@@ -32023,16 +31282,12 @@
           {
             "color": "d73a4a",
             "name": "bug"
-          },
-          {
-            "color": "FBCA04",
-            "name": "status:claimed"
           }
         ],
         "number": 476,
         "state": "OPEN",
         "title": "copilot_rounds: the round-cap turn fails as a 502 under full-suite load (inference stub transport race)",
-        "updatedAt": "2026-12-01T20:42:29Z",
+        "updatedAt": "2026-11-24T22:39:09Z",
         "url": "https://github.com/nonagenticai/conveyor/issues/476"
       },
       {
@@ -45262,8 +44517,8 @@
       }
     ],
     "provenance": {
-      "generated_at": "2026-12-01T20:44:48Z",
-      "sha256": "3a25d44229bf39f883ea3f73d232751072389d717ed0fb28c2293a64b9473602",
+      "generated_at": "2026-12-01T20:37:21Z",
+      "sha256": "63dc70ce350860c11b6c5780f2c0e06bf25c7af043fd9e4534c592e92e55d921",
       "source": "github:nonagenticai/conveyor",
       "tenant": "nonagentic"
     },

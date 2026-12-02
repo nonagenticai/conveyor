@@ -694,6 +694,9 @@ package for the application.
 **The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
 server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
 and the DoD rows with their evidence state. Each scenario keeps its Given/When/Then and its tag as typed fields. The
+same four artefacts are published for each work package: the snapshot carries the card's `work_package_spec` read — its
+story, parsed scenarios, INVEST rows and derived DoD — on the card (`work.cards[].spec`), so a client renders the
+card's §5.8 read without a second home. The
 record never publishes a raw issue body, an author or a private reference, and a field the parser cannot read is
 withheld, never guessed. The standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`,
 `definition-of-ready`, `definition-of-done`) are the project-level documents; this section is the work-package-level

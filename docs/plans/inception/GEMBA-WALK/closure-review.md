@@ -19,7 +19,9 @@ review_date: 2026-12-03
 
 The S4 acceptance parts are met: the instrument is green; every destination is verified; the
 accessibility budgets are met; the performance budgets are met after the soak protocol correction
-(1.059×). The per-part records are GW-A8 (`07-governance-and-evidence.md` §Evidence).
+(1.059×). The per-part records are GW-A8 (`07-governance-and-evidence.md` §Evidence). The completeness
+gate replaces the primacy framing (ADR 0025); the nine-floor building is P7 and is not part of this
+closure.
 
 ## Evidence
 
@@ -32,7 +34,8 @@ accessibility budgets are met; the performance budgets are met after the soak pr
 
 ## Open items
 
-- **Primacy is not claimed — it is the owner's decision (D-S4-3), and the default stands: the walk remains an alternative client and `apps/web` stays normative.** Closed by the owner's recorded decision.
+- **No primacy is claimed (ADR 0025): two permanent UIs, one contract; `apps/web` stays the operator UI and the walk is the game UI.** Closed by the owner's 2026-12-01 direction.
+- **The nine-floor building is P7 and unbuilt at this closure.** Closed by the P7 gates and ADR 0026's spike.
 - GW-A8 and GW-A9 are unpublished. Closed by the live publish and a hash-equal read-back.
 - #910 and #912 are open follow-ons. Closed by the owning wings' units.
 

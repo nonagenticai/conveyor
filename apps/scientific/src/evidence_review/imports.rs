@@ -2200,7 +2200,7 @@ pub async fn create_import(
     // handler's extractor set carries no headers, so the gate is structural — a JSON object that
     // names its `source_kind` — which is the same test the reference applied to the decoded body.
     if body.first() == Some(&b'{')
-        && let Ok(envelope) = serde_json::from_slice::<Value>(&body)
+        && let Ok(axum::Json(envelope)) = axum::Json::<Value>::from_bytes(&body)
         && let Some(object) = envelope.as_object()
         && object.contains_key("source_kind")
     {
