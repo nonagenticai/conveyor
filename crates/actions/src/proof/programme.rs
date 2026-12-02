@@ -37,7 +37,7 @@ use super::render;
 /// sole-holder waiver, owner 2026-12-01). The Lean model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "ce9d7b94ad5a83e5f323d9383c23835efb6979329b86e064ac46116361bcd2f0";
+pub const SPEC_V2_SHA256: &str = "e8a9903848ee91fd604083a86b1ecf282606153b49f5d90f983de224e84c62b5";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
