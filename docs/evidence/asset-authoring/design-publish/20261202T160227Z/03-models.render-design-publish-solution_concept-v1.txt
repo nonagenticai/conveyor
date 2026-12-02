@@ -1,0 +1,3 @@
+# Render DESIGN-PUBLISH — Solution concept
+
+Action `models.render` of view 01a23776-951a-7836-a759-3f9cb0f4f7d6 at graph 49ccf4674019.
