@@ -1,0 +1,44 @@
+# act: architecture.artifacts_retire
+# project: S02  key: solution_concept
+# row: 01a20219-979d-7dec-8003-607131640ee5  replacement: 01a22786-0d34-7efc-9478-e9bc12621ed7  version: 3
+# input:
+{"id":"01a20219-979d-7dec-8003-607131640ee5","replaced_by_id":"01a22786-0d34-7efc-9478-e9bc12621ed7","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a20219-aea9-7109-aeb9-2e87cb493639",
+  "id": "01a20219-979d-7dec-8003-607131640ee5",
+  "meta": {
+    "artifact_key": "solution_concept",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:05.511385+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "a",
+  "plateau": "psa",
+  "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+  "purpose": "Show the runtime shape that carries the S2 gate: one binary, one scoped store, one database, a fenced worker and a replaying stream.",
+  "reviewed_at": "2026-11-22T07:13:01.142432Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The delivered S02 components in apps/server, crates/store, crates/auth and crates/api plus compose.yaml; recorded retrospectively on 2026-11-21.",
+  "stakeholders": [
+    "Programme architect",
+    "Delivery teams",
+    "Operators"
+  ],
+  "status": "superseded",
+  "superseded_by_id": "01a22786-0d34-7efc-9478-e9bc12621ed7",
+  "supersedes_id": "01a1ff95-993c-7ad4-98b2-4ad082603fc7",
+  "title": "Solution Concept Diagram — S02 Skeleton (retrospective, 2026-11-21)",
+  "version": 4
+}
+--- exit: 0 ---
