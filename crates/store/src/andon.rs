@@ -80,6 +80,12 @@ impl AndonScope {
         self.id
     }
 
+    /// Whether this engaged cord stops a row of `scope`: the tenant cord stops every row, a
+    /// local cord stops exactly the row it names (`scope_kind` + `scope_id`).
+    pub fn covers(&self, scope: &AndonScope) -> bool {
+        self.kind == "tenant" || (self.kind == scope.kind && self.id == scope.id)
+    }
+
     /// The model's invariant, checked before the write so a bad scope is a typed refusal
     /// rather than a bare CHECK violation.
     fn validate(&self) -> Result<(), AndonStoreError> {
@@ -195,6 +201,60 @@ pub async fn get_tx(
     tenant: TenantId,
 ) -> Result<Option<AndonState>, sqlx::Error> {
     get_state_tx(conn, tenant, &AndonScope::tenant()).await
+}
+
+/// Every cord currently engaged in `tenant` — the tenant-global one and any local one.
+///
+/// The enforcement paths (`runs.create`, `workflow_runs.start`, `process_runs.start`,
+/// `cards.assign` and the worker's claim) read this on every decision. It is a row read, never
+/// a cache: a release takes effect on the next check without restarting a process (S06 §8
+/// trap 3). [`AndonScope::covers`] answers whether an engaged cord stops a row's scope.
+pub async fn engaged_scopes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<AndonScope>, sqlx::Error> {
+    let rows: Vec<(String, Option<Uuid>)> = sqlx::query_as(
+        "SELECT scope_kind, scope_id FROM andon_state
+          WHERE tenant_id = $1 AND engaged
+          ORDER BY scope_kind, scope_id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(kind, id)| AndonScope { kind, id })
+        .collect())
+}
+
+/// The cord scopes one row belongs to, most specific first: its work package (the card), its
+/// project and its project's programme. A row with no card names no work package; a standalone
+/// project names no programme.
+///
+/// `portfolio` is deliberately absent: D78's portfolio membership is `programme.portfolio_id` /
+/// `project.portfolio_id`, and those columns are #1257's work — a scope the row cannot resolve
+/// is not invented here.
+pub async fn row_scopes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    card_id: Option<Uuid>,
+) -> Result<Vec<AndonScope>, sqlx::Error> {
+    let programme_id: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let mut scopes = Vec::with_capacity(3);
+    if let Some(card_id) = card_id {
+        scopes.push(AndonScope::scoped("work_package", card_id));
+    }
+    scopes.push(AndonScope::scoped("project", project_id));
+    if let Some(Some(programme_id)) = programme_id {
+        scopes.push(AndonScope::scoped("programme", programme_id));
+    }
+    Ok(scopes)
 }
 
 /// Pull one scope's cord, creating its row on first use.
