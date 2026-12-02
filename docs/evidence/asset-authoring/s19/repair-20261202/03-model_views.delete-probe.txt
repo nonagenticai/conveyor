@@ -1,0 +1,16 @@
+FAILED: read-back model_views.list returned no row; the model_views.delete write is unverified
+== write: model_views.delete ==
+{
+  "created_at": "2026-12-02T07:47:31.555541Z",
+  "id": "01a235b9-1555-7a1f-a627-c2a9ca096f41",
+  "kind": "archimate_view",
+  "meta": {
+    "authoring_key": "view-solution-concept",
+    "metamodel": "ArchiMate 3.2",
+    "viewpoint": "Solution Concept"
+  },
+  "model_id": "01a235b3-a197-7741-b967-01377303a0a0",
+  "name": "S19 \u2014 Solution concept",
+  "updated_at": "2026-12-02T07:47:31.555541Z",
+  "version": 1
+}

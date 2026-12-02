@@ -1,0 +1,3 @@
+# cap-eval-builder on S19 — Business capability map
+
+Action `view_objects.create`.
