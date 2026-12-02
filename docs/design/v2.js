@@ -900,6 +900,21 @@ window.installV2 = function (api, enterprise) {
         ? "no work packages"
         : `${portfolio.done}/${portfolio.total} work packages`
       : null;
+    // #1231: the delivery standard's measure at the level the page shows. The proportion is
+    // derived by `work.progress`; a level with no scenario states nothing rather than 0/0.
+    const levelProgress = view
+      ? progress && progress.programme
+        ? progress.programme[view.programme.id] || null
+        : null
+      : portfolio;
+    const measureText =
+      levelProgress && levelProgress.scenarios && levelProgress.scenarios.total > 0
+        ? `${levelProgress.scenarios.evidenced}/${levelProgress.scenarios.total} scenarios${
+            levelProgress.specs && levelProgress.specs.total > 0
+              ? ` · ${levelProgress.specs.authored}/${levelProgress.specs.total} specs`
+              : ""
+          }`
+        : null;
     const rows = view
       ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
       : [...l1.programmes, ...l1.standalone];
@@ -932,12 +947,14 @@ window.installV2 = function (api, enterprise) {
     // in-flight portfolio; their bars live inside the programme at L2).
     const summary = `<div class="delivery-summary">${
       view
-        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>`
+        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>${measureText ? `<span>${E(measureText)}</span>` : ""}`
         : `<span><b>${totals.count}</b> ${totals.count === 1 ? "row" : "rows"}</span><span><b>${
             projects.length
           }</b> ${projects.length === 1 ? "project" : "projects"}</span><span><b>${projectFlight}</b> in flight</span><span><b>${
             projects.length - projectFlight
-          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}`
+          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}${
+            measureText ? `<span>${E(measureText)}</span>` : ""
+          }`
     }<span>${E(spend)}</span></div>`;
     // L1's scorecard sits above the Gantt: the audit's standards record plus the delivery count.
     // A programme view carries the same record in its rails instead.
@@ -1028,7 +1045,8 @@ window.installV2 = function (api, enterprise) {
         ),
       );
     }
-    const done = rows.filter((row) => row.state === "completed").length;
+    const visible = rows.filter((row) => !row.group);
+    const done = visible.filter((row) => row.state === "completed").length;
     return panel(
       `${project.key} · Work package Gantt`,
       `${D.gantt(rows, {
@@ -1037,7 +1055,7 @@ window.installV2 = function (api, enterprise) {
       })}${note(
         "One bar per root work package: the first observed card or run event to the done time, or the snapshot clock while in flight. The count is the app's derived <span class=\"mono\">work.progress</span> — a done lane without its Definition of Done evidence is named <span class=\"mono\">done_unproven</span> and is not counted; a done parent with an unfinished child is named <span class=\"mono\">inconsistent</span>.",
       )}`,
-      B(`${done}/${rows.length} done`, rows.length && done === rows.length ? "green" : ""),
+      B(`${done}/${visible.length} done`, visible.length && done === visible.length ? "green" : ""),
     );
   }
 
