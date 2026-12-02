@@ -8,14 +8,15 @@ is modelled on the T19 precedent (`docs/plans/T19/`) and the standard in
 ## Status
 
 Drafted 2026-11-26 under the owner's direction; amended 2026-11-27 by CR-WALK-001 and ADR 0024
-(the game host and its own public client), and 2026-12-01 by CR-WALK-002, ADR 0025 and ADR 0026
-(two permanent clients; the nine-floor building; the 3D renderer re-decision). ADR 0021 and ADR
-0024 are **Accepted** as delegated rule decisions (the build's approver under the published
+(the game host and its own public client), 2026-12-01 by CR-WALK-002, ADR 0025 and ADR 0026
+(two permanent clients; the nine-floor building; the 3D renderer re-decision) and 2026-12-02 by
+CR-WALK-003 and ADR 0027 (the Bevy-only game UI; scope, effort, the agent shard schedule and the P8 sequence; Leptos is the normal web UI). ADR 0021
+and ADR 0024 are **Accepted** as delegated rule decisions (the build's approver under the published
 delegation, 2026-11-22, expiry 2027-02-18); ADR 0025 is **Accepted** on the owner's 2026-12-01
-direction; ADR 0026 is **Proposed** pending its nine-floor spike. `apps/web` and the walk are
-permanent peers; there is no primacy decision. The documents are drafts until the Architecture
-Board reviews them (target 2026-12-03, after the P0 spike) and this unit publishes them on the
-project. The live publication ids are recorded on issue #792.
+direction; ADR 0026 and ADR 0027 are **Proposed** pending the nine-floor spike. `apps/web` and the
+walk are permanent peers; there is no primacy decision. The documents are drafts until the
+Architecture Board reviews them (target 2026-12-03, after the P0 spike) and this unit publishes
+them on the project. The live publication ids are recorded on issue #792.
 
 ## Reading order
 
@@ -31,6 +32,8 @@ project. The live publication ids are recorded on issue #792.
    options, impact, decision and rollback.
 10. `10-change-request-002-nine-floor-building.md` — CR-WALK-002: the nine-floor building, the two
     permanent UIs, role assumption, the andon cord and the 3D renderer re-decision.
+11. `12-change-request-003-bevy-game-ui.md` — CR-WALK-003: the Bevy-only game UI, the effort
+    (75–121 person-weeks; a 10–14 day agent shard schedule), the P8 sequence and the Leptos normal web UI.
 
 Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 `docs/design/GEMBA-WALK-SPEC.md` for the client architecture.
@@ -49,6 +52,7 @@ Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 | `07-governance-and-evidence.md` | `project-wbs`, `project-baseline`, `project-registers`, `change-control`, `evidence`, `closure-review` |
 | `08-change-request-001-host-and-identity.md` | `change-control` (the MSP change request) |
 | `10-change-request-002-nine-floor-building.md` | `change-control` (the MSP change request) |
+| `12-change-request-003-bevy-game-ui.md` | `change-control` (the MSP change request) |
 
 `candidate-solutions`, `gap-analysis` and the migration plan are sections of the phase-E/F views
 inside `02-architecture-design.md`; they are not separate outputs. `statement-of-intent` and
@@ -69,7 +73,8 @@ completion.
 ## Links
 
 - Direction: `docs/decisions/0021-gemba-walk-client.md`; `docs/decisions/0024-gemba-walk-host-and-identity.md`;
-  `docs/decisions/0025-two-client-uis.md`; `docs/decisions/0026-nine-floor-renderer.md`
+  `docs/decisions/0025-two-client-uis.md`; `docs/decisions/0026-nine-floor-renderer.md`;
+  `docs/decisions/0027-bevy-game-ui.md`
 - Spec: `docs/design/GEMBA-WALK-SPEC.md`
 - Plan: `docs/plans/GEMBA-WALK.md`
 - Standard: `docs/plans/P0-programme-definition.md` §4–§6; `.claude/skills/{business-analyst,programme-architect,benefits-manager,quality-manager}`

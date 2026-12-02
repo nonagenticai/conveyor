@@ -1,0 +1,3 @@
+# T18 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 9187 bytes) of the published graph 891cdf1aaab3.

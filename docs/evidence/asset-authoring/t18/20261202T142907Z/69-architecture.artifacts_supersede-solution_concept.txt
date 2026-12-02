@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T18 The real V2 UI (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.
