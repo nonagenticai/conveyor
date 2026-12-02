@@ -25,6 +25,8 @@ use tokio::sync::Mutex;
 
 use crate::state::AppState;
 
+use conveyor_store as store;
+
 /// How long a served record is reused before the publisher's ref is consulted again.
 pub const TTL: Duration = Duration::from_secs(30);
 
