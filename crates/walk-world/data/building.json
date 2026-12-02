@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "source": "docs/design/game.html — the nine-level F table (ids, labels, zone titles); docs/evidence/walk-census.json — the 56 routes and their home rooms",
+  "floors": [
+    { "id": "B3", "index": 0, "label": "Basement −3", "title": "Hardware intelligence" },
+    { "id": "B2", "index": 1, "label": "Basement −2", "title": "Cluster intelligence" },
+    { "id": "B1", "index": 2, "label": "Basement −1", "title": "Application intelligence" },
+    { "id": "O1", "index": 3, "label": "Operations floor 1", "title": "Teams & work packages" },
+    { "id": "O2", "index": 4, "label": "Operations floor 2", "title": "IT services & projects" },
+    { "id": "T1", "index": 5, "label": "Tactical floor 1", "title": "Staff & programmes" },
+    { "id": "T2", "index": 6, "label": "Tactical floor 2", "title": "Departments & portfolios" },
+    { "id": "S1", "index": 7, "label": "Strategic floor 1", "title": "Leadership & architecture" },
+    { "id": "S2", "index": 8, "label": "Strategic floor 2", "title": "Executive strategy" }
+  ],
+  "rooms": [
+    { "id": "s2-strategy", "label": "Executive strategy", "floor": "S2", "zone": "strategy", "home": false, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "governance", "label": "Enterprise architecture", "floor": "S1", "zone": "arch", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "s1-strategy", "label": "Operating model", "floor": "S1", "zone": "strategy", "home": false, "x": 4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "portfolio", "label": "Portfolios", "floor": "T2", "zone": "strategy", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "t2-change", "label": "Change office", "floor": "T2", "zone": "change", "home": false, "x": 4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "organisation", "label": "Staff services", "floor": "T1", "zone": "change", "home": true, "x": -5.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "procedures", "label": "Programme office", "floor": "T1", "zone": "change", "home": true, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "t1-kata", "label": "Kata management", "floor": "T1", "zone": "kata", "home": false, "x": 5.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "measure", "label": "Service metrics", "floor": "O2", "zone": "ops", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "knowledge", "label": "Service knowledge", "floor": "O2", "zone": "arch", "home": true, "x": 4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "operations", "label": "Team floor", "floor": "O1", "zone": "ops", "home": true, "x": -4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "o1-kata", "label": "Kata dojo", "floor": "O1", "zone": "kata", "home": false, "x": 4.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "b1-runtime", "label": "Application runtime", "floor": "B1", "zone": "runtime", "home": false, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "utilities", "label": "Cluster runtime", "floor": "B2", "zone": "runtime", "home": true, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 },
+    { "id": "b3-runtime", "label": "Hardware runtime", "floor": "B3", "zone": "runtime", "home": false, "x": 0.0, "z": 0.0, "w": 8.0, "d": 8.0 }
+  ],
+  "links": [
+    { "id": "stair-east-s2-s1", "kind": "stair", "floors": ["S2", "S1"] },
+    { "id": "stair-east-s1-t2", "kind": "stair", "floors": ["S1", "T2"] },
+    { "id": "stair-east-t2-t1", "kind": "stair", "floors": ["T2", "T1"] },
+    { "id": "stair-east-t1-o2", "kind": "stair", "floors": ["T1", "O2"] },
+    { "id": "stair-east-o2-o1", "kind": "stair", "floors": ["O2", "O1"] },
+    { "id": "stair-east-o1-b1", "kind": "stair", "floors": ["O1", "B1"] },
+    { "id": "stair-east-b1-b2", "kind": "stair", "floors": ["B1", "B2"] },
+    { "id": "stair-east-b2-b3", "kind": "stair", "floors": ["B2", "B3"] },
+    { "id": "lift-01", "kind": "lift", "floors": ["B3", "B2", "B1", "O1", "O2", "T1", "T2", "S1", "S2"] }
+  ],
+  "cords": [
+    { "id": "andon-b3", "floor": "B3" },
+    { "id": "andon-b2", "floor": "B2" },
+    { "id": "andon-b1", "floor": "B1" },
+    { "id": "andon-o1", "floor": "O1" },
+    { "id": "andon-o2", "floor": "O2" },
+    { "id": "andon-t1", "floor": "T1" },
+    { "id": "andon-t2", "floor": "T2" },
+    { "id": "andon-s1", "floor": "S1" },
+    { "id": "andon-s2", "floor": "S2" }
+  ]
+}
