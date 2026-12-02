@@ -42,8 +42,8 @@
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "e8a9903848ee91fd604083a86b1ecf282606153b49f5d90f983de224e84c62b5",
-      "bytes": 229913,
+      "sha256": "8d04fee1a2278ac4d22001f39c489786122d57e5e6b489a43010d5443b75db46",
+      "bytes": 232661,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -294,8 +294,8 @@
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "05f5ca3e5a13966777e6dafb06b76c0e4d4c53064943f743ed932d733edefee7",
-      "bytes": 40850,
+      "sha256": "2a2b680477361230a0c10501aa67eb29785424c0099b72542dd51717d8deff1a",
+      "bytes": 41675,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -7422,8 +7422,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "c8a19efdb6ecd85e91ac083c11cf2807f7c3eaee942f5f1650035f59af9fbeff",
-      "bytes": 39132,
+      "sha256": "7fe645f96ddf545aa508cf63f48163395538c38b9b36e9294d63222e941251a9",
+      "bytes": 39693,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7895,12 +7895,12 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md"
     },
     {
-      "title": "The game UI's backend feature inventory",
+      "title": "The core-app feature inventory for the nine-floor game and the Leptos UI",
       "path": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.html",
       "source": "docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md",
       "section": "Plans",
-      "sha256": "44cb779a2c9c5693d9e0b4ae36f288e6aa694986b94bbfb22f9166ccb130b215",
-      "bytes": 8142,
+      "sha256": "f3ca5b7f3d0e2d31aab2bde77b04ca6bbe553b776c79cce03f612d7a4179c444",
+      "bytes": 25773,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md"
     },
     {
