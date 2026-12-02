@@ -7764,8 +7764,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/asset-authoring.html",
       "source": "docs/plans/asset-authoring.md",
       "section": "Plans",
-      "sha256": "42e49c684baa7f06b802d5b7abcc14672955e1daf618f31dc30293779c6e7c4f",
-      "bytes": 16250,
+      "sha256": "71a8f31209512d4b7fd7c7c25243afc0dee2baaa579044cf90e8e251b7f322d5",
+      "bytes": 16291,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/asset-authoring.md"
     },
     {

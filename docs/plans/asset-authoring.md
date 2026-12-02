@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 30 satisfied (backed or authored+evidenced), 84 outstanding; 8 legacy null-type.** Projects: 52 (39 with work outstanding); 12 authored, 12 evidenced; 1 with a recorded determination (50 missing).
+**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 30 satisfied (backed or authored+evidenced), 84 outstanding; 8 legacy null-type.** Projects: 52 (39 with work outstanding); 13 authored, 13 evidenced; 2 with a recorded determination (49 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/m
 | 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
+| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 1/4 | yes | 0/4 | uml: not required; bpmn: required (process_flow) |
 | 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |

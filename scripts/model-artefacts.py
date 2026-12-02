@@ -1479,8 +1479,12 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
     problems += type_problems(row, binding, standard)
     if row.get("status") != "approved":
         problems.append(f"status is {row.get('status')!r}, not approved")
+    # The check is for a prose row the unit should have retired. Another harness-authored row
+    # of the same type is a different instance (a project may publish several procedures), not
+    # an un-retired prose row; `meta.authoring_key` is the harness row's identity.
     others = [r for r in rows if r.get("artifact_type_id") == row.get("artifact_type_id")
-              and r.get("id") != row.get("id") and r.get("status") == "approved"]
+              and r.get("id") != row.get("id") and r.get("status") == "approved"
+              and not (r.get("meta") or {}).get("authoring_key")]
     if others:
         problems.append(f"another approved row of the same type still exists ({others[0]['id']}); "
                         "the prose row was not retired")
@@ -1871,9 +1875,20 @@ def coverage_live() -> int:
         artefacts = record("architecture.artifacts_list",
                            {"project_id": project.get("id")}).get("read") or {}
         classes = classify_rows(artefacts.get("items") or [], type_by_id)
+        # The list projection carries no entries (measured 2026-12-02 on SPEC-V2: three approved
+        # process_flow rows read as entries=0), so reading backing from it alone can never mark a
+        # live row backed. Read the entries only for rows that pass every other part of the
+        # predicate; that is the live proof the steps exist.
+        backed = set()
+        for item in classes["typed"]:
+            if not row_backed({**item, "entries": [True]}):
+                continue
+            entries = record("architecture.artifacts_entries", {"id": item["id"]}).get("read") or {}
+            if entries.get("items"):
+                backed.add(item["key"])
         rows.append({"project_key": project.get("key"),
                      "typed": sorted({item["key"] for item in classes["typed"]}),
-                     "backed": sorted({item["key"] for item in classes["typed"] if row_backed(item)}),
+                     "backed": sorted(backed),
                      "null_type": len(classes["null_type"])})
     print(json.dumps({"source": "live", "projects": rows}, indent=2, sort_keys=True))
     return 0
