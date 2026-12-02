@@ -16,7 +16,9 @@ crate-type = ["cdylib", "rlib"]
 
 # The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
 # native half of this crate is `model`. Exact pin; the feature set was resolved against the
-# real 0.20.1 sources, never guessed (memory: conveyor-bevy-0201-wasm-probe).
+# real 0.20.1 sources, never guessed (memory: conveyor-bevy-0201-wasm-probe). The ui, text
+# and default_font features are the spike's one work sheet; they render through
+# `bevy_ui_render`, which the probe's set did not yet include.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 bevy = { version = "=0.20.1", default-features = false, features = [
   "std",
@@ -32,6 +34,8 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_image",
   "bevy_text",
   "bevy_ui",
+  "bevy_ui_render",
+  "default_font",
   "bevy_picking",
   "bevy_log",
   "bevy_state",
@@ -43,3 +47,5 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_shader",
   "png",
 ] }
+wasm-bindgen = "=0.2.130"
+console_error_panic_hook = "0.1.7"

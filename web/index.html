@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gemba Walk — game</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1b1a17;
+      }
+      #walk-game-canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="walk-game-canvas"></canvas>
+    <script type="module">
+      // pkg/ is the wasm-bindgen output: built by bevy.yml (the branch compile loop), never
+      // committed. `init` is wasm-bindgen's default export; `run` is the app entry.
+      import init, { run } from "./pkg/walk_game.js";
+      await init();
+      run();
+    </script>
+  </body>
+</html>
