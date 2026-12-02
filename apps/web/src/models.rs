@@ -208,6 +208,8 @@ pub struct ProjectOut {
     #[serde(default)]
     pub programme_id: Option<String>,
     #[serde(default)]
+    pub portfolio_id: Option<String>,
+    #[serde(default)]
     pub project_type_code: Option<String>,
     #[serde(default)]
     pub phase_code: Option<String>,
@@ -236,6 +238,23 @@ pub struct ProgrammeOut {
     pub created_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// `portfolios.list` — one first-class portfolio (D78).
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct PortfolioOut {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub owner_user_id: Option<String>,
+    #[serde(default)]
+    pub version: i64,
 }
 
 #[derive(Clone, Debug, Deserialize)]

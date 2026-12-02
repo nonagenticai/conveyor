@@ -166,6 +166,257 @@ fn version_i64(version: Version) -> i64 {
     i64::try_from(version.get()).unwrap_or(i64::MAX)
 }
 
+// ── portfolio (D78's first-class row) ────────────────────────────────────────────────────
+
+/// A first-class portfolio as the `portfolios.*` actions return it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PortfolioRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The tenant-unique key.
+    pub key: String,
+    /// Display name; unique per tenant.
+    pub name: String,
+    /// `active | paused | closed`.
+    pub status: String,
+    /// The accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata, read and written whole.
+    pub meta: Value,
+    /// The optimistic-concurrency version (`ETag`).
+    pub version: Version,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When the row last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A portfolio to create.
+#[derive(Clone, Debug)]
+pub struct NewPortfolioRow {
+    /// The tenant-unique key.
+    pub key: String,
+    /// Display name; unique per tenant.
+    pub name: String,
+    /// Free-text status; `active` when absent.
+    pub status: Option<String>,
+    /// The accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata; `{}` when absent.
+    pub meta: Value,
+}
+
+/// The editable fields of a portfolio. `None` leaves the column unchanged; `key` is immutable
+/// identity, not an editable field.
+#[derive(Clone, Debug, Default)]
+pub struct PortfolioPatch {
+    /// The new display name.
+    pub name: Option<String>,
+    /// The new status.
+    pub status: Option<String>,
+    /// The new accountable user.
+    pub owner_user_id: Option<Uuid>,
+    /// The new metadata.
+    pub meta: Option<Value>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct PortfolioRow {
+    id: Uuid,
+    key: String,
+    name: String,
+    status: String,
+    owner_user_id: Option<Uuid>,
+    meta: Value,
+    version: i64,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<PortfolioRow> for PortfolioRecord {
+    fn from(row: PortfolioRow) -> Self {
+        Self {
+            id: row.id,
+            key: row.key,
+            name: row.name,
+            status: row.status,
+            owner_user_id: row.owner_user_id,
+            meta: row.meta,
+            version: version_of(row.version),
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
+const PORTFOLIO_COLUMNS: &str = "id, key, name, status, owner_user_id, meta, version, \
+                                 created_at, updated_at";
+
+/// Insert a portfolio inside the caller's transaction.
+pub async fn create_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewPortfolioRow,
+) -> Result<PortfolioRecord, PortfolioStoreError> {
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    let sql = format!(
+        "INSERT INTO portfolio (tenant_id, key, name, status, owner_user_id, meta)
+         VALUES ($1, $2, $3, coalesce($4, 'active'), $5, $6)
+         RETURNING {PORTFOLIO_COLUMNS}"
+    );
+    let row: PortfolioRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(&input.key)
+        .bind(&input.name)
+        .bind(&input.status)
+        .bind(input.owner_user_id)
+        .bind(&input.meta)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row.into())
+}
+
+/// Read one portfolio inside the caller's tenant; another tenant's id is `None`.
+pub async fn get_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<PortfolioRecord>, PortfolioStoreError> {
+    let sql = format!("SELECT {PORTFOLIO_COLUMNS} FROM portfolio WHERE tenant_id = $1 AND id = $2");
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
+/// Apply an edit guarded by `expected_version`, or write nothing.
+pub async fn update_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+    patch: &PortfolioPatch,
+) -> Result<PortfolioRecord, PortfolioStoreError> {
+    ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, patch.owner_user_id).await?;
+    let sql = format!(
+        "SELECT {PORTFOLIO_COLUMNS} FROM portfolio WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current: PortfolioRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
+    if current.version != expected_version {
+        return Err(PortfolioStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    let sql = format!(
+        "UPDATE portfolio
+            SET name = COALESCE($3, name),
+                status = COALESCE($4, status),
+                owner_user_id = COALESCE($5, owner_user_id),
+                meta = COALESCE($6, meta),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING {PORTFOLIO_COLUMNS}"
+    );
+    let row: Option<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(patch.name.as_deref())
+        .bind(patch.status.as_deref())
+        .bind(patch.owner_user_id)
+        .bind(patch.meta.as_ref())
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.ok_or(PortfolioStoreError::NotFound)?.into())
+}
+
+/// One keyset page of portfolios, newest `updated_at` first.
+pub async fn list_portfolios_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    page: &PortfolioPage,
+) -> Result<(Vec<PortfolioRecord>, Option<String>), PortfolioStoreError> {
+    let limit = page.limit.max(1);
+    let bindings = page_bindings(page)?;
+    let sql = format!(
+        "SELECT {PORTFOLIO_COLUMNS} FROM portfolio
+          WHERE tenant_id = $1
+            AND ($2::timestamptz IS NULL OR (updated_at, id) < ($2::timestamptz, $3::uuid))
+          ORDER BY updated_at DESC, id DESC
+          LIMIT $4"
+    );
+    let rows: Vec<PortfolioRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(bindings.at)
+        .bind(bindings.after_id)
+        .bind(bindings.fetch)
+        .fetch_all(&mut *conn)
+        .await?;
+    let (rows, next) = page_split(rows, limit, |row| (row.updated_at, row.id));
+    Ok((rows.into_iter().map(Into::into).collect(), next))
+}
+
+/// The tenant's `default` portfolio id, without creating one.
+pub async fn default_portfolio_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Option<Uuid>, PortfolioStoreError> {
+    let id: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM portfolio WHERE tenant_id = $1 AND key = 'default'")
+            .bind(tenant.as_uuid())
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(id)
+}
+
+/// The tenant's `default` portfolio id, created on demand.
+///
+/// 0122 backfills one per existing tenant and 0123's trigger creates one for a raw writer; this
+/// is the explicit path the store uses for a programme or solo project that names no portfolio.
+pub async fn ensure_default_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Uuid, PortfolioStoreError> {
+    sqlx::query(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, 'default', 'Default portfolio')
+         ON CONFLICT (tenant_id, key) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *conn)
+    .await?;
+    default_portfolio_id_tx(conn, tenant)
+        .await?
+        .ok_or(PortfolioStoreError::NotFound)
+}
+
+/// Refuse a portfolio id that does not exist in the caller's tenant (the FK cannot see RLS).
+pub async fn ensure_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), PortfolioStoreError> {
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if present {
+        Ok(())
+    } else {
+        Err(PortfolioStoreError::NotFound)
+    }
+}
+
 // ── programme (S03's table, the `programmes.*` actions) ─────────────────────────────────
 
 /// A programme as every `programmes.*` action returns it.
@@ -176,6 +427,8 @@ fn version_i64(version: Version) -> i64 {
 pub struct ProgrammeRecord {
     /// The row id.
     pub id: Uuid,
+    /// The first-class portfolio this programme belongs to (D78).
+    pub portfolio_id: Uuid,
     /// Display name; unique per tenant.
     pub name: String,
     /// Free-text status (`active` unless the caller said otherwise).
@@ -202,6 +455,8 @@ pub struct NewProgrammeRow {
     pub status: Option<String>,
     /// The accountable user.
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to place the programme in; the tenant's default when absent.
+    pub portfolio_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     pub shared_config: Value,
 }
@@ -215,6 +470,8 @@ pub struct ProgrammePatch {
     pub status: Option<String>,
     /// The new accountable user.
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio the programme moves to; `None` leaves it in place.
+    pub portfolio_id: Option<Uuid>,
     /// The new shared configuration; `None` leaves the column unchanged.
     pub shared_config: Option<Value>,
 }
@@ -222,6 +479,7 @@ pub struct ProgrammePatch {
 #[derive(Debug, sqlx::FromRow)]
 struct ProgrammeRow {
     id: Uuid,
+    portfolio_id: Uuid,
     name: String,
     status: String,
     owner_user_id: Option<Uuid>,
@@ -235,6 +493,7 @@ impl From<ProgrammeRow> for ProgrammeRecord {
     fn from(row: ProgrammeRow) -> Self {
         Self {
             id: row.id,
+            portfolio_id: row.portfolio_id,
             name: row.name,
             status: row.status,
             owner_user_id: row.owner_user_id,
@@ -291,8 +550,8 @@ fn shared_config_parts(config: &Value) -> (Value, Vec<String>) {
     (values, locked)
 }
 
-const PROGRAMME_COLUMNS: &str =
-    "id, name, status, owner_user_id, shared_config, version, created_at, updated_at";
+const PROGRAMME_COLUMNS: &str = "id, portfolio_id, name, status, owner_user_id, shared_config, \
+                                 version, created_at, updated_at";
 
 /// Insert a programme inside the caller's transaction.
 pub async fn create_programme_tx(
@@ -301,13 +560,21 @@ pub async fn create_programme_tx(
     input: &NewProgrammeRow,
 ) -> Result<ProgrammeRecord, PortfolioStoreError> {
     ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    let portfolio_id = match input.portfolio_id {
+        Some(id) => {
+            ensure_portfolio_tx(&mut *conn, tenant, id).await?;
+            id
+        }
+        None => ensure_default_portfolio_tx(&mut *conn, tenant).await?,
+    };
     let sql = format!(
-        "INSERT INTO programme (tenant_id, name, status, owner_user_id, shared_config)
-         VALUES ($1, $2, coalesce($3, 'active'), $4, $5)
+        "INSERT INTO programme (tenant_id, portfolio_id, name, status, owner_user_id, shared_config)
+         VALUES ($1, $2, $3, coalesce($4, 'active'), $5, $6)
          RETURNING {PROGRAMME_COLUMNS}"
     );
     let row: ProgrammeRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(portfolio_id)
         .bind(&input.name)
         .bind(&input.status)
         .bind(input.owner_user_id)
@@ -363,11 +630,15 @@ pub async fn update_programme_tx(
             .await
             .map_err(PortfolioStoreError::Closure)?;
     }
+    if let Some(portfolio_id) = patch.portfolio_id {
+        ensure_portfolio_tx(&mut *conn, tenant, portfolio_id).await?;
+    }
     let sql = format!(
         "UPDATE programme
             SET name = COALESCE($3, name),
                 status = COALESCE($4, status),
                 owner_user_id = COALESCE($5, owner_user_id),
+                portfolio_id = COALESCE($7, portfolio_id),
                 shared_config = COALESCE($6, shared_config),
                 version = version + 1,
                 updated_at = now()
@@ -381,9 +652,26 @@ pub async fn update_programme_tx(
         .bind(patch.status.as_deref())
         .bind(patch.owner_user_id)
         .bind(patch.shared_config.as_ref())
+        .bind(patch.portfolio_id)
         .fetch_optional(&mut *conn)
         .await?;
     let record: ProgrammeRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
+    // A project belongs to its programme's portfolio: moving the programme moves its projects,
+    // in the same transaction, so no project is left in the old portfolio.
+    if let Some(portfolio_id) = patch.portfolio_id
+        && portfolio_id != current.portfolio_id
+    {
+        sqlx::query(
+            "UPDATE project
+                SET portfolio_id = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND programme_id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(portfolio_id)
+        .execute(&mut *conn)
+        .await?;
+    }
     Ok(record)
 }
 
