@@ -517,6 +517,11 @@ mod tests {
                 // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
                 // does not name one (0124_portfolio_default.sql).
                 (124, "portfolio default".to_owned()),
+                // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
+                // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
+                // with the tenant-isolation policy (0125_run_nudge.sql, renumbered at this
+                // integration merge above #1257's 0123/0124).
+                (125, "run nudge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
