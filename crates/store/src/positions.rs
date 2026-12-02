@@ -827,6 +827,36 @@ pub async fn active_seat_tx(
     Ok(None)
 }
 
+/// Does this seat hold a decision class itself? An allowed `position_authority` row for the
+/// class grants it; a live delegation for the class grants it only when the seat has no row for
+/// the class at all — an explicit withhold always wins. The escalation walk applies the same
+/// predicate to every ancestor, and the benefit accountable-seat read (T20 U7, #1194) applies it
+/// to the governing subject's seat before escalating.
+pub async fn position_holds_class_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    decision_class: &str,
+) -> Result<bool, PositionStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM position_authority
+                         WHERE tenant_id = $1 AND position_id = $2
+                           AND decision_class = $3 AND allowed)
+             OR (NOT EXISTS (SELECT 1 FROM position_authority
+                              WHERE tenant_id = $1 AND position_id = $2
+                                AND decision_class = $3)
+                 AND EXISTS (SELECT 1 FROM position_delegation
+                              WHERE tenant_id = $1 AND position_id = $2
+                                AND authority_class = $3 AND revoked_at IS NULL
+                                AND starts_at <= now() AND ends_at > now()))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(decision_class)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// The lowest ancestor holding a decision class (T20 U2, #1136; SPEC_V2 §4.7).
 ///
 /// Walks `chain_of_command` nearest first. A closed seat is skipped; the first `active` ancestor
@@ -845,24 +875,7 @@ pub async fn position_escalate_tx(
         if seat.status != "active" {
             continue;
         }
-        let holds: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM position_authority
-                             WHERE tenant_id = $1 AND position_id = $2
-                               AND decision_class = $3 AND allowed)
-                 OR (NOT EXISTS (SELECT 1 FROM position_authority
-                                  WHERE tenant_id = $1 AND position_id = $2
-                                    AND decision_class = $3)
-                     AND EXISTS (SELECT 1 FROM position_delegation
-                                  WHERE tenant_id = $1 AND position_id = $2
-                                    AND authority_class = $3 AND revoked_at IS NULL
-                                    AND starts_at <= now() AND ends_at > now()))",
-        )
-        .bind(tenant.as_uuid())
-        .bind(ancestor_id)
-        .bind(decision_class)
-        .fetch_one(&mut *conn)
-        .await?;
-        if !holds {
+        if !position_holds_class_tx(&mut *conn, tenant, ancestor_id, decision_class).await? {
             continue;
         }
         if seat.holder_user_id.is_none() {
