@@ -156,7 +156,10 @@ fn raci_view(row: &store::raci::RaciRow) -> RaciOut {
 }
 
 /// Map every store refusal to its code.
-fn raci_error(error: RaciStoreError, action: &str) -> ActionError {
+///
+/// Shared with `collaboration.request`, whose consultation writes the addressee's `C` letter
+/// through the same store and must report the same refusals.
+pub(crate) fn raci_error(error: RaciStoreError, action: &str) -> ActionError {
     match error {
         RaciStoreError::Database(error) => store_error(error, action),
         RaciStoreError::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),

@@ -2319,11 +2319,11 @@
         "migrations/0121_organisation_raci.sql",
         "migrations/0122_collaboration.sql"
       ],
-      "gap": "action collaboration.request, action collaboration.answer, action collaboration.list, action messages.open_thread, action messages.post, action messages.list",
+      "gap": "module org-chart",
       "key": "T20",
       "measured": {
         "actions": [
-          18,
+          28,
           28
         ],
         "modules": [
