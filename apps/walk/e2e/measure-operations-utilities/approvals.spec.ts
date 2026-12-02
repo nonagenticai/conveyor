@@ -15,7 +15,15 @@ const APPROVAL = {
   created_at: "2026-11-27T10:00:00Z",
   expires_at: null,
 };
-const POLICY = { name: "default", kind: "process", status: "active" };
+const POLICY = {
+  action: "charter",
+  approval: "required",
+  self_approval: "forbidden",
+  approver_kind: "human",
+  conditions: {},
+  expires_at: null,
+  required_decisions: 1,
+};
 
 function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
@@ -41,7 +49,8 @@ test("the gates and their policies render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
   await expect(page.getByTestId("approvals-list")).toContainText("procedures.publish");
   await expect(page.getByTestId("approvals-list")).toContainText("pending");
-  await expect(page.getByTestId("approvals-policies")).toContainText("default");
+  await expect(page.getByTestId("approvals-policies")).toContainText("charter");
+  await expect(page.getByTestId("approvals-policies")).toContainText("forbidden");
   await expect(page.getByRole("button", { name: "Request an approval" })).toBeVisible();
 });
 
@@ -79,4 +88,51 @@ test("a read failure is the problem panel", async ({ page }) => {
   );
   await page.goto("/approvals");
   await expect(page.locator(".problem")).toContainText("the approvals read failed");
+});
+
+test("the waiver button opens the set sheet with the policy initial", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) => json(route, { items: [APPROVAL] }));
+  await page.route("**/api/actions/approval_policies.list/invocations", (route: any) => json(route, { items: [POLICY] }));
+  let sent: any;
+  await page.route("**/api/actions/approval_policies.set/invocations", async (route: any) => {
+    sent = route.request().postDataJSON();
+    await json(route, POLICY);
+  });
+  await page.goto("/approvals");
+  await page.getByTestId("record-sole-holder-waiver").click();
+  const dialog = page.getByRole("dialog", { name: "Record the sole-holder waiver" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Submit" }).click();
+  await expect.poll(() => sent?.input?.action).toBe("charter");
+  await expect.poll(() => sent?.input?.approval).toBe("required");
+  await expect.poll(() => sent?.input?.self_approval).toBe("allowed");
+});
+
+test("a refused waiver shows the server's field", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) => json(route, { items: [APPROVAL] }));
+  await page.route("**/api/actions/approval_policies.list/invocations", (route: any) => json(route, { items: [POLICY] }));
+  await page.route("**/api/actions/approval_policies.set/invocations", (route: any) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Unprocessable Entity",
+        status: 422,
+        detail: "the policy is invalid",
+        errors: [
+          {
+            field: "self_approval",
+            code: "invalid_value",
+            detail:
+              "the sole-holder waiver (D77) requires a tenant with exactly one active human member; this tenant has more",
+          },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/approvals");
+  await page.getByTestId("record-sole-holder-waiver").click();
+  const dialog = page.getByRole("dialog", { name: "Record the sole-holder waiver" });
+  await dialog.getByRole("button", { name: "Submit" }).click();
+  await expect(page.getByText(/exactly one active human member/)).toBeVisible();
 });

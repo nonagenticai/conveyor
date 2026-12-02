@@ -1714,8 +1714,9 @@ one). The game host is a hard boundary: it serves the walk tree, `/config.json` 
 the operator app, `/design` or `/mcp`; the operator origin's `/walk/*` redirects to it (D68, ADR
 0024). It adds no table, action, event or port; it renders the same honest states and the same
 **not yet live** gate, and it renders no fixture. It is not a §10.5 destination and is not measured by the V2 coverage record (D65); its
-parity is measured by `scripts/build-walk-coverage.py` and recorded in
-`docs/evidence/walk-coverage.json`, specified by `docs/design/GEMBA-WALK-SPEC.md` and
+parity is measured by `scripts/build-walk-coverage.py` and published by the walk workflow to the
+rolling `walk-live` ref (`docs/evidence/walk-coverage.json` inside it), specified by
+`docs/design/GEMBA-WALK-SPEC.md` and
 `docs/plans/GEMBA-WALK.md`. `apps/web` remains the normative UI until the owner accepts the parity
 gate; only then may the walk become primary and the app be frozen and retired. The world-renderer
 choice is ADR 0022.
