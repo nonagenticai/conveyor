@@ -48,6 +48,9 @@ export async function render(ctx) {
   const canDecide = ctx.hasAction("approvals.decide");
   const canRequest = ctx.hasAction("approvals.request");
   const canReadPolicies = ctx.hasAction("approval_policies.list");
+  // D77: a one-human tenant records the sole-holder waiver on a governance gate. The server is
+  // the judge; the sheet shows its refusal when the tenant is not eligible.
+  const canWritePolicies = ctx.hasAction("approval_policies.set");
   if (!canList && !canDecide && !canRequest && !canReadPolicies) {
     return {
       element: el(
@@ -166,8 +169,31 @@ export async function render(ctx) {
         body.append(
           table(
             "Approval policies",
-            ["Name", "Kind", "Status"],
-            policies.map((policy) => [text(policy, "name"), text(policy, "kind"), text(policy, "status")]),
+            ["Action", "Approval", "Self-approval", "Decisions", "Actions"],
+            policies.map((policy) => [
+              text(policy, "action"),
+              text(policy, "approval"),
+              text(policy, "self_approval"),
+              text(policy, "required_decisions"),
+              canWritePolicies && policy.self_approval !== "allowed"
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Record the sole-holder waiver",
+                    "data-testid": "record-sole-holder-waiver",
+                    onClick: () =>
+                      ctx.shell.openAction("approval_policies.set", {
+                        title: "Record the sole-holder waiver",
+                        initial: {
+                          action: policy.action,
+                          approval: "required",
+                          self_approval: "allowed",
+                        },
+                        onDone: load,
+                      }),
+                  })
+                : "—",
+            ]),
             "approvals-policies",
           ),
         );
