@@ -1,0 +1,3 @@
+# DESIGN-PUBLISH — Solution concept (A / PSA)
+
+Action `models.create` for project DESIGN-PUBLISH, archimate 3.2 at a/psa. Source docs/architecture/design-publish/models/a_psa.archimate.json (0c5e920b0d6c).
