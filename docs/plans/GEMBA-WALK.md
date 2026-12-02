@@ -14,7 +14,7 @@ parity_ids: []
 # GEMBA-WALK — the Gemba Walk client
 
 Owner direction: 2026-11-26; amended 2026-11-27 (the game host and its own identity),
-2026-12-01 (two permanent clients; the nine-floor building) and 2026-12-02 (the real Rust/Bevy game
+2026-12-01 (two permanent clients; the nine-floor building) and 2026-12-02 (the full Rust/Bevy game
 UI) · ADR:
 `docs/decisions/0021-gemba-walk-client.md` (**Accepted** 2026-11-26 as a delegated rule decision),
 `docs/decisions/0024-gemba-walk-host-and-identity.md` (**Accepted** 2026-11-27; supersedes 0021
@@ -108,13 +108,17 @@ pre-empted. It is not defined as pixel or copy parity with either existing clien
 2. Route parity by construction: the walk path **is** the app path on the game host; `/` is the
    entrance. `/walk/*` remains only as the no-host dev/CI shape.
 3. Full functionality through the existing contract; no backend surface.
-4. DOM sheets own all work; the world is navigation and state display only.
+4. The game UI is a **full Bevy UI**: the world and the work surfaces (record sheets, lists, tables,
+   schema forms, confirmations, refusals, the HUD, the palette, the floor directory) are rendered
+   and driven by the Bevy application. The DOM client is retained as the **accessible fallback**
+   (screen readers, keyboard, WCAG 2.2 AA) and the comparison vector; it is not the primary work
+   surface (ADR 0027).
 5. Roles are view presets; the manifest and server scopes own authority.
 6. No fixtures; no client-side programme store; no published snapshot as the app's source.
-7. `WorldView` port; the simulation is `bevy_ecs 0.20.1` in `crates/walk-world` (ADR 0022). The
-   renderer must be 3D for the nine-floor building; the real game UI's world is the **Rust/Bevy
-   wasm target** (ADR 0027), with the canvas-2D baseline and the WebGL2 adapter retained as the
-   fallback and comparison vectors; the nine-floor spike (ADR 0026, amended by 0027) measures the
+7. `WorldView` port; the simulation is `bevy_ecs 0.20.1` in `crates/walk-world` (ADR 0022). The real
+   game UI is the **full Bevy UI** (ADR 0027): the world and the work surfaces are in the wasm
+   application; the DOM client is the accessible fallback; the canvas-2D and WebGL2 renderers are
+   retained as fallbacks/comparison. The nine-floor spike (ADR 0026, amended by 0027) measures the
    budgets before P8 starts (ADR 0023 is superseded in part).
 8. Host dispatch in `crates/api/src/web.rs` and a router-level gate in `crates/api/src/lib.rs`:
    the game host serves the walk tree, `/config.json` and the API, refuses `/mcp` and `/design`,
@@ -219,7 +223,7 @@ successor) once the walk app is on `main`; it needs no server, database or netwo
 | **P5** | Slice-dependent surfaces | Meetings (T19), tools (T13–T15), operations (T7), ADM (T9), knowledge (T17) mirror `apps/web`'s state; S4 audits every gate, and a gate flips to live only when the owning slice does — as a follow-on issue on the sibling that owns the destination, never as an S4 edit |
 | **P6** | Completeness gate | Instrument green; a11y/perf met; the building map covers every census route; owner signs the game UI's acceptance; two clients stay live (no primacy, no retirement) |
 | **P7** | The nine-floor building | B1 world (floors, stairs, lifts, per-floor load/unload), B2 roles, B3 the andon cord, B4 the basements, B5 presence (gated), B6 the 3D adapter and its ADR 0026 spike. New issues after P6; the parent + S1–S4 split above is untouched |
-| **P8** | The real Bevy game UI | B-UI0 the nine-floor spike and budgets; B-UI1 simulation completion (building graph, vertical, andon, roles, agents, presence); B-UI2 the Bevy world app (wasm, render, camera, picking, per-floor load); B-UI3 the building and assets; B-UI4 the shell integration (view/context, input, floors, sheets, fallback, a11y); B-UI5 tests/perf/CI; B-UI6 rollout. Effort, assumptions and the WebGL2 comparison in §7.1 (ADR 0027). The DOM sheets stay. Exit gate: the spike passes the nine-floor budgets; the world matches the mock's reference scene; the DOM work surface and a11y are unchanged; ADR 0027 Accepted; no backend change |
+| **P8** | The full Bevy game UI | F-UI0 the nine-floor spike and budgets; F-UI1 simulation completion (building graph, vertical, andon, roles, agents, presence); F-UI2 the Bevy world (wasm, render, camera, picking, per-floor load); F-UI3 the building and assets; F-UI4 the Bevy UI framework (panels, tabs, lists, tables, schema forms, text input, modals, focus, keyboard); F-UI5 the 49-destination port and the 658-action manifest/describe flows; F-UI6 the platform bridge (auth/API/SSE/routing/prefs); F-UI7 the retained DOM client as the accessible fallback and its parity; F-UI8 tests/perf/CI; F-UI9 rollout. Effort and assumptions in §7.1 (ADR 0027). Exit gate: the spike passes the nine-floor budgets; the full UI reaches every destination; the DOM fallback preserves the a11y evidence; the contract is unchanged; ADR 0027 Accepted |
 
 **Identity is owned work, not an external prerequisite (2026-11-27).** CR-WALK-001 moves the game
 client `conveyor-game` and the host into the unit: the realm-patch ConfigMap, the manual Job and
@@ -231,41 +235,58 @@ redirect.
 preflight/CI, and the issue records the run id; the PR opens only after that verdict, per the
 repository's `CLAUDE.md`. The spike's throwaway workflow is deleted with the spike.
 
-### 7.1 The real Bevy game UI — effort (ADR 0027)
+### 7.1 The full Bevy game UI — effort (ADR 0027)
 
-The owner directed on 2026-12-02 that the real game UI is a Rust/Bevy application. The simulation
-stays `bevy_ecs`; a `render` feature (or a `walk-render` sibling) adds `bevy_render`/`bevy_winit`/
-`bevy_asset` for wasm. The DOM shell, the sheets, the forms, the tables and the a11y rule stay
-HTML (SPEC §2, §8); a full-Bevy UI is rejected. The numbers below are measured against
-`main@f072d0ecf` and the mock at #1249; they are estimates, not a spike result.
+The owner directed on 2026-12-02 that the real game UI is a **full Bevy UI** — a Sims-like game in
+which the world and the work surfaces (record sheets, lists, tables, forms, confirmations, refusals,
+the HUD, the palette, the floor directory) are rendered and driven by the Bevy application. The DOM
+client is retained as the **accessible fallback** (screen readers, keyboard, WCAG), not as the
+primary work surface. The simulation stays `bevy_ecs`; the UI and the world are wasm. The numbers
+below are measured against `main@f072d0ecf` and the mock at #1249; they are estimates, not a spike
+result.
 
 | WP | Scope | Person-weeks | Confidence |
 |---|---|---|---|
-| B-UI0 | The nine-floor spike: Bevy-render wasm vs WebGL2 vs canvas; wasm bytes, cold load, frame p50/p95, heap, CI; the ADR 0026/0027 budgets | 3–4 | Medium |
-| B-UI1 | Simulation completion: the building graph (9 floors, ~40 rooms, 56 walls, ~20 vertical links, 8 cords), vertical/stairs/lifts, andon, roles, agents, presence, projection, the §14 tests | 8–12 | Medium |
-| B-UI2 | The Bevy world app: feature/crate, wasm-bindgen, render plugins, scene, camera, flat-shaded materials, picking, animation, per-floor load/unload, DOM-overlay bridge | 10–14 | Low–medium |
-| B-UI3 | The building and assets: nine floors, rooms, desks, boards, racks, figures, stairs, lifts, cords; procedural first; glTF/PBR only on an art-direction change | 4–8 | Medium |
-| B-UI4 | Shell integration: mount the wasm, `view`/`context`, input, floor changes, sheet hand-off, fallback selection, a11y, presence hooks | 4–6 | Medium |
-| B-UI5 | Tests, performance, CI: native/wasm parity, replay, the browser world spec, the budgets, the soak, the wasm build matrix | 4–6 | Medium |
-| B-UI6 | Rollout and record: ADR/plan/runbook updates, the release receipt, the owner's acceptance | 1–2 | High |
-| **Total** | | **34–52** | Medium–low |
-| **With 20% contingency** | | **41–62** | |
+| F-UI0 | The nine-floor spike: the full Bevy UI (world + a representative work surface) vs the DOM fallback vs canvas; wasm bytes, cold load, frame p50/p95, UI frame, heap, CI, GPU | 3–4 | Medium |
+| F-UI1 | Simulation completion: building graph (9 floors, ~40 rooms, 56 walls, ~20 vertical links, 8 cords), vertical/stairs/lifts, andon, roles, agents, presence, projection, the §14 tests | 8–12 | Medium |
+| F-UI2 | The Bevy world: feature/crate, wasm-bindgen, render plugins, scene, camera, flat-shaded materials, picking, animation, per-floor load/unload | 10–14 | Low–medium |
+| F-UI3 | The building and assets: nine floors, rooms, desks, boards, racks, figures, stairs, lifts, cords; procedural first; glTF/PBR only on an art-direction change | 4–8 | Medium |
+| F-UI4 | The Bevy UI framework: parchment/wood/teal design system, panels, tabs, lists, tables, schema forms, text input/IME/clipboard, scroll, modals, focus, keyboard navigation, confirmations, refusals, toasts, zoom/contrast | 12–20 | Low–medium |
+| F-UI5 | The destination port: 49 destinations and 56 routes, the 658-action manifest gate, `actions.describe` schema forms, reads, writes, refusals, SSE, loading/empty/error/denied states, the entrance and the palette | 20–32 | Low–medium |
+| F-UI6 | The platform bridge: PKCE/token in memory, fetch + problem mapping, manifest/describe cache, SSE, routing/history, tenant/config, prefs; thin JS bridge or Rust | 4–8 | Medium |
+| F-UI7 | The accessible fallback: keep the DOM client as the accessible mode, the mode switch, parity tests for every destination, focus/keyboard/screen-reader evidence | 4–8 | Medium |
+| F-UI8 | Tests, performance, CI: native/wasm parity, replay, the browser UI spec, the budgets, the soak, the wasm build matrix, the DOM fallback suite | 8–12 | Medium |
+| F-UI9 | Rollout and record: ADR/plan/runbook updates, the release receipt, the owner's acceptance | 2–3 | High |
+| **Total** | | **75–121** | Low–medium |
+| **With 20% contingency** | | **90–145** | |
 
-**Calendars** — 8–13 months for one engineer; 6–8 months for two; 4–6 months for three (B-UI1,
-B-UI2 and B-UI3 parallel after B-UI0; the wasm/CI and the DOM boundary stay shared).
+**Calendars** — 18–30 months for one engineer; 12–18 months for two; 9–15 months for three or four
+(F-UI1/F-UI2/F-UI3 and F-UI4/F-UI5 can parallelise after F-UI0; the UI framework, the contract and
+the a11y fallback stay shared).
 
-**Comparison** — the WebGL2 adapter path is 19–28 person-weeks (spike 2–3, simulation 8–12, adapter
-3–4, assets 4–6, integration 2–3, tests 3–4); the Bevy path adds 15–24 person-weeks for the engine,
-wasm and asset pipeline. A full Bevy UI would add 26–40 and is rejected (SPEC §2/§8).
+**Comparison** — the hybrid (Bevy world + DOM sheets) is 34–52 person-weeks; the full UI adds 41–69
+for the UI framework, the 49-destination port, the platform bridge and the a11y parity. The DOM-only
+client is the current state. The full UI is the owner's target; the hybrid is the fallback if the
+spike or the UI framework fails.
 
-**Exclusions** — the DOM shell and the 49 destinations (17,539 lines, built); the backend U1–U16
-from #1246; the identity/host work (done); the mock; a PBR/glTF art budget beyond procedural
-primitives.
+**Exclusions** — the backend U1–U16 from #1246; the Leptos operator UI; the DOM fallback's rewrite
+(it is retained); a PBR/glTF art budget beyond procedural primitives; native apps; a second backend,
+table, action or event.
 
-**Assumptions that move it** — procedural geometry (glTF/PBR +4–8 weeks); the Bevy wasm stays under
-the ADR 0026 budgets; B-UI1/B-UI2/B-UI3 are staffed in parallel after B-UI0; the shell's world
-adapter is replaced, not rewritten; the CI wasm build fits the preflight budget. If B-UI0 misses
-the budgets, the WebGL2 adapter is the funded fallback and the Bevy build does not start.
+**Assumptions that move it** — a thin JS platform bridge reuses the existing auth/API/SSE logic (a
+full Rust client adds 4–8 weeks); a third-party Bevy UI crate or a small custom `bevy_ui` framework
+covers forms/tables/text input (a custom framework's high end is F-UI4's 20); procedural geometry;
+the Bevy wasm under the ADR 0026 budgets; the DOM fallback's parity is tested, not rebuilt; the 49
+destinations use a shared form/table framework, not one bespoke screen at a time.
+
+**Accessibility** — a Bevy canvas UI is not readable by a screen reader on the web today. The full UI
+is paired with the retained DOM client as the accessible mode; the mode switch and the DOM client's
+WCAG/keyboard/screen-reader evidence are P8 acceptance. Making the engine UI itself accessible
+(AccessKit/bevy_a11y web support) is not assumed; it is a separate 8–12 week research/build with an
+uncertain payoff.
+
+**Confidence** — low–medium; the UI framework and the destination port are the drivers. F-UI0 and
+F-UI4's first half re-baseline the rest.
 
 ## 8. Delivery model and the issue split
 
@@ -411,18 +432,18 @@ The inventory's proposed units (U1–U7) are the measured P7 backlog, in the ord
 | Two clients make the coverage record ambiguous | D67 and §10.5.11 keep D65 measuring `apps/web`; the walk has its own record and gate |
 | Scope creep into a second backend | the Do-Not list in the spec; any need for new surface is a stop-and-escalate, not an action |
 | The mock's fixtures or embedded pack leak into the client | explicit Do-Not; no `localStorage` programme state; a test asserts no snapshot URL is fetched by a signed-in walk |
-| Accessibility regresses under a game UI | DOM-only work surfaces; keyboard-only spec; canvas is decorative and duplicated by the floor directory |
-| The nine-floor scene exceeds the per-floor entity and render budgets | per-floor load/unload; the nine-floor spike sets the renderer budget in ADR 0026 |
-| The renderer stays a first draft | ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; ADR 0027 selects the Bevy target subject to that spike |
-| The real Bevy build is large (34–52 person-weeks; 8–13 months for one engineer) | §7.1 and ADR 0027 carry the WP ranges, calendars and assumptions; B-UI0 is first and funds only on its measured budgets; the build is issued WP by WP |
-| The simulation is a 2,450-line first slice, not the nine-floor world | B-UI1 is the critical path (building graph, vertical, andon, roles, agents, presence); the renderer cannot draw what the simulation lacks; the ECS §14 tests are the gate |
-| The Bevy wasm is multi-megabyte, CI-heavy and GPU-bound | the B-UI0 spike measures bytes, cold load, frame and heap; the wasm is a lazy asset; the `render` feature is wasm-only; wasm-opt/LTO; the WebGL2 adapter is the fallback |
-| A full-Bevy UI tempts the build into the DOM work surface | ADR 0027 rejects it; the sheets, forms, tables and a11y stay HTML (SPEC §2/§8); the browser and keyboard specs are unchanged |
-| The Bevy/Bevy asset pipeline (glTF/PBR) expands the art budget | procedural geometry first; glTF/PBR only on an explicit art-direction change; B-UI3's low end assumes procedural |
-| Bevy 0.x API and wasm-toolchain churn | pin exactly as the ECS contract does for `bevy_ecs`; an upgrade is its own issue; B-UI0 records the toolchain |
+| Accessibility regresses under a full Bevy UI | the UI is canvas and not screen-reader accessible; the **retained DOM client** is the accessible mode, with the mode switch and parity tests as P8 acceptance; engine-only a11y (AccessKit/bevy_a11y web) is not assumed |
+| The full Bevy UI is large (75–121 person-weeks; 90–145 with contingency; 18–30 months for one engineer) | §7.1 and ADR 0027 carry the WP ranges, calendars and assumptions; F-UI0 is first and funds only on its measured budgets; the build is issued WP by WP; the hybrid (34–52) is the fallback |
+| The Bevy UI framework (text input/IME/clipboard/tables/scroll/focus) is immature | F-UI4 is an early spike with a third-party crate or a small custom `bevy_ui` framework; the hybrid/DOM client is the fallback if the quality bar is not met |
+| The destination port (49 destinations, 56 routes, 658 actions) dominates the cost | F-UI5 uses one shared schema-form/table/read-write framework and ports by wing; the DOM fallback keeps the parity matrix; no bespoke screen-by-screen rewrite |
+| Two UI modes drift | one contract, one manifest/describe cache, parity tests per destination, the DOM client as the accessible reference; no second backend or decision store |
+| The Bevy wasm includes the UI and grows the bundle/CI | F-UI0 measures bytes, cold load, UI frame and heap; the wasm is a lazy asset; wasm-opt/LTO; the DOM fallback is the budget-safe path |
+| The simulation is a 2,450-line first slice, not the nine-floor world | F-UI1 is the critical path (building graph, vertical, andon, roles, agents, presence); the renderer cannot draw what the simulation lacks; the ECS §14 tests are the gate |
+| The nine-floor scene exceeds the per-floor entity and render budgets | per-floor load/unload; the nine-floor spike sets the renderer and UI budgets in ADR 0026/0027 |
+| The renderer stays a first draft | ADR 0026 measures canvas-2D, WebGL2 and Bevy-render on the nine-floor scene; ADR 0027 selects the full Bevy UI subject to that spike |
+| The Bevy asset pipeline (glTF/PBR) expands the art budget | procedural geometry first; glTF/PBR only on an explicit art-direction change; F-UI3's low end assumes procedural |
+| Bevy 0.x API and wasm-toolchain churn | pin exactly as the ECS contract does for `bevy_ecs`; an upgrade is its own issue; F-UI0 records the toolchain |
 | The DOM/Bevy boundary leaks input or focus | the `WorldView` port and the DOM floor directory remain; browser tests cover input, focus, picking and the fallback |
-| The mock drops project-room features the pack previously demonstrated | recorded in §2 and §9; the client's destinations still owe them through the parity matrix |
-| Presence has no backend | gated absent in §9; the next-session inventory names the required stream |
 
 ## 11. Verification and definition of done
 
@@ -451,10 +472,11 @@ styles; 200% zoom and 390 px width with no horizontal scroll.
 the real Bevy game UI, B-UI0 records the nine-floor budgets in ADR 0026/0027, B-UI5 proves them, and
 a miss returns to the WebGL2 fallback rather than shipping an unbudgeted wasm.
 
-**Bevy world** — the `render` feature compiles for `wasm32-unknown-unknown` in CI; the native
-simulation stays headless and lean; the wasm view matches the native frame view; the browser world
-spec covers mount, input, picking, floor changes, the DOM sheet hand-off and the fallback; the DOM
-a11y and keyboard specs are unchanged (ADR 0027).
+**The full Bevy UI** — the wasm app compiles for `wasm32-unknown-unknown` in CI; the native
+simulation stays headless and lean; the wasm view matches the native frame view; the browser UI
+spec covers the world, every destination, the schema forms, the writes and refusals, the SSE
+updates, the mode switch and the fallback; the DOM client keeps the WCAG/keyboard/screen-reader
+evidence (ADR 0027).
 
 **Docs** — `python3 docs/design/scripts/build-docs.py` and `node docs/design/scripts/check-docs.cjs`
 pass whenever a Markdown file changes.
@@ -510,8 +532,9 @@ python3 docs/design/scripts/build-docs.py && node docs/design/scripts/check-docs
 
 A second backend or decision store; SSR; a native mobile app; chat/AV; customer care; replacing the
 design pack; a public unauthenticated v1; pixel parity with the mock; retiring `apps/web` before the
-P6 gate; adding a SPEC_V2 §12 `T##` row. A **full-Bevy UI** (sheets, forms, tables or long-form
-content in `bevy_ui`) is a non-goal: the DOM work surface stays (SPEC §2/§8; ADR 0027). The only seed change is the sanctioned GEMBA-WALK
+P6 gate; adding a SPEC_V2 §12 `T##` row. A game UI that drops the **accessible DOM fallback** is a
+non-goal: the DOM client remains the screen-reader/keyboard/WCAG mode even though the primary UI is
+Bevy (ADR 0027; SPEC §8). The only seed change is the sanctioned GEMBA-WALK
 registration in the inception unit (#792); no other project's row moves.
 
 ## 14. The two-client operating model

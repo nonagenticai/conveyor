@@ -29,10 +29,12 @@ by a route, a spec and the parity instrument.
 
 ## 2. Experience model
 
-**The world is navigation; the sheets are the work.** The canvas renders the building, figures and
-state; every record, table, form, confirmation and decision is a DOM sheet with ordinary HTML
-semantics. No capability exists only in the world, and no text entry, table or long-form content is
-rendered inside the canvas or a game engine.
+**The game UI is the full Bevy UI; the DOM client is the accessible fallback.** The Bevy application
+renders the building, the figures and the state, and it also renders the work: the record sheets,
+lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory
+(ADR 0027). The retained DOM client exposes the same records and actions with ordinary HTML
+semantics as the screen-reader, keyboard and WCAG path. No capability exists only in the world;
+every capability is reachable in both modes, and the DOM fallback is not optional.
 
 - **The building** — the world is a nine-level building; the strategic → operational levels of the
   conveyor map top-down (§4.1). Strategic 2 holds the C-level and the strategy artefacts (Business
@@ -233,6 +235,12 @@ Each route file exports an array of `{walk, app, room, spec, load}` rows, where 
 parent creates all five files as empty arrays, so a delivery sibling adds rows to its own file and
 never edits a shared one.
 
+P8 adds the full Bevy client: a Rust/Bevy workspace member (the world, the UI framework and the 49
+destinations; F-UI2 decides `crates/walk-game` vs `apps/walk/rust`) compiled to wasm and loaded by
+the game host. `apps/walk` stays as the accessible fallback and the comparison; its modules and
+destinations are not deleted. The two modes share the server contract, the manifest/describe cache
+and the parity matrix, and a change to a contract updates both.
+
 Dependency rule: `destinations` may import `api`, `forms`, `shell` and `router`; `shell` may import
 `api`, `router`, `world/port`; `world/*` imports only `world/port` and pure helpers. No destination
 imports another destination. A route file may lazily load only its own wing's destination
@@ -291,23 +299,25 @@ across nine levels are exactly where it fails.
 
 - **Baseline — canvas 2D pseudo-3D** (the delivered draft). Retained as the fallback and the
   comparison vector; never deleted.
-- **Target — the Rust/Bevy world** (ADR 0027). The real game UI's world is a Bevy application
-  (`bevy_render`/`bevy_winit`/`bevy_asset`) compiled to wasm; it hosts the deterministic
-  `bevy_ecs` simulation and draws the nine-floor scene. The DOM shell, the sheets, the forms, the
-  tables and the a11y semantics stay HTML (SPEC §2, §8); the Bevy app returns input and picks and
-  never owns text entry or long-form content.
+- **Target — the full Bevy UI** (ADR 0027). The real game UI is a Bevy application
+  (`bevy_render`/`bevy_winit`/`bevy_asset` plus the UI framework) compiled to wasm; it hosts the
+  deterministic `bevy_ecs` simulation and renders the nine-floor world **and** the work surfaces:
+  record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the
+  floor directory. The DOM client is retained as the **accessible fallback** (screen readers,
+  keyboard, WCAG) and the comparison; it is not the primary work surface. The full UI is 75–121
+  person-weeks (ADR 0027).
 - **Fallback and comparison — WebGL2 adapter.** The same scene through a depth-tested WebGL2 layer
   behind the port; it remains the funded path if the Bevy wasm misses the budgets.
-- **Rejected — a full Bevy UI** (sheets/forms/tables in `bevy_ui`). It would take the DOM work
-  surface and its accessibility with it, contrary to §2 and §8, and adds 26–40 person-weeks.
+- **Accessible fallback — the DOM client.** The 49-destination HTML client stays behind a mode
+  switch and keeps the WCAG/keyboard/screen-reader evidence; it is not deleted or rewritten.
 
 ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records
 the owner direction, the scope and the effort (34–52 person-weeks). Until B-UI0 passes the budgets,
 the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.
 
-The engine rule is narrowed, not removed: `bevy_render`, `bevy_winit` and `bevy_asset` are admitted
-only behind the wasm-only `render` feature (or a `walk-render` sibling) that ADR 0027 defines; the
-native simulation crate stays a simulation, and `bevy_ui` stays out.
+The engine rule is narrowed, not removed: `bevy_render`, `bevy_winit`, `bevy_asset` and the UI
+framework are admitted only behind the wasm-only `render`/UI feature (or a `walk-render`/`walk-game`
+sibling) that ADR 0027 defines; the native simulation crate stays a simulation and has none of them.
 
 ### 6.4 State
 
@@ -325,6 +335,9 @@ native simulation crate stays a simulation, and `bevy_ui` stays out.
 
 - A sheet is one of: record, list/table, form, confirmation, refusal, history. It has a title, a
   close control, focus capture and return, and a URL that can be reloaded.
+- In the full Bevy UI the sheets, lists, tables and forms are Bevy-rendered; the same schema, effect,
+  confirmation, refusal and focus rules apply. The DOM fallback implements them with HTML. An
+  unsupported schema falls back to a labelled JSON editor in both modes.
 - The schema form renderer maps JSON Schema to labelled fields (string, number, boolean, enum, array,
   object, date-time), shows required fields and descriptions, validates before sending where the
   schema allows, and always lets the server be the authority. An unsupported construct falls back to
@@ -364,11 +377,13 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
 
 ## 8. Accessibility and responsive behaviour
 
-- Every destination, record, form and decision is reachable by keyboard alone; the skip link
-  precedes the HUD; the palette is a keyboard path to any route and action.
-- The canvas is `role="img"` with an accessible name and is not focus-trapped; a DOM floor
-  directory exposes the same nine floors, rooms and records, and a floor change is announced. No
-  information exists only in pixels, and no capability requires riding a lift or walking stairs.
+- **The DOM client is the accessible mode.** Every destination, record, form and decision is
+  reachable by keyboard, screen reader and 200% zoom there; the skip link precedes the HUD; the
+  palette is a keyboard path to any route and action. The full Bevy UI must offer the mode switch;
+  its own keyboard path and visible focus are required, but the WCAG evidence is on the DOM client.
+- The Bevy canvas is not screen-reader accessible; the DOM floor directory exposes the same nine
+  floors, rooms and records, and a floor change is announced. No information exists only in pixels,
+  and no capability requires riding a lift or walking stairs in either mode.
 - Sheets manage focus (capture, escape, return), have labelled headings and form fields, and announce
   refusals with a live region. Tables have captions and header scopes.
 - Contrast meets WCAG 2.2 AA for ink-on-paper and cream-on-wood; focus is always visible.
@@ -391,9 +406,10 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
   heap; a leaked interval or subscription is a defect.
 - Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured
   under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the
-  sign-in path's critical budget. For the Bevy world (ADR 0027), B-UI0 records the wasm bytes,
-  cold load, frame p50/p95 and heap; a miss returns to the WebGL2 fallback rather than shipping an
-  unbudgeted wasm.
+  sign-in path's critical budget. For the full Bevy UI (ADR 0027), F-UI0 records the wasm bytes
+  (world + UI), cold load, frame p50/p95, UI frame and heap; a miss returns to the hybrid (Bevy world
+  + DOM sheets) or the DOM client rather than shipping an unbudgeted wasm. The DOM fallback is a
+  lazy asset and keeps its own first-load budget.
 
 **Security**
 
@@ -497,11 +513,12 @@ transit), every room, the figures and their labels, and one moving figure. It re
 | DOM-overlay input/focus and screen-reader path | the engine must not own the work surface |
 
 ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner
-direction of 2026-12-02 makes the **Bevy-render wasm the target candidate** (ADR 0027); the WebGL2
-adapter is the fallback and the comparison, and the canvas baseline is never deleted. B-UI0 must
-pass the budgets before P8 starts; if it misses, the WebGL2 adapter is funded and the Bevy build is
-not started. The effort assessment in ADR 0027 (34–52 person-weeks, 41–62 with contingency) is the
-input to that decision, not a substitute for the measurement.
+direction of 2026-12-02 makes the **full Bevy UI** the target (ADR 0027): the world and the work
+surfaces in the engine, with the DOM client as the accessible fallback; the WebGL2 adapter and the
+canvas baseline remain the renderer fallbacks. F-UI0 must pass the budgets before P8 starts; if it
+misses, the hybrid (Bevy world + DOM sheets) or the DOM client is funded. The effort assessment in
+ADR 0027 (75–121 person-weeks, 90–145 with contingency) is the input to that decision, not a
+substitute for the measurement.
 
 ## 13. Completeness gate (two clients, no primacy)
 
@@ -517,7 +534,9 @@ The walk is complete for its audience when all of these are true and recorded:
 5. The building map (§4.1) assigns every census route to a home room on one of the nine levels.
 6. The owner signs the result as the game UI's acceptance.
 
-`apps/web` remains the operator UI; neither client is frozen or retired by this gate (ADR 0025).
+The full Bevy UI must reach every destination; the DOM client must keep the same rows and the
+WCAG/keyboard/screen-reader evidence as the accessible mode. `apps/web` remains the operator UI;
+neither client is frozen or retired by this gate (ADR 0025).
 
 ## 14. Do-Not list
 
@@ -529,7 +548,8 @@ The walk is complete for its audience when all of these are true and recorded:
   state.
 - Do not omit `Authorization`, `X-Active-Tenant`, `If-Match` or `Idempotency-Key`, or send a
   destructive action without its approval id.
-- Do not render text entry, tables or long-form content in the canvas or the game UI.
+- Do not make the full Bevy UI the only path: the DOM client remains the accessible mode. Do not
+  ship a Bevy UI whose forms, tables or text input cannot be reached by the DOM fallback.
 - Do not make walking mandatory for a capability; no building- or floor-overview camera substitutes
   for the DOM floor directory.
 - Do not invent strategy (BMC/OM/GTM), cluster or hardware reads; their rooms render the honest
