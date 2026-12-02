@@ -94,7 +94,9 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
   expect(boom).toBeGreaterThan(2.5);
   expect(boom).toBeLessThan(15.5);
 
-  // Pick a front-row desk at the viewport point the app computes for it.
+  // Pick a front-row desk at the viewport point the app computes for it. A pointer click must
+  // span frames: Bevy computes the hover map between events, so a move+down+up in one frame
+  // (Playwright's instant `mouse.click`) never registers a click on the desk.
   const room = "cellWP-103";
   const point = await page.evaluate((id) => window.__walkGame.roomScreen(id), room);
   expect(point).not.toBeNull();
@@ -102,7 +104,11 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
   expect(point!.x).toBeLessThan(canvas!.width);
   expect(point!.y).toBeGreaterThan(0);
   expect(point!.y).toBeLessThan(canvas!.height);
-  await page.mouse.click(canvas!.x + point!.x, canvas!.y + point!.y);
+  await page.mouse.move(canvas!.x + point!.x, canvas!.y + point!.y);
+  await page.waitForTimeout(100);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
   await page.waitForFunction(() => window.__walkGame.state().selected !== null);
 
   const picked = await snapshot(page);

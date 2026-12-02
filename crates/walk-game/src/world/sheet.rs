@@ -35,10 +35,21 @@ fn zone_colour(hex: &str) -> Color {
     Color::srgb(r, g, b)
 }
 
+/// Bevy's default font is the FiraMono subset, which lacks several typographic glyphs the mock
+/// uses (`·`, `−`, the curly quotes): render an ASCII equivalent rather than a tofu box.
+fn ascii(text: &str) -> String {
+    text.replace('·', "-")
+        .replace(['−', '—'], "-")
+        .replace(['’', '‘'], "'")
+        .replace(['“', '”'], "\"")
+        .replace('…', "...")
+}
+
 /// One wrapped line of UI text, full width of its panel.
 fn line(parent: &mut ChildSpawnerCommands, size: f32, colour: Color, value: impl Into<String>) {
+    let value = value.into();
     parent.spawn((
-        Text::new(value.into()),
+        Text::new(ascii(&value)),
         TextFont::from_font_size(size),
         TextColor(colour),
         TextLayout {
