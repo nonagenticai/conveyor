@@ -159,6 +159,11 @@ async fn the_family_creates_reads_lists_and_updates_under_if_match() {
 async fn in_flight_reads_one_portfolios_programmes_and_solo_projects() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // `projects.create` builds its board from the catalogue's board_template; without the
+    // seed it refuses with `409 board-template-missing`.
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
     let suffix = Uuid::now_v7().simple().to_string();
 
     let portfolio = invoke(
