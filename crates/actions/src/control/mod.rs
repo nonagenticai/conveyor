@@ -31,6 +31,8 @@ pub mod channels;
 pub mod messages;
 // #282: the tenant's decision about how one destructive action is gated.
 pub mod policies;
+// conveyor#1259 P2 (D78): the tenant's live-run presence read and its stream pointer.
+pub mod presence;
 pub mod run_create;
 pub mod runs;
 pub mod views;
