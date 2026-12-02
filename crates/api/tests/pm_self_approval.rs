@@ -287,3 +287,136 @@ async fn a_distinct_approver_is_recorded() {
 
     running.shutdown().await;
 }
+
+/// Prune the tenant to one human member, keeping `keep` (D77's waiver needs exactly one).
+async fn only_human(pg: &support::Pg, tenant_id: Uuid, keep: Uuid) {
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(tenant_id)
+        .bind(keep)
+        .execute(&pg.super_pool)
+        .await
+        .expect("prune the tenant to one human member");
+}
+
+/// `approval_policies.set` as the PM (an admin): required, human, the waiver, optional quorum.
+async fn set_waiver(
+    running: &support::Running,
+    action: &str,
+    required_decisions: Option<u16>,
+) -> (u16, Value) {
+    let mut input = json!({"action": action, "approval": "required", "self_approval": "allowed"});
+    if let Some(required) = required_decisions {
+        input["required_decisions"] = json!(required);
+    }
+    running
+        .invoke("approval_policies.set", PM, input, None, None, None)
+        .await
+}
+
+/// The decision's recorded `via` for one gate.
+async fn decision_via(pg: &support::Pg, tenant_id: Uuid, approval_id: Uuid) -> Value {
+    sqlx::query_scalar(
+        "SELECT via FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(tenant_id)
+    .bind(approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the decision's via")
+}
+
+/// D77 (SW5) — the sole human records the waiver, requests the charter gate, and decides it; the
+/// decision carries the recorded override and the gate resolves.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_sole_holder_decides_its_own_charter_gate() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    only_human(&pg, seeded.tenant_id, seeded.user_id).await;
+
+    let (status, body) = set_waiver(&running, "charter", None).await;
+    assert_eq!(status, 200, "the sole holder records the waiver: {body}");
+
+    let (_, charter_asset, charter_gate) = chartered(&running, bindings.pm).await;
+
+    let (status, body) = decide(&running, PM, charter_gate, "approve").await;
+    assert_eq!(
+        status, 200,
+        "the sole holder's own decision is accepted: {body}"
+    );
+    assert_eq!(output(&body)["status"], "approved", "{body}");
+
+    // The override is on the decision row, not only in the response.
+    let via = decision_via(&pg, seeded.tenant_id, charter_gate).await;
+    assert_eq!(via["sole_holder_waiver"], json!(true), "{via}");
+    assert_eq!(
+        asset_status(&pg, charter_asset).await,
+        "approved",
+        "the approved charter gate did not approve the charter asset"
+    );
+
+    running.shutdown().await;
+}
+
+/// D77 (SW7) — a second human makes the stored waiver inert: the same decision is refused again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_human_deactivates_the_waiver() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    only_human(&pg, seeded.tenant_id, seeded.user_id).await;
+    let (status, body) = set_waiver(&running, "charter", None).await;
+    assert_eq!(status, 200, "{body}");
+
+    // The second human joins after the waiver was recorded.
+    let reviewer = support::reviewer_id(&pg).await;
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')
+         ON CONFLICT (tenant_id, user_id) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .bind(reviewer)
+    .execute(&pg.super_pool)
+    .await
+    .expect("re-add the second human");
+
+    let (_, _, charter_gate) = chartered(&running, bindings.pm).await;
+    let (status, body) = decide(&running, PM, charter_gate, "approve").await;
+    assert_eq!(
+        status, 409,
+        "a second human must deactivate the waiver: {body}"
+    );
+    assert_eq!(
+        decision_count(&pg, seeded.tenant_id, charter_gate).await,
+        0,
+        "a refused self-approval wrote an approval_decision row"
+    );
+
+    running.shutdown().await;
+}
+
+/// D77 (SW9) — the waiver lifts the self/implementer exclusions, never the quorum: a two-decision
+/// gate stays pending after the sole human's one decision.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_quorum_is_not_waived() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    only_human(&pg, seeded.tenant_id, seeded.user_id).await;
+
+    let (status, body) = set_waiver(&running, "charter", Some(2)).await;
+    assert_eq!(status, 200, "the quorum is the policy's: {body}");
+
+    let (_, _, charter_gate) = chartered(&running, bindings.pm).await;
+    let (status, body) = decide(&running, PM, charter_gate, "approve").await;
+    assert_eq!(status, 200, "the first decision is recorded: {body}");
+    assert_eq!(
+        output(&body)["status"],
+        "pending",
+        "one approver must not resolve a two-decision gate: {body}"
+    );
+
+    // The same approver cannot be the second decision.
+    let (status, _) = decide(&running, PM, charter_gate, "approve").await;
+    assert_eq!(
+        status, 409,
+        "the same human cannot satisfy dual control twice"
+    );
+    assert_eq!(gate_status(&pg, charter_gate).await, "pending");
+
+    running.shutdown().await;
+}
