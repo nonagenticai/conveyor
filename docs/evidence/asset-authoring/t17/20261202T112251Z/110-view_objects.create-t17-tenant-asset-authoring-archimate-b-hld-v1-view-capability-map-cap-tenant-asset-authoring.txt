@@ -1,0 +1,3 @@
+# cap-tenant-asset-authoring on T17 — Business capability map
+
+Action `view_objects.create`.
