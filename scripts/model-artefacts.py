@@ -8,11 +8,21 @@ binding. The live rows are the record; this tool is their only writer and a seco
 
 Modes:
   --inventory [--out PATH]          the register-backed projects, ordered, with notation plans
+  --coverage --report [--format md|json]  the matrix: approved, backed, authored, anomalies
+  --coverage --check                the committed register agrees with the record
+  --coverage --complete             the finish line: every row satisfied, every determination
+  --coverage --live                 the live rows through the operator path (read-only)
   --check --project KEY             offline: profile kinds, endpoint rules, viewpoint, unique keys
   --plan  --project KEY             the offline check plus the live rows it would change (no writes)
   --apply --project KEY             apply through scripts/programme-record.py (writes + evidence)
   --verify --project KEY [--key K]  read the live rows back and assert the acceptance fields
   --self-test                       the offline refusals, on a throwaway fixture
+
+The manifest may carry `notation.{uml,bpmn}`: whether the design names a use-case or process
+subject, the type keys, and the cited sources. A binding whose type is neither an approved diagram
+row nor declared there is refused, and `--verify` refuses a live row whose type is not the
+binding's. The register is generated between `<!-- register:generated -->` and the end of
+`docs/plans/asset-authoring.md`; `--coverage --check` refuses a hand edit.
 
 The transport is the sanctioned operator path in `scripts/programme-record.py`: ssh to the
 control-plane host, `kubectl exec deploy/conveyor -- conveyor admin action invoke`, one evidence
@@ -54,6 +64,11 @@ APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 DELEGATION = "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
 CATEGORY = "architecture-artifact-instance"
 LINK_KINDS = ("derivation", "realization", "reuse", "dependency")
+REGISTER_DOC = ROOT / "docs" / "plans" / "asset-authoring.md"
+REGISTER_MARKER = "<!-- register:generated -->"
+DETERMINATION_LANGS = ("uml", "bpmn")
+# The six meta fields an ArchiMate/UML row must carry, and the document/entries every row needs.
+MODEL_META = ("viewpoint", "building_block", "model_id", "view_id", "graph_hash", "render_sha256")
 
 # The diagram keys the standard carries, by the notation that renders them. The standard is the
 # authority at apply time (architecture.profile_get); this map is the offline plan for a project
@@ -301,6 +316,90 @@ def check_project(key: str, profiles: Profiles) -> list[str]:
         seen_types.add(type_key)
     for binding in project.processes:
         problems += check_process(binding, project)
+    problems += check_notation(project)
+    return problems
+
+
+def approved_diagram_keys(project_id: str) -> set[str] | None:
+    """The record pack's approved typed diagram keys for a project, or None when absent.
+
+    Offline and pack-only on purpose: the declaration rule is about a binding that expands
+    the approved set, and the pack is the committed record of that set.
+    """
+    if not project_id:
+        return None
+    try:
+        arch = read_json(PACK / "architecture.json")
+        programme = read_json(PACK / "programme.json")
+    except Refusal:
+        return None
+    type_by_id = {row.get("id"): row for row in (arch.get("standard") or [])}
+    if not any(p.get("id") == project_id for p in (programme.get("projects") or [])):
+        return None
+    keys: set[str] = set()
+    for artefact in arch.get("artifacts") or []:
+        if artefact.get("status") != "approved" or artefact.get("project_id") != project_id:
+            continue
+        type_row = type_by_id.get(artefact.get("artifact_type_id")) or {}
+        kind = type_row.get("artifact_kind") or artefact.get("artifact_kind")
+        key = type_row.get("key")
+        if kind == "diagram" and key:
+            keys.add(key)
+    return keys
+
+
+def check_notation(project: Project) -> list[str]:
+    """A manifest's UML/BPMN determination, and the rule that a new type is declared.
+
+    The block is optional so an existing manifest is never forced to fabricate a judgement;
+    `--coverage --complete` requires it. When it is present the block must be complete, and a
+    binding whose type is neither an approved diagram row nor declared here is refused.
+    """
+    problems: list[str] = []
+    notation = project.manifest.get("notation")
+    declared: dict[str, list[str]] = {lang: [] for lang in DETERMINATION_LANGS}
+    if notation is not None:
+        if not isinstance(notation, dict):
+            return ["manifest.json: notation must be an object"]
+        for lang in DETERMINATION_LANGS:
+            entry = notation.get(lang)
+            if not isinstance(entry, dict):
+                problems.append(f"manifest.json: notation.{lang} is required (an object)")
+                continue
+            keys = entry.get("keys") or []
+            if not isinstance(keys, list) or any(not isinstance(k, str) for k in keys):
+                problems.append(f"manifest.json: notation.{lang}.keys must be a list of type keys")
+                keys = []
+            declared[lang] = keys
+            if entry.get("required") not in (True, False):
+                problems.append(f"manifest.json: notation.{lang}.required must be true or false")
+            sources = entry.get("sources") or []
+            if (not isinstance(sources, list)
+                    or not any(isinstance(s, str) and s.strip() for s in sources)):
+                problems.append(f"manifest.json: notation.{lang}.sources must cite a source")
+            if entry.get("required") is True and not keys:
+                problems.append(f"manifest.json: notation.{lang} is required but names no keys")
+            if entry.get("required") is False and not str(entry.get("reason") or "").strip():
+                problems.append(f"manifest.json: notation.{lang} is not required but gives no reason")
+            wrong = [k for k in keys if NOTATION_BY_KEY.get(k) != lang]
+            if wrong:
+                problems.append(f"manifest.json: notation.{lang} names non-{lang} keys {wrong}")
+    bound_types = [b.get("artifact_type_key") for b in project.bindings + project.processes]
+    declared_all = {k for keys in declared.values() for k in keys}
+    if notation is not None:
+        for lang, keys in declared.items():
+            for key in keys:
+                if key not in bound_types:
+                    problems.append(f"manifest.json: notation.{lang} declares {key!r} but no binding exists")
+        for key in bound_types:
+            if NOTATION_BY_KEY.get(key) in DETERMINATION_LANGS and key not in declared_all:
+                problems.append(f"manifest.json: binding type {key!r} is not declared in notation")
+    approved = approved_diagram_keys(str(project.manifest.get("project_id") or ""))
+    if approved is not None:
+        for key in bound_types:
+            if key not in approved and key not in declared_all:
+                problems.append(f"{key}: the binding is neither an approved diagram row nor "
+                                "declared in the manifest's notation")
     return problems
 
 
@@ -1316,12 +1415,13 @@ def verify_project(key: str, only_key: str | None) -> int:
     project = Project(key)
     live = Live(key)
     project_id = project_id_of(project, None)
+    standard = standard_by_key(live)
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
     failures = 0
     for binding in project.bindings + project.processes:
         if only_key and binding["artifact_type_key"] != only_key:
             continue
-        problems = verify_binding(live, binding, project, rows)
+        problems = verify_binding(live, binding, project, rows, standard)
         if problems:
             failures += len(problems)
             print(f"FAIL   {binding['artifact_type_key']}: " + "; ".join(problems))
@@ -1334,12 +1434,29 @@ def verify_project(key: str, only_key: str | None) -> int:
     return 0
 
 
-def verify_binding(live: Live, binding: dict, project: Project, rows: list) -> list[str]:
+def type_problems(row: dict, binding: dict, standard: dict) -> list[str]:
+    """The live row's type must be the standard's row for the binding's key.
+
+    A supersede copies the prior row's type id and `artifacts_update` cannot correct it, so a
+    colliding authoring_key would otherwise keep the wrong type and verify would not notice.
+    """
+    expected = standard.get(binding.get("artifact_type_key"))
+    if expected is None:
+        return [f"type {binding.get('artifact_type_key')!r} is not in the live standard"]
+    if row.get("artifact_type_id") != expected.get("id"):
+        return [f"the row's artifact_type_id {row.get('artifact_type_id')!r} is not "
+                f"{binding.get('artifact_type_key')!r} ({expected.get('id')!r})"]
+    return []
+
+
+def verify_binding(live: Live, binding: dict, project: Project, rows: list,
+                   standard: dict) -> list[str]:
     key = binding["artifact_type_key"]
     problems: list[str] = []
     row = find_artefact(rows, binding)
     if row is None:
         return [f"no artefact with authoring_key {binding['authoring_key']!r}"]
+    problems += type_problems(row, binding, standard)
     if row.get("status") != "approved":
         problems.append(f"status is {row.get('status')!r}, not approved")
     others = [r for r in rows if r.get("artifact_type_id") == row.get("artifact_type_id")
@@ -1414,66 +1531,344 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list) -> l
     return problems
 
 
-# ── inventory ───────────────────────────────────────────────────────────────────────────
+# ── coverage ───────────────────────────────────────────────────────────────────────────
+
+
+def classify_rows(artefacts: list, type_by_id: dict, links: list | None = None) -> dict:
+    """Approved diagram rows, split by what the register can and cannot model.
+
+    The row's own `artifact_kind` is not the test: three approved business_capability_map rows
+    carry a row kind other than "diagram", and filtering on it hid them (measured 2026-12-02).
+    `links` is the record's edge list; None means the source did not carry edges (the live read),
+    so the link term is not asserted rather than assumed false.
+    """
+    linked: set = set()
+    for edge in links or []:
+        if edge.get("kind") in ("derivation", "realization"):
+            linked.add(edge.get("from_artifact_id"))
+            linked.add(edge.get("to_artifact_id"))
+    out = {"typed": [], "null_type": [], "projectless": [], "unclassified": []}
+    for artefact in artefacts:
+        if artefact.get("status") != "approved":
+            continue
+        type_row = type_by_id.get(artefact.get("artifact_type_id")) or {}
+        kind = type_row.get("artifact_kind") or artefact.get("artifact_kind")
+        if kind != "diagram":
+            continue
+        key = type_row.get("key")
+        item = {"id": artefact.get("id"), "title": artefact.get("title") or "",
+                "project_id": artefact.get("project_id"), "key": key,
+                "meta": artefact.get("meta") or {},
+                "document_id": artefact.get("document_id"),
+                "entries": artefact.get("entries") or [],
+                "linked": True if links is None else artefact.get("id") in linked}
+        if not artefact.get("project_id"):
+            out["projectless"].append(item)
+        elif not key:
+            out["null_type"].append(item)
+        elif key not in NOTATION_BY_KEY:
+            out["unclassified"].append(item)
+        else:
+            out["typed"].append(item)
+    return out
+
+
+def row_backed(row: dict) -> bool:
+    """The same acceptance `verify_binding` asserts, over a row's stored metadata.
+
+    The model branch includes the derivation/realization link `verify_binding` requires; the BPMN
+    branch returns before that check, exactly as verification does.
+    """
+    meta = row.get("meta") or {}
+    if row.get("key") == "process_flow" or meta.get("renderer") == "none":
+        return (meta.get("renderer") == "none" and bool(str(meta.get("process_id") or "").strip())
+                and bool(str(meta.get("procedure_id") or "").strip()) and bool(row.get("entries")))
+    return (bool(row.get("document_id"))
+            and all(str(meta.get(field) or "").strip() for field in MODEL_META)
+            and bool(row.get("entries")) and bool(row.get("linked", True)))
+
+
+def project_source_dir(project_key: str, repo_root: Path) -> Path | None:
+    root = repo_root / "docs" / "architecture"
+    if not root.exists():
+        return None
+    return next((p for p in root.iterdir()
+                 if p.is_dir() and p.name.lower() == str(project_key).lower()), None)
+
+
+def authored_state(project_key: str, repo_root: Path) -> tuple[set, dict | None, str]:
+    """The repo's authored keys, the manifest's notation block, and the manifest's state."""
+    directory = project_source_dir(project_key, repo_root)
+    manifest_path = (directory / "manifest.json") if directory else None
+    if manifest_path is None or not manifest_path.exists():
+        return set(), None, "missing"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set(), None, "unreadable"
+    keys: set = set()
+    for entry in (manifest.get("artefacts") or []) + (manifest.get("processes") or []):
+        try:
+            binding = json.loads((directory / entry).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if binding.get("artifact_type_key"):
+            keys.add(binding["artifact_type_key"])
+    notation = manifest.get("notation")
+    return keys, (notation if isinstance(notation, dict) else None), "ok"
+
+
+def evidence_present(project_key: str, repo_root: Path) -> bool:
+    directory = repo_root / "docs" / "evidence" / "asset-authoring" / str(project_key).lower()
+    return directory.is_dir() and any(p.is_file() for p in directory.rglob("*"))
+
+
+def coverage_matrix(arch: dict, programme: dict, *, repo_root: Path = ROOT) -> dict:
+    type_by_id = {row.get("id"): row for row in (arch.get("standard") or [])}
+    classes = classify_rows(arch.get("artifacts") or [], type_by_id, arch.get("links"))
+    by_project: dict = {}
+    for item in classes["typed"]:
+        by_project.setdefault(item["project_id"], []).append(item)
+    projects = {p.get("id"): p for p in (programme.get("projects") or [])}
+    for project_id in by_project:
+        if project_id not in projects:
+            projects[project_id] = {"key": f"<unknown:{project_id}>", "status": "unknown",
+                                    "name": "project not in the pack's programme", "id": project_id}
+    rows = []
+    satisfied_by_project: dict = {}
+    for project_id, project in projects.items():
+        items = by_project.get(project_id, [])
+        approved = sorted({item["key"] for item in items})
+        backed = sorted({item["key"] for item in items if row_backed(item)})
+        authored, determination, manifest_state = authored_state(project.get("key") or "", repo_root)
+        evidenced = evidence_present(project.get("key") or "", repo_root)
+        satisfied = set(backed) | (authored if evidenced else set())
+        satisfied_by_project[project_id] = satisfied
+        rows.append({
+            "project_key": project.get("key") or "", "project_id": project_id,
+            "name": project.get("name") or "", "status": project.get("status") or "",
+            "approved": approved, "backed": backed,
+            "outstanding": [key for key in approved if key not in satisfied],
+            "authored": sorted(authored), "manifest_state": manifest_state,
+            "evidenced": evidenced, "determination": determination,
+        })
+    rows.sort(key=lambda row: (0 if row["project_key"] == "T19F" else
+                               1 if row["project_key"] == "GEMBA-WALK" else
+                               2 if row["status"] == "active" else 3, row["project_key"]))
+    typed = classes["typed"]
+
+    def in_place(item) -> bool:
+        return item["key"] in satisfied_by_project.get(item["project_id"], set())
+
+    totals = {
+        "typed": len(typed),
+        "backed": sum(1 for item in typed if row_backed(item)),
+        "satisfied": sum(1 for item in typed if in_place(item)),
+        "outstanding": sum(1 for item in typed if not in_place(item)),
+        "null_type": len(classes["null_type"]),
+        "projectless": len(classes["projectless"]),
+        "unclassified": len(classes["unclassified"]),
+        "projects": len(rows),
+        "projects_outstanding": sum(1 for row in rows if row["outstanding"]),
+        "determinations_recorded": sum(1 for row in rows if row["determination"] is not None),
+        "determinations_missing": sum(1 for row in rows if row["approved"] and row["determination"] is None),
+        "authored": sum(1 for row in rows if row["authored"]),
+        "evidenced": sum(1 for row in rows if row["evidenced"]),
+    }
+    return {"generated_at": arch.get("generated_at"), "totals": totals, "rows": rows,
+            "anomalies": {name: classes[name] for name in ("null_type", "projectless", "unclassified")}}
+
+
+def determination_label(notation: dict | None) -> str:
+    if not notation:
+        return "missing"
+    parts = []
+    for lang in DETERMINATION_LANGS:
+        entry = notation.get(lang) or {}
+        if entry.get("required"):
+            parts.append(f"{lang}: required ({', '.join(entry.get('keys') or [])})")
+        else:
+            parts.append(f"{lang}: not required")
+    return "; ".join(parts)
+
+
+def register_block(matrix: dict) -> str:
+    t = matrix["totals"]
+    rows = matrix["rows"]
+    lines = [
+        f"Generated from the record pack at {matrix['generated_at']} by "
+        "`scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's "
+        "approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the "
+        "design names a use-case or process subject). Order: the pilot (T19F), the game project "
+        "(GEMBA-WALK), the active projects, then the closed ones in programme order.",
+        "",
+        f"**Approved diagrams: {t['typed']} typed in place (+{t['projectless']} project-less) — "
+        f"{t['backed']} backed in the pack, {t['satisfied']} satisfied (backed or "
+        f"authored+evidenced), {t['outstanding']} outstanding; {t['null_type']} legacy "
+        f"null-type.** "
+        f"Projects: {t['projects']} ({t['projects_outstanding']} with work outstanding); "
+        f"{t['authored']} authored, {t['evidenced']} evidenced; "
+        f"{t['determinations_recorded']} with a recorded determination "
+        f"({t['determinations_missing']} missing).",
+        "",
+        "| # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | "
+        "Backed (pack) | Determination |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for index, row in enumerate(rows, start=1):
+        approved = ", ".join(row["approved"]) or "— (none)"
+        if row.get("manifest_state") == "unreadable":
+            authored = "unreadable"
+        else:
+            authored = f"{len(row['authored'])}/{len(row['approved'])}" if row["approved"] else "—"
+        evidenced = "yes" if row["evidenced"] else "—"
+        backed = f"{len(row['backed'])}/{len(row['approved'])}" if row["approved"] else "—"
+        lines.append(f"| {index} | {row['project_key']} — {row['name']} | {row['status']} | "
+                     f"`{row['project_id']}` | {approved} | {authored} | {evidenced} | {backed} | "
+                     f"{determination_label(row['determination'])} |")
+    anomalies = matrix["anomalies"]
+    lines += ["", "### Anomalies — named, never silently skipped", ""]
+    lines.append(f"**Null-type approved diagrams ({len(anomalies['null_type'])})** — no standard "
+                 "type, so no model can bind them; the typed duplicate on the same project carries "
+                 "the modelling obligation. Disposition: named to `programme-architect` (Unit 1).")
+    lines += ["", "| Row | Title | Project |", "|---|---|---|"]
+    for item in anomalies["null_type"]:
+        lines.append(f"| `{item['id']}` | {item['title']} | `{item['project_id']}` |")
+    lines += ["", f"**Project-less approved diagrams ({len(anomalies['projectless'])})** — the "
+              "harness is project-scoped, so these cannot be applied; named to "
+              "`programme-architect` (Unit 1).", "", "| Row | Title | Type |", "|---|---|---|"]
+    for item in anomalies["projectless"]:
+        lines.append(f"| `{item['id']}` | {item['title']} | {item['key'] or '— (no type)'} |")
+    if anomalies["unclassified"]:
+        lines += ["", f"**Unclassified keys ({len(anomalies['unclassified'])})** — a standard "
+                  "diagram type absent from the notation map:", ""]
+        for item in anomalies["unclassified"]:
+            lines.append(f"- `{item['id']}` — {item['title']} ({item['key']})")
+    zero = [row for row in rows if not row["approved"]]
+    if zero:
+        lines += ["", f"**Projects with no approved diagrams ({len(zero)}):** " +
+                  "; ".join(f"{row['project_key']} ({row['status']})" for row in zero) + "."]
+    unreadable = [row for row in rows if row.get("manifest_state") == "unreadable"]
+    if unreadable:
+        lines += ["", f"**Manifests unreadable ({len(unreadable)}):** " +
+                  "; ".join(row["project_key"] for row in unreadable) + "."]
+    return "\n".join(lines) + "\n"
+
+
+def compose_register(existing: str | None, block: str) -> str:
+    """Keep the hand-written prose; replace only the generated block after the marker.
+
+    A document without the marker is appended to, never truncated: the prose above a missing
+    marker is the lane's, and a generator that wipes it is the failure this function prevents.
+    """
+    if existing and REGISTER_MARKER in existing:
+        return existing.split(REGISTER_MARKER, 1)[0] + REGISTER_MARKER + "\n\n" + block
+    if existing:
+        return existing.rstrip("\n") + "\n\n" + REGISTER_MARKER + "\n\n" + block
+    return REGISTER_MARKER + "\n\n" + block
+
+
+def coverage_report(fmt: str, out_path: Path | None) -> int:
+    matrix = coverage_matrix(read_json(PACK / "architecture.json"),
+                             read_json(PACK / "programme.json"))
+    if fmt == "json":
+        text = json.dumps(matrix, indent=2, sort_keys=True) + "\n"
+    else:
+        text = register_block(matrix)
+    if out_path:
+        if fmt == "md":
+            existing = out_path.read_text(encoding="utf-8") if out_path.exists() else None
+            out_path.write_text(compose_register(existing, text), encoding="utf-8")
+        else:
+            out_path.write_text(text, encoding="utf-8")
+        print(f"coverage: {matrix['totals']['typed']} typed, {matrix['totals']['backed']} backed "
+              f"-> {out_path}")
+    else:
+        print(text, end="")
+    return 0
+
+
+def register_problems(actual: str, matrix: dict) -> list[str]:
+    expected = compose_register(actual, register_block(matrix))
+    if expected == actual:
+        return []
+    for number, (want, got) in enumerate(zip(expected.splitlines(), actual.splitlines()), start=1):
+        if want != got:
+            return [f"line {number}: expected {want!r}, found {got!r}"]
+    return [f"the register has {len(actual.splitlines())} lines, the generated one "
+            f"{len(expected.splitlines())}"]
+
+
+def coverage_check(path: Path = REGISTER_DOC) -> int:
+    matrix = coverage_matrix(read_json(PACK / "architecture.json"),
+                             read_json(PACK / "programme.json"))
+    try:
+        actual = path.read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"FAIL: cannot read {path}: {error}", file=sys.stderr)
+        return 1
+    problems = register_problems(actual, matrix)
+    if problems:
+        print(f"FAIL: the register disagrees with the record at {problems[0]}", file=sys.stderr)
+        print(f"FAIL: regenerate it with `python3 scripts/model-artefacts.py --coverage "
+              f"--report --format md --out {path}`, never by hand", file=sys.stderr)
+        return 1
+    print(f"coverage: the register matches the record ({matrix['totals']['typed']} typed, "
+          f"{matrix['totals']['backed']} backed)")
+    return 0
+
+
+def coverage_complete() -> int:
+    matrix = coverage_matrix(read_json(PACK / "architecture.json"),
+                             read_json(PACK / "programme.json"))
+    failures: list[str] = []
+    for row in matrix["rows"]:
+        if row["approved"] and row["determination"] is None:
+            failures.append(f"{row['project_key']}: no recorded UML/BPMN determination")
+        for key in row["outstanding"]:
+            failures.append(f"{row['project_key']}: {key} is neither backed nor authored+evidenced")
+    if failures:
+        for failure in failures:
+            print(f"FAIL: {failure}", file=sys.stderr)
+        return 1
+    t = matrix["totals"]
+    print(f"coverage complete: {t['typed']} typed rows satisfied; {t['null_type']} null-type and "
+          f"{t['projectless']} project-less rows named; {t['determinations_recorded']} determinations")
+    return 0
+
+
+def coverage_live() -> int:
+    """The live read: what each project's rows say now, through the sanctioned operator path.
+
+    Read-only. It needs the transport (`CONVEYOR_SSH_KEY`, `CONVEYOR_HOST`); it is the live
+    truth the pack lags, never a substitute for `--verify`'s render and procedure probes.
+    """
+    programme = read_json(PACK / "programme.json")
+    profile = record("architecture.profile_get", {}).get("read") or {}
+    type_by_id = {row["id"]: row for row in (profile.get("standard") or [])}
+    rows = []
+    for project in programme.get("projects") or []:
+        artefacts = record("architecture.artifacts_list",
+                           {"project_id": project.get("id")}).get("read") or {}
+        classes = classify_rows(artefacts.get("items") or [], type_by_id)
+        rows.append({"project_key": project.get("key"),
+                     "typed": sorted({item["key"] for item in classes["typed"]}),
+                     "backed": sorted({item["key"] for item in classes["typed"] if row_backed(item)}),
+                     "null_type": len(classes["null_type"])})
+    print(json.dumps({"source": "live", "projects": rows}, indent=2, sort_keys=True))
+    return 0
 
 
 def inventory(out_path: Path | None) -> int:
-    arch = read_json(PACK / "architecture.json")
-    programme = read_json(PACK / "programme.json")
-    projects = {p.get("id"): p for p in (programme.get("projects") or [])}
-    type_by_id = {row.get("id"): row for row in (arch.get("standard") or [])}
-    approved: dict[str, set[str]] = {}
-    projectless = 0
-    for artefact in arch.get("artifacts") or []:
-        if artefact.get("artifact_kind") != "diagram" or artefact.get("status") != "approved":
-            continue
-        project_id = artefact.get("project_id")
-        if not project_id:
-            projectless += 1
-            continue
-        key = (type_by_id.get(artefact.get("artifact_type_id")) or {}).get("key")
-        if key:
-            approved.setdefault(project_id, set()).add(key)
-    rows = []
-    for project_id, keys in approved.items():
-        project = projects.get(project_id)
-        if not project:
-            continue
-        order = 0 if project.get("key") == "T19F" else 1 if project.get("key") == "GEMBA-WALK" \
-            else 2 if project.get("status") == "active" else 3
-        notation: dict[str, list[str]] = {}
-        for diagram_key in sorted(keys):
-            notation.setdefault(NOTATION_BY_KEY.get(diagram_key, "archimate"), []).append(diagram_key)
-        rows.append((order, project.get("key") or "", project_id, project.get("name") or "",
-                     project.get("status") or "", notation))
-    rows.sort(key=lambda row: (row[0], row[1]))
-    lines = [
-        f"Generated from the record pack at {arch.get('generated_at')} by "
-        "`scripts/model-artefacts.py --inventory`. One row is one unit: the project's approved "
-        "diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design "
-        "names a use-case or process subject). Order: the pilot (T19F), the game project "
-        "(GEMBA-WALK), the active projects, then the closed ones in programme order.",
-        "",
-        f"Register-backed projects: **{len(rows)}** "
-        f"({sum(1 for r in rows if r[4] == 'active')} active, "
-        f"{sum(1 for r in rows if r[4] == 'closed')} closed). "
-        f"{projectless} approved diagram row(s) carry no project and are named to "
-        "`programme-architect`.",
-        "",
-        "| # | Project | Status | Project id | Approved diagram keys | Notation plan |",
-        "|---|---|---|---|---|---|",
-    ]
-    for index, (_, project_key, project_id, name, status, notation) in enumerate(rows, start=1):
-        plan = "; ".join(f"{language}: {', '.join(sorted(keys))}"
-                         for language, keys in sorted(notation.items()))
-        lines.append(f"| {index} | {project_key} — {name} | {status} | `{project_id}` | "
-                     f"{', '.join(sorted(k for keys in notation.values() for k in keys))} | {plan} |")
-    text = "\n".join(lines) + "\n"
+    matrix = coverage_matrix(read_json(PACK / "architecture.json"),
+                             read_json(PACK / "programme.json"))
+    block = register_block(matrix)
     if out_path:
-        out_path.write_text(text, encoding="utf-8")
-        print(f"inventory: {len(rows)} projects -> {out_path}")
+        existing = out_path.read_text(encoding="utf-8") if out_path.exists() else None
+        out_path.write_text(compose_register(existing, block), encoding="utf-8")
+        print(f"inventory: {matrix['totals']['projects']} projects -> {out_path}")
     else:
-        print(text)
+        print(block, end="")
     return 0
 
 
@@ -1530,6 +1925,114 @@ def self_test() -> int:
             print("FAIL: find_artefact did not prefer the live head over a superseded row",
                   file=sys.stderr)
             return 1
+        # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
+        standard = [
+            {"id": "t-diagram", "key": "solution_concept", "artifact_kind": "diagram"},
+            {"id": "t-bpmn", "key": "process_flow", "artifact_kind": "diagram"},
+            {"id": "t-catalog", "key": "requirements_catalog", "artifact_kind": "catalog"},
+        ]
+        model_meta = {"viewpoint": "Solution Concept", "building_block": "ArchiMate 3.2",
+                      "model_id": "m", "view_id": "v", "graph_hash": "g", "render_sha256": "r"}
+
+        def coverage_row(row_id, type_id, project="p1", meta=None, entries=(1,),
+                         row_kind="catalog"):
+            return {"id": row_id, "title": row_id, "artifact_type_id": type_id,
+                    "project_id": project, "status": "approved", "meta": meta or {},
+                    "document_id": "doc", "entries": list(entries), "artifact_kind": row_kind}
+
+        classes = classify_rows([
+            coverage_row("typed", "t-diagram", meta=model_meta),
+            coverage_row("hidden", "t-diagram", meta=model_meta),
+            coverage_row("null", None, row_kind="diagram"),
+            coverage_row("free", "t-diagram", project=None),
+            coverage_row("bpmn", "t-bpmn", meta={"renderer": "none", "process_id": "p",
+                                                 "procedure_id": "q"}),
+            coverage_row("catalog", "t-catalog"),
+        ], {row["id"]: row for row in standard},
+            [{"from_artifact_id": "typed", "to_artifact_id": "x", "kind": "derivation"}])
+        if len(classes["typed"]) != 3:
+            print(f"FAIL: coverage typed rows {len(classes['typed'])} != 3 "
+                  "(the row kind must not filter)", file=sys.stderr)
+            return 1
+        if len(classes["null_type"]) != 1 or len(classes["projectless"]) != 1:
+            print("FAIL: coverage did not surface the null-type/project-less rows", file=sys.stderr)
+            return 1
+        if not row_backed({"key": "solution_concept", "meta": model_meta, "document_id": "d",
+                           "entries": [1]}):
+            print("FAIL: the model backing predicate refused a complete row", file=sys.stderr)
+            return 1
+        if row_backed({"key": "solution_concept", "meta": {**model_meta, "graph_hash": ""},
+                       "document_id": "d", "entries": [1]}):
+            print("FAIL: the model backing predicate accepted a row with no graph_hash",
+                  file=sys.stderr)
+            return 1
+        if not row_backed({"key": "process_flow", "meta": {"renderer": "none", "process_id": "p",
+                                                           "procedure_id": "q"}, "entries": [1]}):
+            print("FAIL: the BPMN backing predicate refused a procedure-backed row", file=sys.stderr)
+            return 1
+        if row_backed({"key": "process_flow", "meta": {"renderer": "none", "process_id": "p"},
+                       "entries": [1]}):
+            print("FAIL: the BPMN backing predicate accepted a row with no procedure_id",
+                  file=sys.stderr)
+            return 1
+        if row_backed({"key": "solution_concept", "meta": model_meta, "document_id": "d",
+                       "entries": [1], "linked": False}):
+            print("FAIL: the model backing predicate accepted a row with no "
+                  "derivation/realization link", file=sys.stderr)
+            return 1
+        by_id = {item["id"]: item for item in classes["typed"]}
+        if not row_backed(by_id["typed"]) or row_backed(by_id["hidden"]):
+            print("FAIL: coverage did not apply the derivation/realization link term",
+                  file=sys.stderr)
+            return 1
+        if not type_problems({"artifact_type_id": "other"},
+                             {"artifact_type_key": "solution_concept"},
+                             {"solution_concept": {"id": "t-diagram"}}):
+            print("FAIL: the type guard accepted a row of a different type", file=sys.stderr)
+            return 1
+        # A UML/BPMN binding type that the manifest does not declare is refused, and so is a
+        # declared key with no binding. ArchiMate bindings need no declaration.
+        class Stub:
+            pass
+
+        stub = Stub()
+        stub.manifest = {"project_id": "p1", "notation": {
+            "uml": {"required": False, "keys": [], "sources": ["x"], "reason": "no actor"},
+            "bpmn": {"required": False, "keys": [], "sources": ["x"], "reason": "no process"}}}
+        stub.bindings = [{"artifact_type_key": "business_use_case", "_path": Path("u.json")}]
+        stub.processes = []
+        problems = check_notation(stub)
+        if not any("not declared in notation" in p for p in problems):
+            print(f"FAIL: check_notation accepted an undeclared UML binding type: {problems}",
+                  file=sys.stderr)
+            return 1
+        stub.manifest["notation"]["uml"] = {"required": True, "keys": ["business_use_case"],
+                                            "sources": ["x"]}
+        stub.bindings = []
+        problems = check_notation(stub)
+        if not any("declares 'business_use_case' but no binding exists" in p for p in problems):
+            print(f"FAIL: check_notation accepted a declared key with no binding: {problems}",
+                  file=sys.stderr)
+            return 1
+        # The register check accepts its own generated document and refuses a tampered one.
+        matrix = coverage_matrix(
+            {"standard": standard, "generated_at": "now",
+             "artifacts": [coverage_row("typed", "t-diagram", meta=model_meta)]},
+            {"projects": [{"id": "p1", "key": "P1", "name": "P1", "status": "active"}]},
+            repo_root=root)
+        register = root / "register.md"
+        register.write_text(compose_register(None, register_block(matrix)), encoding="utf-8")
+        if register_problems(register.read_text(encoding="utf-8"), matrix):
+            print("FAIL: the register check refused its own generated document", file=sys.stderr)
+            return 1
+        tampered = register.read_text(encoding="utf-8").replace("1 backed", "0 backed")
+        if not register_problems(tampered, matrix):
+            print("FAIL: the register check accepted a tampered register", file=sys.stderr)
+            return 1
+        if not compose_register("prose\n", register_block(matrix)).startswith(
+                "prose\n\n" + REGISTER_MARKER):
+            print("FAIL: compose_register truncated a marker-less document", file=sys.stderr)
+            return 1
     print("self-test: ok")
     return 0
 
@@ -1574,13 +2077,23 @@ def plan_project(key: str, project_id: str | None) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    mode = parser.add_mutually_exclusive_group(required=True)
+    mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--inventory", action="store_true")
-    mode.add_argument("--check", action="store_true")
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--apply", action="store_true")
     mode.add_argument("--verify", action="store_true")
     mode.add_argument("--self-test", action="store_true")
+    parser.add_argument("--coverage", action="store_true",
+                        help="the coverage mode; combine with --report, --check, --complete or --live")
+    parser.add_argument("--check", action="store_true",
+                        help="the offline check with --project; the register consistency check "
+                             "with --coverage")
+    parser.add_argument("--report", action="store_true", help="with --coverage: print the matrix")
+    parser.add_argument("--complete", action="store_true",
+                        help="with --coverage: assert the programme's finish line")
+    parser.add_argument("--live", action="store_true",
+                        help="with --coverage: read the live rows through the operator path")
+    parser.add_argument("--format", choices=("md", "json"), default="md")
     parser.add_argument("--project")
     parser.add_argument("--key")
     parser.add_argument("--project-id")
@@ -1588,10 +2101,31 @@ def main() -> int:
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
+        if args.coverage:
+            if any((args.inventory, args.plan, args.apply, args.verify, args.self_test)):
+                parser.error("--coverage is a mode of its own")
+            if args.project or args.key or args.project_id or args.approval_id:
+                parser.error("--coverage is project-agnostic; drop --project/--key/--project-id/"
+                             "--approval-id")
+            actions = [name for name, flag in (("--report", args.report), ("--check", args.check),
+                                               ("--complete", args.complete),
+                                               ("--live", args.live)) if flag]
+            if len(actions) > 1:
+                parser.error("choose one coverage action: --report, --check, --complete or --live")
+            if args.check:
+                return coverage_check(args.out or REGISTER_DOC)
+            if args.complete:
+                return coverage_complete()
+            if args.live:
+                return coverage_live()
+            return coverage_report(args.format, args.out)
         if args.self_test:
             return self_test()
         if args.inventory:
             return inventory(args.out)
+        if not any((args.check, args.plan, args.apply, args.verify)):
+            parser.error("choose a mode: --inventory, --coverage, --check, --plan, --apply, "
+                         "--verify or --self-test")
         if not args.project:
             parser.error("--project is required for this mode")
         if args.check:
@@ -1609,6 +2143,9 @@ def main() -> int:
                                  project_id=args.project_id)
         if args.verify:
             return verify_project(args.project, args.key)
+    except RecorderError as error:
+        print(f"FAIL: {error}", file=sys.stderr)
+        return 1
     except Refusal as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
