@@ -106,6 +106,42 @@ game stays on the JS client and the Bevy build stops. Nothing in this ADR's simu
 no-renderer-dependency-ahead-of-decision rules is weakened; the dependency admission is now the
 sibling crate `crates/walk-game` in the ECS §2 contract.
 
+## Amendment — the F-UI0 spike exception (2026-12-02)
+
+Decision 6 said no renderer dependency is admitted ahead of the decision. F-UI0 cannot be measured
+without the game crate building — the wasm **is** the subject of the measurement — so the exception
+is recorded here, narrowly and with its end condition:
+
+- `crates/walk-game` admits `bevy_render`, `bevy_winit`, `bevy_asset` and the UI framework **for the
+  F-UI0 spike only**, as a wasm-target-gated dependency
+  (`[target.'cfg(target_arch = "wasm32")'.dependencies]`). The native simulation build is unchanged
+  and still links no renderer.
+- The admission ends with F-UI0: a No-Go deletes the crate (the spike is throwaway) and the JS
+  client stays; a Go keeps it and this ADR moves the selection to Accepted with the measured numbers.
+- The feature set is read from the resolved 0.20.1 sources, never guessed. The first browser smoke
+  (2026-12-02) mounted the wasm on the reference M4 Pro: canvas 1280×720, WebGL2 via ANGLE Metal,
+  and found the one defect then fixed — default `Camera3d` tonemapping needs `tonemapping_luts`.
+
+### F-UI0 pre-registration (proposed; the owner signs before the run)
+
+The protocol is SPEC §12: the same nine-floor reference scene, five cold runs, median with min–max,
+4× CPU throttling and Slow 4G for load metrics, headed on the reference M4 Pro under the browser
+lease. A software adapter's frames (SwiftShader) are not product evidence.
+
+| Metric | Severity | Proposed ceiling | Basis |
+|---|---|---|---|
+| wasm bytes, gzip (world + UI) | Gate | ≤ 6.0 MB | lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build is **14.5 MB**, so the ceiling forces feature pruning, not a rubber stamp |
+| request count for the wasm + glue | Gate | ≤ 6 | the JS baseline is 9 requests for 24 KB; the artifact adds wasm + JS |
+| cold load → first interactive (4× CPU, Slow 4G) | Gate | ≤ 4 000 ms | the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU |
+| steady frame p50 / p95 at the reference scene | Gate | ≤ 16.9 ms / ≤ 33 ms | the baseline is vsync-capped 16.7/16.8; p95 at two frames allows two dropped frames, never a stutter loop |
+| long tasks after the first two frames | Gate | 0 over 50 ms | the baseline has 0 |
+| heap after 5 min and after 20 floor changes | Gate | ≤ 1.5× first-load heap | SPEC §9 |
+| CI cold release build + bindgen | Record | ≤ 40 min cold; ≤ 10 min cached | plan §7.1's 20–40 min estimate |
+| browser requirement | Record | WebGL2; no WebGPU requirement | the mock already requires WebGL2 |
+
+A miss on any Gate row is a **No-Go**: the JS client stays and the Bevy build stops. The first
+smoke above is a first number, not the protocol; the five-run protocol is the gate.
+
 ## Links
 
 ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) ·
