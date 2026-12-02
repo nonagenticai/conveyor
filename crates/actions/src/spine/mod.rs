@@ -876,12 +876,15 @@ pub struct InFlightPageOut {
     pub next_cursor: Option<String>,
 }
 
-/// `portfolio.in_flight` — the shared page envelope, no filters.
+/// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightIn {
     /// The shared pagination envelope.
     #[serde(flatten)]
     pub page: PageIn,
+    /// The portfolio whose members are read; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
 }
 
 /// A tranche as `tranches.*` returns it.
@@ -2582,9 +2585,9 @@ async fn project_dependencies_list(
 async fn portfolio_in_flight(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    _input: InFlightIn,
+    input: InFlightIn,
 ) -> Result<InFlightPageOut, ActionError> {
-    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, None)
+    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(InFlightPageOut {

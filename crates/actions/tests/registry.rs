@@ -145,7 +145,9 @@ use serde_json::{Value, json};
 /// **#1213 adds 1 internal**: `architecture.waivers_list` — the waiver register's read. 658 → 659.
 /// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
 /// retired against its typed replacement. 659 → 660.
-const EXPECTED: [&str; 660] = [
+/// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
+/// portfolio. 660 → 664.
+const EXPECTED: [&str; 664] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -562,6 +564,10 @@ const EXPECTED: [&str; 660] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "portfolios.create",
+    "portfolios.get",
+    "portfolios.list",
+    "portfolios.update",
     "positions.chain",
     "positions.chart",
     "positions.close",
@@ -919,9 +925,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
     // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
     // external stays 25.
-    // Measured at the merged head: 660 actions, 635 internal + 25 external. The action dump
+    // #1257 (U8) adds the four `portfolios.*` actions (internal): 635 -> 639; external stays 25.
+    // Measured at the merged head: 664 actions, 639 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (635, 25));
+    assert_eq!((internal, external), (639, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

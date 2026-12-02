@@ -1679,6 +1679,23 @@ async fn seed_parity_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+async fn seed_parity_portfolio(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let suffix = Uuid::now_v7().simple().to_string();
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(format!("parity-{suffix}"))
+    .bind(format!("Parity portfolio {suffix}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert portfolio");
+    tx.commit().await.expect("commit");
+    id
+}
+
 async fn seed_parity_wbs(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
     let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
     let id: Uuid = sqlx::query_scalar(
@@ -2937,6 +2954,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "project_dependencies.list" => {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("project_dependencies.list", p);
+        }
+        "portfolios.get" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.get", p);
+        }
+        "portfolios.update" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.update", p);
         }
         "portfolio.in_flight" => {
             // An empty set: the tenant's configured in-flight status matches no project, so
@@ -8957,6 +8982,30 @@ fn spine_samples() -> Vec<Sample> {
             sample.prepare = true;
             expecting(sample, 200)
         },
+        {
+            // `portfolio.key` is unique per tenant, so it is minted per ROUND.
+            let mut sample = plain("portfolios.create", json!({}), None);
+            sample.input = Box::new(|_: &Ctx| {
+                let suffix = Uuid::now_v7().simple().to_string();
+                json!({
+                    "key": format!("parity-{suffix}"),
+                    "name": format!("Parity portfolio {suffix}"),
+                })
+            });
+            sample
+        },
+        on_prepared("portfolios.get", None),
+        {
+            let mut sample = on_prepared("portfolios.update", Some("\"1\""));
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("portfolios.update"),
+                    "name": format!("Renamed portfolio {}", Uuid::now_v7().simple()),
+                })
+            });
+            sample
+        },
+        plain("portfolios.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;
