@@ -173,10 +173,11 @@ Five cold runs, median (min–max), measured against this ADR's pre-registration
 any Gate row stops the Bevy build and keeps the JS client.
 
 The measurement also shows the two transfer ceilings cannot both hold: at Slow 4G (1.6 Mbps)
-the 6.0 MB byte ceiling alone implies a **≥ 30 s** cold load against a 4 000 ms row, and a
-build meeting 4 000 ms would have to be ≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime
-rows show the engine is not the constraint: vsync-capped frames, zero long tasks, heap
-≤ 1.19×/1.23× after five minutes and 20 floor changes, two requests.
+the 6.0 MB byte ceiling alone implies a **≥ 30 s** cold load against a 4 000 ms row (even at a
+4 Mbps reading, 6 MB is 12 s — still 3×), and a build meeting 4 000 ms would have to be
+≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime rows show the engine is not the constraint:
+vsync-capped frames, zero long tasks, heap ≤ 1.19×/1.23× after five minutes and 20 floor
+changes, two requests.
 
 So this No-Go is a statement about the pre-registered transfer gates, not about the engine.
 Keeping the rule (the JS client stays) and changing the two transfer ceilings (e.g. bytes

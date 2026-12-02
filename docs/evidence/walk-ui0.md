@@ -79,9 +79,10 @@ artifact is two requests.
 
 Both misses are transfer size, and the two ceilings cannot both hold for any non-trivial wasm:
 at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte ceiling alone implies a **≥ 30 s** cold load,
-7.5× the 4 000 ms row; a build that meets 4 000 ms would have to be ≈ 0.8 MB. The measured
-10.44 MB gives the measured 51.7 s. The ADR's basis text ("the wasm is a lazy asset, never in
-the sign-in path") and its 4 s row were written independently of its byte ceiling.
+7.5× the 4 000 ms row (even read at a 4 Mbps "Slow 4G", 6 MB is 12 s — still 3× the row); a
+build that meets 4 000 ms would have to be ≈ 0.8 MB. The measured 10.44 MB gives the measured
+51.7 s. The ADR's basis text ("the wasm is a lazy asset, never in the sign-in path") and its
+4 s row were written independently of its byte ceiling.
 
 Consequently, this record does not decide the programme: it decides the pre-registered rule.
 Either the rule stands (No-Go; the JS client stays) or change control re-baselines the two
