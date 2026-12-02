@@ -697,7 +697,7 @@ package for the application.
 
 **The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
 server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
-and the DoD rows with their evidence state. Each scenario keeps its Given/When/Then and its tag as typed fields. The
+and the DoD rows with their evidence state. Each scenario keeps its Given/When/Then and its tag as typed fields. Each level of the derived progress publishes `scenarios {evidenced,total}` and `specs {authored,total}` beside its work-package count, and a rework package's DoD row names the applied receipt it has or states that it is open — never an empty evidence cell. The
 same four artefacts are published for each work package: the snapshot carries the card's `work_package_spec` read — its
 story, parsed scenarios, INVEST rows and derived DoD — on the card (`work.cards[].spec`), so a client renders the
 card's §5.8 read without a second home. The
