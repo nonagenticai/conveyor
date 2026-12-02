@@ -11,11 +11,13 @@
 //!   ([`RaciStoreError::ResponsibleRequired`]). The plan's "R alone" is this state: the
 //!   accountable is declared first, and the matrix reports whether the pair is complete.
 //!   Revokes are free, so a subject can always be unstaffed; completeness is the matrix's read;
-//! - **no holder as both `A` and `R`** ([`RaciStoreError::DualControl`]) — a join through
-//!   `position.holder_user_id`; a vacant seat (NULL holder) never collides. For a project or
-//!   work-package subject the project's `development_project.implementer_id` is the implicit `R`
-//!   (D72: the implementer rule becomes the project-scoped instance), so the implementer cannot
-//!   be assigned the accountable seat either.
+//! - **separation is between seats** ([`RaciStoreError::DualControl`]) — no seat may carry both
+//!   letters, in any tenant; two different seats may share a holder only when the tenant has
+//!   exactly one active human member (T20 U7, #1194). A vacant seat (NULL holder) never
+//!   collides. For a project or work-package subject the project's
+//!   `development_project.implementer_id` is the implicit `R` (D72: the implementer rule becomes
+//!   the project-scoped instance), so the implementer cannot be assigned the accountable seat
+//!   either — except in a one-human tenant, where the sole member may wear both seats.
 //!
 //! Every assignment takes a per-subject advisory lock first: the empty and the full matrix are
 //! both legal, so two concurrent assignments must not each observe the other's absence. A revoke
@@ -162,6 +164,9 @@ pub struct MatrixRow {
 /// The matrix read.
 #[derive(Clone, Debug)]
 pub struct RaciMatrix {
+    /// True when the tenant has exactly one active human member: the sole-holder mode, in which
+    /// two different seats may share a holder as the subject's `A` and `R` (T20 U7, #1194).
+    pub sole_holder: bool,
     /// The position columns (the union of seats carrying letters).
     pub positions: Vec<MatrixPosition>,
     /// The subject rows.
@@ -205,6 +210,10 @@ pub async fn raci_assign_tx(
         .execute(&mut *conn)
         .await?;
 
+    // The sole-holder rule (T20 U7, #1194): the separation of duties is between seats. Only a
+    // tenant with exactly one active human member may share a holder across two seats.
+    let sole_holder = active_human_member_count_tx(conn, tenant).await? == 1;
+
     if input.letter == "A" {
         if let Some(existing) =
             accountable_tx(conn, tenant, &input.subject_kind, input.subject_id).await?
@@ -215,21 +224,40 @@ pub async fn raci_assign_tx(
                 return Err(RaciStoreError::AccountableExists);
             }
         }
+        // One seat is never both letters, in any tenant.
+        if cell_tx(
+            conn,
+            tenant,
+            &input.subject_kind,
+            input.subject_id,
+            input.position_id,
+            "R",
+        )
+        .await?
+        .is_some()
+        {
+            return Err(RaciStoreError::DualControl);
+        }
         if let Some(holder) = position.holder_user_id {
-            if holder_carries_tx(
-                conn,
-                tenant,
-                &input.subject_kind,
-                input.subject_id,
-                "R",
-                holder,
-            )
-            .await?
+            // Two different seats may share a holder only in a one-human tenant.
+            if !sole_holder
+                && holder_carries_tx(
+                    conn,
+                    tenant,
+                    &input.subject_kind,
+                    input.subject_id,
+                    "R",
+                    holder,
+                )
+                .await?
             {
                 return Err(RaciStoreError::DualControl);
             }
-            if subject_implementer_tx(conn, tenant, &input.subject_kind, input.subject_id).await?
-                == Some(holder)
+            // The implementer pin is the project-scoped `R`; the sole member is its exception.
+            if !sole_holder
+                && subject_implementer_tx(conn, tenant, &input.subject_kind, input.subject_id)
+                    .await?
+                    == Some(holder)
             {
                 return Err(RaciStoreError::DualControl);
             }
@@ -238,12 +266,18 @@ pub async fn raci_assign_tx(
         let accountable = accountable_tx(conn, tenant, &input.subject_kind, input.subject_id)
             .await?
             .ok_or(RaciStoreError::ResponsibleRequired)?;
-        let accountable_seat = position_get_tx(conn, tenant, accountable.position_id).await?;
-        if let (Some(holder), Some(accountable_holder)) =
-            (position.holder_user_id, accountable_seat.holder_user_id)
-            && holder == accountable_holder
-        {
+        // One seat is never both letters, in any tenant.
+        if accountable.position_id == input.position_id {
             return Err(RaciStoreError::DualControl);
+        }
+        if !sole_holder {
+            let accountable_seat = position_get_tx(conn, tenant, accountable.position_id).await?;
+            if let (Some(holder), Some(accountable_holder)) =
+                (position.holder_user_id, accountable_seat.holder_user_id)
+                && holder == accountable_holder
+            {
+                return Err(RaciStoreError::DualControl);
+            }
         }
     }
 
@@ -342,6 +376,18 @@ pub async fn raci_list_tx(
         .await?)
 }
 
+/// The accountable row of one subject, if it has one. The benefit accountable-seat read
+/// (`benefits.accountable_seat`, T20 U7) resolves the `A` through this.
+pub async fn raci_accountable_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject_kind: &str,
+    subject_id: Uuid,
+) -> Result<Option<RaciRow>, RaciStoreError> {
+    validate_kind(subject_kind)?;
+    accountable_tx(conn, tenant, subject_kind, subject_id).await
+}
+
 /// The matrix for one subject — the subject plus its descendants that carry letters — or, with
 /// no subject, every assigned subject of the tenant.
 pub async fn raci_matrix_tx(
@@ -364,6 +410,7 @@ pub async fn raci_matrix_tx(
         _ => None,
     };
 
+    let sole_holder = active_human_member_count_tx(conn, tenant).await? == 1;
     let rows = raci_list_tx(conn, tenant, None, None, None).await?;
     let carrying: BTreeSet<(String, Uuid)> = rows
         .iter()
@@ -414,24 +461,37 @@ pub async fn raci_matrix_tx(
         matrix_rows.push(MatrixRow {
             subject_kind: kind.clone(),
             subject_id: *id,
-            complete: is_complete(&cells, &positions),
+            complete: is_complete(&cells, &positions, sole_holder),
             cells,
         });
     }
 
     Ok(RaciMatrix {
+        sole_holder,
         positions,
         rows: matrix_rows,
     })
 }
 
-/// D72's grid, as the matrix reports it: exactly one `A`, at least one `R`, and no holder
-/// carrying both.
-fn is_complete(cells: &[MatrixCell], positions: &[MatrixPosition]) -> bool {
+/// D72's grid, as the matrix reports it: exactly one `A`, at least one `R`, and the two letters
+/// on different seats. In a multi-human tenant their holders must also differ; in a one-human
+/// tenant they may share the sole holder across two seats (T20 U7, #1194).
+fn is_complete(cells: &[MatrixCell], positions: &[MatrixPosition], sole_holder: bool) -> bool {
     let accountable: Vec<&MatrixCell> = cells.iter().filter(|cell| cell.letter == "A").collect();
     let responsible: Vec<&MatrixCell> = cells.iter().filter(|cell| cell.letter == "R").collect();
     if accountable.len() != 1 || responsible.is_empty() {
         return false;
+    }
+    let accountable_seat = accountable[0].position_id;
+    // One seat as both letters is never complete, whatever the tenant's size.
+    if responsible
+        .iter()
+        .any(|cell| cell.position_id == accountable_seat)
+    {
+        return false;
+    }
+    if sole_holder {
+        return true;
     }
     let holder_of = |position_id: Uuid| {
         positions
@@ -439,7 +499,7 @@ fn is_complete(cells: &[MatrixCell], positions: &[MatrixPosition]) -> bool {
             .find(|position| position.position_id == position_id)
             .and_then(|position| position.holder_user_id)
     };
-    let Some(accountable_holder) = holder_of(accountable[0].position_id) else {
+    let Some(accountable_holder) = holder_of(accountable_seat) else {
         return true;
     };
     !responsible
@@ -496,6 +556,24 @@ async fn descendants_tx(
         _ => {}
     }
     Ok(descendants)
+}
+
+/// How many active human members the tenant has. The sole-holder rule's one predicate: exactly
+/// one such member may wear two seats as a subject's `A` and `R` (T20 U7, #1194). Derived from
+/// `membership ⋈ app_user(kind='human', status='active')` — never a second table.
+async fn active_human_member_count_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<i64, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT count(*)
+           FROM membership m
+           JOIN app_user u ON u.id = m.user_id
+          WHERE m.tenant_id = $1 AND u.kind = 'human' AND u.status = 'active'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *conn)
+    .await
 }
 
 /// The accountable row of one subject, if it has one.
