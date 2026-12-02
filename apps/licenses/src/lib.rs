@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
-//! The licensing service, absorbed: the captured contract, the Rust service and its database.
+//! The licensing service, in Rust: the served contract, the service and its database.
 //!
-//! The wire contract is fixed by `contract/openapi.lock.json`, captured from the live Python
-//! service on 2026-11-14 (image `sha256:13093d39…`). `--check-lock` compares the served document
-//! to that capture; this module tree never rewrites the capture from the implementation.
+//! The Rust service IS the contract now. The absorbed Python service's captured document was the
+//! parity gate while the port was in progress; owner decision 2026-12-01 retired that lock, so the
+//! served OpenAPI document (`--print-openapi`) is the surface and it may grow in this tree.
 //!
-//! The schema is `migrations/0001_baseline.sql`, the live `licenses` database's
+//! The schema is still pinned: `migrations/0001_baseline.sql`, the live `licenses` database's
 //! `pg_dump --schema-only`; `contract/schema-diff.sh` applies it to a throwaway Postgres 18.6 and
 //! diffs the result against `contract/schema.lock.sql`.
 
@@ -13,7 +13,6 @@ pub mod auth;
 pub mod billing;
 pub mod commands;
 pub mod config;
-pub mod contract;
 pub mod db;
 pub mod error;
 pub mod metrics;
