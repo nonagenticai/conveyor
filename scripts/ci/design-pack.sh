@@ -68,6 +68,7 @@ DATA=(
 )
 
 SURFACES=(
+  "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
   "node docs/design/scripts/check-studio.cjs"
