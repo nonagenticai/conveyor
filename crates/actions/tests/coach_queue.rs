@@ -61,7 +61,7 @@ async fn fixture_rows(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid
             .await
             .expect("a seeded card type");
     let card = |name: &str| {
-        let query = sqlx::query_scalar(
+        sqlx::query_scalar(
             "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
              VALUES ($1, $2, $3, $4, $5, 1) RETURNING id",
         )
@@ -69,8 +69,7 @@ async fn fixture_rows(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid
         .bind(board.id)
         .bind(lane.id)
         .bind(card_type)
-        .bind(name.to_owned());
-        query
+        .bind(name.to_owned())
     };
     let coach_card: Uuid = card("the coach card")
         .fetch_one(&mut *tx)
