@@ -115,6 +115,13 @@ def main() -> int:
     add("pr-no-closes-deny", pr_guard, "gh pr create --head issue/39-x --body 'nothing'", SHARED_ROOT,False)
     add("pr-ok-body-allow", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT,True)
     add("pr-ok-fixes-allow", pr_guard, "gh pr create --head issue/39-x --body 'Fixes #39'", SHARED_ROOT,True)
+    add(
+        "pr-multi-closes-inline-allow",
+        pr_guard,
+        "gh pr create --head issue/39-x --body 'Closes #39; Closes #40'",
+        SHARED_ROOT,
+        True,
+    )
     add("pr-body-stdin-allow", pr_guard, "gh pr create --head issue/39-x --body-file -", SHARED_ROOT,True)
     add("pr-other-repo-allow", pr_guard, "gh pr create -R other/repo --head lane/x --body 'x'", SHARED_ROOT,True)
     add("pr-mention-allow", pr_guard, "echo gh pr create", SHARED_ROOT, True)
@@ -145,6 +152,10 @@ def main() -> int:
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
         fh.write("Closes #39\n")
         body_file = fh.name
+    # A delivery work package closes its parent and every absorbed unit (2026-12-01).
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
+        fh.write("Closes #39\n\nCloses #40\n")
+        package_body_file = fh.name
     try:
         add(
             "pr-body-file-allow",
@@ -159,6 +170,13 @@ def main() -> int:
             f"gh pr create --head issue/39-x --body-file {body_file}.missing",
             ROOT,
             True,  # unreadable body file = fail open
+        )
+        add(
+            "pr-package-multi-closes-allow",
+            pr_guard,
+            f"gh pr create --head issue/39-x --body-file {package_body_file}",
+            ROOT,
+            True,
         )
 
         failures = 0
