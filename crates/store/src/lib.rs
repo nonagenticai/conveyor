@@ -167,6 +167,8 @@ pub mod rbac;
 pub mod repository;
 pub mod retire;
 pub mod revision;
+// #1212: the served standards record's version, snapshot and refresh outbox.
+pub mod record;
 // T0 (SPEC_V2 §4, §10.3): industry, job catalogue, immutable release, binding and the
 // `organisation` snapshot section.
 pub mod organisation;

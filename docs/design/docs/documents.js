@@ -330,8 +330,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/architecture/data-architecture.html",
       "source": "docs/design/architecture/data-architecture.md",
       "section": "Design",
-      "sha256": "b3d067c6a11f2b6b83009ddbabba60e0270709109a730dab4df1749b66c2db23",
-      "bytes": 33588,
+      "sha256": "c6fc867b41a7a099d48afd9b09c2d86d8b3d97fbe98fdf7c4700a82b1c9b1ced",
+      "bytes": 33872,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/data-architecture.md"
     },
     {

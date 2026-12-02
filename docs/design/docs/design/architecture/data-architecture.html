@@ -214,7 +214,7 @@
 <h2 id="10-physical-catalogue-generated">10. Physical catalogue (generated)</h2>
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-<p>180 tables in 13 bounded contexts; 28 core entities.</p>
+<p>183 tables in 13 bounded contexts; 28 core entities.</p>
 <table>
 <thead>
 <tr>
@@ -575,6 +575,27 @@
 <td>force</td>
 <td>mutable (updated in place)</td>
 <td><code>0081_unit_proof_policy.sql</code></td>
+</tr>
+<tr>
+<td><code>record_refresh</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable</td>
+<td><code>0122_record_snapshot.sql</code></td>
+</tr>
+<tr>
+<td><code>record_snapshot</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>append-only (created, never updated)</td>
+<td><code>0122_record_snapshot.sql</code></td>
+</tr>
+<tr>
+<td><code>record_state</code></td>
+<td>delivery</td>
+<td>force</td>
+<td>mutable (updated in place)</td>
+<td><code>0122_record_snapshot.sql</code></td>
 </tr>
 <tr>
 <td><code>repository</code></td>

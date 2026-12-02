@@ -507,6 +507,8 @@ mod tests {
                 // the tenant-isolation policy (0121_organisation_raci.sql, renumbered at this
                 // integration merge above #1099's 0120).
                 (121, "organisation raci".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox.
+                (122, "record snapshot".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

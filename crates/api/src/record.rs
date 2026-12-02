@@ -125,6 +125,9 @@ pub async fn record(state: &AppState, js: bool) -> Option<(String, bool, u64)> {
 }
 
 async fn refresh(state: &AppState) -> Option<Cached> {
+    if let Some(cached) = snapshot_from_db(state).await {
+        return Some(cached);
+    }
     match fetch_live(state).await {
         Ok(cached) => Some(cached),
         Err(error) => {
@@ -132,6 +135,35 @@ async fn refresh(state: &AppState) -> Option<Cached> {
             file_cached()
         }
     }
+}
+
+/// The snapshot table's newest row, when the deployment has one.
+///
+/// This is the live path: a record-changing mutation advances the version, the worker writes the
+/// snapshot, and this read never consults GitHub. A snapshot behind the state's version is served
+/// with `stale: true` until the worker catches up. An empty table is the bootstrap state and
+/// falls through to the ref and the baked pack.
+async fn snapshot_from_db(state: &AppState) -> Option<Cached> {
+    let slug = state.config.public_tenant.as_deref()?;
+    let tenant = store::tenants::id_by_slug(&state.pool, slug).await.ok()??;
+    let snapshot = store::record::latest_snapshot(&state.pool, tenant)
+        .await
+        .ok()??;
+    let lagging = store::record::state(&state.pool, tenant)
+        .await
+        .ok()
+        .flatten()
+        .map(|row| row.version > snapshot.version)
+        .unwrap_or(false);
+    let js = format!("window.CONVEYOR_STANDARDS = {};", snapshot.json);
+    Some(Cached {
+        json: Arc::new(snapshot.json),
+        js: Arc::new(js),
+        generated_at: Some(snapshot.generated_at),
+        stale: lagging,
+        last_attempt: Instant::now(),
+        file_mtime: None,
+    })
 }
 
 async fn fetch_live(state: &AppState) -> Result<Cached, String> {
