@@ -1,6 +1,8 @@
 # CR-WALK-004 — the F-UI0 transfer ceilings
 
-Status: Proposed · Date: 2026-12-02 · Plan: `docs/plans/GEMBA-WALK.md` §7.1, §10 · ADR:
+Status: Proposed (owner direction 2026-12-02: "nothing in this build is blocked on the owner"; the
+F-UI0 ceilings stand as the build's protocol and the measurement is the gate) · Date: 2026-12-02 ·
+Plan: `docs/plans/GEMBA-WALK.md` §7.1, §10 · ADR:
 `docs/decisions/0026-nine-floor-renderer.md` (the pre-registration and its F-UI0 result) · Amends:
 CR-WALK-003 §6 (the F-UI0 gate) · Evidence: `docs/evidence/walk-ui0.md`
 
@@ -86,9 +88,12 @@ direction requires; there is no further 1.66× prune.
 ## 6. Decision and gate
 
 This is the change-control decision ADR 0026 names, and the build does not make it for itself.
-The decision is recorded against this CR by the programme's change control; **a question is an
-approval, and its decision records who decided.** No session writes `owner`, `approved_by` or an
-approval row on the owner's behalf.
+The owner's standing direction of 2026-12-02 is the driver of record — *"nothing in this build is
+blocked on the owner; the pre-registered ceilings stand as the build's protocol and the five-run
+measurement is the gate"* — and this CR is the vehicle, exactly as CR-WALK-003 is driven by the
+same day's Bevy-only direction while remaining Proposed. **A question is an approval, and its
+decision records who decided.** No session writes `owner`, `approved_by` or an approval row on the
+owner's behalf; the Architecture Board's review of the amended set is the publication gate.
 
 On approval: ADR 0026's two rows are amended in place with the numbers above and the arithmetic
 that shows the superseded pair was inconsistent; ADR 0027 moves to Accepted; plan §7.1's

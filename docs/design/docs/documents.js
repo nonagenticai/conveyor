@@ -7944,8 +7944,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.html",
       "source": "docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md",
       "section": "Plans",
-      "sha256": "0ef6e0ecffd44f629c2cba298271968d22306e38db6408891617c3bdc8f3227f",
-      "bytes": 7123,
+      "sha256": "f550298b20b6ea70d15f9eecdddd83cc50c3856edeae12a488e6fcd7b86d5f72",
+      "bytes": 7635,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md"
     },
     {
