@@ -13,3 +13,33 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+
+# The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
+# native half of this crate is `model`. Exact pin; the feature set was resolved against the
+# real 0.20.1 sources, never guessed (memory: conveyor-bevy-0201-wasm-probe).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+  "std",
+  "web",
+  "webgl2",
+  "bevy_winit",
+  "bevy_window",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_pbr",
+  "bevy_light",
+  "bevy_asset",
+  "bevy_image",
+  "bevy_text",
+  "bevy_ui",
+  "bevy_picking",
+  "bevy_log",
+  "bevy_state",
+  "bevy_scene",
+  "bevy_camera",
+  "bevy_camera_controller",
+  "bevy_color",
+  "bevy_mesh",
+  "bevy_shader",
+  "png",
+] }
