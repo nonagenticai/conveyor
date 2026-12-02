@@ -3939,10 +3939,38 @@ function readBody(req, done) {
         /TOGAF 0\/1 required evidenced/,
         "L1 counts the TOGAF artefacts",
       );
-      // #1232: the work-package-spec artefact is proven at the record level by
-      // `check-standards.cjs`. The `#standards` route is wired by #1214 (the studio router's
-      // CONSOLE_PAGES does not carry it today), so the page-reachability assertion is that
-      // lane's, not this one's.
+      // #1278: the #standards link opens the standards page, including the work-package-spec row.
+      // The router map is what made the link dead: the v2 page exists but CONSOLE_PAGES did not
+      // carry the key, so the hash fell through and left the previous page on screen.
+      await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#standards`);
+      await page.waitForSelector("#main .std-link", { timeout: 8000 });
+      const standardsPageText = await page.locator("#main").innerText();
+      assert.match(
+        standardsPageText,
+        /work-package-spec/,
+        "the standards page lists the work-package category",
+      );
+      assert.match(
+        standardsPageText,
+        /work_package/,
+        "the standards page names the work-package level",
+      );
+      assert.match(
+        standardsPageText,
+        /CI and runners available/,
+        "the work package's subject is named",
+      );
+      // An unknown hash stays put rather than naming a method.
+      await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#no-such-page`);
+      await page.waitForTimeout(200);
+      const afterUnknown = await page.locator("#main").innerText();
+      assert.match(afterUnknown, /work-package-spec/, "an unknown hash stays on the current page");
+      // The standards page refreshes `window.CONVEYOR_STANDARDS` from the served live record; the
+      // rest of this walk asserts the fixture's rows, so restore the fixture after the route test.
+      await page.waitForTimeout(400);
+      await page.evaluate((standards) => {
+        window.CONVEYOR_STANDARDS = standards;
+      }, STANDARDS);
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
       // #997: the record states its standard, scope and generation tree; a record generated

@@ -1,0 +1,938 @@
+{
+  "items": [
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-be99-7429-b91b-29b7cd496ed3",
+      "id": "01a2278b-ce0f-7137-8a73-420e217c0978",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Name the formats, disciplines and instruments T11 fixes for measurement, precision, configuration and the console.",
+      "reviewed_at": "2026-11-29T13:43:25.363335Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Store, migrations, the action surface, precision, error slugs and the snapshot-only console rule.",
+      "stakeholders": {
+        "consumers": [
+          "the delivery teams",
+          "auditors",
+          "the programme office"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Technology standards — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1470-71d6-a5a8-2e7d0d615178",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-a02e-7469-abfa-848d2d485778",
+      "id": "01a2278b-aef6-71d9-8c7e-0b1c9760f963",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Name the two entities T11 adds, the ledger entities it reads, and the deliberate absence of a stored metric.",
+      "reviewed_at": "2026-11-29T13:43:17.546227Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Migration 0059_metrics.sql, the read-model source tables and the snapshot projection.",
+      "stakeholders": {
+        "consumers": [
+          "the billing_service owner",
+          "auditors",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Data entity catalog — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-7ee8-763e-9d78-8f3df5b9d4fa",
+      "id": "01a2278b-8fa8-7220-8fdf-8e6a91cbb215",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Name the capabilities T11 installs and the honest maturity of each, including what remains with the eval and knowledge slices.",
+      "reviewed_at": "2026-11-29T13:43:09.390832Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The metric families, the metering levels and drill-down, the maturity ladder, the reconciliation and the console.",
+      "stakeholders": {
+        "consumers": [
+          "the programme manager and PMO",
+          "the BCM",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Business capability map — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-6095-735d-ade3-9556c1832542",
+      "id": "01a2278b-7064-70f1-959b-44a172c14b96",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Show the components and edges that carry a ledger row to a computed metric, a maturity verdict, a reconciliation verdict and the console.",
+      "reviewed_at": "2026-11-29T13:43:01.280913Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The source ledgers, the pure rules, the store read models, the eight actions, the two T11 tables and the snapshot projection.",
+      "stakeholders": {
+        "consumers": [
+          "the delivery teams",
+          "console users",
+          "the billing_service owner"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Solution concept — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-41dc-70b7-a84d-9f01e6cb1802",
+      "id": "01a2278b-519f-7bba-8a79-ddf59c7450b7",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "State the testable requirements behind the T11 gate, each with the executable acceptance that proves it.",
+      "reviewed_at": "2026-11-29T13:42:53.336318Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The eight metrics actions, the two T11 tables, the read models, the console screen and the served-spec manifest.",
+      "stakeholders": {
+        "consumers": [
+          "the programme owner",
+          "the programme manager and PMO",
+          "the delivery teams"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Requirements catalog — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-22de-766d-af85-2bf826a3f559",
+      "id": "01a2278b-325f-72ec-aaa6-f7b9bc48ecd2",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Trace why stored measurement cannot be trusted and what each T11 objective makes true instead.",
+      "reviewed_at": "2026-11-29T13:42:45.505Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "SPEC_V2 §7.5 and decisions D37, D50 and D52, with the objective and the evidence for each driver.",
+      "stakeholders": {
+        "consumers": [
+          "the programme owner",
+          "the programme manager and PMO",
+          "the BCM"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Driver/goal/objective — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": "01a1f2c1-13ea-7764-afc8-4f6322e0ad3e",
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2278b-0699-76bf-a51b-628510e0f481",
+      "id": "01a2278b-14c0-7aac-bccc-fd2dfd4c5ad4",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Name the actors T11 measures, informs or is accountable to, and the engagement each one needs from the computed figures.",
+      "reviewed_at": "2026-11-29T13:42:37.756106Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The project, its tranche-1 governance, the organisational levels T11 meters, the tenants, the billing counterpart and the console consumers.",
+      "stakeholders": {
+        "consumers": [
+          "the programme manager and PMO",
+          "the BCM",
+          "job and department owners",
+          "the billing_service owner",
+          "console users"
+        ],
+        "owner": "the programme architect under the #526 rework delegation",
+        "reviewer": "the Architecture Board"
+      },
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Stakeholder map — metrics, metering and maturity",
+      "version": 2
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20247-fd9f-7585-b33b-b54fef765c6b",
+      "id": "01a20247-f096-7bc9-8225-b70100d25397",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The standards T11 fixes for measurement, precision, configuration and the console.",
+      "reviewed_at": "2026-11-22T08:03:31.409331Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Store, migrations, the action surface, precision, error slugs and the snapshot-only console rule.",
+      "stakeholders": [
+        "programme architect",
+        "Architecture Board"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9d-0c9a-74a1-93d5-5de6835b640b",
+      "title": "Technology Standards Catalog — T11 Metrics, metering and maturity (Phase D)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20244-2ab0-71df-bd74-c007948ba67b",
+      "id": "01a20244-1cc1-7f9d-b9ad-5951ca166296",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The two entities T11 adds, the ledger entities it reads, and the deliberate absence of a stored metric.",
+      "reviewed_at": "2026-11-22T07:59:20.596237Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0059_metrics.sql, the read-model source tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "billing_service owner"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9c-d0a0-7331-aa72-061aa0fd19ae",
+      "title": "Data Entity/Data Component Catalog — T11 Metrics, metering and maturity (Phase C)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2023e-0777-734c-b057-e13ac6cd982f",
+      "id": "01a2023d-f152-7714-a99c-08f8bc43c2ae",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The capabilities T11 installs and the honest maturity of each, including what remains with the eval and knowledge slices.",
+      "reviewed_at": "2026-11-22T07:52:44.100113Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The metric families, the metering levels and drill-down, the maturity ladder, the reconciliation and the console.",
+      "stakeholders": [
+        "programme manager and PMO",
+        "BCM",
+        "delivery teams"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9c-94fa-7a6a-848c-9c3f96ba0a2f",
+      "title": "Business Capability Map — T11 Metrics, metering and maturity (Phase B)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20236-26ed-73de-aa3f-626d849edcfe",
+      "id": "01a20236-14b6-75be-9ccc-5a4210e127bf",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Who uses, is measured by, or is accountable for T11's figures, and how the retrospective rework engages each.",
+      "reviewed_at": "2026-11-22T07:44:03.077266Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The project, its tranche-1 governance, the organisational levels T11 meters, the tenants, the billing counterpart and the console consumers.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM",
+        "job and department owners",
+        "tenants: nonagentic, AHTAPol, w2v",
+        "billing_service owner",
+        "console users"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9b-a7ac-7a54-9bfd-7b0cfccc3022",
+      "title": "Stakeholder Map — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2021b-a246-768f-9d1c-e19eff2de793",
+      "id": "01a2021b-96cd-7557-a691-69e74d718053",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The components and edges that carry a ledger row to a computed metric, a maturity verdict, a reconciliation verdict and the console.",
+      "reviewed_at": "2026-11-22T07:15:07.382103Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The source ledgers, the pure rules, the store read models, the eight actions, the two T11 tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "console users"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9c-599c-77c2-8894-3cde34900cd4",
+      "title": "Solution Concept Diagram — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a20212-6f52-71ce-8f39-2caf70a78a6a",
+      "id": "01a20212-5f83-7821-b0c7-74af782987a8",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The testable requirements behind the T11 gate, each with the executable acceptance that proves it.",
+      "reviewed_at": "2026-11-22T07:05:06.717198Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The eight metrics actions, the two T11 tables, the read models, the console screen and the manifest.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9c-1d52-7e51-a596-8d1c7efde884",
+      "title": "Requirements Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 3,
+      "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": "01a2020d-90d8-75eb-bd7f-b1581535c6fd",
+      "id": "01a2020d-80ab-7430-ae79-752c90c55494",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The drivers that make stored measurement untrustworthy and the objectives T11 delivered against each.",
+      "reviewed_at": "2026-11-22T06:59:44.140147Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "SPEC_V2 §7.5 and decisions D37, D50 and D52.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM"
+      ],
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff9b-e2b3-7c37-a0c2-a9678c9984a4",
+      "title": "Driver/Goal/Objective Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9d-0c9a-74a1-93d5-5de6835b640b",
+      "meta": {
+        "artifact_key": "technology_standards",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The standards T11 fixes for measurement, precision, configuration and the console.",
+      "reviewed_at": "2026-11-21T19:37:34.506389Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Store, migrations, the action surface, precision, error slugs and the snapshot-only console rule.",
+      "stakeholders": [
+        "programme architect",
+        "Architecture Board"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a20247-f096-7bc9-8225-b70100d25397",
+      "supersedes_id": "01a1ff8e-d693-73af-a2e4-d8dae30078ce",
+      "title": "Technology Standards Catalog — T11 Metrics, metering and maturity (Phase D)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9c-d0a0-7331-aa72-061aa0fd19ae",
+      "meta": {
+        "artifact_key": "data_entity_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The two entities T11 adds, the ledger entities it reads, and the deliberate absence of a stored metric.",
+      "reviewed_at": "2026-11-21T19:37:19.757978Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0059_metrics.sql, the read-model source tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "billing_service owner"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a20244-1cc1-7f9d-b9ad-5951ca166296",
+      "supersedes_id": "01a1ff8e-ae33-73bb-901f-f80bf579962c",
+      "title": "Data Entity/Data Component Catalog — T11 Metrics, metering and maturity (Phase C)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9c-94fa-7a6a-848c-9c3f96ba0a2f",
+      "meta": {
+        "artifact_key": "business_capability_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The capabilities T11 installs and the honest maturity of each, including what remains with the eval and knowledge slices.",
+      "reviewed_at": "2026-11-21T19:37:04.472078Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The metric families, the metering levels and drill-down, the maturity ladder, the reconciliation and the console.",
+      "stakeholders": [
+        "programme manager and PMO",
+        "BCM",
+        "delivery teams"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a2023d-f152-7714-a99c-08f8bc43c2ae",
+      "supersedes_id": "01a1ff8e-83ed-70a4-8169-99a017f63a90",
+      "title": "Business Capability Map — T11 Metrics, metering and maturity (Phase B)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9c-599c-77c2-8894-3cde34900cd4",
+      "meta": {
+        "artifact_key": "solution_concept",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The components and edges that carry a ledger row to a computed metric, a maturity verdict, a reconciliation verdict and the console.",
+      "reviewed_at": "2026-11-21T19:36:48.715778Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The source ledgers, the pure rules, the store read models, the eight actions, the two T11 tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "console users"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a2021b-96cd-7557-a691-69e74d718053",
+      "supersedes_id": "01a1ff8e-5b70-7521-9a16-fed5d0327f09",
+      "title": "Solution Concept Diagram — T11 Metrics, metering and maturity (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9c-1d52-7e51-a596-8d1c7efde884",
+      "meta": {
+        "artifact_key": "requirements_catalog",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The testable requirements behind the T11 gate, each with the executable acceptance that proves it.",
+      "reviewed_at": "2026-11-21T19:36:33.957835Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The eight metrics actions, the two T11 tables, the read models, the console screen and the manifest.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a20212-5f83-7821-b0c7-74af782987a8",
+      "supersedes_id": "01a1ff8e-30a1-705b-a3ce-5becc79215c7",
+      "title": "Requirements Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9b-e2b3-7c37-a0c2-a9678c9984a4",
+      "meta": {
+        "artifact_key": "driver_goal_objective",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The drivers that make stored measurement untrustworthy and the objectives T11 delivered against each.",
+      "reviewed_at": "2026-11-21T19:36:18.542906Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "SPEC_V2 §7.5 and decisions D37, D50 and D52.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a2020d-80ab-7430-ae79-752c90c55494",
+      "supersedes_id": "01a1ff8e-0a8a-79c4-b144-573a7fd907f2",
+      "title": "Driver/Goal/Objective Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 2,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff9b-a7ac-7a54-9bfd-7b0cfccc3022",
+      "meta": {
+        "artifact_key": "stakeholder_map",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Who uses, is measured by, or is accountable for T11's figures, and how the retrospective rework engages each.",
+      "reviewed_at": "2026-11-21T19:36:03.630943Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The project, its tranche-1 governance, the organisational levels T11 meters, the tenants, the billing counterpart and the console consumers.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM",
+        "job and department owners",
+        "tenants: nonagentic, AHTAPol, w2v",
+        "billing_service owner",
+        "console users"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a20236-14b6-75be-9ccc-5a4210e127bf",
+      "supersedes_id": "01a1ff8d-e479-743c-a5f4-55dd0f18828a",
+      "title": "Stakeholder Map — T11 Metrics, metering and maturity (Phase A)",
+      "version": 4
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-d693-73af-a2e4-d8dae30078ce",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "d",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The standards T11 fixes for measurement, precision, configuration and the console.",
+      "reviewed_at": "2026-11-21T19:21:59.060944Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "Store, migrations, the action surface, precision, error slugs and the snapshot-only console rule.",
+      "stakeholders": [
+        "programme architect",
+        "Architecture Board"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9d-0c9a-74a1-93d5-5de6835b640b",
+      "supersedes_id": null,
+      "title": "Technology Standards Catalog — T11 Metrics, metering and maturity (Phase D)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-ae33-73bb-901f-f80bf579962c",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "c",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The two entities T11 adds, the ledger entities it reads, and the deliberate absence of a stored metric.",
+      "reviewed_at": "2026-11-21T19:21:48.125718Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "migrations/0059_metrics.sql, the read-model source tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "billing_service owner"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9c-d0a0-7331-aa72-061aa0fd19ae",
+      "supersedes_id": null,
+      "title": "Data Entity/Data Component Catalog — T11 Metrics, metering and maturity (Phase C)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-83ed-70a4-8169-99a017f63a90",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "b",
+      "plateau": "hld",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The capabilities T11 installs and the honest maturity of each, including what remains with the eval and knowledge slices.",
+      "reviewed_at": "2026-11-21T19:21:37.675456Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The metric families, the metering levels and drill-down, the maturity ladder, the reconciliation and the console.",
+      "stakeholders": [
+        "programme manager and PMO",
+        "BCM",
+        "delivery teams"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9c-94fa-7a6a-848c-9c3f96ba0a2f",
+      "supersedes_id": null,
+      "title": "Business Capability Map — T11 Metrics, metering and maturity (Phase B)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "diagram",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-5b70-7521-9a16-fed5d0327f09",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The components and edges that carry a ledger row to a computed metric, a maturity verdict, a reconciliation verdict and the console.",
+      "reviewed_at": "2026-11-21T19:21:27.082376Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The source ledgers, the pure rules, the store read models, the eight actions, the two T11 tables and the snapshot projection.",
+      "stakeholders": [
+        "programme architect",
+        "delivery teams",
+        "console users"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9c-599c-77c2-8894-3cde34900cd4",
+      "supersedes_id": null,
+      "title": "Solution Concept Diagram — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-30a1-705b-a3ce-5becc79215c7",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The testable requirements behind the T11 gate, each with the executable acceptance that proves it.",
+      "reviewed_at": "2026-11-21T19:21:16.163113Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The eight metrics actions, the two T11 tables, the read models, the console screen and the manifest.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9c-1d52-7e51-a596-8d1c7efde884",
+      "supersedes_id": null,
+      "title": "Requirements Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "catalog",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8e-0a8a-79c4-b144-573a7fd907f2",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "The drivers that make stored measurement untrustworthy and the objectives T11 delivered against each.",
+      "reviewed_at": "2026-11-21T19:21:06.170112Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "SPEC_V2 §7.5 and decisions D37, D50 and D52.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9b-e2b3-7c37-a0c2-a9678c9984a4",
+      "supersedes_id": null,
+      "title": "Driver/Goal/Objective Catalog — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    },
+    {
+      "artifact_kind": "matrix",
+      "artifact_type_id": null,
+      "artifact_version": 1,
+      "author_id": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "change_initiative": "",
+      "contract_id": null,
+      "document_id": null,
+      "id": "01a1ff8d-e479-743c-a5f4-55dd0f18828a",
+      "meta": {
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "retrospective": true
+      },
+      "phase_code": "a",
+      "plateau": "psa",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "purpose": "Who uses, is measured by, or is accountable for T11's figures, and how the retrospective rework engages each.",
+      "reviewed_at": "2026-11-21T19:20:56.412038Z",
+      "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "scope": "The project, its tranche-1 governance, the organisational levels T11 meters, the tenants, the billing counterpart and the console consumers.",
+      "stakeholders": [
+        "programme owner",
+        "Architecture Board",
+        "programme manager and PMO",
+        "BCM",
+        "job and department owners",
+        "tenants: nonagentic, AHTAPol, w2v",
+        "billing_service owner",
+        "console users"
+      ],
+      "status": "superseded",
+      "superseded_by_id": "01a1ff9b-a7ac-7a54-9bfd-7b0cfccc3022",
+      "supersedes_id": null,
+      "title": "Stakeholder Map — T11 Metrics, metering and maturity (Phase A)",
+      "version": 3
+    }
+  ]
+}
