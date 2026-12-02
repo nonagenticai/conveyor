@@ -247,3 +247,9 @@ rsync -a "$tmp/docs/" "$pack/docs/"
 rsync -a --delete --exclude '*.md' --exclude 'scripts/' --exclude 'issues.json' --exclude 'legacy/' "$pack/" "$homepage/design/"
 echo "publish-data: mirrored $pack → $homepage/design (runtime files + data/)"
 echo "publish-data: now run (cd $homepage && make verify), review the diff, and open the homepage PR"
+# The pack is a build output (#1215): the repository keeps source only, and the app/CI read the
+# rolling ref. Until this publish is on the ref, a fresh checkout's build carries the previous
+# database snapshot.
+echo "publish-data: push the build output to the rolling ref:"
+echo "  commit=\$(bash scripts/ci/build-design-pack-ref.sh \"design-pack-live: from \$(git rev-parse HEAD)\")"
+echo "  git push --force origin \"\$commit:refs/heads/design-pack-live\""
