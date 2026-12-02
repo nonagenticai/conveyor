@@ -1,0 +1,3 @@
+# do-subject on S18 — Solution concept
+
+Action `view_objects.create`.
