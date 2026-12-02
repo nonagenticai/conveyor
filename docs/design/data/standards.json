@@ -43043,7 +43043,7 @@
       "covered_rule": "",
       "document": {
         "path": "docs/standards/std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac.html",
-        "sha256": "a1bfd7ff81c0515674a449310dc861cf3b2b352495066f8b15b557f08c17740b"
+        "sha256": "69e8e21b1c42dbc5eb011210b548489ed43d10b778d4e13bce32018d98b5b5f6"
       },
       "due_state": "due",
       "gate": {
@@ -43143,7 +43143,7 @@
           "severity": "",
           "sources": [
             {
-              "count": 676,
+              "count": 677,
               "items": [
                 {
                   "id": "",
@@ -325210,7 +325210,7 @@
   },
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
-  "payload_sha256": "af37627639e0e88a6a944522d2028e48ab3107d03fe4ba2e0db4382b7cc251d5",
+  "payload_sha256": "9617a9e18c633a8510fa6756dc1cf25c21045df1f3d574a0e53ff4098fe1796b",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 148,

@@ -3072,6 +3072,29 @@
       ]
     },
     {
+      "table": "run_nudge",
+      "context": "work",
+      "created_in": "0125_run_nudge.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "run_step",
       "context": "work",
       "created_in": "0015_s11_procedure.sql",

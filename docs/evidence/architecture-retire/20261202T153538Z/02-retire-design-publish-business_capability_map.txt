@@ -1,0 +1,40 @@
+# act: architecture.artifacts_retire
+# project: DESIGN-PUBLISH  key: business_capability_map (row meta.artifact_key reads requirements_catalog — legacy metadata)
+# row: 01a2023f-eb1d-7fe6-b629-3f40a2957641  replacement: 01a2278f-ce19-71a9-a24c-028313fdc8f0  version: 3
+# input:
+{"id":"01a2023f-eb1d-7fe6-b629-3f40a2957641","replaced_by_id":"01a2278f-ce19-71a9-a24c-028313fdc8f0","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2023f-ff14-7739-9e8e-bf97e655391b",
+  "id": "01a2023f-eb1d-7fe6-b629-3f40a2957641",
+  "meta": {
+    "artifact_key": "requirements_catalog",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:14.493844+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "b",
+  "plateau": "psa",
+  "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+  "purpose": "Name the capabilities the pack exercises and where each lives, so the pack is read as the programme's own capability surface rather than a brochure.",
+  "reviewed_at": "2026-11-22T07:54:49.228899Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The capabilities the pack renders at 2026-11-21, against their rows and generated data.",
+  "stakeholders": [],
+  "status": "superseded",
+  "superseded_by_id": "01a2278f-ce19-71a9-a24c-028313fdc8f0",
+  "supersedes_id": "01a1ff4b-615c-7eb7-a242-372543e3f72d",
+  "title": "Business Capability Map — DESIGN-PUBLISH",
+  "version": 4
+}
+--- exit: 0 ---

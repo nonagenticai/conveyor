@@ -39,6 +39,26 @@ function unique(prefix: string): string {
 
 type Binding = { id: string; release_hash: string };
 
+/**
+ * A stack with no seeded capability (the walk CI seed is one) gets one and its agent through the
+ * database — the same superuser seam as the lease claim. Idempotent; everything the HUD renders
+ * still comes from the real actions.
+ */
+function seedCapabilityAgent(): void {
+  const sql = `
+    WITH cap AS (
+      INSERT INTO capability (tenant_id, code, label, status)
+      VALUES ((SELECT id FROM tenant WHERE slug = 'dev-a'), 'e2e_presence', 'E2E presence fixture', 'active')
+      ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
+      RETURNING id
+    )
+    INSERT INTO capability_agent (tenant_id, capability_id, key, status, model_ref)
+    SELECT (SELECT id FROM tenant WHERE slug = 'dev-a'), cap.id, 'e2e_presence_agent', 'active', 'local-llm'
+    FROM cap
+    ON CONFLICT (tenant_id, key) DO NOTHING`;
+  execFileSync("psql", [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql], { encoding: "utf8" });
+}
+
 /** A real ACTIVE `internal_agent` binding, activated through its own gate as `dev:reviewer`. */
 async function activeBinding(request: APIRequestContext): Promise<Binding> {
   const industry = await invoke<{ id: string }>(request, "industries.create", {
@@ -66,11 +86,12 @@ async function activeBinding(request: APIRequestContext): Promise<Binding> {
     "job_releases.publish",
     { job_id: position.id },
   );
+  seedCapabilityAgent();
   const agents = await invoke<{ items: { id: string }[] }>(request, "capability_agents.list", {
     page: { limit: 1 },
   });
   const agent = agents.items[0];
-  if (!agent) throw new Error("the dev seed carries no fixture capability agent");
+  if (!agent) throw new Error("no capability agent after the fixture seed");
   const created = await createActiveBinding<{ id: string }>(request, {
     job_id: position.id,
     release_id: release.id,
