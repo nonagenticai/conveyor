@@ -491,6 +491,7 @@ mod tests {
             description: String::new(),
             status: "active".to_owned(),
             programme_id: None,
+            portfolio_id: Uuid::now_v7(),
             project_type_code: None,
             phase_code: None,
             owner_user_id: None,

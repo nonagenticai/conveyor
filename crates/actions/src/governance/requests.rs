@@ -651,6 +651,7 @@ async fn project_requests_promote(
             description,
             status: None,
             programme_id: None,
+            portfolio_id: None,
             project_type_code,
             phase_code: None,
             owner_user_id: None,

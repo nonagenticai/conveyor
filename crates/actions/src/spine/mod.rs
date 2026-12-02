@@ -2584,7 +2584,7 @@ async fn portfolio_in_flight(
     ctx: HandlerCtx,
     _input: InFlightIn,
 ) -> Result<InFlightPageOut, ActionError> {
-    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant)
+    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, None)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(InFlightPageOut {

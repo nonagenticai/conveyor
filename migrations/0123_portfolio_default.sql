@@ -1,0 +1,45 @@
+-- 0123_portfolio_default.sql — the default portfolio for writers that do not name one.
+--
+-- 0122 made programme.portfolio_id and project.portfolio_id NOT NULL, but the prior release and
+-- several raw fixtures insert without them. Every migration must be expand/contract (migrate.rs):
+-- a prior-release writer has to keep working against the newer schema. The default portfolio
+-- 0122 backfilled is the placement for such a write.
+--
+-- A column DEFAULT cannot do this: it cannot read the row's tenant_id and it cannot create the
+-- portfolio when the tenant has none. A BEFORE INSERT trigger can, and it keeps the NOT NULL
+-- guarantee (constraints run after BEFORE triggers). The store still resolves the portfolio
+-- explicitly on every application path; this is the compatibility floor, not the model.
+
+CREATE FUNCTION ensure_default_portfolio() RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.portfolio_id IS NULL THEN
+        INSERT INTO portfolio (tenant_id, key, name)
+        VALUES (NEW.tenant_id, 'default', 'Default portfolio')
+        ON CONFLICT (tenant_id, key) DO NOTHING;
+
+        -- A project placed under a programme follows that programme's portfolio.
+        IF TG_TABLE_NAME = 'project' AND NEW.programme_id IS NOT NULL THEN
+            SELECT portfolio_id INTO NEW.portfolio_id
+              FROM programme
+             WHERE tenant_id = NEW.tenant_id AND id = NEW.programme_id;
+        END IF;
+
+        IF NEW.portfolio_id IS NULL THEN
+            SELECT id INTO NEW.portfolio_id
+              FROM portfolio
+             WHERE tenant_id = NEW.tenant_id AND key = 'default';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER programme_default_portfolio
+    BEFORE INSERT ON programme
+    FOR EACH ROW EXECUTE FUNCTION ensure_default_portfolio();
+
+CREATE TRIGGER project_default_portfolio
+    BEFORE INSERT ON project
+    FOR EACH ROW EXECUTE FUNCTION ensure_default_portfolio();

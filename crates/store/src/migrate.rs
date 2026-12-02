@@ -511,6 +511,10 @@ mod tests {
                 // `portfolio_id` memberships on programme and project with their backfill, and
                 // the portfolio position scope (0122_portfolio_hierarchy.sql).
                 (122, "portfolio hierarchy".to_owned()),
+                // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
+                // does not name one — the prior release and the raw fixtures still insert
+                // programme/project without portfolio_id (0123_portfolio_default.sql).
+                (123, "portfolio default".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -39,6 +39,9 @@ pub struct ProgrammeCreateIn {
     /// The accountable user, resolved under the caller's tenant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to place the programme in; absent means the tenant's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -59,6 +62,9 @@ pub struct ProgrammeUpdateIn {
     /// The new accountable user.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner_user_id: Option<Uuid>,
+    /// The portfolio to move the programme (and its projects) to; absent leaves it in place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// The new shared configuration; absent leaves the column unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -77,6 +83,8 @@ pub struct ProgrammeListIn {
 pub struct ProgrammeOut {
     /// The programme id.
     pub id: String,
+    /// The first-class portfolio this programme belongs to (D78).
+    pub portfolio_id: String,
     /// The display name.
     pub name: String,
     /// The status.
