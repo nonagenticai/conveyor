@@ -241,16 +241,41 @@ async function list(ctx, entrance) {
                 ? el("p", { class: "empty", text: "No programmes in this portfolio." })
                 : el("table", { class: "table" },
                     el("thead", {},
-                      el("tr", {}, el("th", { text: "Name" }), el("th", { text: "Status" }), el("th", { text: "Version" })),
+                      el("tr", {},
+                        el("th", { text: "Name" }), el("th", { text: "Status" }),
+                        el("th", { text: "Version" }), el("th", { text: "Actions" }),
+                      ),
                     ),
                     el("tbody", {},
-                      ...programmes.map((programme) =>
-                        el("tr", {},
+                      ...programmes.map((programme) => {
+                        const cells = [
                           el("td", {}, el("a", { href: `/portfolio/${programme.id}`, text: programme.name })),
                           el("td", { text: programme.status }),
                           el("td", { text: String(programme.version) }),
-                        ),
-                      ),
+                          el("td", {}),
+                        ];
+                        if (ctx.hasAction("programmes.update")) {
+                          cells[3].append(
+                            el("button", {
+                              class: "button ghost",
+                              type: "button",
+                              text: "Edit",
+                              onClick: () =>
+                                ctx.shell.openAction("programmes.update", {
+                                  title: `Edit ${programme.name}`,
+                                  initial: {
+                                    id: programme.id,
+                                    name: programme.name,
+                                    status: programme.status,
+                                  },
+                                  ifMatch: programme.version,
+                                  onDone: load,
+                                }),
+                            }),
+                          );
+                        }
+                        return el("tr", {}, ...cells);
+                      }),
                     ),
                   ),
               el("h3", { text: "Solo projects" }),

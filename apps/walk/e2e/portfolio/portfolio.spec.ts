@@ -9,11 +9,13 @@ const unique = () => `Walk programme ${Date.now()}-${Math.floor(Math.random() * 
 
 test("the Portfolio read renders with its empty or populated state", async ({ page }) => {
   await page.goto("/portfolio");
-  await expect(page.getByRole("heading", { name: "Portfolio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
-  const empty = page.getByText("No programmes yet", { exact: false });
-  if (await empty.isVisible()) {
-    await expect(empty).toBeVisible();
+  const empty = page.getByText(
+    /No programmes yet|No portfolios yet|No programmes in this portfolio/,
+  );
+  if ((await empty.count()) > 0 && (await empty.first().isVisible())) {
+    await expect(empty.first()).toBeVisible();
   } else {
     await expect(page.getByRole("table")).toBeVisible();
   }
