@@ -1,0 +1,3 @@
+# Render S19 — Solution concept
+
+Action `models.render` of view 01a235be-df19-7250-b221-b7f297273713 at graph 2663126afe51.

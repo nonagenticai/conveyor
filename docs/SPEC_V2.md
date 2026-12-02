@@ -697,7 +697,9 @@ intended behaviour.
 one `## User story`, Gherkin scenarios per part with a `Verify:`, the six INVEST rows with issue-specific evidence, and
 a DoD table with one row per scenario. `board.py --contract/--dor` is the claim gate; the unit certificate adds the
 story and scenario facts beside `verifyParts`. The issue is the work package for that process; the card is the work
-package for the application.
+package for the application. The pull request carries the same four artefacts — the issue's story, its Gherkin
+scenarios, the six INVEST rows and a Definition-of-done table with one evidence row per scenario — and the required
+`checks` context refuses a PR body that leaves a scenario's evidence empty.
 
 **The public record.** The public progress record publishes each unit's typed delivery artefacts, served live by the
 server: the story text; every scenario with its steps and its `@verify` id; the six INVEST rows with their evidence;
@@ -707,8 +709,11 @@ story, parsed scenarios, INVEST rows and derived DoD — on the card (`work.card
 card's §5.8 read without a second home. The
 record never publishes a raw issue body, an author or a private reference, and a field the parser cannot read is
 withheld, never guessed. The standards catalogue's four Delivery categories (`user-stories`, `acceptance-criteria`,
-`definition-of-ready`, `definition-of-done`) are the project-level documents; this section is the work-package-level
-rule that gives them their meaning.
+`definition-of-ready`, `definition-of-done`) are the project-level documents; each work package's spec is
+published as the `work-package-spec` artefact at `level: work_package`, with the story, the acceptance criteria,
+the Definition of Ready and the Definition of Done as its four required sections; this section is the
+work-package-level rule that gives them their meaning. A run and its steps inherit the spec by pinning
+`run.work_package_spec_version` and recording their `scenario_keys`; they author no second story.
 
 **Non-goals.** No second workflow engine, no prose DoD, no scenario runner inside the conveyor, and no second store for
 the story or the scenarios. Execution is by the project's runner — the media CDP runner for browser flows, the

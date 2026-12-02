@@ -711,9 +711,18 @@ pub async fn snapshot_tx(
     let mut architecture_waivers = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.reassessment_at DESC, t.review_id, t.id), '[]'::jsonb) FROM (
-             SELECT w.id, w.review_id, w.owner_user_id, u.display_name AS owner_name,
-                    w.reassessment_at, w.status, w.version, w.created_at, w.updated_at
+             SELECT w.id, w.review_id, r.project_id, w.owner_user_id, u.display_name AS owner_name,
+                    w.reason, w.cost_impact, w.risk_impact, w.reassessment_at,
+                    CASE
+                      WHEN w.status = 'closed' THEN 'closed'
+                      WHEN w.reassessment_at <= now() THEN 'expired'
+                      WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring'
+                      ELSE 'active'
+                    END AS status,
+                    w.version, w.created_at, w.updated_at
                FROM architecture_waiver w
+               JOIN architecture_compliance_review r
+                 ON r.tenant_id = w.tenant_id AND r.id = w.review_id
                LEFT JOIN app_user u ON u.id = w.owner_user_id
               WHERE w.tenant_id = $1
          ) t",

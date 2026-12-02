@@ -1767,6 +1767,9 @@ fn board_subject_table(kind: &str) -> Option<&'static str> {
         "artifact" => Some("architecture_artifact"),
         "adm_profile" => Some("adm_profile"),
         "waiver" => Some("architecture_waiver"),
+        // A high-risk waiver is decided before the waiver exists, so its board decision names
+        // the compliance review the waiver would attach to (conveyor#1213).
+        "compliance_review" => Some("architecture_compliance_review"),
         _ => None,
     }
 }
@@ -1798,7 +1801,7 @@ pub async fn open_board_sitting_tx(
     }
     let table = board_subject_table(subject_kind).ok_or(ArchitectureStoreError::Conflict {
         what: "board decision",
-        why: "the subject kind must be contract, artifact, adm_profile or waiver",
+        why: "the subject kind must be contract, artifact, adm_profile, compliance_review or waiver",
     })?;
     let exists: bool = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)"
@@ -1999,7 +2002,7 @@ pub async fn decide_board_tx(
         Some(kind)
             if matches!(
                 kind,
-                "board" | "contract" | "artifact" | "adm_profile" | "waiver"
+                "board" | "contract" | "artifact" | "adm_profile" | "waiver" | "compliance_review"
             ) =>
         {
             Some(kind)
@@ -2007,7 +2010,7 @@ pub async fn decide_board_tx(
         Some(_other) => {
             return Err(ArchitectureStoreError::Conflict {
                 what: "board decision",
-                why: "the subject kind must be board, contract, artifact, adm_profile or waiver",
+                why: "the subject kind must be board, contract, artifact, adm_profile, compliance_review or waiver",
             });
         }
         None => None,
@@ -2060,13 +2063,8 @@ pub async fn decide_board_tx(
     }
     // A subject that does not exist would make the decision unreferenceable; refuse it here.
     if let (Some(kind), Some(subject)) = (subject_kind, subject_id) {
-        let table = match kind {
-            "contract" => "architecture_contract",
-            "artifact" => "architecture_artifact",
-            "adm_profile" => "adm_profile",
-            "waiver" => "architecture_waiver",
-            _ => unreachable!("subject_kind was validated above"),
-        };
+        let table = board_subject_table(kind)
+            .unwrap_or_else(|| unreachable!("subject_kind was validated above"));
         let exists: bool = sqlx::query_scalar(AssertSqlSafe(format!(
             "SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)"
         )))
@@ -3069,6 +3067,68 @@ pub async fn waive_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(ArchitectureStoreError::Database)
+}
+
+/// One waiver with the project it governs and its status computed at read time.
+///
+/// The stored `status` is only ever `active | expired | closed`; a row whose reassessment date
+/// has passed reads `expired` even before any job writes that back, and one inside the expiring
+/// window reads `expiring` so the governance log names it before it lapses.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct WaiverListRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The review it attaches to.
+    pub review_id: Uuid,
+    /// The project the review governs.
+    pub project_id: Uuid,
+    /// The accepting asset owner.
+    pub owner_user_id: Uuid,
+    /// Why.
+    pub reason: String,
+    /// Additional cost.
+    pub cost_impact: String,
+    /// Additional risk.
+    pub risk_impact: String,
+    /// The reassessment date.
+    pub reassessment_at: DateTime<Utc>,
+    /// active | expiring | expired | closed, computed at read.
+    pub status: String,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// Every waiver of a project (through its compliance reviews) or of one review, with the
+/// temporal status computed at read: `active`, `expiring` (inside the 30-day window), `expired`
+/// or `closed`. A lapsed waiver is returned, never hidden.
+pub async fn list_waivers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    review_id: Option<Uuid>,
+) -> Result<Vec<WaiverListRecord>, ArchitectureStoreError> {
+    let sql = "SELECT w.id, w.review_id, r.project_id, w.owner_user_id, w.reason, w.cost_impact, \
+                      w.risk_impact, w.reassessment_at, \
+                      CASE \
+                        WHEN w.status = 'closed' THEN 'closed' \
+                        WHEN w.reassessment_at <= now() THEN 'expired' \
+                        WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring' \
+                        ELSE 'active' \
+                      END AS status, \
+                      w.version \
+                 FROM architecture_waiver w \
+                 JOIN architecture_compliance_review r \
+                   ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
+                WHERE w.tenant_id = $1 \
+                  AND ($2::uuid IS NULL OR r.project_id = $2) \
+                  AND ($3::uuid IS NULL OR w.review_id = $3) \
+                ORDER BY w.reassessment_at ASC, w.id";
+    Ok(sqlx::query_as::<_, WaiverListRecord>(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(review_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// The project's live delivery contract, if it has one.
