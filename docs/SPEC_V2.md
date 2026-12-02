@@ -153,7 +153,7 @@ First principles the spec is built on:
 | P1 | **One record per fact.** No concept is stored in two systems; systems join by pinned reference | Ownership matrix (§10.1); a contract test per seam |
 | P2 | **Rule → laya → generation → human.** An LLM never selects, routes, classifies or approves | The decision ladder (§7); generation results have no path to a state transition |
 | P3 | **No work without a card; no transition without an action; no completion without evidence** | Domain layer; `card_type.definition` acceptance; `run`/`approval` rows |
-| P4 | **The executor never approves its own work** | Dual control on gates; `decided_by_kind`; approver ≠ assignee/executor |
+| P4 | **The executor never approves its own work** | Dual control on gates; `decided_by_kind`; approver ≠ assignee/executor. D77 admits one exception: a tenant with exactly one active human member may record `self_approval = allowed` on a governance gate, and that human may then decide it, recorded on the decision |
 | P5 | **Measurement before adoption.** A change to a procedure, prompt, job or code path needs an instrument | Eval/benchmark version pin; sign-offs; noise band |
 | P6 | **The meta-jobs are ordinary jobs.** PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives | No hard-coded role logic; every role is a `job_key` |
 | P7 | **The system builds itself under its own gates.** Development projects change conveyor and its dependency repos through the same process | D34 guardrails; merge/deploy gates |
@@ -515,7 +515,11 @@ Three separations are load-bearing and are the V1 fixes carried forward:
 - One primitive: **approval**. A gate is an `approval` row with `gate` (phase/DoD name), `kind`, `required_decisions`,
   `meta.evidence[]` (run ids, artefact ids, eval ids) and an optional `expires_at` (default: never expires).
 - **Dual control** is `required_decisions ≥ 2` and distinct approvers; the executor/assignee/requester cannot be an
-  approver for the gate that judges their work.
+  approver for the gate that judges their work. **D77's exception:** a tenant with exactly one active human member may
+  record `self_approval = allowed` on a governance gate — a project gate, the development review/merge/deploy gate or
+  the publication gate — and that human may then decide it; the decision's `via` records `sole_holder_waiver: true`.
+  The waiver is inert the moment a second human joins, the quorum is untouched (one approver still cannot satisfy
+  `required_decisions ≥ 2`), and destructive ops keep §11.4's floor.
 - **A gate with no evidence is refused** (`422 gate_evidence_missing`) unless the gate explicitly allows an override;
   the override is recorded on the approval and counted in the override metric.
 - **Definition of Done** lives on `card_type.definition` and is checked by the domain layer before a card can enter a
@@ -2138,10 +2142,15 @@ decision forum.
 | **D74** | **Delegation is time-boxed and never moves the seat** | `position_delegation` transfers one authority class until its `ends_at` and expires on its own; the resolver ignores a lapsed delegation, so no sweep is needed and no delegation can be forgotten into permanence (owner, 2026-11-30) |
 | **D75** | **Messaging is recorded, and never decides** | A `message` is a note attached to a subject, in a thread that resolves into a card or an approval. It amends §6.6 rule 1 (the handoff is still a card) and rule 6 (escalation is the chain). A note to a vacant seat is `409 position_vacant`, a thread spends the work's run budget, and no note moves a card or creates a second decision store (owner, 2026-11-30) |
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
+| **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
-date; no separate `approved_by` or approval row is written.
+date; no separate `approved_by` or approval row is written. **D77 is adopted by the owner's 2026-12-01 decision**
+("we have to be able to deal with a 1 user tenant"), recorded from the session's question and answer; it extends
+§5.4/P4 for the one-human tenant only and is built by #1197.
+
+
 
 ### 15.2 Open questions at review
 

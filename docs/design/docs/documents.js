@@ -42,8 +42,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/SPEC_V2.html",
       "source": "docs/SPEC_V2.md",
       "section": "Spec",
-      "sha256": "9b7d630ee72db960dfac7c4d0c462423a37c7c3be31a8042f05cf756ff9c2614",
-      "bytes": 230219,
+      "sha256": "8d27b6c9e63b3ece0bb080d7a2ba4117be5089a093a7b73f5d0e2cb6ae51219c",
+      "bytes": 231518,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/SPEC_V2.md"
     },
     {
@@ -7368,8 +7368,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/03-DELIVERY.html",
       "source": "docs/plans/03-DELIVERY.md",
       "section": "Plans",
-      "sha256": "3137874563d2b79ad65b2494a344cdc28601749192eec93bf02f29d7897a15e5",
-      "bytes": 32501,
+      "sha256": "bcd87f8ca93cfb1b69987852b713add3d2b7a614dc363237740bfba58ecb8bb1",
+      "bytes": 33660,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/03-DELIVERY.md"
     },
     {

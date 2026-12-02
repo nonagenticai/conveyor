@@ -816,6 +816,73 @@ async fn the_implementer_cannot_decide_its_own_merge_gate() {
     assert_eq!(decided["status"], json!("approved"));
 }
 
+/// D77 (SW8) — when the implementer is the tenant's only human and the merge gate's policy allows
+/// self-approval, the implementer decides its own merge gate and the decision records the override.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_sole_holder_implementer_decides_its_own_merge_gate() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let project = charter(&pg, alice.tenant, alice.user_id, implementer, "d77").await;
+    let dev = project["id"].as_str().expect("a project id").to_owned();
+    pipeline(&pg, alice.tenant, implementer, &dev, "d77").await;
+    review_approved(&pg, alice.tenant, implementer, reviewer, &dev).await;
+
+    // The implementer becomes the only human, and records the merge gate's waiver.
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(alice.tenant.as_uuid())
+        .bind(implementer)
+        .execute(&pg.super_pool)
+        .await
+        .expect("prune the tenant to the implementer");
+    ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "approval_policies.set",
+        json!({
+            "action": "development_projects.merge_gate",
+            "approval": "required",
+            "self_approval": "allowed",
+        }),
+    )
+    .await;
+
+    let merge_gate = gate(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.merge_gate",
+        &dev,
+    )
+    .await;
+    let approval_id = merge_gate["approval_id"]
+        .as_str()
+        .expect("a merge approval id")
+        .to_owned();
+    assert_eq!(merge_gate["status"], json!("pending"));
+
+    let decided = decide(&pg, alice.tenant, implementer, &approval_id).await;
+    assert_eq!(decided["status"], json!("approved"));
+
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the decision read");
+    let via: Option<Value> =
+        sqlx::query_scalar("SELECT via FROM approval_decision WHERE approval_id = $1")
+            .bind(Uuid::parse_str(&approval_id).expect("a uuid"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the decision's via");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        via.expect("a via document")["sole_holder_waiver"],
+        json!(true)
+    );
+}
+
 // ── P2.3 ─────────────────────────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
