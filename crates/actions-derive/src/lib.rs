@@ -195,6 +195,9 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "runs:write") => "RunsWrite",
         ("scope", "approvals:read") => "ApprovalsRead",
         ("scope", "approvals:write") => "ApprovalsWrite",
+        // #1258 P2: the scoped cord's state and history reads. A read is open; the pull and
+        // the release stay `andon:write`.
+        ("scope", "andon:read") => "AndonRead",
         ("scope", "andon:write") => "AndonWrite",
         ("scope", "messages:write") => "MessagesWrite",
         ("scope", "notifications:read") => "NotificationsRead",

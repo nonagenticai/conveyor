@@ -8,9 +8,11 @@
 //! literal route and the fallback cannot diverge.
 //!
 //! The licence gate ([`RequireLicence`]) wraps the manifest and every invocation **except the
-//! andon cord's own two actions**: a blocked tenant may still learn who it is (`/api/me` is
-//! exempt) and may still stop or restart its own work — a stop control must not depend on the
-//! entitlement it may need to stop. Both andon actions stay authenticated and scope-checked.
+//! andon cord's own four actions** (the two writes and the two reads a client needs to show
+//! it): a blocked tenant may still learn who it is (`/api/me` is exempt) and may still stop or
+//! restart its own work — a stop control must not depend on the entitlement it may need to
+//! stop. All four stay authenticated and scope-checked: the reads are `andon:read`, the writes
+//! `andon:write`.
 
 use std::time::Instant;
 
@@ -109,7 +111,10 @@ impl FromRequestParts<AppState> for Invoiced {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let name = parts.uri.path().split('/').nth(3).unwrap_or_default();
-        if matches!(name, "andon.engage" | "andon.release") {
+        if matches!(
+            name,
+            "andon.engage" | "andon.release" | "andon.state" | "andon.history"
+        ) {
             return Ok(Invoiced);
         }
         let caller = Caller::from_request_parts(parts, state).await?;

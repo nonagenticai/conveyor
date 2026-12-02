@@ -15,10 +15,11 @@
 //! the FK alone would accept an id that never existed (CONTRACT §2).
 //!
 //! History is **already readable**: `andon.engage`/`.release` append their
-//! `andon.engaged`/`andon.released` row to the `event` outbox in the same transaction
-//! (`crates/actions/src/control/andon.rs`), and [`history_tx`] reads those transitions. The
-//! payload does not carry the scope yet — P3 stamps it — so the history read is tenant-wide;
-//! no andon history table is invented.
+//! `andon.engaged`/`.released` row to the `event` outbox in the same transaction
+//! (`crates/actions/src/control/andon.rs`), and [`history_tx`] reads those transitions filtered
+//! by the same `(kind, id)` pair. Since P2 the payload carries the scope; a row written before
+//! the scope existed had only the tenant cord, so it reads as the tenant scope. No andon
+//! history table is invented.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};
@@ -340,18 +341,20 @@ struct TransitionRow {
     occurred_at: DateTime<Utc>,
 }
 
-/// The tenant's cord transitions, oldest first, from the `event` outbox.
+/// One cord's transitions, oldest first, from the `event` outbox.
 ///
-/// `andon.engage`/`.release` already append `andon.engaged`/`andon.released` rows with
+/// `andon.engage`/`.release` append `andon.engaged`/`andon.released` rows with
 /// `aggregate_type = 'andon_state'` in the mutation's transaction, so the history a fresh
 /// client hydrates from is the outbox itself — there is no andon history table.
 ///
-/// The transition payload does not carry the scope yet (P3 adds it), so this read is
-/// **tenant-wide**: it is the tenant cord's history today, and it must not be presented as a
-/// local scope's history until P3 stamps `scope_kind`/`scope_id` into the payload.
+/// The filter is the payload's `scope_kind`/`scope_id` (P2 writes them). A row written before
+/// the payload carried a scope belonged to the only cord that existed, the tenant-global one,
+/// so a missing `scope_kind` reads as `tenant` and a missing `scope_id` as `NULL`. That keeps
+/// the tenant cord's pre-P2 history visible instead of silently dropping it.
 pub async fn history_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    scope: &AndonScope,
 ) -> Result<Vec<AndonTransition>, sqlx::Error> {
     let rows: Vec<TransitionRow> = sqlx::query_as(
         "SELECT type AS event_type,
@@ -362,9 +365,13 @@ pub async fn history_tx(
           WHERE tenant_id = $1
             AND aggregate_type = 'andon_state'
             AND type IN ('andon.engaged', 'andon.released')
+            AND COALESCE(payload->>'scope_kind', 'tenant') = $2
+            AND (payload->>'scope_id')::uuid IS NOT DISTINCT FROM $3
           ORDER BY seq",
     )
     .bind(tenant.as_uuid())
+    .bind(scope.kind())
+    .bind(scope.id())
     .fetch_all(&mut *conn)
     .await?;
     Ok(rows
