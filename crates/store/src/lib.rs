@@ -206,7 +206,7 @@ pub use actions::{
     AuditRow, DepartmentRow, EventRowOut, InvocationRecord, JobRow, MemberRow, RegistryRow,
     ScheduleRowOut, TenantRow, VersionMismatch,
 };
-pub use andon::{AndonState, AndonStoreError};
+pub use andon::{ANDON_SCOPE_KINDS, AndonScope, AndonState, AndonStoreError, AndonTransition};
 pub use approval::{
     ApprovalStoreError, NewApproval, expire_due_tx, insert_approval_tx, record_decision_tx,
 };

@@ -211,11 +211,15 @@ pub enum Scope {
     CardsRead,
     CardsWrite,
     // S06 — the control plane. Nine resource:verb pairs across the slice's six action
-    // families; `cards.claim`/`.renew`/`.release` reuse `CardsWrite`.
+    // families; `cards.claim`/`.renew`/`.release` reuse `CardsWrite`. #1258 P2 adds
+    // `andon:read` for the scoped cord's state and history reads.
     RunsRead,
     RunsWrite,
     ApprovalsRead,
     ApprovalsWrite,
+    /// Read the andon cord's current state and its transitions.
+    AndonRead,
+    /// Pull or release the andon cord.
     AndonWrite,
     MessagesWrite,
     NotificationsRead,
@@ -371,7 +375,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 76] = [
+    pub const ALL: [Scope; 77] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -400,6 +404,7 @@ impl Scope {
         Scope::RunsWrite,
         Scope::ApprovalsRead,
         Scope::ApprovalsWrite,
+        Scope::AndonRead,
         Scope::AndonWrite,
         Scope::MessagesWrite,
         Scope::NotificationsRead,
@@ -481,6 +486,7 @@ impl Scope {
             Self::RunsWrite => "runs:write",
             Self::ApprovalsRead => "approvals:read",
             Self::ApprovalsWrite => "approvals:write",
+            Self::AndonRead => "andon:read",
             Self::AndonWrite => "andon:write",
             Self::MessagesWrite => "messages:write",
             Self::NotificationsRead => "notifications:read",
@@ -569,6 +575,7 @@ impl Scope {
             | Self::CardsRead
             | Self::RunsRead
             | Self::ApprovalsRead
+            | Self::AndonRead
             | Self::NotificationsRead
             | Self::GovernanceRead
             | Self::CataloguesRead
@@ -1152,6 +1159,7 @@ mod tests {
         assert_eq!(Scope::RunsWrite.as_str(), "runs:write");
         assert_eq!(Scope::ApprovalsRead.as_str(), "approvals:read");
         assert_eq!(Scope::ApprovalsWrite.as_str(), "approvals:write");
+        assert_eq!(Scope::AndonRead.as_str(), "andon:read");
         assert_eq!(Scope::AndonWrite.as_str(), "andon:write");
         assert_eq!(Scope::MessagesWrite.as_str(), "messages:write");
         assert_eq!(Scope::NotificationsRead.as_str(), "notifications:read");
@@ -1196,7 +1204,7 @@ mod tests {
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 76);
+        assert_eq!(Scope::ALL.len(), 77);
     }
 
     #[test]
