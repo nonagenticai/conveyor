@@ -509,6 +509,12 @@ mod tests {
                 (121, "organisation raci".to_owned()),
                 // T20 U4 (#1169): the collaboration layer.
                 (122, "collaboration".to_owned()),
+                // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
+                // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
+                // with the tenant-isolation policy (0125_run_nudge.sql). Main's 0123 portfolio
+                // hierarchy and 0124 portfolio default are not embedded in this slice and join
+                // this ledger at the lane merge (0123 -> 0125 is the renumber).
+                (125, "run nudge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
