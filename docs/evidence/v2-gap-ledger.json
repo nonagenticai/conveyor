@@ -30,12 +30,12 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "7c32034911bb8138eef56fd4a13dca1dc98fd200247cb0e63d93ae70dff23ec3",
+        "sha256": "7bd7cebfbce73e740afb41f19fa645a1b23923ba34f65855f7a2a19634a5cd11",
         "role": "post-close snapshot; absent set"
       },
       {
         "path": "docs/design/docs",
-        "sha256": "9a14213acdc8dcf7d6fd952dd88691e4ba5d64b5cf7b4cc5d4d5e1d39f858c4f",
+        "sha256": "7d468d8c859884d210b94d26dc5bef3bf0fc23b8e2771f3c890641e6d63e35c3",
         "role": "published pages the record resolves document headings from"
       },
       {
@@ -65,7 +65,7 @@
       },
       {
         "path": "seed/programme.json",
-        "sha256": "94f986e0b26a4088721017e86c82df3b798dfdfb1875e7ca6ba1449dcf4b70f8",
+        "sha256": "c504561ba50e0cfa74b4ffe2b73eaf363d12aa1566ba0b9f2baa0b7e41fe1dbb",
         "role": "project ADM phase and archived set"
       }
     ]

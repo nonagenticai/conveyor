@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 30 satisfied (backed or authored+evidenced), 84 outstanding; 8 legacy null-type.** Projects: 52 (39 with work outstanding); 13 authored, 13 evidenced; 2 with a recorded determination (49 missing).
+**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 32 satisfied (backed or authored+evidenced), 82 outstanding; 8 legacy null-type.** Projects: 52 (38 with work outstanding); 14 authored, 14 evidenced; 2 with a recorded determination (49 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/m
 | 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
 | 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
 | 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
 | 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
 | 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
 | 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |

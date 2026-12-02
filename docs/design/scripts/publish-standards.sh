@@ -3,8 +3,10 @@
 # snapshot in docs/design/data. No database and no wall clock: the record's `generated_at` and
 # `git_sha` come from the snapshot manifest, so two runs are byte-identical.
 #
-# Write mode rehashes the installed manifest after it installs the record (`$CONVEYOR_BIN
-# snapshot --manifest-only`, which reads no database and no clock); `--check` needs no binary.
+# Write mode rehashes the installed manifest after it installs the record (the manifest rehash
+# reads no database and no clock; with CONVEYOR_BIN set it is the binary's `snapshot
+# --manifest-only`, otherwise the pure-python `repin-manifest.py` attests the same bytes).
+# `--check` needs no binary and writes nothing.
 #
 # This is the committed-pack half of the publish. The live publish (`publish-data.sh`) additionally
 # refreshes the snapshot itself from the database and embeds the register in `snapshot.js`.
@@ -160,12 +162,15 @@ cp "$tmp/standards-findings.json" "$findings_ledger"
 rsync -a --delete "$tmp/standards/" "$pack/docs/standards/"
 # The files just installed change `data/standards.json`, `data/standards.js` and `data/rework.js`;
 # the manifest the live publish hashed now names the old bytes, and check-data refuses a data file
-# whose hash differs. Rehash the installed pack. `snapshot --manifest-only` reads no database and
-# no clock — it only walks the pack — so the write stays deterministic; the binary is the one
-# publish-data.sh already required.
-test -n "${CONVEYOR_BIN:-}" || {
-  echo "publish-standards: set CONVEYOR_BIN so the installed manifest can be rehashed" >&2
-  exit 1
-}
-"$CONVEYOR_BIN" snapshot --manifest-only --out "$pack/data"
+# whose hash differs. Rehash the installed pack. Both rehashers read no database and no clock —
+# they only walk the pack — so the write stays deterministic.
+# The rehash reads no database and no clock. `conveyor snapshot --manifest-only` is the live
+# publish's writer; a build must not require a compiled binary (the local gate never compiles),
+# so `repin-manifest.py` attests the same bytes: it rewrites only sha256/bytes of the entries
+# already in the index, never the provenance fields.
+if [ -n "${CONVEYOR_BIN:-}" ]; then
+  "$CONVEYOR_BIN" snapshot --manifest-only --out "$pack/data"
+else
+  python3 "$pack/scripts/repin-manifest.py" --data-dir "$pack/data"
+fi
 echo "publish-standards: record, pages and the register global published from $snapshot"
