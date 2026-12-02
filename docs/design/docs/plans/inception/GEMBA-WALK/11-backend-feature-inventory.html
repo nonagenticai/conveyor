@@ -208,7 +208,7 @@
 <tbody>
 <tr>
 <td>Portfolio hierarchy (multiple portfolios, programmes, solo projects)</td>
-<td>the in-flight read is computed; no portfolio row; <code>programme</code> has no portfolio; <code>project.programme_id</code> is nullable; D49's single computed portfolio is superseded by the owner's 2026-12-02 direction; the model takes <code>portfolio_id</code> on programme and project, and a solo project has <code>portfolio_id</code> with a null <code>programme_id</code></td>
+<td>the in-flight read is computed; no portfolio row; <code>programme</code> has no portfolio; <code>project.programme_id</code> is nullable; D49's single computed portfolio is superseded by the owner's 2026-12-02 direction; the decision is <code>portfolio_id</code> on programme and project, with a solo project carrying <code>portfolio_id</code> and a null <code>programme_id</code></td>
 <td>partial</td>
 <td><code>portfolio.in_flight</code></td>
 <td><code>/portfolio</code> is a roll-up</td>
@@ -481,7 +481,7 @@
 </tr>
 <tr>
 <td>Portfolio hierarchy and solo projects</td>
-<td><code>portfolio.in_flight</code> is a computed read and no portfolio row exists (<code>crates/actions/src/spine/mod.rs:2570</code>); <code>programme</code> has no portfolio column; <code>project.programme_id</code> is nullable; D49's computed portfolio is superseded by the owner's 2026-12-02 direction; the model takes <code>portfolio_id</code> on programme and project, and a solo project has <code>portfolio_id</code> with a null <code>programme_id</code></td>
+<td><code>portfolio.in_flight</code> is a computed read and no portfolio row exists (<code>crates/actions/src/spine/mod.rs:2570</code>); <code>programme</code> has no portfolio column; <code>project.programme_id</code> is nullable; D49's computed portfolio is superseded by the owner's 2026-12-02 direction; the decision is <code>portfolio_id</code> on programme and project, with a solo project carrying <code>portfolio_id</code> and a null <code>programme_id</code></td>
 <td>partial</td>
 <td><code>portfolio.in_flight</code></td>
 <td><code>/portfolio</code> is a roll-up; the game's portfolio offices</td>
@@ -489,7 +489,7 @@
 </tr>
 <tr>
 <td>Full-stack operations monitoring and kata control</td>
-<td>the ops reads and host reads exist; there is no CPU, memory, disk or OS metric and no health read for its deployed dependencies (Postgres, MinIO, Keycloak, registry, inference and external endpoints); kata target surfaces are procedure, prompt, knowledge, tool, job_config and code only (<code>crates/domain/src/kata.rs:24-31</code>) while the ops writes exist; access is two-tier (platform operators see the full estate, tenant operations seats see a redacted health summary plus their own app and runs)</td>
+<td>the ops reads and host reads exist; there is no CPU, memory, disk or OS metric and no health read for its deployed dependencies (Postgres, MinIO, Keycloak, registry, inference and external endpoints); kata target surfaces are procedure, prompt, knowledge, tool, job_config and code only (<code>crates/domain/src/kata.rs:24-31</code>) while the ops writes exist; the decision is two-tier access (platform operators see the full estate, tenant operations seats see a redacted health summary plus their own app and runs)</td>
 <td>partial</td>
 <td><code>ops.pods</code>, <code>ops.host_status</code>, <code>ops.host_restart_unit</code>, <code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code>, <code>kata.open</code>, <code>kata.measure</code></td>
 <td><code>/operations</code> and <code>/improve</code>; the game's Basements −1, −2 and −3</td>
