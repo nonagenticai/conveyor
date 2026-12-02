@@ -1,7 +1,9 @@
 # 0026 — The nine-floor renderer: 3D, selected by measurement
 
 Status: Proposed · Date: 2026-12-01 · Owner direction: 2026-12-01 (the game will be 3D like the
-mock) · Spec: `docs/design/GEMBA-WALK-SPEC.md` §6.3, §9, §12 · Plan: `docs/plans/GEMBA-WALK.md` §7
+mock) · **Amended 2026-12-02 by ADR 0027** (owner direction: the game UI is Bevy-only; the
+normal web UI is Leptos; the Bevy-render wasm is the target, WebGL2 the renderer fallback) · Spec:
+`docs/design/GEMBA-WALK-SPEC.md` §6.3, §9, §12 · Plan: `docs/plans/GEMBA-WALK.md` §7, §7.1
 Supersedes in part: ADR 0023 (canvas-2D as the selected renderer)
 
 ## Context
@@ -87,9 +89,27 @@ headless and tested; the port was designed so the renderer can change without to
 - The canvas baseline meets the frame budget at the nine-floor scene after all, changing the cost
   argument.
 
+## Amendment — 2026-12-02 (ADR 0027)
+
+The owner has directed that the **game UI is Bevy-only** — the Sims-like full web game, with the
+world and the work surfaces in the engine — and that the **normal web UI is Leptos** (`apps/web`),
+not a DOM game client. This ADR's measurement protocol stands; the **Bevy-render wasm is the
+target**, the WebGL2 adapter is the renderer fallback/comparison, and canvas-2D is the baseline. The
+JS walk client is the porting source and the comparison; it is retired at parity, not kept as a
+DOM fallback inside the game.
+
+ADR 0027 records the scope, the human effort (**75–121 person-weeks**, **90–145 with contingency**)
+and the agent execution model: one unit, one game branch, one branch per distinct Bevy part and one
+final PR, with 5–8 concurrent Claude Code sessions and a **10–14 calendar-day target** with a
+3–4 week contingency. The nine-floor spike still decides: if the Bevy UI misses the budgets, the
+game stays on the JS client and the Bevy build stops. Nothing in this ADR's simulation, fallback or
+no-renderer-dependency-ahead-of-decision rules is weakened; the dependency admission is now the
+sibling crate `crates/walk-game` in the ECS §2 contract.
+
 ## Links
 
 ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) ·
-ADR 0025 (two permanent clients) · `docs/design/GEMBA-WALK-SPEC.md` §6.3, §12 ·
-`docs/design/GEMBA-WALK-ECS.md` §13 · `docs/plans/GEMBA-WALK.md` §7 (P7) ·
-`docs/design/game.html` (the nine-floor mock, the visual reference)
+ADR 0025 (two permanent clients) · ADR 0027 (the real Bevy game UI; scope and effort) ·
+`docs/design/GEMBA-WALK-SPEC.md` §6.3, §12 · `docs/design/GEMBA-WALK-ECS.md` §13 ·
+`docs/plans/GEMBA-WALK.md` §7, §7.1 · `docs/design/game.html` (the nine-floor mock, the visual
+reference)

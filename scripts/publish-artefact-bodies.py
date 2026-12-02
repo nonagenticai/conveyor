@@ -215,7 +215,7 @@ def readiness(
     composer,
     std: dict,
     snapshot: dict,
-    snapshot_dir: Path,
+    outputs_dir: Path,
     *,
     categories: list[str] | None = None,
     project_keys: set[str] | None = None,
@@ -308,7 +308,7 @@ def readiness(
                 continue
             try:
                 summary = composer.compose(
-                    gen, std, snapshot, snapshot_dir, category, "project", subject["key"],
+                    gen, std, snapshot, outputs_dir, category, "project", subject["key"],
                 )
             except composer.Refusal as exc:
                 row["state"] = "stale" if published else "due"
@@ -801,7 +801,7 @@ def main(argv: list[str] | None = None) -> int:
     if verify_edges and not args.local_bin:
         fail("--check/--apply verify the trace edge and need --local-bin (or PROGRAMME_RECORD_BIN)")
     rows = readiness(
-        gen, composer, std, snapshot, args.snapshot,
+        gen, composer, std, snapshot, args.outputs_dir,
         categories=args.category,
         project_keys={args.project} if args.project else None,
         mandatory_only=bool(args.all_projects),

@@ -2366,6 +2366,58 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
     .await
 }
 
+/// One APPROVED artefact row per round, at version 2 (the approval bumps it). The retire
+/// action's replacement must be approved and typed; its target may carry no type at all.
+async fn seed_arch_approved_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
+    scoped(pg, ctx, async move |conn| {
+        let entries = [store::architecture::NewEntry {
+            axis_a: "parity".to_owned(),
+            axis_b: "value".to_owned(),
+            value: json!("present"),
+            position: 0,
+        }];
+        let created = store::architecture::create_artifact_tx(
+            conn,
+            ctx.tenant,
+            &store::architecture::NewArtifact {
+                project_id: project,
+                artifact_type_id,
+                phase_code: "preliminary".to_owned(),
+                plateau: "psa".to_owned(),
+                artifact_kind: "catalog".to_owned(),
+                title: format!("Parity artefact {}", Uuid::now_v7().simple()),
+                change_initiative: None,
+                purpose: Some("parity".to_owned()),
+                stakeholders: None,
+                scope: None,
+                document_id: None,
+                contract_id: None,
+                meta: None,
+                author_id: Some(ctx.alice_user),
+            },
+            &entries,
+        )
+        .await
+        .expect("seed an architecture artefact");
+        store::architecture::approve_artifact_tx(
+            conn,
+            ctx.tenant,
+            created.id,
+            created.version,
+            ctx.alice_user,
+        )
+        .await
+        .expect("approve the seeded artefact")
+        .id
+    })
+    .await
+}
+
 /// One seeded standard type of the tenant (`artifacts_create` names its artifact_type).
 async fn seed_arch_type(pg: &support::Pg, ctx: &Ctx, key: &str) -> Uuid {
     let key = key.to_owned();
@@ -4218,6 +4270,18 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let artifact = seed_arch_artifact(pg, ctx, None).await;
             ctx.push(sample.name, artifact);
         }
+        "architecture.artifacts_retire" => {
+            // The legacy row carries no `artifact_type_id`; its replacement is typed, approved
+            // and in the same project. Approval bumps each row to version 2, the sample's
+            // precondition.
+            let project = seed_parity_project(pg, ctx).await;
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let target = seed_arch_approved_artifact(pg, ctx, Some(project), None).await;
+            let replacement =
+                seed_arch_approved_artifact(pg, ctx, Some(project), Some(artifact_type)).await;
+            ctx.push("architecture.artifacts_retire.target", target);
+            ctx.push("architecture.artifacts_retire.replacement", replacement);
+        }
         "architecture.artifacts_link" => {
             // A link joins two artefacts of ONE project (#526).
             let project = seed_parity_project(pg, ctx).await;
@@ -4644,6 +4708,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("raci.revoke", json!({}), None),
         expecting(plain("raci.list", json!({}), None), 200),
         expecting(plain("raci.matrix", json!({}), None), 200),
+        // ── T20 U4 (#1169): the collaboration layer ──────────────────────────────────────
+        // The five writes are sampled at the validation boundary — an empty body is a 422 on
+        // both transports. The two lists take no required filter, so they read the tenant's
+        // own rows; the three queue reads require a seat id, so their empty body is the
+        // validation refusal. Each new sample asserts its status (the 2026-11-09 rule).
+        expecting(plain("collaboration.request", json!({}), None), 422),
+        expecting(plain("collaboration.answer", json!({}), None), 422),
+        {
+            let mut sample = plain("collaboration.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.open_thread", json!({}), None), 422),
+        expecting(plain("messages.post", json!({}), None), 422),
+        {
+            let mut sample = plain("messages.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.resolve", json!({}), None), 422),
+        expecting(plain("queues.position", json!({}), None), 422),
+        expecting(plain("queues.working_set", json!({}), None), 422),
+        expecting(plain("queues.team", json!({}), None), 422),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
@@ -7577,6 +7664,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         expecting(plain("architecture.reviews_list", json!({}), None), 200),
+        expecting(plain("architecture.waivers_list", json!({}), None), 200),
         expecting(
             plain(
                 "tool_bindings.list",
@@ -7867,6 +7955,20 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             on_prepared("architecture.artifacts_supersede", Some("\"1\"")),
             201,
         ),
+        {
+            // The legacy row (no type) retires against its approved typed replacement; both
+            // were approved by the prepare step, so both rest at version 2.
+            let mut sample = plain("architecture.artifacts_retire", json!({}), Some("\"2\""));
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("architecture.artifacts_retire.target"),
+                    "replaced_by_id": ctx.pop("architecture.artifacts_retire.replacement"),
+                    "reason": "parity: legacy untyped row retired against its typed replacement",
+                })
+            });
+            expecting(sample, 200)
+        },
         {
             let mut sample = plain("architecture.artifacts_link", json!({}), None);
             sample.prepare = true;

@@ -29,8 +29,19 @@ chk "the data list names the gap-ledger self-test (#1242)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger.py --self-test')" "1"
 chk "the data list names the bare gap-ledger run (#1242)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'python3 -I scripts/check-v2-gap-ledger.py')" "1"
+# #1221: the modelling instrument runs in the one list, not only at a PR head by hand.
+chk "the data list names the model harness self-test" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --self-test')" "1"
+chk "the data list names the register consistency check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --coverage --check')" "1"
+chk "the data list names the modelling-skills check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-modelling-skills.py --all')" "1"
 chk "the surfaces list names check-portfolio (#1045's verify)" \
   "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
+chk "the data list names the egress self-test (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
+chk "the data list names the egress check (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

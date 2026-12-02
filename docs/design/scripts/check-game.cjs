@@ -13,6 +13,8 @@
 
 const fs = require("fs");
 const path = require("path");
+const vm = require("node:vm");
+const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..");
 const gamePath = path.join(root, "game.html");
@@ -36,19 +38,20 @@ if (!fs.existsSync(gamePath)) {
 
 const game = fs.readFileSync(gamePath, "utf8");
 const bytes = Buffer.byteLength(game);
-if (bytes > 1_000_000) ok(`game.html is ${bytes} bytes`);
-else bad(`game.html is only ${bytes} bytes`);
+// The nine-floor page is ~1.7 MB: the panorama, the census, the wasm engine and the page code.
+// The retired single-floor archive alone was 6.25 MB, so an upper bound catches a re-embed.
+if (bytes > 1_000_000 && bytes < 2_500_000) ok(`game.html is ${bytes} bytes`);
+else bad(`game.html is ${bytes} bytes (expected 1.0–2.5 MB)`);
 
 if (/<title>[^<]*Gemba Walk/i.test(game)) ok("the page is the Gemba Walk game");
 else bad("the page title does not name the Gemba Walk");
 
-// The nine-floor page (2026-12-01) is a different implementation from the retired single-floor
-// mock, so this list holds ITS invariants. The retired #1129/#1146 project-room markers
-// (cardProgress, the project/tranche/programme rollups, projectTimeline, done_unproven,
-// scenario_keys, "Work package spec", kanbanBoard), the wallState/portfolioRegister load-order
-// check and the project Kanban variants no longer describe the page. The client still owes those
-// destination features (SPEC §4, the parity matrix) — the mock is a design reference, not the
-// client — and the gap is recorded in the GEMBA-WALK plan's mock row.
+// The nine-floor page (2026-12-01) replaced the single-floor mock. The retired page's
+// #1129/#1146 project-room markers are being restored as the operating-wall surfaces (the
+// Architecture, Portfolio, Project, Kanban, Coach and Kata walls); this check holds the page's
+// own invariants plus the retirement of the old page's embedded archive. The client still owes
+// the destination features (SPEC §4, the parity matrix) — the mock is a design reference, not
+// the client.
 for (const marker of [
   "const census={",
   "Strategic floor 2",
@@ -64,6 +67,20 @@ for (const marker of [
   "startLift",
   "takeRole",
   "setupGL",
+  "const WALLS=[",
+  "function openWall(",
+  "function openSurface(",
+  "function wallPanel(",
+  "function applyWallIntent(",
+  "function normaliseState(",
+  "function seedWalls(",
+  "kind:'surface'",
+  "ADM cycle",
+  "Investment queue",
+  "Work board",
+  "Charter & WBS",
+  "Interruption queue",
+  "Experiment bench",
 ]) {
   if (game.includes(marker)) ok(`carries ${marker}`);
   else bad(`missing ${marker}`);
@@ -73,6 +90,51 @@ for (const marker of [
 const patterns = (game.match(/"pattern":/g) || []).length;
 if (patterns >= 56) ok(`embeds the census (${patterns} route patterns)`);
 else bad(`embeds only ${patterns} census route patterns; the frozen census has 56`);
+
+// #1249 retired the embedded single-floor archive. None of its entry points may return: a
+// 6.25 MB blob, an iframe, a launch function or an archive control would put the old page back
+// in front of the reviewer.
+for (const retired of [
+  "legacyData",
+  'id="legacy"',
+  'id="archive"',
+  "launchArchive",
+  "deskSource",
+  'data-do="archive"',
+  "srcdoc",
+]) {
+  if (!game.includes(retired)) ok(`retired ${retired}`);
+  else bad(`still carries ${retired}`);
+}
+
+// The engine is the one remaining octet-stream: it must still gunzip to a wasm module. This is
+// the guard against a giant-line splice taking engineData with the retired archive.
+const engine = /<script type="application\/octet-stream" id="engineData">([^<]*)<\/script>/.exec(game);
+if (!engine) bad("missing the engineData wasm blob");
+else {
+  try {
+    const wasm = zlib.gunzipSync(Buffer.from(engine[1].trim(), "base64"));
+    if (wasm.length > 1_000_000 && wasm.subarray(0, 4).toString("binary") === "\x00asm")
+      ok(`engineData is a wasm module (${wasm.length} bytes)`);
+    else bad(`engineData is not a wasm module (${wasm.length} bytes)`);
+  } catch (error) {
+    bad(`engineData does not gunzip: ${error.message}`);
+  }
+}
+
+// The page is one executable inline script. Parse it here so a wall edit cannot ship a syntax
+// error that only a browser would otherwise find.
+const inline = [...game.matchAll(/<script(?![^>]*application\/octet-stream)[^>]*>([\s\S]*?)<\/script>/g)];
+if (inline.length === 1) ok("one executable inline script");
+else bad(`found ${inline.length} executable inline scripts; expected one`);
+if (inline.length === 1) {
+  try {
+    new vm.Script(inline[0][1], { filename: "game.html" });
+    ok("the inline script parses");
+  } catch (error) {
+    bad(`the inline script does not parse: ${error.message}`);
+  }
+}
 
 const external = [
   [/<script[^>]+\bsrc\s*=\s*["']https?:/i, "script"],

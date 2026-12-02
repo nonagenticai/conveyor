@@ -5,9 +5,9 @@
 //! Every one of them is guarded by `require_internal_service` — `service-internal`,
 //! `onboarding-internal` or `license-admin`; a `license-reader` alone is refused with 403.
 //!
-//! The response shapes are the capture's (`contract/openapi.lock.json`), not a rendering of what
-//! the queries happen to return: Pydantic emits explicit nulls, so every field is serialised and
-//! none is skipped. `AppInfo` and `PlanInfo` are the SAME components the user-licence route
+//! The response shapes are the absorbed service's published shapes, not a rendering of what the
+//! queries happen to return: Pydantic emits explicit nulls, so every field is serialised and none
+//! is skipped. `AppInfo` and `PlanInfo` are the SAME components the user-licence route
 //! already publishes — the capture's `InternalLicenseResponse` references those two by name.
 //!
 //! Error mapping is the reference's:

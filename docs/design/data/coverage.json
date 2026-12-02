@@ -258,7 +258,7 @@
       "evidence": [
         "docs/plans/GEMBA-WALK.md",
         "apps/walk/src",
-        "docs/evidence/walk-coverage.json",
+        ".github/workflows/walk.yml",
         "seed/programme.json"
       ],
       "gap": null,
@@ -2316,13 +2316,14 @@
         "crates/actions/src/positions.rs",
         "crates/actions/src/raci.rs",
         "migrations/0119_organisation_position.sql",
-        "migrations/0121_organisation_raci.sql"
+        "migrations/0121_organisation_raci.sql",
+        "migrations/0122_collaboration.sql"
       ],
-      "gap": "table collaboration_request, table message_thread, action collaboration.request, action collaboration.answer, action collaboration.list, action messages.open_thread",
+      "gap": "module org-chart",
       "key": "T20",
       "measured": {
         "actions": [
-          18,
+          28,
           28
         ],
         "modules": [
@@ -2330,7 +2331,7 @@
           3
         ],
         "tables": [
-          4,
+          6,
           6
         ]
       },

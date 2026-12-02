@@ -300,3 +300,144 @@ async fn the_design_gate_requires_the_phase_g_review() {
     assert_eq!(status, 201, "the reviewed contract opens design: {out}");
     assert!(out["approval_id"].is_string(), "{out}");
 }
+
+#[tokio::test]
+async fn waivers_are_listed_with_their_project_and_computed_status() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let contract = arch::live_contract(&f, &project, "delivery_contract", "f").await;
+    let review_id = review(&f, &project, &contract, "non_conformant").await;
+
+    let active = arch::created_as(
+        &f.running,
+        arch::OWNER,
+        "architecture.reviews_waive",
+        json!({
+            "review_id": &review_id,
+            "owner_user_id": f.owner,
+            "reason": "accepted until the next release",
+            "cost_impact": "one sprint",
+            "risk_impact": "low",
+            "reassessment_at": "2027-01-31T00:00:00Z",
+        }),
+        None,
+    )
+    .await;
+    let lapsed = arch::created_as(
+        &f.running,
+        arch::OWNER,
+        "architecture.reviews_waive",
+        json!({
+            "review_id": &review_id,
+            "owner_user_id": f.owner,
+            "reason": "accepted for the pilot",
+            "cost_impact": "none",
+            "risk_impact": "low",
+            "reassessment_at": "2020-01-01T00:00:00Z",
+        }),
+        None,
+    )
+    .await;
+
+    let page = arch::ok(
+        &f.running,
+        "architecture.waivers_list",
+        json!({ "project_id": &project }),
+        None,
+    )
+    .await;
+    let items = page["items"].as_array().expect("a page of waivers");
+    assert_eq!(items.len(), 2, "{page}");
+    let active_id = arch::id_of(&active);
+    let active_row = items
+        .iter()
+        .find(|row| row["id"] == active_id.as_str())
+        .expect("the active waiver is listed");
+    assert_eq!(
+        active_row["project_id"].as_str(),
+        Some(project.as_str()),
+        "the list names the project its review governs: {active_row}"
+    );
+    assert_eq!(active_row["status"], "active", "{active_row}");
+    let lapsed_id = arch::id_of(&lapsed);
+    let lapsed_row = items
+        .iter()
+        .find(|row| row["id"] == lapsed_id.as_str())
+        .expect("a lapsed waiver is returned, not hidden");
+    assert_eq!(lapsed_row["status"], "expired", "{lapsed_row}");
+
+    let expired = arch::ok(
+        &f.running,
+        "architecture.waivers_list",
+        json!({ "project_id": &project, "status": "expired" }),
+        None,
+    )
+    .await;
+    let rows = expired["items"].as_array().expect("a page of waivers");
+    assert_eq!(rows.len(), 1, "{expired}");
+    assert_eq!(rows[0]["id"], lapsed_id.as_str(), "{expired}");
+}
+
+#[tokio::test]
+async fn a_high_risk_waiver_needs_the_board() {
+    let f = arch::fixture().await;
+    adopt_blueprint(&f).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let contract = arch::live_contract(&f, &project, "delivery_contract", "f").await;
+    let review_id = review(&f, &project, &contract, "non_conformant").await;
+
+    let input = json!({
+        "review_id": &review_id,
+        "owner_user_id": f.owner,
+        "reason": "accepted with a high risk exposure",
+        "cost_impact": "two sprints",
+        "risk_impact": "high",
+        "reassessment_at": "2027-01-31T00:00:00Z",
+    });
+    let (status, refused) = arch::call_as(
+        &f.running,
+        arch::OWNER,
+        "architecture.reviews_waive",
+        input.clone(),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "a high-risk waiver was granted without the Board: {refused}"
+    );
+    assert_eq!(refused["type"], "board_approval_required", "{refused}");
+
+    // The Board decides about the review the waiver attaches to; then the waiver is granted.
+    let board = arch::open_board(&f.running).await;
+    let decision = arch::created(
+        &f.running,
+        "architecture.board_decide",
+        json!({
+            "body_id": arch::id_of(&board),
+            "decision": "approved",
+            "evidence": { "risk": "accepted by the Board" },
+            "subject_kind": "compliance_review",
+            "subject_id": &review_id,
+        }),
+        None,
+    )
+    .await;
+    let approval_id = decision["approval_id"]
+        .as_str()
+        .expect("the board approval id")
+        .to_owned();
+
+    let mut approved_input = input;
+    approved_input["approval_id"] = json!(approval_id);
+    let granted = arch::created_as(
+        &f.running,
+        arch::OWNER,
+        "architecture.reviews_waive",
+        approved_input,
+        None,
+    )
+    .await;
+    assert_eq!(granted["status"], "active", "{granted}");
+}

@@ -237,6 +237,46 @@ def load_overrides() -> dict[str, dict]:
     return document.get("overrides", {})
 
 
+class Contradiction(Exception):
+    """A curated verdict or note that denies the evidence recorded beside it."""
+
+
+# The phrases in which a curated note denies the thing the evidence found. Deliberately narrow:
+# a note may honestly say a *sub-feature* is absent, so only the route/destination itself counts
+# ("the benefit profiles are not rendered here" is a fact about a panel, not about the route).
+ABSENCE = re.compile(
+    r"(?i)\b(no route|route is absent|not rendered in the app|is not wired in the app)\b"
+)
+
+
+def apply_override(
+    row_id: str, mechanical: str, evidence: list[str], override: dict
+) -> tuple[str, str, list[str]]:
+    """The curated verdict, note and evidence — refusing a curation that denies its own evidence.
+
+    Measured 2026-12-02 on main@22004695b: `actions:kata` and `actions:decision` carried verdict
+    `new` beside evidence naming the families found, and `destination:Operations`/`Programme`
+    carried notes saying "No route" beside `route '…' found`. The record was published that way
+    while `--check` (and so the required design-pack gate) was green, because `--check` compares
+    the file with its generator, never a row with its evidence.
+    """
+    verdict = override.get("verdict", mechanical)
+    note = override.get("note", "")
+    merged = evidence + override.get("evidence", [])
+    if verdict == "new" and mechanical == "exists":
+        found = next((line for line in evidence if " found" in line), evidence[0] if evidence else "")
+        raise Contradiction(
+            f"{row_id}: the override says new, but the evidence records it present: {found}"
+        )
+    if note and ABSENCE.search(note) and any(
+        "route " in line and line.endswith(" found") for line in evidence
+    ):
+        raise Contradiction(
+            f"{row_id}: the note denies the route, but the evidence records it found: {note!r}"
+        )
+    return verdict, note, merged
+
+
 def build() -> dict:
     text = SPEC.read_text()
     migrations = migration_text()
@@ -251,10 +291,7 @@ def build() -> dict:
     def add(row_id: str, spec_ref: str, kind: str, concept: str, verdict: str, evidence: list[str], note: str = "") -> None:
         override = overrides.get(row_id)
         if override:
-            if "verdict" in override:
-                verdict = override["verdict"]
-            note = override.get("note", "")
-            evidence = evidence + override.get("evidence", [])
+            verdict, note, evidence = apply_override(row_id, verdict, evidence, override)
         rows.append(
             {
                 "id": row_id,
@@ -366,6 +403,38 @@ def self_test() -> None:
     verdict, evidence = destination_verdict(rows["Gamma"], {"/gamma"}, {"gamma.spec.ts"}, gate_views)
     assert verdict == "extend", (verdict, evidence)
     assert any("a gate; owner: T2" in line for line in evidence), evidence
+
+    # The contradiction guard (2026-12-02): a curation may not deny the evidence beside it.
+    present = ["apps/web/src/app.rs: route '/alpha' found"]
+    refused = (
+        {"verdict": "new", "note": "the family is planned"},
+        {"note": "No route; the destination is elsewhere."},
+    )
+    for override in refused:
+        try:
+            apply_override("destination:Alpha", "exists", present, override)
+        except Contradiction:
+            continue
+        raise AssertionError(f"the guard accepted a contradiction: {override}")
+    # Honest curations pass: an accurate destination note, `exists` → `extend` (the department
+    # table) and `extend` → `new`.
+    accurate = "The /alpha route renders the destination's table."
+    verdict, note, _ = apply_override("destination:Alpha", "exists", present, {"note": accurate})
+    assert (verdict, note) == ("exists", accurate), (verdict, note)
+    verdict, note, _ = apply_override(
+        "table:department",
+        "exists",
+        ["migrations: CREATE TABLE department"],
+        {"verdict": "extend", "note": "the V2 columns only"},
+    )
+    assert (verdict, note) == ("extend", "the V2 columns only"), (verdict, note)
+    verdict, _, _ = apply_override(
+        "actions:alpha",
+        "extend",
+        ["actions: alpha_one.* found (alpha_one.run)"],
+        {"verdict": "new", "note": "the named family is absent"},
+    )
+    assert verdict == "new", verdict
     print("build-v2-coverage: self-test OK")
 
 
@@ -377,7 +446,10 @@ def main() -> None:
     if args.self_test:
         self_test()
         return
-    document = build()
+    try:
+        document = build()
+    except Contradiction as error:
+        sys.exit(f"build-v2-coverage: {error}")
     rendered = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     markdown = render_markdown(document)
     if args.check:

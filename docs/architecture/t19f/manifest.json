@@ -22,5 +22,23 @@
   ],
   "processes": [
     "processes/decision_forum.json"
-  ]
+  ],
+  "notation": {
+    "uml": {
+      "required": true,
+      "keys": ["business_use_case"],
+      "sources": [
+        "docs/plans/T19/architecture-design.md § the meeting lifecycle — the seats and the goals the forum serves",
+        "docs/plans/T19F-meeting-bindings.md § the bound seats"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": ["process_flow"],
+      "sources": [
+        "docs/plans/T19/architecture-design.md § the meeting lifecycle — agenda, positions, quorum, decision, minutes",
+        "docs/SPEC_V2.md § 6.8"
+      ]
+    }
+  }
 }

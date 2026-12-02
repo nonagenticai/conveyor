@@ -1,29 +1,16 @@
-# licenses — captured contract
+# licenses — contract artefacts
 
-`openapi.lock.json` is the OpenAPI 3.1 document the live service served when the absorption
-started (43 paths, 60 operations, 57 schemas). `manifest.json` records when it was captured, the
-deployed image digest and the lock's own sha256.
+## The OpenAPI parity lock was RETIRED (owner decision 2026-12-01, conveyor#1209)
 
-The lock is the parity baseline:
+`openapi.lock.json` was the absorbed Python service's document, captured on 2026-11-14
+(`sha256:13093d39…`), and `--check-lock` compared the Rust service's served document to it. Parity
+was achieved; the lock then froze a service that must keep growing, so it was removed and the Rust
+service's own `--print-openapi` document is the contract. `--check-lock` no longer exists.
 
-- the Rust service serves the same document and proves it with `--check-lock`;
-- the golden replay and the shadow diff use this document's paths and schemas.
-
-Re-capture only when the live service changes on purpose, and explain the diff in the same commit:
-
-```sh
-./capture.sh --live https://<licenses-host> \
-    --image-digest sha256:<digest> \
-    --compare <old-service>/docs/openapi.json
-```
-
-`capture.sh` needs `curl`, `jq` and `shasum` (or `sha256sum`). The service address is supplied at
-capture time and is never stored in this tree. `--compare` writes `compare-report.txt`: the
-structural difference between the live lock and the old repository's committed snapshot.
-
-The 2026-11-14 capture was **byte-identical after `jq -S`** to `docs/openapi.json` at
-`licenses@4e8a08d25a239c5bd5c563e8fc5f49d6576e71e4` — the commit the live image's `sha-4e8a08d`
-tag names.
+The remaining files in this directory (`capture*.sh`, `manifest.json`, `normalize.sh`, `golden/`,
+`parity/`, `shadow.*`, `stubs/`, `tolerances.json`, `verify.sh`, the compare reports) are the
+absorption's historical record; nothing in CI reads them any more. They are kept so the port's
+evidence stays auditable, not because a gate depends on them.
 
 ## The schema — `schema.lock.sql`, `schema-diff.sh`
 
@@ -86,4 +73,4 @@ service contract. The application's own 401 is the JSON middleware envelope.
 
 The corpus carries no production tenant, app key or token. Authenticated success cases need a
 synthetic seed (a pinned old image with fixtures) and remain integration-test and #95 coverage.
-The gates in this directory are `--check-lock`, the harness self-test and the replay.
+The historical harness in this directory is kept as the absorption's evidence; it is not a gate.

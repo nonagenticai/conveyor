@@ -102,9 +102,9 @@
 <p>The five nullable scope FKs copy <code>organisation_layer</code>'s proven shape (<code>0074</code>): a <code>CHECK</code> that exactly one scope column is non-null and matches <code>scope_kind</code>, so a work-package seat cannot silently name a programme.</p>
 <p><code>position_authority(position_id, action, decision_class, allowed, max_effect, updated_by, updated_at)</code> with <code>PK (position_id, action, decision_class)</code>. <code>position_delegation(id, position_id, from_user_id, to_user_id, authority_class, starts_at, ends_at, revoked_at)</code>.</p>
 <p><code>0121_organisation_raci.sql</code> — <code>raci_assignment(id, tenant_id, subject_kind, subject_id, letter ∈ R|A|C|I, position_id, meta, version)</code> with the partial unique index <code>uq_raci_accountable ON (tenant_id, subject_kind, subject_id) WHERE letter = 'A'</code>. That index <strong>is</strong> D72's "exactly one A"; the <code>R ≠ A</code> rule is an action refusal because it is a join over rows, not a row-level constraint.</p>
-<p><code>0122_organisation_collaboration.sql</code> — <code>collaboration_request</code>, <code>message_thread</code>; <code>message</code> (S06) gains nullable <code>from_position_id</code> / <code>to_position_id</code> columns so a note can address a seat.</p>
+<p><code>0122_organisation_collaboration.sql</code> — <code>collaboration_request</code>, <code>message_thread</code> (with <code>resolution_kind</code>, <code>resolution_id</code>, <code>resolved_by_position_id</code>, <code>resolved_at</code>); <code>message</code> (S06) gains nullable <code>from_position_id</code>, <code>to_position_id</code>, <code>thread_id</code> and <code>intent</code>. <code>thread_id</code> is the sole message→thread membership; <code>meta</code> carries free-form refs, so no <code>refs</code> column is added. A seat is addressable when it has a holder or a binding; only a seat with neither is vacant (<code>409 position_vacant</code>).</p>
 <p>Every table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> on <code>app_current_tenant()</code>, as <code>0074</code> is.</p>
-<p><strong>The views are not tables.</strong> <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are recursive and join reads. §4.7 records that storing them would let them disagree with the work.</p>
+<p><strong>The views are not tables.</strong> <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are recursive and join reads. §4.7 records that storing them would let them disagree with the work. Their one membership predicate: a card belongs to seat <code>p</code> when <code>card.assignee_id = p.holder_user_id</code> or <code>card.job_binding_id = p.binding_id</code>; the project is <code>board.project_id</code>; the lease is live while <code>lease_token</code> is set and <code>lease_expires_at &gt; now()</code>; the run is live while <code>status ∈ queued|running|waiting_approval</code>. <code>working_set</code> adds "leased or live run"; <code>team_queue</code> applies the predicate to the <code>chain_of_command</code> descendants and unions cards whose <code>board.project_id</code> has an <code>R</code> or <code>A</code> held by a descendant seat. Archived cards and <code>done</code>/<code>archive</code> lists are excluded by default.</p>
 <h2 id="5-authority-and-escalation">5. Authority and escalation</h2>
 <ol type="1">
 <li><code>precheck</code> (<code>crates/actions/src/invoke.rs:1120</code>) gains one resolution step before the existing one: <code>position_authority</code> for the caller's active seat, then <code>job_authority</code>'s meta-role default, then <code>Scope::granted_to</code>, then refuse.</li>
@@ -152,7 +152,7 @@
 <p><code>apps/web</code> gains <code>/organisation/chart</code> (scope switcher, DOM tree, ancestor and authority panel), <code>/organisation/raci</code> (the matrix; a second <code>A</code> refused in the form with the server's code), and <code>/organisation/positions/:id</code> (chain, delegations with expiry, resolved escalation per class). <code>apps/walk</code>'s Organisation destination (<code>GEMBA-WALK-SPEC.md:75</code>) carries the same three routes; the walk's §3 rule holds — a seat is a <strong>view preset</strong>, never a privilege.</p>
 <p>Each destination carries a Playwright spec asserting empty, error, happy and one refusal, per §10.5's rule that no production screen renders a fixture.</p>
 <h2 id="8-build-order">8. Build order</h2>
-<p>Each unit is one issue (<code>issue-create</code>) and one PR. U1–U3 are delivered (#1130, #1136, #1141); U4 (#1169) follows the shared registry/mirror sequencing after U2; U5 needs U1–U4; U6 closes.</p>
+<p>Each unit is one issue (<code>issue-create</code>) and one PR. U1–U3 are delivered (#1130, #1136, #1141); U4 (#1169) is claimed and in progress on the shared registry/mirror sequencing after U2; U7 (#1194) follows U4's sequencing and lands before U5, which consumes its <code>sole_holder</code> mode and its <code>benefits.accountable_seat</code> read; U5 needs U1–U4; U6 closes.</p>
 <table>
 <thead>
 <tr>
@@ -191,6 +191,11 @@
 <td><strong>U6</strong></td>
 <td>registration and the acceptance</td>
 <td><code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit</td>
+</tr>
+<tr>
+<td><strong>U7</strong></td>
+<td>the sole-holder seat rule; <code>benefits.accountable_seat</code> — the <code>A</code> over the benefit's governing subject, else the change-chain root checked and escalated for <code>approve</code></td>
+<td>a one-human tenant may wear two seats as <code>R</code> and <code>A</code>; one seat as both letters stays <code>422 dual_control_same_holder</code>; a benefit resolves to a seat, a vacant seat is <code>409 position_vacant</code>, none is <code>409 no_authority_in_chain</code></td>
 </tr>
 </tbody>
 </table>

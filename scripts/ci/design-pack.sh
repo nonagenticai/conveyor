@@ -27,6 +27,11 @@ export RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/design-pack.XXXX
 DATA=(
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
+  # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
+  # consistency with the record, and the skills' drift check. One source, both local gates.
+  "python3 -I scripts/model-artefacts.py --self-test"
+  "python3 -I scripts/model-artefacts.py --coverage --check"
+  "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
@@ -60,18 +65,28 @@ DATA=(
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
+  "bash scripts/ci/tests/game_standard.sh"
+  # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
+  "bash scripts/ci/tests/image_cache_auth.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
+  "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-docs.cjs"
   "node docs/design/scripts/check-vocabulary.cjs --self-test"
   "node docs/design/scripts/check-vocabulary.cjs"
   "python3 docs/design/scripts/build-docs.py --check"
+  # #1238: the egress property is enforced here, not only green in a log — the whole-workspace
+  # scan and its self-test run in the one list CI and both local gates execute.
+  "python3 -I scripts/check-egress.py --self-test"
+  "python3 -I scripts/check-egress.py --check"
 )
 
 SURFACES=(
+  "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
   "node docs/design/scripts/check-studio.cjs"

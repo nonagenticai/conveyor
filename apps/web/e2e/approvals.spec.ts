@@ -1,0 +1,110 @@
+import { expect, test } from "./fixture";
+
+// D77 (#1198): the approvals screen reads each gate's effective self-approval policy and a
+// holder of `approvals:write` can record the sole-holder waiver. The policy semantics themselves
+// are the server's (proven by #1197); this spec proves the screen's three states.
+
+const GATE = {
+  id: "00000000-0000-4000-8000-000000009198",
+  gate: "charter",
+  kind: "process",
+  status: "pending",
+  required_decisions: 1,
+  requested_by_label: "Alice",
+  created_at: "2026-12-01T10:00:00Z",
+  evidence: [],
+  target: "project-1",
+  approvals: 0,
+  requires_answer: false,
+};
+
+const POLICY = {
+  action: "charter",
+  approval: "required",
+  self_approval: "forbidden",
+  approver_kind: "human",
+  conditions: {},
+  expires_at: null,
+  required_decisions: 1,
+};
+
+function json(route: any, body: unknown) {
+  return route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ output: body }),
+  });
+}
+
+test("a gate shows its effective policy and the waiver control", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, { items: [GATE], next_cursor: null }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, POLICY),
+  );
+
+  await page.goto("/approvals");
+  await expect(page.getByRole("heading", { name: "Approvals" })).toBeVisible();
+  await expect(page.getByTestId("policy-self-approval")).toContainText("forbidden");
+  await expect(page.getByTestId("record-sole-holder-waiver")).toBeVisible();
+});
+
+test("recording the waiver posts the policy and the refetch shows allowed", async ({ page }) => {
+  let allowed = false;
+  let sent: any;
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, { items: [GATE], next_cursor: null }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, { ...POLICY, self_approval: allowed ? "allowed" : "forbidden" }),
+  );
+  await page.route("**/api/actions/approval_policies.set/invocations", async (route: any) => {
+    sent = route.request().postDataJSON();
+    allowed = true;
+    await json(route, { ...POLICY, self_approval: "allowed" });
+  });
+
+  await page.goto("/approvals");
+  await expect(page.getByTestId("policy-self-approval")).toContainText("forbidden");
+  await page.getByTestId("record-sole-holder-waiver").click();
+
+  await expect.poll(() => sent?.input?.action).toBe("charter");
+  await expect.poll(() => sent?.input?.approval).toBe("required");
+  await expect.poll(() => sent?.input?.self_approval).toBe("allowed");
+  await expect(page.getByTestId("policy-self-approval")).toContainText("allowed");
+  await expect(page.getByTestId("record-sole-holder-waiver")).toHaveCount(0);
+});
+
+test("an ineligible tenant's refusal is shown with the server's field", async ({ page }) => {
+  await page.route("**/api/actions/approvals.list/invocations", (route: any) =>
+    json(route, { items: [GATE], next_cursor: null }),
+  );
+  await page.route("**/api/actions/approval_policies.get/invocations", (route: any) =>
+    json(route, POLICY),
+  );
+  await page.route("**/api/actions/approval_policies.set/invocations", (route: any) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Unprocessable Entity",
+        status: 422,
+        detail: "the policy is invalid",
+        errors: [
+          {
+            field: "self_approval",
+            code: "invalid_value",
+            detail:
+              "the sole-holder waiver (D77) requires a tenant with exactly one active human member; this tenant has more",
+          },
+        ],
+      }),
+    }),
+  );
+
+  await page.goto("/approvals");
+  await page.getByTestId("record-sole-holder-waiver").click();
+  await expect(page.getByText(/exactly one active human member/)).toBeVisible();
+  await expect(page.getByText(/self_approval/)).toBeVisible();
+});

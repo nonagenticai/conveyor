@@ -14,9 +14,9 @@
     "new": "neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 69,
+    "exists": 73,
     "extend": 2,
-    "new": 5
+    "new": 1
   },
   "rows": [
     {
@@ -508,9 +508,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "collaboration",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: collaboration.* absent"
+        "actions: collaboration.* found (collaboration.answer, collaboration.list, collaboration.request)"
       ]
     },
     {
@@ -520,7 +520,7 @@
       "concept": "messages",
       "verdict": "exists",
       "evidence": [
-        "actions: messages.* found (messages.send)"
+        "actions: messages.* found (messages.list, messages.open_thread, messages.post…)"
       ]
     },
     {
@@ -528,9 +528,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "queues",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: queues.* absent"
+        "actions: queues.* found (queues.position, queues.team, queues.working_set)"
       ]
     },
     {
@@ -581,7 +581,7 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "decision",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
         "actions: approvals.* found (approvals.decide, approvals.list, approvals.request)",
         "actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)",
@@ -590,8 +590,7 @@
         "actions: ladder.* found (ladder.apply_draft, ladder.evaluate, ladder.list…)",
         "actions: laya_configs.* found (laya_configs.create, laya_configs.list)",
         "actions: refinements.* found (refinements.list, refinements.publish)"
-      ],
-      "note": "V1's decisions.* actions write governance ADRs (governed_asset kind=adr). The V2 decision ladder (decision/decision_option/decision_policy/refinement) is absent (T2)."
+      ]
     },
     {
       "id": "actions:PM",
@@ -618,11 +617,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "kata",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
         "actions: kata.* found (kata.adopt, kata.analyse, kata.close…)"
-      ],
-      "note": "V1 ships the kata instruments (eval/benchmark/kata-arm tables, S17-S20) but no kata.* action family; the V2 kata workflow is T5."
+      ]
     },
     {
       "id": "actions:development",
@@ -775,7 +773,7 @@
         "apps/web/e2e/programme.spec.ts: present",
         "docs/design/v2.js: page 'programme' — design reference, not implementation"
       ],
-      "note": "No route; the MSP definition reads are T10."
+      "note": "The /programme route renders the tenant's programmes (name, status, project count, owner, version) from programmes.list, with its empty, error and refusal states asserted by programme.spec.ts. The benefit profiles, the benefits map and the tranche reviews are not rendered here yet; they are #853."
     },
     {
       "id": "destination:Architecture",
@@ -829,7 +827,7 @@
         "apps/web/e2e/operations.spec.ts: present",
         "docs/design/v2.js: page 'operations' — design reference, not implementation"
       ],
-      "note": "No route and no operations actions; the incident/runbook/postmortem path is T7."
+      "note": "The /operations route renders the incident register and operates the ops.* family: open, triage, mitigate, resolve and postmortem, beside the flag changes, the andon cord, the cluster reads and the host unit status."
     },
     {
       "id": "destination:Tools",
