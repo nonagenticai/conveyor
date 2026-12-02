@@ -50,8 +50,11 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
    per-scenario DoD with one evidence row per `@verify` id, acceptance evidence (command → result
    → sha), Resume, Risks — the shape in `.github/pull_request_template.md`. The required `checks`
    context runs `scripts/ci/pr_contract.py` over the body and the linked issue; a missing scenario
-   or an unfilled evidence cell fails the PR, so copy the artefacts from the issue verbatim. Never
-   a draft, never a second PR, never a push "to see CI".
+   or an unfilled evidence cell fails the PR, so copy the artefacts from the issue verbatim. Before
+   `gh pr create`, run the same check on the body file:
+   `python3 scripts/ci/pr_contract.py --pr-body <body-file> --issue-body <issue-body-file> --issue-number N --issue-created YYYY-MM-DD`;
+   exit 0 is the gate. It reads the PR's natural heading suffixes and DoR table. Never a draft,
+   never a second PR, never a push "to see CI".
 6. **CI**: one run should follow (the budget is two: the PR run and the merge run). A docs-only PR
    is the ~1-minute path — checks and build skipped; its **merge run is still a full suite until
    #32**. Red → **run that exact failing test locally through `cargo-guard.py` first**, fix, then
