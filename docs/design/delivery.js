@@ -1805,6 +1805,13 @@ window.CONVEYOR_DELIVERY = (function () {
       spend: spendByCard(measure),
       unattributed: tenantSpend(measure),
       rework: pkg,
+      // #1191: the card's own §5.8 spec, published in the snapshot exactly as `cards.spec_get`
+      // returns it (story, parsed scenarios, INVEST DoR, derived DoD).
+      spec: parent ? parent.spec || null : null,
+      // The app's own work-package predicate, read from the derived progress map: a card of the
+      // delivery type or one a WBS work-package node links. Only such a card states the DoR
+      // refusal when it has no spec; a meeting or system card is outside the rule.
+      isWorkPackage: Boolean((((work || {}).progress || {}).card || {})[cardId]),
       wpBase: `#projects/${projectId}/wp`,
       backHref: `#projects/${projectId}`,
     };
@@ -1822,6 +1829,9 @@ window.CONVEYOR_DELIVERY = (function () {
     }</span></div>`;
     // The register package is the reason the card exists; it is read before the execution record.
     const rework = reworkPackagePanel(model.rework, list((architecture || {}).standard));
+    // #1191: the card's own §5.8 spec — the same four artefacts `cards.spec_get` returns. A
+    // work package without one states the refusal instead of showing an empty page.
+    const spec = workPackageSpecPanel(model.spec, model.isWorkPackage);
     const execution = executionPanel(model, work);
     const note = model.unattributed
       ? `<p class="muted kanban-note">${esc(
@@ -1834,7 +1844,7 @@ window.CONVEYOR_DELIVERY = (function () {
         )} unattributed to a project.</p>`
       : "";
     if (!model.children.length) {
-      return `<div class="kanban-wrap">${head}${rework}${execution}${note}<div class="kanban-empty muted">No child cards. This work package's execution is above; a child card would appear in its lane here.</div></div>`;
+      return `<div class="kanban-wrap">${head}${rework}${spec}${execution}${note}<div class="kanban-empty muted">No child cards. This work package's execution is above; a child card would appear in its lane here.</div></div>`;
     }
     const lanes = model.lanes.filter((lane) => lane.kind !== "archive");
     const live = model.children.filter((card) => !card.archived_at);
@@ -1860,7 +1870,7 @@ window.CONVEYOR_DELIVERY = (function () {
         (card) => packageTile(card, model),
       )}</div></section>`);
     }
-    return `<div class="kanban-wrap">${head}${rework}${execution}${note}<div class="kanban">${columns.join("")}</div></div>`;
+    return `<div class="kanban-wrap">${head}${rework}${spec}${execution}${note}<div class="kanban">${columns.join("")}</div></div>`;
   }
 
   function packageTile(card, model) {
@@ -1882,6 +1892,81 @@ window.CONVEYOR_DELIVERY = (function () {
         spend ? esc(spendText(Number(spend.total_tokens), spend.cost_usd, spend.priced_calls, spend.unpriced_calls)) : "no spend"
       }</span>
     </article>`;
+  }
+
+  // L4's own §5.8 spec (#1191): the card's story, its parsed Gherkin scenarios, the INVEST
+  // Definition of Ready and the derived DoD — the shape `cards.spec_get` returns, published by
+  // the snapshot on `work.cards[].spec`. A work package with no spec names the refusal the app
+  // would give; a card outside the standard (not a delivery card, no WBS link) says nothing.
+  function workPackageSpecPanel(spec, isWorkPackage) {
+    if (!spec) {
+      if (!isWorkPackage) return "";
+      return `<div class="exec spec">
+        <div class="exec-head"><span class="exec-title">Work package spec · SPEC_V2 §5.8</span><span class="muted">no spec</span></div>
+        <p class="muted">No <span class="mono">work_package_spec</span> is authored for this card. A run start or dispatch is refused with <span class="mono">422 work_package_dor_unmet</span> until its story, Gherkin scenarios and INVEST definition of ready are written.</p>
+      </div>`;
+    }
+    const story = spec.story || {};
+    const storyHtml = `<div class="exec-dod-wrap"><span class="rail-label">User story</span><p class="rework-story">As <strong>${esc(
+      story.persona || "—",
+    )}</strong>, I want ${esc(story.action || "—")}, so that ${esc(story.benefit || "—")}.</p></div>`;
+    const scenarioRows = list(spec.scenarios);
+    const scenariosHtml = scenarioRows.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Acceptance scenarios · ${scenarioRows.length}</span><ul class="rework-scenarios">${scenarioRows
+          .map(
+            (scenario) =>
+              `<li><span class="mono">@verify=${esc(scenario.verify || "—")}</span> <span class="mono">${esc(
+                scenario.key || "—",
+              )}</span> <strong>${esc(scenario.name || "—")}</strong>${["given", "when", "then"]
+                .map((type) => {
+                  const steps = list(scenario[type]);
+                  return steps.length
+                    ? `<div class="rework-step"><span class="rail-label">${type}</span>${steps
+                        .map((step) => esc(step))
+                        .join(" · ")}</div>`
+                    : "";
+                })
+                .join("")}</li>`,
+          )
+          .join("")}</ul></div>`
+      : "";
+    const order = ["independent", "negotiable", "valuable", "estimable", "small", "testable"];
+    const dor = spec.dor && typeof spec.dor === "object" ? spec.dor : {};
+    const readinessRows = order
+      .filter((criterion) => dor[criterion])
+      .map((criterion) => ({ criterion, ...(dor[criterion] || {}) }));
+    const readinessHtml = readinessRows.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Ready · INVEST</span><table class="matrix"><thead><tr><th>Criterion</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${readinessRows
+          .map(
+            (row) =>
+              `<tr><td>${esc(row.criterion)}</td><td>${esc(row.evidence || "—")}</td><td>${
+                row.met ? "met" : "open"
+              }</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
+    const dodRows = list(spec.dod);
+    const verified = dodRows.filter((row) => row && row.verified).length;
+    const dodHtml = dodRows.length
+      ? `<div class="exec-dod-wrap"><span class="rail-label">Definition of Done · per scenario</span><table class="matrix"><thead><tr><th>Scenario</th><th>Evidence</th><th>Met</th></tr></thead><tbody>${dodRows
+          .map(
+            (row) =>
+              `<tr><td class="mono">${esc(row.scenario || "—")}</td><td>${
+                row.verified
+                  ? `${list(row.evidence).length} approved evidence object${
+                      list(row.evidence).length === 1 ? "" : "s"
+                    }`
+                  : "no approved card_done evidence"
+              }</td><td>${row.verified ? "verified" : "open"}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+      : "";
+    return `<div class="exec spec">
+      <div class="exec-head"><span class="exec-title">Work package spec · SPEC_V2 §5.8</span><span class="muted">${verified}/${
+        dodRows.length
+      } scenarios verified${spec.version != null ? ` · v${esc(String(spec.version))}` : ""}</span></div>
+      ${storyHtml}${scenariosHtml}${readinessHtml}${dodHtml}
+    </div>`;
   }
 
   // L4's register panel: why the card exists, what it must prove, and the exact acceptance command.

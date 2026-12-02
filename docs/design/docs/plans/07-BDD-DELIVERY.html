@@ -269,6 +269,18 @@
 <td>both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban</td>
 <td>merged (#1146, <code>934628f27</code>)</td>
 </tr>
+<tr>
+<td>U5</td>
+<td>#1160</td>
+<td>a work-package page resolves only its own register package (the materialiser's key, never rule equality)</td>
+<td>merged (#1161, <code>811b15874</code>)</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>#1191</td>
+<td>the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs</td>
+<td>in flight</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Live acceptance, measured 2026-12-01</strong> against the deployed snapshot (<code>git_sha 9c3298876</code>, <code>deployed_at 2026-12-01T12:34Z</code>):</p>
@@ -278,7 +290,7 @@
 <li>The game (<code>design/game.html</code>, and <code>nonagentic.ai/game</code> redirecting to it): the Project room shows the derived roll-up, the Work package Gantt, the BDD evidence and the Kanban; the card detail carries the full <code>Work package spec · SPEC_V2 §5.8</code>.</li>
 <li>Live <code>work.runs</code> carry <code>scenario_keys</code> and <code>work_package_spec_version</code> (empty until a spec-bound run).</li>
 </ul>
-<p><strong>Residual, recorded not invented:</strong> <code>#1160</code> fixes the work-package resolver matching a register package by rule rather than by the materialiser's key (observed live: the <code>[programme]</code> card rendering the GEMBA-WALK package). Two external observations stay open: the issues registry's file fallback (<code>source: file, stale: true</code>, #1145) and <code>delivery.json</code>'s zero unit rows (no <code>development_project</code> rows are published; the unit page states it honestly). The deployed design pack was the acceptance for U1–U4: a merge is not that proof; the image roll is.</p>
+<p><strong>Residual — the fourth round.</strong> <code>#1160</code> fixed the work-package resolver matching a register package by rule rather than by the materialiser's key (observed live: the <code>[programme]</code> card rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in <code>check-console</code>. <code>#1191</code> closes the remaining gap at the card level: the snapshot publishes each card's <code>work_package_spec</code> read (<code>work.cards[].spec</code> — story, parsed scenarios, INVEST rows and derived DoD), the studio's L4 page renders it, and the four PLATFORM work packages carry live specs. One observation stays open and belongs to another lane: <code>delivery.json</code>'s zero unit rows (no <code>development_project</code> rows are published; the unit page states it honestly). The issues registry's file fallback (#1145) was fixed by the Link-aware sweep and serves <code>source: github</code> measured 2026-12-01. The deployed design pack was the acceptance for U1–U4: a merge is not that proof; the image roll is.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/plans/07-BDD-DELIVERY.md</code> at build time.</span>
