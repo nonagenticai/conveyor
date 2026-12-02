@@ -51,6 +51,7 @@
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
     "authoring.assets",

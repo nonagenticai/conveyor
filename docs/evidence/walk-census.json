@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "3a8b6415b",
+    "git_sha": "675245e6f8bc5abe8b3147f5b2fef791af2e5695",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 659,
-    "attrs": 631,
+    "actions": 660,
+    "attrs": 632,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "e5525e84b244535c1f143018fc81ca4a3a77715e874572e0aa214431d899257c",
-    "actions_json_sha256": "7d926f897584b4c99fe70852e424c8a2d75ce524f2b57b6ba434a481469a0980",
+    "actions_sha256": "8ec38c122d52e90fd4c9a3de701697037f358507b184169f8555c09218c02c5a",
+    "actions_json_sha256": "45d0af3f9f5a1815d3e0c8e8918c05e1de38be02706292cec3939b2c990ae9c9",
     "scope_map_entries": 76
   },
   "routes": [
@@ -1280,6 +1280,21 @@
     },
     {
       "name": "architecture.skills_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "architecture.waivers_list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

@@ -217,6 +217,9 @@ jobs:
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
+      - name: PR contract fixtures
+        run: bash scripts/ci/tests/pr_contract.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
@@ -651,15 +654,59 @@ jobs:
           python3 scripts/check-registers.py --self-test
           python3 scripts/check-registers.py --check --only issue
 
+  # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
+  # proves the brief; this job proves the pull request used it — the story, the Gherkin
+  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The
+  # required context stays `checks`; this job is one of its needs. It runs on `pull_request`
+  # only: a merge-group ref has no PR body of its own, so there the job is `skipped` and the
+  # aggregator treats that as not applicable rather than a failure.
+  pr-contract:
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/pr-contract"
+          mkdir -p "$work"
+          printf '%s' "$PR_BODY" > "$work/pr.md"
+          # The contract is the unit issue named by the PR's closing reference. A small fix
+          # names none and is not applicable: the template allows that, and the parser says so.
+          issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
+          if [ -z "$issue" ]; then
+            echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
+            exit 0
+          fi
+          gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
+          created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
+          python3 scripts/ci/pr_contract.py \
+            --pr-body "$work/pr.md" \
+            --issue-body "$work/issue.md" \
+            --issue-number "$issue" \
+            --issue-created "$created"
+
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
-  # verdict for the fast gate, every shard and the evidence ratchet, so the ruleset never has to
-  # know how many shards exist or which event runs what.
+  # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
+  # ruleset never has to know how many shards exist or which event runs what.
   #
   # `always()` so a failed job still produces a red `checks` rather than a missing context —
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -674,6 +721,7 @@ jobs:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
+          PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
@@ -689,6 +737,19 @@ jobs:
           # reason: the catalogue is docs/data, and a docs-only change must still be checked.
           if [ "${GOVERNANCE_RESULT}" != "success" ]; then
             echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The PR contract is read before the docs-only/generated short-circuit on purpose: a
+          # docs-only unit PR still carries a body, and that is exactly when the story, the
+          # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
+          # `pull_request` only, so on the queue and on main `skipped` is the expected value.
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
+              exit 1
+            fi
+          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+            echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
