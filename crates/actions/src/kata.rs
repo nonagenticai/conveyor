@@ -304,6 +304,40 @@ async fn view_tx(
     })
 }
 
+// ── events ──────────────────────────────────────────────────────────────────────────────
+
+/// Append one `kata:<id>` event, in the caller's transaction.
+///
+/// One event per successful write, on the kata's own topic: a kata room subscribes to
+/// `kata:<id>` and sees each Get, the measurement, the adoption and the close without polling.
+async fn emit(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    kata_id: Uuid,
+    event_type: &str,
+    status: &str,
+) -> Result<(), ActionError> {
+    store::outbox::append(
+        &mut *conn,
+        ctx.tenant,
+        &store::NewEvent {
+            topic: format!("kata:{kata_id}"),
+            event_type: event_type.to_owned(),
+            aggregate_type: "kata".to_owned(),
+            aggregate_id: kata_id,
+            payload: json!({ "kata_id": kata_id.to_string(), "status": status }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await
+    .map(|_| ())
+    .map_err(|error| {
+        tracing::error!(%error, "kata: append the event");
+        ActionError::internal()
+    })
+}
+
 // ── errors ───────────────────────────────────────────────────────────────────────────────
 
 fn kata_error(error: KataStoreError, action: &str) -> ActionError {
@@ -940,7 +974,9 @@ async fn kata_open(
     )
     .await
     .map_err(|error| kata_error(error, "kata.open"))?;
+    let kata_id = row.id;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, kata_id, "kata.opened", &view.status).await?;
     Ok(HandlerOutput::created(view))
 }
 
@@ -998,7 +1034,9 @@ async fn kata_observe(
     )
     .await
     .map_err(|error| kata_error(error, "kata.observe"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, input.kata_id, "kata.observed", &view.status).await?;
+    Ok(view)
 }
 
 /// Grasp the Situation: record the problem statement.
@@ -1036,7 +1074,9 @@ async fn kata_analyse(
     )
     .await
     .map_err(|error| kata_error(error, "kata.analyse"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, input.kata_id, "kata.analysed", &view.status).await?;
+    Ok(view)
 }
 
 /// Pre-register the prediction and the instrument version (P1.1).
@@ -1130,7 +1170,16 @@ async fn kata_hypothesise(
     )
     .await
     .map_err(|error| kata_error(error, "kata.hypothesise"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(
+        &mut *tx,
+        &ctx,
+        input.kata_id,
+        "kata.hypothesised",
+        &view.status,
+    )
+    .await?;
+    Ok(view)
 }
 
 /// Get to Solution: record the candidate change, after the pre-registration.
@@ -1167,7 +1216,9 @@ async fn kata_propose(
     )
     .await
     .map_err(|error| kata_error(error, "kata.propose"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, input.kata_id, "kata.proposed", &view.status).await?;
+    Ok(view)
 }
 
 /// Get to Standardization: record the update to the procedure, prompt, knowledge or job.
@@ -1204,7 +1255,16 @@ async fn kata_standardise(
     )
     .await
     .map_err(|error| kata_error(error, "kata.standardise"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(
+        &mut *tx,
+        &ctx,
+        input.kata_id,
+        "kata.standardised",
+        &view.status,
+    )
+    .await?;
+    Ok(view)
 }
 
 /// Get to Sustainability: record the monitoring and the regression guard.
@@ -1245,7 +1305,16 @@ async fn kata_sustain(
     )
     .await
     .map_err(|error| kata_error(error, "kata.sustain"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(
+        &mut *tx,
+        &ctx,
+        input.kata_id,
+        "kata.sustained",
+        &view.status,
+    )
+    .await?;
+    Ok(view)
 }
 
 /// Get to Stretch (yokoten): record the jobs or departments the change is propagated to.
@@ -1288,7 +1357,16 @@ async fn kata_stretch(
     )
     .await
     .map_err(|error| kata_error(error, "kata.stretch"))?;
-    view_tx(&mut *tx, ctx.tenant, row).await
+    let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(
+        &mut *tx,
+        &ctx,
+        input.kata_id,
+        "kata.stretched",
+        &view.status,
+    )
+    .await?;
+    Ok(view)
 }
 
 /// Measure the candidate on the pre-registered instrument's held-out split (P1.2).
@@ -1465,6 +1543,7 @@ async fn kata_measure(
 
     if verdict != Verdict::Regressed {
         let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+        emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
         return Ok(HandlerOutput::ok(view));
     }
 
@@ -1533,6 +1612,7 @@ async fn kata_measure(
     .await
     .map_err(|error| kata_error(error, "kata.measure"))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
     Ok(HandlerOutput::ok(view))
 }
 
@@ -1675,6 +1755,7 @@ async fn benchmark_measure(
     .map_err(|error| kata_error(error, action))?;
     if verdict != Verdict::Regressed {
         let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+        emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
         return Ok(HandlerOutput::ok(view));
     }
     // P2's regression rule reaches the benchmark too. A procedure surface restores its pinned
@@ -1740,6 +1821,7 @@ async fn benchmark_measure(
     .await
     .map_err(|error| kata_error(error, action))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
     Ok(HandlerOutput::ok(view))
 }
 
@@ -1881,6 +1963,7 @@ async fn kata_adopt(
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, kata.id, "kata.adopted", &view.status).await?;
     Ok(HandlerOutput::created(view))
 }
 
@@ -1931,6 +2014,14 @@ async fn kata_propagate(
     let row = store::kata::propagate_tx(&mut *tx, ctx.tenant, input.kata_id, &input.target_ref)
         .await
         .map_err(|error| kata_error(error, ctx.action))?;
+    emit(
+        &mut *tx,
+        &ctx,
+        input.kata_id,
+        "kata.propagated",
+        &row.status,
+    )
+    .await?;
     Ok(HandlerOutput::created(KataPropagationView {
         id: row.id.to_string(),
         kata_id: row.kata_id.to_string(),
@@ -1983,6 +2074,7 @@ async fn kata_close(
     .await
     .map_err(|error| kata_error(error, ctx.action))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
+    emit(&mut *tx, &ctx, input.kata_id, "kata.closed", &view.status).await?;
     let version = view.version;
     Ok(HandlerOutput::ok(view).with_etag(etag_of(version)))
 }

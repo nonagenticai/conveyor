@@ -243,6 +243,9 @@ fn topic_scope(aggregate: &str) -> Option<conveyor_actions::Scope> {
         "eval" | "eval_version" | "eval_case" | "eval_metric" | "eval_run" | "eval_result"
         | "eval_finding" | "eval_audit" | "eval_climb" => Scope::EvalsRead,
         "prompt_audit" | "prompt_audit_finding" | "inference_call" => Scope::InferenceRead,
+        // #1308 (U10): a kata's own topic. The read scope is open to every role, the same
+        // predicate the kata actions use.
+        "kata" => Scope::KataRead,
         _ => return None,
     })
 }
