@@ -24,7 +24,36 @@ Closes #<issue> <!-- unit work only; delete this line for a small fix -->
 ## Credit
 Name and handle for `CONTRIBUTORS.md` (default: your GitHub handle). Write "no credit" to opt out.
 
-<!-- Unit work: keep the evidence below. A small fix may leave it empty. -->
+<!-- Unit work: carry the issue's four artefacts below. The required `checks` context runs
+scripts/ci/pr_contract.py over this body and the linked issue; a missing story, scenario, INVEST
+row or unfilled DoD evidence cell fails the PR. Copy them from the issue verbatim. A small fix may
+leave the artefacts empty. -->
+
+## User story
+<As a …, I want …, so that ….>
+
+## Acceptance criteria
+<!-- Copy the issue's Gherkin verbatim; every issue @verify id needs its own Scenario with
+Given/When/Then. -->
+
+```gherkin
+@verify=<id>
+Scenario: <name>
+  Given <state>
+  When <act>
+  Then <outcome>
+```
+
+## Definition of ready
+<!-- The six INVEST tests with this unit's own evidence at this PR head, never the template's
+restatement. -->
+
+- [ ] **Independent** — <no new blocked-by; the diff stays inside the unit's files>
+- [ ] **Negotiable** — <the outcome is the issue's; the implementation was settled at delivery>
+- [ ] **Valuable** — <the story's so that: the benefit or named gap this PR delivers>
+- [ ] **Estimable** — <baseline main@sha and the files touched>
+- [ ] **Small** — <one issue, one PR>
+- [ ] **Testable** — <the scenarios ran: command → result → sha>
 
 ## Acceptance evidence
 Paste the exact gate at the PR head — command, result, SHA. No PR without a green local gate.
@@ -35,11 +64,13 @@ $ <command>
 sha=<head>
 ```
 
-### Scenario evidence — one row per BDD scenario in the issue
+## Definition of done
+<!-- One row per BDD scenario in the linked issue. The command/test cell is the evidence cell; a
+scenario with no row, or an empty evidence cell, is an open DoD item. -->
 
 | Scenario | Command / test | Result | SHA |
 |---|---|---|---|
-| P1.1 | `<command>` | pass | `<sha>` |
+| <id> | `<command>` | `<result>` | `<sha>` |
 
 - [ ] Every scenario in the issue has a row above, at this SHA
 - [ ] The issue's acceptance gate is green at this SHA
