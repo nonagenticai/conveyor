@@ -28,6 +28,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_window",
   "bevy_render",
   "bevy_core_pipeline",
+  # Default Camera3d tonemapping (TonyMcMapFace) needs its LUTs; without the feature the PBR
+  # material falls back to magenta and Bevy logs an error (measured in the first browser smoke).
+  "tonemapping_luts",
   "bevy_pbr",
   "bevy_light",
   "bevy_asset",
