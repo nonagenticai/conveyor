@@ -276,17 +276,26 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/decisions/0026-nine-floor-renderer.html",
       "source": "docs/decisions/0026-nine-floor-renderer.md",
       "section": "Decisions",
-      "sha256": "9a24d0b5e9c087d1fe8d10a3794eb0d6368c4322a563f056f86215f9594ae043",
-      "bytes": 5675,
+      "sha256": "32e7bc01c2bd5c1e4a7b4ec282367fea6bddca1de297ddb3728a043630bf3e5e",
+      "bytes": 7132,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
+    },
+    {
+      "title": "0027 — The Bevy-only game UI: the full web game, its parts and the agent schedule",
+      "path": "docs/decisions/0027-bevy-game-ui.html",
+      "source": "docs/decisions/0027-bevy-game-ui.md",
+      "section": "Decisions",
+      "sha256": "0c94e0e211810e786a398562296372ac6dab3744b99894544e23875cfae46275",
+      "bytes": 11352,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0027-bevy-game-ui.md"
     },
     {
       "title": "The Gemba Walk — world-layer architecture (bevyecs)",
       "path": "docs/design/GEMBA-WALK-ECS.html",
       "source": "docs/design/GEMBA-WALK-ECS.md",
       "section": "Design",
-      "sha256": "2fe6a2c56c02e5d6cf58e9f9ccc6e0b41df99eb64024863c63e109553ab14dec",
-      "bytes": 29153,
+      "sha256": "bdcd05afd3dfa8d62ec3d1891698ea98eb3d2b7496b1381db5e3b924ca2aa480",
+      "bytes": 31525,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-ECS.md"
     },
     {
@@ -294,8 +303,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/design/GEMBA-WALK-SPEC.html",
       "source": "docs/design/GEMBA-WALK-SPEC.md",
       "section": "Design",
-      "sha256": "2a2b680477361230a0c10501aa67eb29785424c0099b72542dd51717d8deff1a",
-      "bytes": 41675,
+      "sha256": "02294f31ac658b1b895fe791626c03324be042aaf39dc41fda8b325ed6aa8cce",
+      "bytes": 44861,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-SPEC.md"
     },
     {
@@ -7422,8 +7431,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "309b9c2ab3dd55d6f2bb8395b74b17a8e61c714a6946194df72dc0f763978c48",
-      "bytes": 40466,
+      "sha256": "878e8104fd0bb24e6c47f12986a44484ef6967e088e3ffddc974ca0008b85426",
+      "bytes": 52922,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7904,6 +7913,15 @@ window.CONVEYOR_DOCUMENTS = {
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md"
     },
     {
+      "title": "CR-WALK-003 — the Bevy-only game UI",
+      "path": "docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.html",
+      "source": "docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md",
+      "section": "Plans",
+      "sha256": "3167b298f5580a74804b026bf94b428cfb22f99fc434fdcc228aeb8ec91e9baa",
+      "bytes": 6050,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/12-change-request-003-bevy-game-ui.md"
+    },
+    {
       "title": "The U1–U16 rework review and schedule",
       "path": "docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.html",
       "source": "docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md",
@@ -7917,8 +7935,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/plans/inception/GEMBA-WALK/README.html",
       "source": "docs/plans/inception/GEMBA-WALK/README.md",
       "section": "Plans",
-      "sha256": "5b6569ae9fb20d4c1a4604e9e7531cfc9d966a298af59f107219f1e3a28c0ef0",
-      "bytes": 4691,
+      "sha256": "ab09b2048a04dd49c6ef17829410ec59fcd1c8f30f6b1b7615186d018482c7ce",
+      "bytes": 5193,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
     },
     {
