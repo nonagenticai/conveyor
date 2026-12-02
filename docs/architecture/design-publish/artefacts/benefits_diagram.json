@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "design-publish-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "DESIGN-PUBLISH — Benefits",
+  "purpose": "Link the published pack to the benefit the programme records: B4 public collaboration, its KPI and the committed pack and live window it depends on.",
+  "scope": "DESIGN-PUBLISH — the B4 public-collaboration benefit and the pack output it depends on (the record's benefits row; benefit profile 01a1e9df-1592-79a5-839e-037d8fe4251b).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme office",
+    "readers of the published design pack"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}
