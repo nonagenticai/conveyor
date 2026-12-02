@@ -30,9 +30,10 @@ test("the portfolio renders the tenant's in-flight set, never a fixture", async 
 
   await page.goto("/portfolio");
   await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "L1 · Portfolio" })).toBeVisible();
 
-  const table = page.locator("table.table").first();
+  const table = page.locator("#l1-projects");
   const row = table.locator("tr", { hasText: title });
   await expect(row).toBeVisible();
   await expect(row.getByText("no dated activity")).toBeVisible();
@@ -57,7 +58,7 @@ test("the delivery view renders L1-L4 and the work package's execution", async (
   const fixture = await createBoardCard(request, title);
 
   await page.goto("/portfolio");
-  const row = page.locator("table.table").first().locator("tr", { hasText: title });
+  const row = page.locator("#l1-projects").locator("tr", { hasText: title });
   await row.getByRole("button", { name: "Open" }).click();
 
   await expect(page.getByRole("heading", { name: "L3 · Project" })).toBeVisible();
@@ -116,7 +117,7 @@ test("an empty tenant says so, never a fixture", async ({ page }) => {
   await page.goto("/portfolio");
   await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
   await expect(page.getByText("No projects in this tenant yet.")).toBeVisible();
-  await expect(page.locator("table.table")).toHaveCount(0);
+  await expect(page.locator("#l1-projects")).toHaveCount(0);
 });
 
 test("a failed portfolio read is the error panel, with a retry", async ({ page }) => {
