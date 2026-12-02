@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T18",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t18-real-v2-ui-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T18 — Business capability map",
+  "purpose": "The nine capabilities the real V2 UI exposes: the portfolio and the L1–L4 delivery view, the programme, the organisation and its bindings, procedures and authoring, execution provenance, improve, operations, tools and the ADM practice, and the T12 loop.",
+  "scope": "T18 — The real V2 UI (docs/plans/T18-real-v2-ui.md; docs/SPEC_V2.md § 10.5, § 12 T18; the record's capability map row).",
+  "stakeholders": [
+    "the SRO and the sponsoring group",
+    "the tenant operators who drive the app",
+    "the owning slices T0–T17",
+    "the T12 acceptance owner"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
