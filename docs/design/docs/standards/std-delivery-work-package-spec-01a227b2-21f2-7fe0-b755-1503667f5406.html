@@ -47,31 +47,31 @@
 <p class="std-intent">As a role, I want the capability, so that the value.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
 <ul>
-<li>story</li>
+<li>As a conveyor operator, I want one write primary with a standby, a nightly dump that leaves the building, and a restore that reads the rows back, so that a lost host costs a restore, not the record.</li>
 </ul><h2>Acceptance criteria</h2>
 <p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
 <ul>
-<li>the primary and the standby report the right roles</li>
-<li>the nightly dump exists with its offsite relay</li>
-<li>a restore drill reads the rows back</li>
+<li>@verify=PG.1 · the primary and the standby report the right roles · Given the primary and the standby · When pg_is_in_recovery is read on each · Then the primary reports false and the standby reports true</li>
+<li>@verify=PG.2 · the nightly dump exists with its offsite relay · Given the nightly backup schedule · When the latest dump and its offsite copy are listed · Then a dump exists for the last night and its relay copy is present</li>
+<li>@verify=PG.3 · a restore drill reads the rows back · Given a fresh Postgres 18 to restore into · When the dump is restored and a known table is read · Then the rows come back</li>
 </ul><h2>Definition of ready</h2>
 <p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
 <ul>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
+<li>independent · met · the WBS node carries no depends_on; the change touches the datacenter primary and its backup schedule alone</li>
+<li>negotiable · met · the outcome (correct roles, a nightly dump, a restore) is fixed; the tooling settles at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the gap: a lost host costs a restore, not the record</li>
+<li>estimable · met · baseline main@29dd41cc5; the files are the provisioning and backup scripts under the GitOps host-configs</li>
+<li>small · met · three scenarios, one cluster, one schedule - one run scale</li>
+<li>testable · met · every scenario carries @verify; the checks are two SQL role reads, a file listing and one restore</li>
 </ul><h2>Definition of done</h2>
 <p class="std-intent">One row per scenario, with its evidence.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 3 row(s)</p>
 <ul>
-<li>dod</li>
-<li>dod</li>
-<li>dod</li>
+<li>the-primary-and-the-standby-report-the-right-roles · open · no evidence</li>
+<li>the-nightly-dump-exists-with-its-offsite-relay · open · no evidence</li>
+<li>a-restore-drill-reads-the-rows-back · open · no evidence</li>
 </ul>
     </main>
   </body>

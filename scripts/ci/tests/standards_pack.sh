@@ -151,6 +151,7 @@ diff -r "$tmp/run1/docs" "$tmp/run2/docs"
 # subject, so it never receives the artefact.
 python3 - <<'PY'
 import importlib.util
+import json
 from pathlib import Path
 
 path = Path("scripts/generate-standards.py")
@@ -189,7 +190,36 @@ snapshot = {
 }
 subjects = gen.build_subjects(snapshot)
 assert [row["id"] for row in subjects["work_package"]] == ["c1"], subjects["work_package"]
-print("work_package_spec source: 4/4 parts; non-work-package cards excluded")
+
+# A WBS-linked work package with no spec is absent, and every section names the 422 refusal.
+pack = {path.stem: json.loads(path.read_text()) for path in Path("docs/design/data").glob("*.json")}
+std = json.loads(Path("seed/output-standard.json").read_text())
+work = pack["work"]
+wp = next(row for row in work["cards"] if "spec" in row)
+board = next(b for b in work["boards"] if b["id"] == wp["board_id"])
+card_id = "11111111-1111-7111-8111-111111111111"
+work["cards"].append({
+    "id": card_id,
+    "board_id": board["id"],
+    "card_type_id": wp["card_type_id"],
+    "name": "No spec WP",
+})
+pack["msp"].setdefault("wbs_nodes", []).append({
+    "kind": "work_package",
+    "card_id": card_id,
+    "project_id": board["project_id"],
+})
+instances, _ = gen.build_instances(std, pack, Path("docs/design/docs"))
+absent = next(
+    row for row in instances
+    if row["category"] == "work-package-spec" and row["subject"]["id"] == card_id
+)
+assert absent["status"] == "absent", absent["status"]
+assert all(
+    any("422 work_package_dor_unmet" in str(item) for item in (section.get("missing") or []))
+    for section in absent["sections"]
+), absent["sections"]
+print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
 PY
 
 echo "standards_pack: OK — the committed pack is a valid published record and register"

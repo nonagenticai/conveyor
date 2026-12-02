@@ -47,29 +47,29 @@
 <p class="std-intent">As a role, I want the capability, so that the value.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
 <ul>
-<li>story</li>
+<li>As a conveyor developer, I want a CI verdict from the estate&#x27;s runner pool and the hosted preflight at every pushed head, so that a red head is named before the merge queue and no compile or test answer depends on local hardware.</li>
 </ul><h2>Acceptance criteria</h2>
 <p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
 <ul>
-<li>the runner pool lists a live runner</li>
-<li>the hosted preflight returns a verdict at a pushed head</li>
+<li>@verify=CI.1 · the runner pool lists a live runner · Given the estate&#x27;s ARC runner pool · When the organisation&#x27;s runners are listed · Then at least one runner is online, idle and attached to the organisation</li>
+<li>@verify=CI.2 · the hosted preflight returns a verdict at a pushed head · Given a branch pushed to the repository · When the hosted preflight runs at that head · Then it completes with a success or failure conclusion at that exact head</li>
 </ul><h2>Definition of ready</h2>
 <p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
 <ul>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
-<li>criterion</li>
+<li>independent · met · the WBS node carries no depends_on; the change touches the CI workflow and the runner pool alone</li>
+<li>negotiable · met · the outcome (a live runner and a preflight verdict) is fixed; the workflow&#x27;s steps settle at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the gap: a verdict before the merge queue and no local compile</li>
+<li>estimable · met · baseline main@29dd41cc5; the files are .github/workflows/preflight.yml and the cluster&#x27;s ARC runner deployment</li>
+<li>small · met · two scenarios, one runner pool, one workflow file - one run scale</li>
+<li>testable · met · both scenarios carry @verify; the checks are `gh api orgs/nonagenticai/actions/runners` and one preflight dispatch at a pushed head</li>
 </ul><h2>Definition of done</h2>
 <p class="std-intent">One row per scenario, with its evidence.</p>
 <p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
 <ul>
-<li>dod</li>
-<li>dod</li>
+<li>the-runner-pool-lists-a-live-runner · open · no evidence</li>
+<li>the-hosted-preflight-returns-a-verdict-at-a-pushed-head · open · no evidence</li>
 </ul>
     </main>
   </body>

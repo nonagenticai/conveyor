@@ -927,54 +927,92 @@ def work_package_spec_rows(
             "persona": str(story["persona"]),
             "action": str(story["action"]),
             "benefit": str(story["benefit"]),
+            "title": (
+                f"As {story['persona']}, I want {story['action']}, "
+                f"so that {story['benefit']}."
+            ),
             "text": (
                 f"As {story['persona']}, I want {story['action']}, "
                 f"so that {story['benefit']}."
             ),
         }]
     if part == "scenarios":
-        return [
-            {"kind": "scenario", **row}
-            for row in spec.get("scenarios") or []
-            if isinstance(row, dict)
-        ]
+        rows: list[dict[str, Any]] = []
+        for row in spec.get("scenarios") or []:
+            if not isinstance(row, dict):
+                continue
+            key = str(row.get("key") or "")
+            name = str(row.get("name") or "")
+            steps = " · ".join(
+                f"{label} {'; '.join(str(step) for step in row.get(field) or [])}"
+                for label, field in (("Given", "given"), ("When", "when"), ("Then", "then"))
+                if row.get(field)
+            )
+            rows.append({
+                **row,
+                "title": (
+                    f"@verify={row.get('verify') or key} · {name}"
+                    + (f" · {steps}" if steps else "")
+                ),
+            })
+        return rows
     if part == "dor":
         dor = spec.get("dor")
+        rows: list[dict[str, Any]] = []
         if isinstance(dor, dict):
-            return [
-                {
+            order = ("independent", "negotiable", "valuable", "estimable", "small", "testable")
+            keys = [key for key in order if key in dor] + [
+                key for key in dor if key not in order
+            ]
+            for key in keys:
+                value = dor[key]
+                if not isinstance(value, dict):
+                    continue
+                met = bool(value.get("met"))
+                evidence = str(value.get("evidence") or "")
+                rows.append({
                     "kind": "criterion",
                     "criterion": key,
-                    "met": bool(value.get("met")),
-                    "evidence": str(value.get("evidence") or ""),
-                }
-                for key, value in dor.items()
-                if isinstance(value, dict)
-            ]
-        return [
-            {
+                    "met": met,
+                    "evidence": evidence,
+                    "title": f"{key} · {'met' if met else 'open'} · {evidence}",
+                })
+            return rows
+        for row in dor or []:
+            if not isinstance(row, dict):
+                continue
+            met = bool(row.get("met"))
+            evidence = str(row.get("evidence") or "")
+            criterion = str(row.get("criterion") or "")
+            rows.append({
                 "kind": "criterion",
-                "criterion": str(row.get("criterion") or ""),
-                "met": bool(row.get("met")),
-                "evidence": str(row.get("evidence") or ""),
-            }
-            for row in dor or []
-            if isinstance(row, dict)
-        ]
+                "criterion": criterion,
+                "met": met,
+                "evidence": evidence,
+                "title": f"{criterion} · {'met' if met else 'open'} · {evidence}",
+            })
+        return rows
     if part == "dod":
         rows: list[dict[str, Any]] = []
         for row in spec.get("dod") or []:
             if not isinstance(row, dict):
                 continue
             evidence = row.get("evidence")
+            evidence_text = (
+                ", ".join(str(item) for item in evidence)
+                if isinstance(evidence, list)
+                else str(evidence or "")
+            )
+            verified = bool(row.get("verified"))
+            scenario = str(row.get("scenario") or "")
             rows.append({
                 "kind": "dod",
-                "scenario": str(row.get("scenario") or ""),
-                "verified": bool(row.get("verified")),
-                "evidence": (
-                    ", ".join(str(item) for item in evidence)
-                    if isinstance(evidence, list)
-                    else str(evidence or "")
+                "scenario": scenario,
+                "verified": verified,
+                "evidence": evidence_text,
+                "title": (
+                    f"{scenario} · {'verified' if verified else 'open'} · "
+                    f"{evidence_text or 'no evidence'}"
                 ),
             })
         return rows

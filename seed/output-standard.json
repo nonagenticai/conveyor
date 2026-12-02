@@ -5901,6 +5901,11 @@
             "kind": "computed",
             "name": "work_package_spec",
             "part": "story"
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
           }
         ],
         "Acceptance criteria": [
@@ -5908,6 +5913,11 @@
             "kind": "computed",
             "name": "work_package_spec",
             "part": "scenarios"
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
           }
         ],
         "Definition of ready": [
@@ -5915,6 +5925,11 @@
             "kind": "computed",
             "name": "work_package_spec",
             "part": "dor"
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
           }
         ],
         "Definition of done": [
@@ -5922,6 +5937,11 @@
             "kind": "computed",
             "name": "work_package_spec",
             "part": "dod"
+          },
+          {
+            "kind": "absence",
+            "fallback": true,
+            "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
           }
         ]
       },
