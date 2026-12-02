@@ -276,8 +276,8 @@
       "path": "docs/decisions/0026-nine-floor-renderer.html",
       "source": "docs/decisions/0026-nine-floor-renderer.md",
       "section": "Decisions",
-      "sha256": "27600e6fff6b0598f37463450f786458853290ffc68df4b656e1ceb348db8857",
-      "bytes": 13024,
+      "sha256": "a07008533f31dcc5d8741c1bde83d1957e1b42df179b851942a1402bce25bf61",
+      "bytes": 15118,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
     },
     {
@@ -7440,8 +7440,8 @@
       "path": "docs/plans/GEMBA-WALK.html",
       "source": "docs/plans/GEMBA-WALK.md",
       "section": "Plans",
-      "sha256": "878e8104fd0bb24e6c47f12986a44484ef6967e088e3ffddc974ca0008b85426",
-      "bytes": 52922,
+      "sha256": "a45c5d43a5309ea8d0922334cc41d534b8059babd3a1ceafee682753c5a44886",
+      "bytes": 53491,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/GEMBA-WALK.md"
     },
     {
@@ -7940,12 +7940,21 @@
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/12-unit-rework-and-schedule.md"
     },
     {
+      "title": "CR-WALK-004 — the F-UI0 transfer ceilings",
+      "path": "docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.html",
+      "source": "docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md",
+      "section": "Plans",
+      "sha256": "0ef6e0ecffd44f629c2cba298271968d22306e38db6408891617c3bdc8f3227f",
+      "bytes": 7123,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md"
+    },
+    {
       "title": "GEMBA-WALK — inception record",
       "path": "docs/plans/inception/GEMBA-WALK/README.html",
       "source": "docs/plans/inception/GEMBA-WALK/README.md",
       "section": "Plans",
-      "sha256": "ab09b2048a04dd49c6ef17829410ec59fcd1c8f30f6b1b7615186d018482c7ce",
-      "bytes": 5193,
+      "sha256": "74290009a998b03069470a5efc3affe27a94e42c4739ca0c3e50b11cc817a37e",
+      "bytes": 5725,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/README.md"
     },
     {

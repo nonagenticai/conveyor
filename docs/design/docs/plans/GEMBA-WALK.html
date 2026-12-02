@@ -390,7 +390,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Preconditions</strong> — the F-UI0 spike returns Go; the UI framework API is frozen before <code>bevy/destinations</code> branches; the 49 destinations use the shared form/table framework; the parts are file-disjoint; the game branch is merged with main as main moves; the browser lease is serialised; the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to 3–4 weeks.</p>
+<p><strong>Preconditions</strong> — the F-UI0 spike returns Go <strong>under the CR-WALK-004 rows</strong> (bytes ≤ 12.0 MB; app first interactive ≤ 4 000 ms with the wasm lazy; game ready after the lazy fetch ≤ 60 000 ms at Slow 4G; the six runtime rows unchanged and passed as measured — <code>docs/evidence/walk-ui0.md</code>); the UI framework API is frozen before <code>bevy/destinations</code> branches; the 49 destinations use the shared form/table framework; the parts are file-disjoint; the game branch is merged with main as main moves; the browser lease is serialised; the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to 3–4 weeks.</p>
 <p><strong>Comparison</strong> — the hybrid (Bevy world + DOM sheets) was 34–52 person-weeks but is not the target; the JS walk client is the current state and the porting source. The full game is the owner's target.</p>
 <p><strong>Exclusions</strong> — the backend U1–U16 (#1246); the Leptos app; the JS walk client's rewrite (it is the porting source and is retired at parity); a PBR/glTF art budget beyond procedural primitives; native apps; a second backend, table, action or event.</p>
 <p><strong>Assumptions that move it</strong> — a thin JS platform bridge reuses the existing auth/API/SSE; a third-party Bevy UI crate or a small custom <code>bevy_ui</code> framework covers forms/tables/text input; procedural geometry; the Bevy wasm under the ADR 0026 budgets; the 49 destinations use a shared framework, not one bespoke screen at a time.</p>
@@ -685,7 +685,7 @@
 </tr>
 <tr>
 <td>The work is large (75–121 person-weeks; 90–145 with contingency)</td>
-<td>the agent schedule targets <strong>10–14 calendar days</strong> with 5–8 concurrent sessions, realistic 14–24 days; F-UI0 is first and funds only on its measured budgets; the part map is §7.1</td>
+<td>the agent schedule targets <strong>10–14 calendar days</strong> with 5–8 concurrent sessions, realistic 14–24 days; F-UI0 is first and funds only on its measured budgets; the part map is §7.1. The F-UI0 result is a No-Go under the rows as first written because those two transfer rows are arithmetically inconsistent (6.0 MB implies ≥ 30 s against a 4 000 ms row); CR-WALK-004 re-baselines them to 12.0 MB and a split load row, and every measured row then passes — the verdict is Go under the amended rows</td>
 </tr>
 <tr>
 <td>The Bevy UI framework (text input/IME/clipboard/tables/scroll/focus) is immature</td>

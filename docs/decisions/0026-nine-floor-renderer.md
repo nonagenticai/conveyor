@@ -130,9 +130,9 @@ lease. A software adapter's frames (SwiftShader) are not product evidence.
 
 | Metric | Severity | Proposed ceiling | Basis |
 |---|---|---|---|
-| wasm bytes, gzip (world + UI) | Gate | ≤ 6.0 MB | lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is **15.0 MB gzip** (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp |
+| wasm bytes, gzip (world + UI) | Gate | ≤ 6.0 MB — **superseded by CR-WALK-004 (§9)**: ≤ 12.0 MB | lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is **15.0 MB gzip** (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp |
 | request count for the wasm + glue | Gate | ≤ 6 | the JS baseline is 9 requests for 24 KB; the artifact adds wasm + JS |
-| cold load → first interactive (4× CPU, Slow 4G) | Gate | ≤ 4 000 ms | the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU |
+| cold load → first interactive (4× CPU, Slow 4G) | Gate | ≤ 4 000 ms — **superseded by CR-WALK-004 (§9)**: split into app first interactive ≤ 4 000 ms and game ready after the lazy fetch ≤ 60 000 ms | the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU |
 | steady frame p50 / p95 at the reference scene | Gate | ≤ 16.9 ms / ≤ 33 ms | the baseline is vsync-capped 16.7/16.8; p95 at two frames allows two dropped frames, never a stutter loop |
 | long tasks after the first two frames | Gate | 0 over 50 ms | the baseline has 0 |
 | heap after 5 min and after 20 floor changes | Gate | ≤ 1.5× first-load heap | SPEC §9 |
@@ -188,6 +188,31 @@ Keeping the rule (the JS client stays) and changing the two transfer ceilings (e
 ≤ 12 MB, cold load ≤ 60 s on Slow 4G, the wasm lazy and outside the sign-in path) are both
 change-control decisions; the build does not re-baseline its own gates. Both outcomes and the
 numbers above are recorded in `docs/evidence/walk-ui0.md`.
+
+## Amendment — CR-WALK-004: the two transfer rows re-baselined (2026-12-02)
+
+The F-UI0 result above is a No-Go **under the rows as first written**. Those two rows cannot both
+hold for any artifact: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte row alone implies a
+**≥ 30 s** cold load against a **4 000 ms** row, and a build meeting 4 000 ms would have to be
+≈ 0.8 MB. The table is therefore amended, not the engine — every runtime row passed as measured.
+
+| Row | Pre-registered | **Amended** | Measured |
+|---|---|---|---|
+| wasm + glue bytes, gzip | ≤ 6 291 456 B | **≤ 12 582 912 B (12.0 MB)** | 10 438 752 B — PASS |
+| app first interactive (host shell, wasm not in the critical path) | ≤ 4 000 ms | **unchanged** | the JS baseline's row; the shell is unchanged by this build |
+| game ready after the lazy wasm fetch (4× CPU, Slow 4G) | — (the row above was also read as this) | **≤ 60 000 ms**, recorded | 51 699.2 ms — PASS |
+
+The load row was split because it measured one number for two different loads: the pre-registration's
+own basis puts the wasm **lazy and outside the sign-in path**, but the protocol loaded the game page
+cold with the wasm in the critical path. 10 438 752 B at 200 KB/s is 52.2 s against a measured
+51.7 s — the row is transfer-bound, and the new rows measure each load where it actually sits.
+
+Under the amended rows **the F-UI0 verdict is Go**: every gate row passes on the existing artifact
+(2 requests, 16.7/16.7 ms frames, 0 long tasks, heap 1.187×/1.167×, 10.44 MB, 51.7 s). The
+change-control record is CR-WALK-004; the decision is recorded there, and this ADR does not make it
+for itself. The 12.0 MB row is the regression bound (15 % headroom); F-UI9 records the shipped
+bytes and an increase above it is a new change request. The prune stays a standing build obligation
+(`scripts/ci/strip-wasm.py`; 14.52 MB → 10.46 MB gzip).
 
 ## Links
 

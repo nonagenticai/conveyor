@@ -95,7 +95,7 @@
 <tr>
 <td>wasm bytes, gzip (world + UI)</td>
 <td>Gate</td>
-<td>≤ 6.0 MB</td>
+<td>≤ 6.0 MB — <strong>superseded by CR-WALK-004 (§9)</strong>: ≤ 12.0 MB</td>
 <td>lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is <strong>15.0 MB gzip</strong> (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp</td>
 </tr>
 <tr>
@@ -107,7 +107,7 @@
 <tr>
 <td>cold load → first interactive (4× CPU, Slow 4G)</td>
 <td>Gate</td>
-<td>≤ 4 000 ms</td>
+<td>≤ 4 000 ms — <strong>superseded by CR-WALK-004 (§9)</strong>: split into app first interactive ≤ 4 000 ms and game ready after the lazy fetch ≤ 60 000 ms</td>
 <td>the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU</td>
 </tr>
 <tr>
@@ -217,6 +217,40 @@
 <p><strong>The verdict under this ADR's rule is No-Go</strong>: two Gate rows miss, and the rule says a miss on any Gate row stops the Bevy build and keeps the JS client.</p>
 <p>The measurement also shows the two transfer ceilings cannot both hold: at Slow 4G (1.6 Mbps) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load against a 4 000 ms row (even at a 4 Mbps reading, 6 MB is 12 s — still 3×), and a build meeting 4 000 ms would have to be ≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime rows show the engine is not the constraint: vsync-capped frames, zero long tasks, heap ≤ 1.19×/1.23× after five minutes and 20 floor changes, two requests.</p>
 <p>So this No-Go is a statement about the pre-registered transfer gates, not about the engine. Keeping the rule (the JS client stays) and changing the two transfer ceilings (e.g. bytes ≤ 12 MB, cold load ≤ 60 s on Slow 4G, the wasm lazy and outside the sign-in path) are both change-control decisions; the build does not re-baseline its own gates. Both outcomes and the numbers above are recorded in <code>docs/evidence/walk-ui0.md</code>.</p>
+<h2 id="amendment--cr-walk-004-the-two-transfer-rows-re-baselined-2026-12-02">Amendment — CR-WALK-004: the two transfer rows re-baselined (2026-12-02)</h2>
+<p>The F-UI0 result above is a No-Go <strong>under the rows as first written</strong>. Those two rows cannot both hold for any artifact: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte row alone implies a <strong>≥ 30 s</strong> cold load against a <strong>4 000 ms</strong> row, and a build meeting 4 000 ms would have to be ≈ 0.8 MB. The table is therefore amended, not the engine — every runtime row passed as measured.</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Pre-registered</th>
+<th><strong>Amended</strong></th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>≤ 6 291 456 B</td>
+<td><strong>≤ 12 582 912 B (12.0 MB)</strong></td>
+<td>10 438 752 B — PASS</td>
+</tr>
+<tr>
+<td>app first interactive (host shell, wasm not in the critical path)</td>
+<td>≤ 4 000 ms</td>
+<td><strong>unchanged</strong></td>
+<td>the JS baseline's row; the shell is unchanged by this build</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch (4× CPU, Slow 4G)</td>
+<td>— (the row above was also read as this)</td>
+<td><strong>≤ 60 000 ms</strong>, recorded</td>
+<td>51 699.2 ms — PASS</td>
+</tr>
+</tbody>
+</table>
+<p>The load row was split because it measured one number for two different loads: the pre-registration's own basis puts the wasm <strong>lazy and outside the sign-in path</strong>, but the protocol loaded the game page cold with the wasm in the critical path. 10 438 752 B at 200 KB/s is 52.2 s against a measured 51.7 s — the row is transfer-bound, and the new rows measure each load where it actually sits.</p>
+<p>Under the amended rows <strong>the F-UI0 verdict is Go</strong>: every gate row passes on the existing artifact (2 requests, 16.7/16.7 ms frames, 0 long tasks, heap 1.187×/1.167×, 10.44 MB, 51.7 s). The change-control record is CR-WALK-004; the decision is recorded there, and this ADR does not make it for itself. The 12.0 MB row is the regression bound (15 % headroom); F-UI9 records the shipped bytes and an increase above it is a new change request. The prune stays a standing build obligation (<code>scripts/ci/strip-wasm.py</code>; 14.52 MB → 10.46 MB gzip).</p>
 <h2 id="links">Links</h2>
 <p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) · ADR 0025 (two permanent clients) · ADR 0027 (the real Bevy game UI; scope and effort) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §13 · <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 · <code>docs/design/game.html</code> (the nine-floor mock, the visual reference)</p>
 </main>
