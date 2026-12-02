@@ -17,6 +17,10 @@ pub fn run() {
             primary_window: Some(Window {
                 canvas: Some(format!("#{CANVAS_ID}")),
                 title: TITLE.to_string(),
+                // The measured defect: without this the canvas keeps Bevy's default 1280x720
+                // logical size inside a smaller viewport (clipped). The parent (body) has an
+                // explicit height, so there is no child-sized feedback loop.
+                fit_canvas_to_parent: true,
                 ..default()
             }),
             ..default()
