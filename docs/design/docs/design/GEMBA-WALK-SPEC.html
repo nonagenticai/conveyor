@@ -228,7 +228,8 @@
   src/world/adapter3d/        the 3D renderer target: WebGL2 scene graph, camera, picking, lifts
   src/world/building/         the nine-floor building graph and the per-floor scene derivation
   src/world/ecs/              the bevy_ecs wasm loader and the FrameView bridge
-  src/world/bevy/             the Bevy-render wasm loader and the DOM-overlay bridge (P8)
+  src/world/bevy/             the Bevy game&#39;s wasm loader during the porting-source transition (P8;
+                              the game is `crates/walk-game`, not a DOM client)
   src/destinations/           one module per destination; read views + curated flows
   src/state/                  session store, per-screen stores, per-viewer prefs
   src/a11y/                   focus management, skip link, shortcuts, announcements
@@ -236,7 +237,7 @@
   dev-server.mjs              static + same-origin proxy to :8930
   playwright.config.ts</code></pre>
 <p>Each route file exports an array of <code>{walk, app, room, spec, load}</code> rows, where <code>load</code> is a lazy <code>import()</code> of the destination module; <code>registry.js</code> concatenates the rows in a fixed order. The parent creates all five files as empty arrays, so a delivery sibling adds rows to its own file and never edits a shared one.</p>
-<p>P8 adds the Bevy-only game client: a Rust/Bevy workspace member (the world, the UI framework and the 49 destinations; F-UI2 decides <code>crates/walk-game</code> vs <code>apps/walk/rust</code>) compiled to wasm and loaded by the game host. <code>apps/walk</code> is the porting source and the comparison; it is retired at parity. The Leptos app (<code>apps/web</code>) is the normal web UI and is unchanged. The game and the porting source share the server contract and the parity matrix until retirement, and a change to a contract updates both.</p>
+<p>P8 adds the Bevy-only game client: <code>crates/walk-game</code>, a Rust/Bevy workspace member (the world, the UI framework and the 49 destinations) compiled to wasm and loaded by the game host. <code>apps/walk</code> is the porting source and the comparison; it is retired at parity. The Leptos app (<code>apps/web</code>) is the normal web UI and is unchanged. The game and the porting source share the server contract and the parity matrix until retirement, and a change to a contract updates both.</p>
 <p>Dependency rule: <code>destinations</code> may import <code>api</code>, <code>forms</code>, <code>shell</code> and <code>router</code>; <code>shell</code> may import <code>api</code>, <code>router</code>, <code>world/port</code>; <code>world/*</code> imports only <code>world/port</code> and pure helpers. No destination imports another destination. A route file may lazily load only its own wing's destination modules, never another wing's. No engine module fetches, decides or stores authority.</p>
 <p><strong>Shared seams</strong> (parent-owned; siblings consume, never edit):</p>
 <table>
@@ -313,12 +314,12 @@
 <p>The <strong>renderer must be 3D.</strong> The 2026-12-01 direction fixes a nine-floor, first/third-person building; ADR 0023's canvas-2D selection was measured on a six-room flat scene and is superseded in part by ADR 0026. A painter's projection has no depth buffer, and floors, lift shafts and occlusion across nine levels are exactly where it fails.</p>
 <ul>
 <li><strong>Baseline — canvas 2D pseudo-3D</strong> (the delivered draft). Retained as the fallback and the comparison vector; never deleted.</li>
-<li><strong>Target — the full Bevy UI</strong> (ADR 0027). The real game UI is a Bevy application (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> plus the UI framework) compiled to wasm; it hosts the deterministic <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces: record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory. The DOM client is retained as the <strong>accessible fallback</strong> (screen readers, keyboard, WCAG) and the comparison; it is not the primary work surface. The full UI is 75–121 person-weeks (ADR 0027).</li>
+<li><strong>Target — the full Bevy UI</strong> (ADR 0027). The real game UI is a Bevy application (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> plus the UI framework) compiled to wasm; it hosts the deterministic <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces: record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory. There is no DOM game client or fallback: the Leptos app (<code>apps/web</code>) is the accessible product path, and the JS walk client is the porting source and the comparison, retired at parity. The full UI is 75–121 person-weeks (ADR 0027).</li>
 <li><strong>Fallback and comparison — WebGL2 adapter.</strong> The same scene through a depth-tested WebGL2 layer behind the port; it remains the funded path if the Bevy wasm misses the budgets.</li>
 <li><strong>Porting source — the JS walk client.</strong> The 49-destination HTML client is the porting source and the comparison until the Bevy game reaches parity; it is then retired, not kept as a DOM fallback inside the game.</li>
 </ul>
-<p>ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records the owner direction, the scope and the effort (34–52 person-weeks). Until B-UI0 passes the budgets, the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.</p>
-<p>The engine rule is narrowed, not removed: <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code> and the UI framework are admitted only behind the wasm-only <code>render</code>/UI feature (or a <code>walk-render</code>/<code>walk-game</code> sibling) that ADR 0027 defines; the native simulation crate stays a simulation and has none of them.</p>
+<p>ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records the owner direction, the scope and the effort (75–121 person-weeks). Until F-UI0 passes the budgets, the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.</p>
+<p>The engine rule is narrowed, not removed: <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code> and the UI framework are admitted only in <code>crates/walk-game</code>, the sibling crate ADR 0027 defines; the native simulation crate stays a simulation and has none of them.</p>
 <h3 id="64-state">6.4 State</h3>
 <ul>
 <li><strong>Server state</strong> — fetched per screen, held in memory, refetched after a write; never written to storage.</li>
@@ -481,7 +482,7 @@
 </tr>
 </tbody>
 </table>
-<p>ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner direction of 2026-12-02 makes the <strong>Bevy-only game UI</strong> the target (ADR 0027): the world and the work surfaces in the engine; the Leptos app is the normal web UI; the JS client is the porting source and retires at parity; the WebGL2 adapter and canvas baseline remain the renderer fallbacks. F-UI0 must pass the budgets before P8 starts; if it misses, the JS client stays and the Bevy build stops. The effort assessment (75–121 person-weeks, 90–145 with contingency; the 10–14 day agent schedule under the shard map) is the input to that decision, not a substitute for the measurement.</p>
+<p>ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner direction of 2026-12-02 makes the <strong>Bevy-only game UI</strong> the target (ADR 0027): the world and the work surfaces in the engine; the Leptos app is the normal web UI; the JS client is the porting source and retires at parity; the WebGL2 adapter and canvas baseline remain the renderer fallbacks. F-UI0 must pass the budgets before P8 starts; if it misses, the JS client stays and the Bevy build stops. The effort assessment (75–121 person-weeks, 90–145 with contingency; the 10–14 day agent schedule under the part map) is the input to that decision, not a substitute for the measurement.</p>
 <h2 id="13-completeness-gate-two-clients-no-primacy">13. Completeness gate (two clients, no primacy)</h2>
 <p>The walk is complete for its audience when all of these are true and recorded:</p>
 <ol type="1">

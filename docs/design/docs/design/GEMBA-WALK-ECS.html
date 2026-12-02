@@ -88,9 +88,8 @@
   src/view.rs             FrameView, SheetContext, render_prepare
   src/replay.rs           the replay log and its determinism check
   src/system/{intent,locomotion,collision,interaction,camera,animation,mood,outbox}.rs
-  src/render/             the Bevy UI app (feature &quot;render&quot;, wasm): world, scene, camera, picking,
-                          the UI framework and the 49 destinations; or `walk-render`/`walk-game`
-                          siblings (F-UI2 decides)
+  # The game app is the sibling crate `crates/walk-game` (decided 2026-12-02); walk-world stays
+  # simulation-only on native and wasm.
   src/wasm.rs             the wasm-bindgen surface (feature &quot;wasm&quot;)
   tests/                  headless scenarios, properties, replay, ambiguity</code></pre>
 <pre class="toml"><code>[dependencies]
@@ -116,13 +115,12 @@ bevy_app = { version = &quot;=0.20.1&quot;, features = [&quot;web&quot;] }
 [features]
 default = []
 wasm = [&quot;dep:wasm-bindgen&quot;, &quot;dep:console_error_panic_hook&quot;]
-# ADR 0027 (P8): the real game UI&#39;s world is a Bevy application. The render feature is wasm-only
-# and adds bevy_render/bevy_winit/bevy_asset; the native simulation build never enables it.
-render = []</code></pre>
+# The game UI is the sibling crate `crates/walk-game` (decided 2026-12-02); walk-world has no
+# render feature and stays simulation-only.</code></pre>
 <p>The defaults stay on. <code>bevy_app</code>'s default feature enables <code>bevy_ecs/default</code>, so pruning <code>bevy_ecs</code> in isolation changes nothing; a real prune turns both off together and is verified by a preflight compile, never assumed here.</p>
 <p><code>ScheduleBuildSettings</code>'s <code>ambiguity_detection</code> and <code>shuffle_seed</code> fields are gated by <code>bevy_ecs</code>'s <code>debug</code> and <code>bevy_debug_stepping</code> features in 0.20.1; both are enabled, so the determinism guard is compiled, not assumed.</p>
-<p><strong>Not in the native simulation graph, deliberately:</strong> the <code>bevy</code> umbrella crate, <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code>, <code>bevy_ui</code>; <code>web-sys</code>, <code>leptos</code>, <code>gloo</code>. The crate is <code>rlib</code>, compiles for host and <code>wasm32-unknown-unknown</code>, and has no DOM, no network and no storage. ADR 0027 narrows this rule for the full Bevy game UI: the wasm-only <code>render</code> feature (or the <code>walk-render</code>/<code>walk-game</code> sibling) admits <code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> <strong>and the UI framework</strong> for the full UI; <code>web-sys</code> enters only through that feature, and the native simulation build is unchanged.</p>
-<p>Costs accepted, stated so a future session does not rediscover them: <code>bevy_ecs</code> joins every workspace build (native and wasm); <code>multi_threaded</code> stays off; the 0.x API is pinned exactly and an upgrade is its own issue. The render feature adds the measured B-UI0 costs — wasm bytes, CI build time, a GPU requirement — recorded in ADR 0026/0027 before P8 starts.</p>
+<p><strong>Not in the native simulation graph, deliberately:</strong> the <code>bevy</code> umbrella crate, <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code>, <code>bevy_ui</code>; <code>web-sys</code>, <code>leptos</code>, <code>gloo</code>. The crate is <code>rlib</code>, compiles for host and <code>wasm32-unknown-unknown</code>, and has no DOM, no network and no storage. ADR 0027 narrows this rule for the full Bevy game UI: the sibling crate <code>crates/walk-game</code> admits <code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> <strong>and the UI framework</strong> for the full UI; <code>web-sys</code> enters only through that crate, and the native simulation build is unchanged.</p>
+<p>Costs accepted, stated so a future session does not rediscover them: <code>bevy_ecs</code> joins every workspace build (native and wasm); <code>multi_threaded</code> stays off; the 0.x API is pinned exactly and an upgrade is its own issue. The game crate adds the measured F-UI0 costs — wasm bytes, CI build time, a GPU requirement — recorded in ADR 0026/0027 before P8 starts.</p>
 <h2 id="3-entities">3. Entities</h2>
 <p>Identity is a key, not an allocation order. Every mirrored entity carries exactly one <code>RecordKey</code>; every scene-only entity carries a <code>SceneKey</code>. Spawning is idempotent by key: <code>project()</code> looks up by key first, spawns only when absent.</p>
 <table>
@@ -945,10 +943,9 @@ render = []</code></pre>
 </tbody>
 </table>
 <ul>
-<li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9). The render feature adds the app entry (canvas mount), the full UI surface, the pick/selection event and the platform bridge; the simulation's JSON surface stays for the JS porting source until retirement. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).</li>
+<li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9). The game crate <code>crates/walk-game</code> adds the app entry (canvas mount), the full UI surface, the pick/selection event and the platform bridge; the simulation's JSON surface stays for the JS porting source until retirement. F-UI2 fixes the exact names and F-UI0 measures the wasm bytes/CI budget.</li>
 <li><code>panic = "abort"</code> in the wasm profile; <code>console_error_panic_hook</code> installed in <code>new</code>.</li>
 <li>No <code>Instant</code>: <code>bevy_platform</code>'s web time is used by <code>bevy_time</code>; the shell supplies the delta.</li>
-<li>The <code>.wasm</code> is a lazy asset loaded after first paint; it is never in the sign-in critical path (SPEC §9).</li>
 </ul>
 <h2 id="12-performance-budgets">12. Performance budgets</h2>
 <table>
@@ -997,7 +994,7 @@ render = []</code></pre>
 </tr>
 </tbody>
 </table>
-<p>Budgets are delivery criteria for P7 and P8, not hopes; a miss is recorded in the spike and ADR 0026 (for the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (<code>bevy_ecs</code> and <code>bevy_app</code> defaults off together, <code>bevy_reflect</code> off, <code>opt-level = "z"</code>, LTO, wasm-opt) verified by a preflight compile — never a different ECS. For the Bevy renderer (ADR 0027), a miss at B-UI0 funds the WebGL2 fallback instead of starting the build.</p>
+<p>Budgets are delivery criteria for P7 and P8, not hopes; a miss is recorded in the spike and ADR 0026 (for the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (<code>bevy_ecs</code> and <code>bevy_app</code> defaults off together, <code>bevy_reflect</code> off, <code>opt-level = "z"</code>, LTO, wasm-opt) verified by a preflight compile — never a different ECS. For the Bevy renderer (ADR 0027), a miss at F-UI0 funds the WebGL2 fallback instead of starting the build.</p>
 <h2 id="13-renderer-adapter-and-the-worldview-port">13. Renderer adapter and the <code>WorldView</code> port</h2>
 <p>The port from SPEC §6.2 stays. Its producer is the simulation: the ECS produces a <code>FrameView</code> 3D scene, and the adapter draws it. The adapter is a pure function of the frame view plus the canvas.</p>
 <pre><code>ECS (Rust, wasm)                    shell (JS)                       adapter (3D: WebGL2 | Bevy-render)

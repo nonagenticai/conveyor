@@ -31,7 +31,7 @@
 <li>The <strong>game UI is Bevy-only</strong>: a full web game in which the world and the work surfaces — record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette, the floor directory — are rendered and driven by the Bevy application. There is no DOM game client or fallback inside the game.</li>
 <li>The <strong>normal web UI is Leptos</strong> (<code>apps/web</code>), unchanged; it is the operator UI and the accessible product path. The game UI is a canvas and is not a screen-reader path; that limitation is recorded, not hidden.</li>
 <li>The existing <strong>JS walk client is the porting source and the comparison</strong>, retired at parity.</li>
-<li>The game is built by <strong>Claude Code sessions with multiple agents</strong>, targeting <strong>1–2 weeks of real execution time if the work is sharded correctly</strong>. The plan defines five file-disjoint shards (P8-G0 parent + S1–S4), 5–8 concurrent sessions with subagents, a frozen UI API by day 2, daily integration, and a 3–4 week contingency if the spike or the UI framework slips.</li>
+<li>The game is built by <strong>Claude Code sessions with multiple agents</strong>, targeting <strong>1–2 weeks of real execution time if the work is sharded correctly</strong>. The execution model is <strong>one unit issue, one game branch, one branch per distinct Bevy part, one final PR</strong> (owner direction 2026-12-02): the parts are built to completion across sessions, merged into <code>issue/&lt;n&gt;-bevy-game</code> locally, and the branch merges to main only when the whole game is finished. The UI API is frozen before the destinations part branches; the contingency is 3–4 weeks if the spike or the UI framework slips.</li>
 </ol>
 <p>The earlier session assumption (the hybrid, and then a full UI with a DOM fallback) is superseded; the owner was not asked for the first decision, and the correction is recorded here.</p>
 <h2 id="2-why">2. Why</h2>
@@ -51,7 +51,7 @@
 <tbody>
 <tr>
 <td>Plan</td>
-<td>§5 decisions 4 and 7; §7 P8 (F-UI0–F-UI9); §7.1 effort and agent schedule; §8 the five shards; §10 risks; §11 verification; §13 non-goals</td>
+<td>§5 decisions 4 and 7; §7 P8 (F-UI0–F-UI9); §7.1 effort and agent schedule; §8 the P8 execution model; §10 risks; §11 verification; §13 non-goals</td>
 </tr>
 <tr>
 <td>Spec</td>
@@ -113,13 +113,13 @@
 </table>
 <h2 id="5-effort-and-agent-schedule">5. Effort and agent schedule</h2>
 <p>Human effort: F-UI0 3–4; F-UI1 8–12; F-UI2 10–14; F-UI3 4–8; F-UI4 12–20; F-UI5 20–32; F-UI6 4–8; F-UI7 4–8; F-UI8 8–12; F-UI9 2–3. Total 75–121 person-weeks (90–145 with 20% contingency).</p>
-<p>Agent schedule: <strong>10–14 calendar days</strong> with 5–8 concurrent Claude Code sessions and daily integration; realistic 14–24 days if the UI framework or the spike slips. The critical path is F-UI0 (day 1–3) → F-UI4 skeleton (day 2–3) → F-UI5 (day 3–10) → integration/verification (day 10–14). The shard map and the day plan are in plan §7.1 and ADR 0027. The preconditions: the spike passes by day 3; the UI API is frozen by day 2; the 49 destinations use the shared framework; the five sessions are file-disjoint; the merge queue/CI/browser lease fit the cadence.</p>
+<p>Agent schedule: <strong>10–14 calendar days</strong> with 5–8 concurrent Claude Code sessions and daily integration; realistic 14–24 days if the UI framework or the spike slips. The execution model is one unit issue, one game branch, one branch per distinct Bevy part and one final PR; the part map and the day plan are in plan §7.1 and ADR 0027. The preconditions: the F-UI0 spike returns Go; the UI API is frozen before the destinations part branches; the 49 destinations use the shared framework; the parts are file-disjoint; the browser lease fits the cadence.</p>
 <h2 id="6-decision-and-gate">6. Decision and gate</h2>
 <p>The owner's 2026-12-02 direction is the decision of record; ADR 0027 is <strong>Proposed</strong> until F-UI0 runs the nine-floor spike and records the budgets. If the Bevy UI misses the budgets, the JS client stays and the Bevy build stops. The Architecture Board's review of the amended set is the publication gate; this CR does not write an approval on the owner's behalf.</p>
 <h2 id="7-risks-and-rollback">7. Risks and rollback</h2>
 <ul>
 <li>The game UI is canvas-only and not screen-reader accessible: the Leptos app is the accessible product; the game's limitation is recorded; engine-only a11y is a separate research/build.</li>
-<li>The 1–2 week target depends on the shard map, the frozen UI API and the spike; the realistic contingency is 3–4 weeks. The human effort remains 75–121 person-weeks.</li>
+<li>The 1–2 week target depends on the part map, the frozen UI API and the spike; the realistic contingency is 3–4 weeks. The human effort remains 75–121 person-weeks.</li>
 <li>The UI framework (text input/IME/tables/scroll/focus) is the biggest unknown; F-UI4 is an early spike; if the quality bar is not met, stop and re-shard.</li>
 <li>The Bevy wasm includes the UI: F-UI0 measures bytes, cold load, UI frame and heap; the wasm is a lazy asset; wasm-opt/LTO; a miss keeps the JS client.</li>
 <li>Rollback: the JS client is the porting source and can stay; no data migration.</li>
@@ -128,8 +128,8 @@
 <ul>
 <li>The mock at #1249 (<code>docs/design/game.html</code>, the nine-floor reference).</li>
 <li>The code inventory at <code>main@f072d0ecf</code>: <code>crates/walk-world</code> 2,450 lines; <code>apps/walk/src/world</code> 555 lines; 49 destinations / 17,539 lines of DOM client.</li>
-<li>ADR 0026 (the measurement protocol) and ADR 0027 (the Bevy-only scope, effort, shards).</li>
-<li>Plan §7.1 (the WP table, the agent schedule, the preconditions).</li>
+<li>ADR 0026 (the measurement protocol) and ADR 0027 (the Bevy-only scope, effort, parts).</li>
+<li>Plan §7.1 (the WP table, the part map, the preconditions).</li>
 </ul>
 </main>
     <footer class="doc-footer">

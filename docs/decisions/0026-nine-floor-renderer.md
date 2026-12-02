@@ -99,11 +99,12 @@ JS walk client is the porting source and the comparison; it is retired at parity
 DOM fallback inside the game.
 
 ADR 0027 records the scope, the human effort (**75–121 person-weeks**, **90–145 with contingency**)
-and the agent execution model: five file-disjoint shards, 5–8 concurrent Claude Code sessions, a
-**10–14 calendar-day target** with a 3–4 week contingency. The nine-floor spike still decides: if
-the Bevy UI misses the budgets, the game stays on the JS client and the Bevy build stops. Nothing in
-this ADR's simulation, fallback or no-renderer-dependency-ahead-of-decision rules is weakened; the
-dependency admission is now the `render`/UI feature in the ECS §2 contract.
+and the agent execution model: one unit, one game branch, one branch per distinct Bevy part and one
+final PR, with 5–8 concurrent Claude Code sessions and a **10–14 calendar-day target** with a
+3–4 week contingency. The nine-floor spike still decides: if the Bevy UI misses the budgets, the
+game stays on the JS client and the Bevy build stops. Nothing in this ADR's simulation, fallback or
+no-renderer-dependency-ahead-of-decision rules is weakened; the dependency admission is now the
+sibling crate `crates/walk-game` in the ECS §2 contract.
 
 ## Links
 

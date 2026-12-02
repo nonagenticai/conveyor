@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
     <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
-    <title>0027 — The Bevy-only game UI: the full web game, its shards and the agent schedule · conveyor documents</title>
+    <title>0027 — The Bevy-only game UI: the full web game, its parts and the agent schedule · conveyor documents</title>
     <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../../assets/plex-sans.css" />
     <link rel="stylesheet" href="../../assets/plex-mono.css" />
@@ -23,12 +23,12 @@
         >source ↗</a
       >
     </header>
-    <main class="doc-body"><h1 id="0027--the-bevy-only-game-ui-the-full-web-game-its-shards-and-the-agent-schedule">0027 — The Bevy-only game UI: the full web game, its shards and the agent schedule</h1>
+    <main class="doc-body"><h1 id="0027--the-bevy-only-game-ui-the-full-web-game-its-parts-and-the-agent-schedule">0027 — The Bevy-only game UI: the full web game, its parts and the agent schedule</h1>
 <p>Status: Proposed · Date: 2026-12-02 · Owner direction: 2026-12-02 (the game UI is Bevy-only; the normal web UI is Leptos; the full web game is built by Claude Code sessions with multiple agents; 1–2 weeks of real execution if the work is sharded) · Spec: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2, §6.1, §6.3, §6.5, §8, §9, §12 · Plan: <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1, §8 · Amends: ADR 0026 · Related: ADR 0022, ADR 0025, CR-WALK-003</p>
 <h2 id="context">Context</h2>
 <p>The nine-floor mock (<code>docs/design/game.html</code>, #1249) demonstrates the intended game: a building the player walks and rides through, with boards and screens that open the change and operations walls. The mock is HTML/JS and is not the client (SPEC §2).</p>
 <p>The owner has fixed the two-client model at the UI level: the <strong>game UI is Bevy-only</strong>, a full web game with the world and the work surfaces (record sheets, lists, tables, forms, confirmations, refusals, the HUD, the palette, the floor directory) rendered and driven by the Bevy application; the <strong>normal web UI is Leptos</strong> (<code>apps/web</code>), the operator UI, and it stays. There is no DOM game client as the fallback or the primary mode. The existing JS walk client (<code>apps/walk</code>) is the porting source and the comparison; it is retired when the Bevy game reaches parity.</p>
-<p>The owner also fixed the execution model: the full web game is built by Claude Code sessions working with multiple agents, ideally several concurrent sessions, targeting <strong>1–2 weeks of real execution time if the work is sharded correctly</strong>. The estimate below therefore carries two numbers: the human effort for the work, and the agent-schedule wall-clock under the shard map.</p>
+<p>The owner also fixed the execution model: the full web game is built by Claude Code sessions working with multiple agents, ideally several concurrent sessions, targeting <strong>1–2 weeks of real execution time if the work is sharded correctly</strong>. The estimate below therefore carries two numbers: the human effort for the work, and the agent-schedule wall-clock under the part map.</p>
 <h2 id="decision">Decision</h2>
 <ol type="1">
 <li><strong>The game UI is Bevy-only.</strong> A Rust/Bevy application compiled to wasm hosts the <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces. The game has no DOM sheet layer and no DOM fallback; the JS walk client is the porting source and is retired at parity.</li>
@@ -36,7 +36,7 @@
 <li><strong>The simulation and the contract are unchanged.</strong> <code>bevy_ecs</code> remains the deterministic core; the server's manifest, <code>actions.describe</code>, invocation envelope, problems, headers and SSE are the same. The Bevy UI invents no action, table, event or authority. A thin JS platform bridge may carry the PKCE token, fetch, SSE, manifest and history APIs; the UI rendering and interaction are Bevy.</li>
 <li><strong>The spec's DOM-only rule is removed for the game UI.</strong> SPEC §2, §6.1, §6.5, §8 and §14 change from "the DOM sheets own all work" to "the Bevy UI owns the game's work; the Leptos app is the normal web UI and the accessible path." The rules that remain: server authority, no optimistic mutation, refusals verbatim, no third-party origin, the manifest gate, the headers.</li>
 <li><strong>The nine-floor spike is the measurement gate.</strong> ADR 0026's reference scene is run in the full Bevy UI (world + a representative work surface) versus the JS client/canvas. The Bevy wasm bytes, cold load, frame, UI frame and heap are recorded. A miss returns the game to the JS client (the porting source) and stops the Bevy build; there is no DOM fallback inside the game.</li>
-<li><strong>The execution model is sharded agents.</strong> Five file-disjoint workstreams (a parent and four siblings) run as concurrent Claude Code sessions, each with subagents; a shared UI-framework API is frozen in the first two days; the parent integrates daily; the 1–2 week wall-clock target is the plan, with a 3–4 week contingency if the spike or the UI framework slips.</li>
+<li><strong>The execution model is one unit, one game branch, one branch per distinct Bevy part, one final PR (owner direction 2026-12-02).</strong> The parts (world, simulation, building, UI, platform, destinations, verify) are built to completion across concurrent Claude Code sessions; each merges into <code>issue/&lt;n&gt;-bevy-game</code> locally when its gate is green; that branch merges to main only when the whole game is finished. The shared UI-framework API is frozen before the destinations part branches; the integration branch is the daily integration point; the 1–2 week wall-clock target is the plan, with a 3–4 week contingency if the spike or the UI framework slips.</li>
 <li><strong>No backend change.</strong> The game UI still reads and writes through the existing contract.</li>
 </ol>
 <h2 id="effort-and-schedule">Effort and schedule</h2>
@@ -109,106 +109,55 @@
 </tbody>
 </table>
 <h3 id="agent-schedule-the-12-week-target">Agent schedule (the 1–2 week target)</h3>
-<p>Five file-disjoint workstreams = five concurrent Claude Code sessions, each with 2–4 subagents (the box's limits apply; the browser lease serialises the E2E work). The parent owns the shared surfaces; the siblings never edit another's files.</p>
+<p>The owner's 2026-12-02 direction fixes the execution shape: <strong>one unit issue, one game branch, one branch per distinct Bevy part, one final PR.</strong> A part is built to completion across many sessions and merged into <code>issue/&lt;n&gt;-bevy-game</code> locally; the game branch merges to main only when the whole game is finished. The part map and file ownership are in plan §7.1.</p>
 <table>
 <thead>
 <tr>
-<th>Stream</th>
-<th>Owns</th>
+<th>Part</th>
 <th>Work</th>
-<th>Session(s)</th>
+<th>Starts after</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>P8-G0 (parent)</strong></td>
-<td><code>crates/walk-game/**</code> skeleton, <code>crates/walk-world/**</code> simulation changes, the wasm build, the platform bridge (<code>src/platform/**</code>), the host/static serving, the integration lane</td>
-<td>F-UI0, F-UI1, F-UI2, F-UI6, F-UI8 (with S4); the daily integration</td>
-<td>1–2 sessions</td>
+<td><code>bevy/world</code></td>
+<td>F-UI0, F-UI2</td>
+<td>immediately</td>
 </tr>
 <tr>
-<td><strong>S1</strong></td>
-<td><code>crates/walk-game/src/ui/**</code>, <code>src/shell/**</code></td>
-<td>F-UI4: the UI framework and the shell (HUD, palette, floor directory, sheets/forms/tables)</td>
-<td>1–2 sessions</td>
+<td><code>bevy/simulation</code></td>
+<td>F-UI1</td>
+<td>the F-UI0 Go</td>
 </tr>
 <tr>
-<td><strong>S2</strong></td>
-<td><code>src/destinations/change/**</code>, <code>src/screens/change/**</code></td>
-<td>Portfolio, programme, plan, validation, execution, decisions, runs, meetings, improve/evals, Kata, ADM/architecture, procedures, authoring, knowledge, strategy</td>
-<td>2 sessions</td>
+<td><code>bevy/building</code></td>
+<td>F-UI3</td>
+<td>the F-UI0 Go + the scene API</td>
 </tr>
 <tr>
-<td><strong>S3</strong></td>
-<td><code>src/destinations/ops/**</code>, <code>src/screens/ops/**</code></td>
-<td>Operations, runtime (app/cluster/host), boards/cards/work packages, agents, org, tools, jobs, project-types, settings/admin/inference, platform, search, approvals, feedback</td>
-<td>2 sessions</td>
+<td><code>bevy/ui</code></td>
+<td>F-UI4</td>
+<td>the world skeleton + the UI API frozen</td>
 </tr>
 <tr>
-<td><strong>S4</strong></td>
-<td><code>src/destinations/v1/**</code>, <code>e2e/**</code>, <code>docs/evidence/**</code></td>
-<td>The V1 retained routes, entrance/auth/tenant, the manifest/describe forms integration, the Playwright UI specs, the parity/contract tests, the game a11y statement, the budgets/release evidence</td>
-<td>1 session, late</td>
+<td><code>bevy/platform</code></td>
+<td>F-UI6</td>
+<td>the world skeleton</td>
+</tr>
+<tr>
+<td><code>bevy/destinations</code></td>
+<td>F-UI5</td>
+<td>the UI API frozen + the platform bridge</td>
+</tr>
+<tr>
+<td><code>bevy/verify</code></td>
+<td>F-UI7–F-UI9</td>
+<td>the harness, early; closes the gate</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Calendar</strong> — aggressive target <strong>10–14 calendar days</strong> with 5–8 concurrent sessions and daily integration; realistic 14–24 days if the UI framework or the spike slips. The critical path is <strong>F-UI0 (day 1–3) → F-UI4 skeleton (day 2–3) → F-UI5 (day 3–10) → integration/verification (day 10–14)</strong>. The simulation (F-UI1) and the world (F-UI2) start on day 1 and need not block the destinations beyond the frozen API.</p>
-<table>
-<thead>
-<tr>
-<th>Day</th>
-<th>Parent</th>
-<th>S1 UI</th>
-<th>S2/S3 destinations</th>
-<th>S4</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>split the issues, branches, the frozen contracts; the spike starts</td>
-<td>the UI API draft; the design tokens</td>
-<td>the destination inventory and screen scaffolds</td>
-<td>the harness, the parity matrix</td>
-</tr>
-<tr>
-<td>1–3</td>
-<td>wasm build, Bevy app, world skeleton, simulation; the spike budgets</td>
-<td>the framework skeleton: panels, lists, forms, focus</td>
-<td>the first end-to-end destination each</td>
-<td>the UI spec skeleton</td>
-</tr>
-<tr>
-<td>3–7</td>
-<td>integration, per-floor load, platform bridge, the first write</td>
-<td>the framework complete; tables, text input, modals</td>
-<td>the change/ops destinations in parallel</td>
-<td>the specs for the first wings</td>
-</tr>
-<tr>
-<td>7–10</td>
-<td>SSE, the writes, the fallback removal, the wasm budget</td>
-<td>the shell/palette/floor directory</td>
-<td>the remaining destinations</td>
-<td>the a11y statement, the parity</td>
-</tr>
-<tr>
-<td>10–14</td>
-<td>the budgets, the soak, the release</td>
-<td>the polish</td>
-<td>the fixes</td>
-<td>the full spec suite, the evidence</td>
-</tr>
-<tr>
-<td>contingency</td>
-<td>+7–10 days if F-UI0 or F-UI4 slips</td>
-<td></td>
-<td></td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<p><strong>Preconditions for 1–2 weeks</strong> — the F-UI0 spike passes by day 3; the UI framework API is frozen by day 2 and S2/S3 use it unchanged; the 49 destinations are contract-described and use the shared form/table framework; the five sessions have file-disjoint ownership; the merge queue and the two CI runs per issue fit the cadence; the browser lease is serialised; the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to the realistic 3–4 weeks.</p>
+<p><strong>Calendar</strong> — the aggressive target is <strong>10–14 calendar days</strong> with 5–8 concurrent sessions and daily integration; realistic <strong>14–24 days</strong>; the contingency is 3–4 weeks. The critical path is <strong>F-UI0 (days 1–4) → the UI API freeze (day 4) → F-UI5 (days 4–12) → integration/verification (days 10–16)</strong>. <code>bevy/world</code> starts on day 1; <code>bevy/simulation</code> starts after the Go; the other parts follow their prerequisites (plan §7.1).</p>
+<p><strong>Preconditions for 1–2 weeks</strong> — the F-UI0 spike returns Go; the UI framework API is frozen before <code>bevy/destinations</code> branches and the destinations use it unchanged; the 49 destinations are contract-described and use the shared form/table framework; the parts have file-disjoint ownership; the browser lease is serialised; the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to the realistic 3–4 weeks.</p>
 <p><strong>Exclusions</strong> — the backend U1–U16 (#1246); the Leptos app; the JS walk client's rewrite (it is the porting source and is retired at parity); a PBR/glTF art budget beyond procedural primitives; native apps; a second backend, table, action or event.</p>
 <h2 id="why">Why</h2>
 <ul>
@@ -228,13 +177,13 @@
 <li><code>crates/walk-game</code> (or the agreed Rust workspace member) becomes the game; <code>apps/walk</code> is the porting source and is retired at parity; <code>apps/web</code> stays the Leptos operator UI.</li>
 <li>The game UI is canvas-only: it is not a screen-reader path; the Leptos UI is the accessible product. The game's a11y limitation is recorded and, if required, is a separate research/build (AccessKit/bevy_a11y web is not ready).</li>
 <li>The Bevy wasm includes the UI; it is a lazy asset, not in the sign-in critical path; F-UI0 records the budgets.</li>
-<li>The plan adds P8 with the five shards and the agent schedule; the issue split follows the repo's parent + four siblings exception, one PR per issue.</li>
+<li>The plan adds P8 with the part map and the agent schedule; the build is one unit, one game branch and one final PR (the owner's 2026-12-02 exception), superseding the five-shard issue/PR split.</li>
 <li>The estimate is 75–121 person-weeks; the agent schedule targets 10–14 calendar days with 5–8 concurrent sessions, and 3–4 weeks if the spike/UI framework slips.</li>
 </ul>
 <h2 id="revisit-triggers">Revisit triggers</h2>
 <ul>
 <li>The F-UI0 spike misses the budgets: stop the Bevy build and keep the JS client (no DOM fallback inside the game).</li>
-<li>The F-UI4 API cannot be frozen by day 2 or the destinations cannot use it unchanged: re-shard and extend the calendar.</li>
+<li>The F-UI4 API cannot be frozen before <code>bevy/destinations</code> branches or the destinations cannot use it unchanged: re-shard and extend the calendar.</li>
 <li>The 49-destination port exceeds F-UI5 by more than 50%: re-baseline P8.</li>
 <li>Web AccessKit/bevy_a11y matures enough to make the game UI accessible: add it as a follow-on.</li>
 <li>The owner re-admits a hybrid or a DOM fallback: amend this ADR.</li>

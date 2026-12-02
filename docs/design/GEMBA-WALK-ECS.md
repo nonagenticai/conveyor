@@ -50,9 +50,8 @@ crates/walk-world/
   src/view.rs             FrameView, SheetContext, render_prepare
   src/replay.rs           the replay log and its determinism check
   src/system/{intent,locomotion,collision,interaction,camera,animation,mood,outbox}.rs
-  src/render/             the Bevy UI app (feature "render", wasm): world, scene, camera, picking,
-                          the UI framework and the 49 destinations; or `walk-render`/`walk-game`
-                          siblings (F-UI2 decides)
+  # The game app is the sibling crate `crates/walk-game` (decided 2026-12-02); walk-world stays
+  # simulation-only on native and wasm.
   src/wasm.rs             the wasm-bindgen surface (feature "wasm")
   tests/                  headless scenarios, properties, replay, ambiguity
 ```
@@ -81,9 +80,8 @@ bevy_app = { version = "=0.20.1", features = ["web"] }
 [features]
 default = []
 wasm = ["dep:wasm-bindgen", "dep:console_error_panic_hook"]
-# ADR 0027 (P8): the real game UI's world is a Bevy application. The render feature is wasm-only
-# and adds bevy_render/bevy_winit/bevy_asset; the native simulation build never enables it.
-render = []
+# The game UI is the sibling crate `crates/walk-game` (decided 2026-12-02); walk-world has no
+# render feature and stays simulation-only.
 ```
 
 The defaults stay on. `bevy_app`'s default feature enables `bevy_ecs/default`, so pruning
@@ -97,13 +95,13 @@ compiled, not assumed.
 **Not in the native simulation graph, deliberately:** the `bevy` umbrella crate, `bevy_render`,
 `bevy_winit`, `bevy_asset`, `bevy_ui`; `web-sys`, `leptos`, `gloo`. The crate is `rlib`, compiles
 for host and `wasm32-unknown-unknown`, and has no DOM, no network and no storage. ADR 0027 narrows
-this rule for the full Bevy game UI: the wasm-only `render` feature (or the `walk-render`/`walk-game`
-sibling) admits `bevy_render`/`bevy_winit`/`bevy_asset` **and the UI framework** for the full UI;
-`web-sys` enters only through that feature, and the native simulation build is unchanged.
+this rule for the full Bevy game UI: the sibling crate `crates/walk-game` admits
+`bevy_render`/`bevy_winit`/`bevy_asset` **and the UI framework** for the full UI; `web-sys` enters
+only through that crate, and the native simulation build is unchanged.
 
 Costs accepted, stated so a future session does not rediscover them: `bevy_ecs` joins every
 workspace build (native and wasm); `multi_threaded` stays off; the 0.x API is pinned exactly and an
-upgrade is its own issue. The render feature adds the measured B-UI0 costs — wasm bytes, CI build
+upgrade is its own issue. The game crate adds the measured F-UI0 costs — wasm bytes, CI build
 time, a GPU requirement — recorded in ADR 0026/0027 before P8 starts.
 
 ## 3. Entities
@@ -376,13 +374,12 @@ native/wasm is the test.
 | `save` / `load` | `() -> String` / `(&str)` | session only |
 
 - The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
-  (SPEC §9). The render feature adds the app entry (canvas mount), the full UI surface, the
-  pick/selection event and the platform bridge; the simulation's JSON surface stays for the JS
-  porting source until retirement. F-UI2 fixes the exact names and the wasm bytes/CI budget (F-UI0).
+  (SPEC §9). The game crate `crates/walk-game` adds the app entry (canvas mount), the full UI
+  surface, the pick/selection event and the platform bridge; the simulation's JSON surface stays for
+  the JS porting source until retirement. F-UI2 fixes the exact names and F-UI0 measures the wasm
+  bytes/CI budget.
 - `panic = "abort"` in the wasm profile; `console_error_panic_hook` installed in `new`.
 - No `Instant`: `bevy_platform`'s web time is used by `bevy_time`; the shell supplies the delta.
-- The `.wasm` is a lazy asset loaded after first paint; it is never in the sign-in critical path
-  (SPEC §9).
 
 ## 12. Performance budgets
 
@@ -399,7 +396,7 @@ native/wasm is the test.
 Budgets are delivery criteria for P7 and P8, not hopes; a miss is recorded in the spike and ADR 0026
 (for the renderer) or ADR 0022 (for the simulation), and the mitigation is a measured prune (`bevy_ecs`
 and `bevy_app` defaults off together, `bevy_reflect` off, `opt-level = "z"`, LTO, wasm-opt) verified
-by a preflight compile — never a different ECS. For the Bevy renderer (ADR 0027), a miss at B-UI0
+by a preflight compile — never a different ECS. For the Bevy renderer (ADR 0027), a miss at F-UI0
 funds the WebGL2 fallback instead of starting the build.
 
 ## 13. Renderer adapter and the `WorldView` port

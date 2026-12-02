@@ -18,9 +18,11 @@ The owner directed on 2026-12-02 that:
    recorded, not hidden.
 3. The existing **JS walk client is the porting source and the comparison**, retired at parity.
 4. The game is built by **Claude Code sessions with multiple agents**, targeting **1–2 weeks of real
-   execution time if the work is sharded correctly**. The plan defines five file-disjoint shards
-   (P8-G0 parent + S1–S4), 5–8 concurrent sessions with subagents, a frozen UI API by day 2, daily
-   integration, and a 3–4 week contingency if the spike or the UI framework slips.
+   execution time if the work is sharded correctly**. The execution model is **one unit issue, one
+   game branch, one branch per distinct Bevy part, one final PR** (owner direction 2026-12-02): the
+   parts are built to completion across sessions, merged into `issue/<n>-bevy-game` locally, and the
+   branch merges to main only when the whole game is finished. The UI API is frozen before the
+   destinations part branches; the contingency is 3–4 weeks if the spike or the UI framework slips.
 
 The earlier session assumption (the hybrid, and then a full UI with a DOM fallback) is superseded;
 the owner was not asked for the first decision, and the correction is recorded here.
@@ -39,7 +41,7 @@ the owner was not asked for the first decision, and the correction is recorded h
 
 | Area | Change |
 |---|---|
-| Plan | §5 decisions 4 and 7; §7 P8 (F-UI0–F-UI9); §7.1 effort and agent schedule; §8 the five shards; §10 risks; §11 verification; §13 non-goals |
+| Plan | §5 decisions 4 and 7; §7 P8 (F-UI0–F-UI9); §7.1 effort and agent schedule; §8 the P8 execution model; §10 risks; §11 verification; §13 non-goals |
 | Spec | §2 experience model; §6.1 modules; §6.3 renderer; §6.5 sheets/forms; §8 accessibility; §9 budgets; §12 decision protocol; §13 completeness; §14 Do-Not |
 | ECS | §2 render/UI feature; §11 wasm; §12 budgets; §13 adapter/picking; §14 the Bevy UI test |
 | ADRs | 0027 new; 0026 amended |
@@ -62,11 +64,11 @@ Human effort: F-UI0 3–4; F-UI1 8–12; F-UI2 10–14; F-UI3 4–8; F-UI4 12–
 4–8; F-UI7 4–8; F-UI8 8–12; F-UI9 2–3. Total 75–121 person-weeks (90–145 with 20% contingency).
 
 Agent schedule: **10–14 calendar days** with 5–8 concurrent Claude Code sessions and daily
-integration; realistic 14–24 days if the UI framework or the spike slips. The critical path is
-F-UI0 (day 1–3) → F-UI4 skeleton (day 2–3) → F-UI5 (day 3–10) → integration/verification (day
-10–14). The shard map and the day plan are in plan §7.1 and ADR 0027. The preconditions: the spike
-passes by day 3; the UI API is frozen by day 2; the 49 destinations use the shared framework; the
-five sessions are file-disjoint; the merge queue/CI/browser lease fit the cadence.
+integration; realistic 14–24 days if the UI framework or the spike slips. The execution model is one
+unit issue, one game branch, one branch per distinct Bevy part and one final PR; the part map and the
+day plan are in plan §7.1 and ADR 0027. The preconditions: the F-UI0 spike returns Go; the UI API is
+frozen before the destinations part branches; the 49 destinations use the shared framework; the parts
+are file-disjoint; the browser lease fits the cadence.
 
 ## 6. Decision and gate
 
@@ -79,7 +81,7 @@ publication gate; this CR does not write an approval on the owner's behalf.
 
 - The game UI is canvas-only and not screen-reader accessible: the Leptos app is the accessible
   product; the game's limitation is recorded; engine-only a11y is a separate research/build.
-- The 1–2 week target depends on the shard map, the frozen UI API and the spike; the realistic
+- The 1–2 week target depends on the part map, the frozen UI API and the spike; the realistic
   contingency is 3–4 weeks. The human effort remains 75–121 person-weeks.
 - The UI framework (text input/IME/tables/scroll/focus) is the biggest unknown; F-UI4 is an early
   spike; if the quality bar is not met, stop and re-shard.
@@ -92,5 +94,5 @@ publication gate; this CR does not write an approval on the owner's behalf.
 - The mock at #1249 (`docs/design/game.html`, the nine-floor reference).
 - The code inventory at `main@f072d0ecf`: `crates/walk-world` 2,450 lines; `apps/walk/src/world`
   555 lines; 49 destinations / 17,539 lines of DOM client.
-- ADR 0026 (the measurement protocol) and ADR 0027 (the Bevy-only scope, effort, shards).
-- Plan §7.1 (the WP table, the agent schedule, the preconditions).
+- ADR 0026 (the measurement protocol) and ADR 0027 (the Bevy-only scope, effort, parts).
+- Plan §7.1 (the WP table, the part map, the preconditions).
