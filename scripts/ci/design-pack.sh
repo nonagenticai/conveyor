@@ -41,6 +41,10 @@ DATA=(
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
   "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # #1242: verify the committed gap ledger against the committed pack; a pack refresh that
+  # changes the sources reds this list instead of leaving the ledger stale.
+  "python3 -I scripts/check-v2-gap-ledger.py --self-test"
+  "python3 -I scripts/check-v2-gap-ledger.py"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
   "bash scripts/ci/tests/publish_audit.sh"

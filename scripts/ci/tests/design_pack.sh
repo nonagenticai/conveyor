@@ -24,6 +24,11 @@ bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
+# #1242: the committed gap ledger is verified from the data list, both modes.
+chk "the data list names the gap-ledger self-test (#1242)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger.py --self-test')" "1"
+chk "the data list names the bare gap-ledger run (#1242)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'python3 -I scripts/check-v2-gap-ledger.py')" "1"
 chk "the surfaces list names check-portfolio (#1045's verify)" \
   "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
 
