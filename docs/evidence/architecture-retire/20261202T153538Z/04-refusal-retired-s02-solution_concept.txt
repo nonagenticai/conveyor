@@ -1,0 +1,6 @@
+# act: architecture.artifacts_retire (refusal control on a retired row)
+# row: 01a20219-979d-7dec-8003-607131640ee5 version: 4
+# input:
+{"id":"01a20219-979d-7dec-8003-607131640ee5","replaced_by_id":"01a22786-0d34-7efc-9478-e9bc12621ed7","reason":"refusal control: already retired","_version":4}
+--- stdout ---
+--- exit: 1 ---
