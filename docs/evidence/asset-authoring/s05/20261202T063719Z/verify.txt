@@ -1,0 +1,3 @@
+OK     solution_concept
+OK     business_capability_map
+verify S05: ok
