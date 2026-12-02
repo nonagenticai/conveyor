@@ -14,6 +14,13 @@ it added 160 required rows while the due-absent count rose from the instrument's
 On a PR the base is the merge-base of the head and the base branch, never the base's moving tip:
 a branch cut before main resolved rows must not be charged with main's later progress.
 
+The pack became a build output in #1273: a base ref after it carries no committed
+`docs/design/data/standards.js`. When the base ref has no such path, the check reads the published
+`refs/heads/design-pack-live` (fetched by `scripts/ci/fetch-design-pack.sh` before this check). It
+can be newer than the base, which only tightens the ratchet: the check refuses growth, it never
+blesses it. A base path that exists but does not parse is not replaced — a malformed record is a
+real failure, not a missing one.
+
 Usage:
     python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)"
     python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)" \
@@ -38,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HEAD = ROOT / "docs" / "design" / "data" / "standards.js"
 DEFAULT_REBASE = ROOT / "docs" / "evidence" / "conformance-ratchet-baseline.json"
 BASE_PATH = "docs/design/data/standards.js"
+PACK_REF = "refs/heads/design-pack-live"
 REBASE_SCHEMA = "conformance-ratchet-rebase/v1"
 
 
@@ -53,18 +61,47 @@ def load_text(text: str) -> dict[str, Any]:
     return document
 
 
-def load_ref(ref: str) -> dict[str, Any]:
+def has_ref_path(ref: str, path: str = BASE_PATH) -> bool:
+    """Whether `ref` carries the path; a ref after #1273 carries no committed pack."""
     proc = subprocess.run(
-        ["git", "show", f"{ref}:{BASE_PATH}"],
+        ["git", "cat-file", "-e", f"{ref}:{path}"],
+        cwd=ROOT,
+        capture_output=True,
+    )
+    return proc.returncode == 0
+
+
+def git_show(ref: str, path: str = BASE_PATH) -> str:
+    proc = subprocess.run(
+        ["git", "show", f"{ref}:{path}"],
         cwd=ROOT,
         capture_output=True,
         text=True,
     )
     if proc.returncode != 0:
         raise ValueError(
-            f"git show {ref}:{BASE_PATH} failed: {proc.stderr.strip() or proc.returncode}"
+            f"git show {ref}:{path} failed: {proc.stderr.strip() or proc.returncode}"
         )
-    return load_text(proc.stdout)
+    return proc.stdout
+
+
+def load_ref(ref: str, *, show=git_show, exists=has_ref_path) -> dict[str, Any]:
+    """Parse the scorecard at `ref`, falling back to the published pack.
+
+    A base ref after #1273 carries no `docs/design/data/standards.js` (the pack is a build
+    output). The published ref carries the last published record; it can be newer than the base,
+    which only tightens the ratchet. A base path that exists but does not parse is not replaced:
+    a malformed record is a real failure, not a missing one.
+    """
+    if exists(ref):
+        return load_text(show(ref))
+    if not exists(PACK_REF):
+        raise ValueError(f"neither {ref} nor {PACK_REF} carries {BASE_PATH}")
+    print(
+        f"check-evidence-ratchet: base {ref} has no committed pack; read {PACK_REF}",
+        file=sys.stderr,
+    )
+    return load_text(show(PACK_REF))
 
 
 def is_due(artefact: dict[str, Any]) -> bool:
@@ -377,6 +414,36 @@ def self_test() -> None:
         pass
     else:
         raise AssertionError("a missing object must not parse")
+
+    # The base read (#1319): a base carrying the pack is read alone; one that does not falls
+    # back to the published ref; both missing is a named refusal.
+    def base_has(ref: str) -> bool:
+        return ref == "base"
+
+    def base_show(ref: str) -> str:
+        assert ref == "base", "the published ref must not be consulted when the base has the pack"
+        return wrapped
+
+    assert load_ref("base", show=base_show, exists=base_has) == base
+
+    def pack_only(ref: str) -> bool:
+        return ref == PACK_REF
+
+    def pack_show(ref: str) -> str:
+        assert ref == PACK_REF, "the base must not be read when it has no pack"
+        return wrapped
+
+    assert load_ref("gone", show=pack_show, exists=pack_only) == base
+
+    def none_exists(ref: str) -> bool:
+        return False
+
+    try:
+        load_ref("gone", show=pack_show, exists=none_exists)
+    except ValueError as error:
+        assert PACK_REF in str(error), "the refusal must name the published ref"
+    else:
+        raise AssertionError("neither ref carrying the pack must refuse")
     print("check-evidence-ratchet: self-test ok")
 
 
