@@ -8,7 +8,7 @@
 
 mod support;
 
-use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
+use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};
 use conveyor_auth::Role;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -17,7 +17,7 @@ fn request(
     action: &str,
     input: Value,
     actor_id: Uuid,
-    precondition: Option<String>,
+    precondition: Option<Precondition>,
 ) -> InvokeRequest {
     InvokeRequest {
         credential_alias: None,
@@ -115,7 +115,7 @@ async fn the_family_creates_reads_lists_and_updates_under_if_match() {
             "portfolios.update",
             json!({"id": id, "name": "Alpha renamed"}),
             seeded.user_id,
-            Some("\"1\"".to_owned()),
+            Some(Precondition::Version(1)),
         ),
     )
     .await
@@ -132,7 +132,7 @@ async fn the_family_creates_reads_lists_and_updates_under_if_match() {
             "portfolios.update",
             json!({"id": id, "name": "should not land"}),
             seeded.user_id,
-            Some("\"1\"".to_owned()),
+            Some(Precondition::Version(1)),
         ),
     )
     .await
