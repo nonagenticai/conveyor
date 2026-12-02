@@ -1,0 +1,3 @@
+# ba-member on S19 — Solution concept
+
+Action `view_objects.create`.

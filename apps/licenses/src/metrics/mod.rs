@@ -18,9 +18,9 @@
 //! strictly fresher than the reference, at ~14 indexed queries. If scrape cost ever becomes a
 //! measured problem, add the TTL here rather than at a call site.
 //!
-//! `/metrics` is outside the captured OpenAPI contract on purpose: it is in the auth middleware's
+//! `/metrics` stays out of the documented surface on purpose: it is in the auth middleware's
 //! public set (`auth::PUBLIC_ENDPOINTS`) and is never added to `router::ROUTES` or the `OpenApi`
-//! document, so `--check-lock` does not see it.
+//! document.
 
 pub mod expiry;
 pub mod tenant_subject;

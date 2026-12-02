@@ -1,0 +1,3 @@
+# Verify render S19 — Business capability map
+
+Action `models.render` as the verification probe.

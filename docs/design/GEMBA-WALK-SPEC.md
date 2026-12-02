@@ -143,6 +143,16 @@ The table is the map, not a substitute for §10.5's contracts: the read/write fa
 refusals are §10.5.2's and the owning slice's. A destination whose slice is not built renders the
 same **not yet live** gate as `apps/web`, naming the missing action or slice, and keeps its route.
 
+**Measured state (2026-12-02).** The inventory at
+`docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md` (#1246) reconciles these families
+against the 658-action registry. Basement −2 has the `ops.pods`, `deployments`, `events`, `logs`,
+`flux_status` and `ci_status` reads and the four gated writes; Basement −3 has the host reads
+(`ops.host_status`, `host_logs`, `host_restart_unit`) and lacks CPU, memory, disk and OS metrics;
+the Operations wing's incident, runbook and on-call reads are absent (incidents are cards, runbooks
+are published procedures); the Measure & improve coach queue and lesson reads are absent; and
+`/organisation/chart` and `/organisation/raci` are walk routes with no `apps/web` route. The
+contract intent is unchanged; the measured state and the proposed units are the inventory's.
+
 **Routing rules**
 
 - Clean URLs (the app path, e.g. `/portfolio`), HTML5 history. On the game host the server serves
@@ -457,9 +467,11 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
   `/walk` 308 with the query preserved, and a hostile `Host` cannot change the redirect target.
 - **Parity instrument** — `scripts/build-walk-coverage.py` compares the frozen census, the composed
   route registry (`src/router/registry.js` fed by `src/router/routes/*.js`) and the walk specs; it
-  emits `docs/evidence/walk-coverage.json` and exits non-zero on a missing destination, an expired
-  exemption or a reachability gap. Exemptions live in `docs/evidence/walk-exemptions.json`. The
-  census schema and gate are in `docs/plans/GEMBA-WALK.md` §6.
+  emits the coverage as a build output (on main the walk workflow publishes it to the rolling
+  `walk-live` ref; branches never commit it) and exits non-zero on a missing destination, an
+  expired exemption or a reachability gap. Exemptions live in
+  `docs/evidence/walk-exemptions.json`. The census schema and gate are in `docs/plans/GEMBA-WALK.md`
+  §6.
 - **Building map** — a check that every census route has exactly one home room in the §4.1 map, on
   one of the nine levels.
 - **Accessibility** — a keyboard-only navigation spec; focus/name assertions; a manual screen-reader

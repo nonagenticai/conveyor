@@ -33,6 +33,10 @@ chk "the data list names the modelling-skills check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-modelling-skills.py --all')" "1"
 chk "the surfaces list names check-portfolio (#1045's verify)" \
   "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
+chk "the data list names the egress self-test (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
+chk "the data list names the egress check (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
