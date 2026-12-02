@@ -81,6 +81,9 @@ pub struct MatrixRowOut {
 /// The matrix read.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct RaciMatrixOut {
+    /// True when the tenant has exactly one active human member: the sole-holder mode, in which
+    /// two different seats may share a holder as a subject's `A` and `R` (T20 U7, #1194).
+    pub sole_holder: bool,
     /// The position columns.
     pub positions: Vec<MatrixPositionOut>,
     /// The subject rows.
@@ -313,6 +316,7 @@ async fn raci_matrix(
     .await
     .map_err(|error| raci_error(error, "raci.matrix"))?;
     Ok(RaciMatrixOut {
+        sole_holder: matrix.sole_holder,
         positions: matrix
             .positions
             .iter()
