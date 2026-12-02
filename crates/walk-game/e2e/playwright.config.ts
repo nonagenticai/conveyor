@@ -22,6 +22,8 @@ export default defineConfig({
     command: "node server.mjs",
     url: "http://127.0.0.1:8977/index.html",
     reuseExistingServer: !process.env.CI,
-    timeout: 15_000,
+    // The server pre-compresses the wasm (49 MB) before it listens: the compression is paid
+    // once at startup, never inside a measured load.
+    timeout: 120_000,
   },
 });
