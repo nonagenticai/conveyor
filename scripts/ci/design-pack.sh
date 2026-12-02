@@ -63,6 +63,8 @@ DATA=(
   "node docs/design/scripts/check-game.cjs"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
+  # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
+  "bash scripts/ci/tests/image_cache_auth.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
