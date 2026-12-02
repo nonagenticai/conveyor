@@ -128,28 +128,25 @@ fn the_no_argument_path_is_unchanged() {
 }
 
 #[test]
-fn the_document_flags_still_work() {
-    // The pre-clap argv contract must not swallow `--check-lock` (nor `--print-openapi`): the flag
-    // reaches `document()`, which prints its verdict on stderr and NEVER writes to stdout. Whether
-    // the served contract currently matches its capture is another slice's question (it drifts on
-    // this branch, so the exit is 0 or 1, never the argv refusal's 2-with-JSON); what this test
-    // pins is that the flag is not intercepted as argv.
+fn print_openapi_still_works_and_the_parity_flag_is_retired() {
+    // `--print-openapi` reaches `document()` and writes the served document to stdout.
     let output = binary()
+        .arg("--print-openapi")
+        .output()
+        .expect("run the binary");
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let doc: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("the document is JSON");
+    assert!(
+        doc["paths"]["/internal/licenses"].is_object(),
+        "the document is empty"
+    );
+    // The parity lock was retired (owner decision 2026-12-01): the flag no longer exists and clap
+    // refuses it (exit 2) rather than the pre-clap argv contract swallowing it.
+    let gone = binary()
         .arg("--check-lock")
         .output()
         .expect("run the binary");
-    assert!(
-        matches!(output.status.code(), Some(0) | Some(1)),
-        "not a document verdict: {output:?}"
-    );
-    assert!(
-        output.stdout.is_empty(),
-        "the flag was intercepted: {}",
-        String::from_utf8_lossy(&output.stdout)
-    );
-    let stderr = std::str::from_utf8(&output.stderr).expect("stderr is utf-8");
-    assert!(
-        stderr.starts_with("lock OK: ") || stderr.starts_with("error: "),
-        "not the lock verdict: {stderr:?}"
-    );
+    assert_eq!(gone.status.code(), Some(2), "{gone:?}");
+    assert!(gone.stdout.is_empty(), "a removed flag printed a document");
 }
