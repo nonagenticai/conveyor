@@ -62,8 +62,12 @@ Then the **drift** set — a row here is a lie the next session would act on:
    issue comment for 48 hours. The claim is adoptable (see `issue-pickup`); a status comment resets
    the clock, so waiting on CI or a blocker is not abandonment.
 10. **unit-without-parent** — a `unit` issue whose `parent` is absent, or names an issue that is
-    not the single open `programme` issue. Native sub-issues are the rollup (#780 P3); a unit
-    parented to a guess is worse than one reported, so the sweep names it and changes nothing.
+    not an open `rollup` issue (a direct child of #784). #784 carries rollups, never units
+    (#1284); a unit parented to a guess is worse than one reported, so the sweep names it and
+    changes nothing.
+11. **rollup-over-cap** — a `rollup` issue whose own parent is not #784, or one with 100
+    sub-issues (GitHub's per-parent cap). 90 is the warning line: split the rollup before it
+    strands the next unit.
 
 For 9, compare the branch's last commit time (`git log -1 --format=%cI origin/<branch>`) with the
 issue's last comment time (`gh issue view <N> --json comments --jq '.comments[-1].createdAt'`);
