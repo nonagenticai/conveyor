@@ -96,7 +96,7 @@
 <td>wasm bytes, gzip (world + UI)</td>
 <td>Gate</td>
 <td>≤ 6.0 MB</td>
-<td>lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build is <strong>14.5 MB</strong>, so the ceiling forces feature pruning, not a rubber stamp</td>
+<td>lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is <strong>15.0 MB gzip</strong> (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp</td>
 </tr>
 <tr>
 <td>request count for the wasm + glue</td>

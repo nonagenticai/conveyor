@@ -276,8 +276,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/decisions/0026-nine-floor-renderer.html",
       "source": "docs/decisions/0026-nine-floor-renderer.md",
       "section": "Decisions",
-      "sha256": "288bc06b32f7a31844dad2c6fe70c073123b635a4958cac810b20e6efbb302e7",
-      "bytes": 9984,
+      "sha256": "7e5f5e34ef8fa9ff380c7d8f20e02b1b12e6315afbda34a999d91658e5fa89e4",
+      "bytes": 10041,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
     },
     {

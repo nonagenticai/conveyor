@@ -130,7 +130,7 @@ lease. A software adapter's frames (SwiftShader) are not product evidence.
 
 | Metric | Severity | Proposed ceiling | Basis |
 |---|---|---|---|
-| wasm bytes, gzip (world + UI) | Gate | ≤ 6.0 MB | lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build is **14.5 MB**, so the ceiling forces feature pruning, not a rubber stamp |
+| wasm bytes, gzip (world + UI) | Gate | ≤ 6.0 MB | lazy asset, never in the sign-in path; the simulation's 600 KB stands, the renderer+UI gets a bounded multiple. The first full-graph build (with the LUTs and their zstd backend) is **15.0 MB gzip** (101 MB raw), so the ceiling forces feature pruning, not a rubber stamp |
 | request count for the wasm + glue | Gate | ≤ 6 | the JS baseline is 9 requests for 24 KB; the artifact adds wasm + JS |
 | cold load → first interactive (4× CPU, Slow 4G) | Gate | ≤ 4 000 ms | the JS baseline median is 1 269 ms; ~3× covers instantiating a multi-MB wasm on a throttled CPU |
 | steady frame p50 / p95 at the reference scene | Gate | ≤ 16.9 ms / ≤ 33 ms | the baseline is vsync-capped 16.7/16.8; p95 at two frames allows two dropped frames, never a stutter loop |
