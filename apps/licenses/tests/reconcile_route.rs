@@ -516,53 +516,41 @@ async fn an_armed_run_repairs_and_stamps_the_named_licence_only() {
     );
 }
 
-/// The lock check is the contract gate: this route closes exactly one of the captured
-/// operations and is never named as unregistered on any tree, and its query parameters and
-/// result schema are the capture's byte for byte. The absolute gap count is deliberately not
-/// asserted — sibling slices move it as they land.
+/// The metering-reconcile route is declared and documented.
+///
+/// The parity lock was retired (owner decision 2026-12-01); what still matters is that the route
+/// is in `ROUTES` and in the served document with its five query parameters and the
+/// `MeteringReconcileResult` result schema.
 #[test]
-fn the_lock_check_never_names_this_route() {
-    use conveyor_licenses::contract::normalize::normalize;
-
-    let captured = conveyor_licenses::contract::lock().expect("the embedded capture parses");
-    let served = serde_json::to_value(conveyor_licenses::router::openapi()).expect("openapi");
-    conveyor_licenses::contract::check(&served, conveyor_licenses::router::ROUTES)
-        .expect("the served contract equals the capture");
-    // This operation must be registered and served, and the route set must declare it.
+fn the_route_is_declared_and_documented() {
     assert!(
         conveyor_licenses::router::ROUTES.contains(&("POST", "/licenses/admin/metering/reconcile")),
         "the route must be declared in ROUTES"
     );
-
-    // The operation itself: the five query parameters, the wire-typed defaults and the
-    // `MeteringReconcileResult` schema must be exactly the capture's (headers and prose aside).
-    let expected = normalize(&captured);
-    let actual = normalize(&served);
-    let expected_operation = &expected["paths"]["/licenses/admin/metering/reconcile"]["post"];
-    let actual_operation = &actual["paths"]["/licenses/admin/metering/reconcile"]["post"];
-    let query_params = |operation: &Value| -> Vec<Value> {
-        let mut params: Vec<Value> = operation["parameters"]
-            .as_array()
-            .expect("parameters")
-            .iter()
-            .filter(|param| param["in"] == "query")
-            .cloned()
-            .collect();
-        params.sort_by_key(Value::to_string);
-        params
-    };
+    let served = serde_json::to_value(conveyor_licenses::router::openapi()).expect("openapi");
+    let op = &served["paths"]["/licenses/admin/metering/reconcile"]["post"];
+    assert!(op.is_object(), "{served:.0}");
+    let mut params: Vec<&str> = op["parameters"]
+        .as_array()
+        .expect("parameters")
+        .iter()
+        .filter(|param| param["in"] == "query")
+        .filter_map(|param| param["name"].as_str())
+        .collect();
+    params.sort_unstable();
     assert_eq!(
-        query_params(expected_operation),
-        query_params(actual_operation),
-        "query parameter drift"
+        params,
+        [
+            "dry_run",
+            "force_plan_quota",
+            "license_id",
+            "limit",
+            "revalidate"
+        ],
+        "query parameter set"
     );
-    assert_eq!(
-        expected_operation["responses"]["200"], actual_operation["responses"]["200"],
-        "result reference drift"
-    );
-    assert_eq!(
-        expected["components"]["MeteringReconcileResult"],
-        actual["components"]["MeteringReconcileResult"],
-        "MeteringReconcileResult drift"
+    assert!(
+        served["components"]["schemas"]["MeteringReconcileResult"].is_object(),
+        "the result schema is not documented"
     );
 }

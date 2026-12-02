@@ -1238,6 +1238,92 @@ pub async fn supersede_artifact_tx(
     Ok(record)
 }
 
+/// Retire an approved artefact against an existing, approved, typed replacement.
+///
+/// A legacy row may carry no `artifact_type_id` at all. A supersede copies the row's type into
+/// the new draft, so it can never bind the legacy row to the standard type it should have had.
+/// Retirement closes the legacy row against the typed row that already exists: one guarded
+/// UPDATE, no new row, and `artifact_type_id` is left exactly as it was. The replacement must
+/// be an approved, typed artefact of the same tenant and, where both rows name a project, of
+/// the same project — a retirement may not point one project's history at another's evidence.
+pub async fn retire_artifact_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    replacement_id: Uuid,
+    reason: Option<&str>,
+    actor: Uuid,
+) -> Result<ArtifactRecord, ArchitectureStoreError> {
+    let current = get_artifact_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture artefact"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    if current.status == "superseded" || current.status == "archived" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact",
+            why: "it is already superseded or archived",
+        });
+    }
+    if replacement_id == id {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "an artefact cannot be retired against itself",
+        });
+    }
+    let replacement = get_artifact_tx(&mut *conn, tenant, replacement_id)
+        .await?
+        .ok_or(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement does not exist in this tenant",
+        })?;
+    if replacement.artifact_type_id.is_none() {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement names no standard type",
+        });
+    }
+    if replacement.status != "approved" {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement is not approved",
+        });
+    }
+    if let (Some(target_project), Some(replacement_project)) =
+        (current.project_id, replacement.project_id)
+        && target_project != replacement_project
+    {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact replacement",
+            why: "the replacement belongs to another project",
+        });
+    }
+    let sql = format!(
+        "UPDATE architecture_artifact
+            SET status = 'superseded',
+                superseded_by_id = $4,
+                meta = meta || jsonb_build_object(
+                    'retirement',
+                    jsonb_build_object('reason', $5::text, 'by', $6::text, 'at', now())),
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'approved'
+          RETURNING {ARTIFACT_COLUMNS}"
+    );
+    let record: Option<ArtifactRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(replacement_id)
+        .bind(reason)
+        .bind(actor)
+        .fetch_optional(&mut *conn)
+        .await?;
+    record.ok_or(ArchitectureStoreError::Stale("architecture artefact"))
+}
+
 /// Link two artefacts.
 pub async fn link_artifacts_tx(
     conn: &mut PgConnection,

@@ -24,6 +24,7 @@
     "architecture.artifacts_link",
     "architecture.artifacts_links",
     "architecture.artifacts_list",
+    "architecture.artifacts_retire",
     "architecture.artifacts_supersede",
     "architecture.artifacts_update",
     "architecture.board_decide",
