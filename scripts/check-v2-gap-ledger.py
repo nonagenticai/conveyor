@@ -12,7 +12,8 @@ The check proves: row counts and key sets equal the sources, every row has an ow
 (possibly `unassigned`) and a fix card, no key is duplicated, and every open v1 finding id
 appears exactly once as a `ledger:` row.
 
-Defaults are the lane's retained inputs; pass the flags for another run.
+Defaults are the committed pack in this repository; a live-record ledger needs an
+explicit `--snapshot` (the defaults are the committed pack).
 Exit 0 = all proofs hold; exit 1 = at least one proof failed.
 """
 
@@ -35,10 +36,10 @@ DEFAULT_FINDINGS = ROOT / "docs/evidence/v1-conformance-findings.json"
 DEFAULT_BASELINE = ROOT / "docs/evidence/conformance-baseline.json"
 DEFAULT_RULES = ROOT / "governance/conformance.json"
 DEFAULT_PROGRAMME = ROOT / "seed/programme.json"
-DEFAULT_SNAPSHOT = Path("/tmp/snap-526-0738/data")
-DEFAULT_OUTPUTS = Path("/tmp/snap-526-0738/docs")
-DEFAULT_REGISTER = Path("/tmp/conf-0738/rework.json")
-DEFAULT_GAPS = Path("/tmp/conf-0738/conformance-gap-register.json")
+DEFAULT_SNAPSHOT = ROOT / "docs/design/data"
+DEFAULT_OUTPUTS = ROOT / "docs/design/docs"
+DEFAULT_REGISTER = ROOT / "docs/design/data/rework.json"
+DEFAULT_GAPS = ROOT / "docs/evidence/conformance-gap-register.json"
 KINDS = ("artefact", "baseline", "ledger")
 STATUS = {"artefact": "absent", "baseline": "stale", "ledger": "open"}
 DEPLOY = re.compile(
@@ -91,10 +92,23 @@ def tree_digest(directory: Path) -> str:
 
 
 def lane_pin() -> str:
-    return subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"],
-        check=True, capture_output=True, text=True,
-    ).stdout.strip()
+    """The pack's own build sha: the ledger is a view of the pack, not of this checkout's HEAD.
+
+    A HEAD pin made every rebuild differ by one line, so two builds of the same pack were never
+    byte-identical after a commit; the pack's git_sha changes exactly when the ledger's truth does.
+    """
+    try:
+        sha = str(read(ROOT / "docs/design/data/manifest.json").get("git_sha") or "")
+    except (OSError, KeyError, ValueError):
+        sha = ""
+    return sha[:8] if sha else "unknown"
+
+
+def rel(path: Path) -> str:
+    """A repo-relative path when under ROOT: the record must not name a checkout or worktree."""
+    text = str(path)
+    root = str(ROOT) + "/"
+    return text[len(root):] if text.startswith(root) else text
 
 
 def regenerate(args, out: Path) -> dict:
@@ -110,6 +124,17 @@ def regenerate(args, out: Path) -> dict:
         "--findings-out", str(out / "findings.json"),
     ]
     subprocess.run(command, check=True, capture_output=True, text=True)
+    # What the record names: the same invocation, portable. The output dir is a fresh temp dir
+    # each run and the checkout path must not leak, so both are normalised — two builds of the
+    # same pack are then byte-identical wherever they run (P2.1: a second build changes nothing).
+    recorded = [
+        "python3", rel(ROOT / "scripts/generate-standards.py"),
+        "--snapshot", rel(args.snapshot),
+        "--outputs-dir", rel(args.outputs),
+        "--register", rel(args.register),
+        "--data-out", "$TMP",
+        "--findings-out", "$TMP/findings.json",
+    ]
     return {
         "standards": read(out / "standards.json"),
         "findings": read(out / "findings.json")["findings"],
@@ -132,24 +157,24 @@ def regenerate(args, out: Path) -> dict:
         # The exact inputs this run read, so `check` can refuse a ledger built from others.
         # Without this, any snapshot with the same key set "verifies" any ledger.
         "inputs": [
-            {"path": str(args.snapshot), "sha256": tree_digest(args.snapshot),
+            {"path": rel(args.snapshot), "sha256": tree_digest(args.snapshot),
              "role": "post-close snapshot; absent set"},
-            {"path": str(args.outputs), "sha256": tree_digest(args.outputs),
+            {"path": rel(args.outputs), "sha256": tree_digest(args.outputs),
              "role": "published pages the record resolves document headings from"},
-            {"path": str(args.register), "sha256": digest(args.register),
+            {"path": rel(args.register), "sha256": digest(args.register),
              "role": "rework register; fix cards and owners"},
-            {"path": str(args.gaps), "sha256": digest(args.gaps),
+            {"path": rel(args.gaps), "sha256": digest(args.gaps),
              "role": "live gaps; baseline liveness"},
-            {"path": str(args.baseline), "sha256": digest(args.baseline),
+            {"path": rel(args.baseline), "sha256": digest(args.baseline),
              "role": "baseline entries; stale set"},
-            {"path": str(args.findings), "sha256": digest(args.findings),
+            {"path": rel(args.findings), "sha256": digest(args.findings),
              "role": "v1 findings; open ledger"},
-            {"path": str(DEFAULT_RULES), "sha256": digest(DEFAULT_RULES),
+            {"path": rel(DEFAULT_RULES), "sha256": digest(DEFAULT_RULES),
              "role": "rule standard and spec refs for baseline rows"},
-            {"path": str(DEFAULT_PROGRAMME), "sha256": digest(DEFAULT_PROGRAMME),
+            {"path": rel(DEFAULT_PROGRAMME), "sha256": digest(DEFAULT_PROGRAMME),
              "role": "project ADM phase and archived set"},
         ],
-        "command": " ".join(command),
+        "command": " ".join(recorded),
     }
 
 
