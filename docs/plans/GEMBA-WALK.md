@@ -338,17 +338,22 @@ and are part of the parity target: `/feedback` (`feedback.spec.ts`), `/knowledge
 The census was re-frozen to 56 routes / 640 actions on that date; it now stands at 56 routes / 658
 actions (U2, 2026-12-01), and `--gate=P6` still waits on S4's `/boards` and `/card/:card_id`.
 
-**Building matrix (2026-12-01).** The nine-floor map in SPEC §4.1 gives every census route a home
-room. These surfaces exist only as rooms and render the honest gate until their backend lands:
+**Building matrix (2026-12-02).** The nine-floor map in SPEC §4.1 gives every census route a home
+room. The measured inventory at `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`
+(#1223) records, per capability, the required surface, the registry citations and the proposed
+unit; the rows below are its verdicts, and a surface the server already serves no longer renders
+the gate:
 
 | Surface | Home floor | State |
 |---|---|---|
-| Strategy — Business Model Canvas, Operating Model, Go-To-Market | Strategic 2 | absent — no action or plan in-repo; the next-session inventory names the owning slices |
-| Cluster intelligence | Basement −2 | absent — no read in the registry |
-| Hardware and OS intelligence | Basement −3 | absent — no read in the registry |
-| Andon | the Change Management side of every floor | the actions exist (`andon.engage`/`andon.release`); the walk does not use them yet |
-| Role assumption | the HUD and every floor | reads exist (`departments.list`, `positions.*`, `roles.policy_get`); define/hire flows unbuilt |
-| Presence | the building | absent — no stream; the walk renders its own avatar only |
+| Strategy — Business Model Canvas, Operating Model, Go-To-Market | Strategic 2 | absent — no action or plan in-repo; the inventory proposes the owning slice (U1) |
+| Cluster intelligence | Basement −2 | present — the ops read family (`ops.pods`, `ops.deployments`, `ops.events`, `ops.logs`, `ops.flux_status`, `ops.ci_status`) and its four gated writes; no new surface needed |
+| Hardware and OS intelligence | Basement −3 | partial — `ops.host_status`, `ops.host_logs` and `ops.host_restart_unit` exist; the metric read is absent (inventory U3) |
+| Andon | the Change Management side of every floor | the actions exist (`andon.engage`/`andon.release`) and the events `andon.engaged`/`andon.released` are on the tenant topic; the walk does not subscribe yet |
+| Role assumption | the HUD and every floor | reads exist (`departments.list`, `positions.*`, `roles.policy_get`); define exists (`job_catalogue.create`); a seat's binding is set only at create, so re-binding/hire is the inventory's U4 |
+| Presence | the building | absent — no stream or read; the walk renders its own avatar only (inventory U2) |
+
+The inventory's proposed units (U1–U7) are the measured P7 backlog, in the order it records.
 
 ## 10. Risks
 
