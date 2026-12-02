@@ -1142,8 +1142,10 @@ window.CONVEYOR_DELIVERY = (function () {
         },
         { authored: 0, total: 0 },
       );
-      const measureScenarios = entry && entry.scenarios ? entry.scenarios : memberScenarios;
-      const measureSpecs = entry && entry.specs ? entry.specs : memberSpecs;
+      const measureScenarios =
+        entry && entry.scenarios && entry.scenarios.total > 0 ? entry.scenarios : memberScenarios;
+      const measureSpecs =
+        entry && entry.specs && entry.specs.total > 0 ? entry.specs : memberSpecs;
       const measure = `${
         measureScenarios.total > 0
           ? ` · ${measureScenarios.evidenced}/${measureScenarios.total} scenarios`

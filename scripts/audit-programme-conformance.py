@@ -2147,14 +2147,18 @@ def _scenario_slug(name: str) -> str:
 def _load_rework_receipt() -> tuple[dict[str, Any], set[str]]:
     """The applied/cleared state from the rework receipt, or empty when it is absent.
 
-    The receipt is written by the materialiser; a package's DoD states the receipt it has, never
-    an invented result. An unreadable receipt is absence of evidence, not a pass.
+    An absent receipt is no evidence; a corrupt one refuses the audit rather than silently
+    reading as absent. The receipt is written by the materialiser; a package's DoD states the
+    receipt it has, never an invented result.
     """
     path = ROOT / "docs" / "evidence" / "rework-apply.json"
     try:
         data = json.loads(path.read_text())
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}, set()
+    except (OSError, ValueError) as error:
+        fail(f"the rework receipt {path} is unreadable: {error}")
+        raise  # unreachable: fail exits
     applied = data.get("applied") if isinstance(data.get("applied"), dict) else {}
     cleared = {str(item) for item in (data.get("cleared") or [])}
     return applied, cleared
