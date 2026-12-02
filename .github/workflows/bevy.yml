@@ -12,6 +12,7 @@ on:
     paths:
       - "crates/walk-game/**"
       - "crates/walk-world/**"
+      - "web/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/bevy.yml"
@@ -49,8 +50,10 @@ jobs:
           shared-key: walk-game
           cache-all-crates: "false"
           cache-on-failure: "false"
-          # One writer: the game branch saves; part branches only restore.
-          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' }}
+          # One writer set: the game's own branches. The builds run on the PART branches
+          # (bevy/world today), so a save gated on the game branch alone never fires and every
+          # push stays cold. main never saves: the game does not reach main before the final PR.
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: the walk-world headless tests
@@ -83,7 +86,8 @@ jobs:
           shared-key: walk-game
           cache-all-crates: "false"
           cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' }}
+          # Same one writer set as the native job (the game's branches).
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
           env-vars: CARGO_PROFILE_DEV_DEBUG
 
       - name: type-check the game for wasm
