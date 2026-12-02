@@ -247,6 +247,53 @@ async fn two_pending_refreshes_are_processed_one_per_call() {
 }
 
 #[tokio::test]
+async fn the_snapshot_table_retains_the_latest_two_versions() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-a").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    for _ in 0..3 {
+        record::bump_tx(&mut tx, tenant).await.expect("bump");
+    }
+    tx.commit().await.expect("commit");
+
+    let generate = |_: TenantId| -> Result<record::Generated, String> {
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha".to_owned(),
+            generated_at: Utc::now(),
+        })
+    };
+    for _ in 0..3 {
+        record::run_once(&db.runtime, tenant, &generate)
+            .await
+            .expect("run once")
+            .expect("a pending refresh");
+    }
+
+    let versions: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM record_snapshot ORDER BY version")
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("the snapshots");
+    assert_eq!(
+        versions,
+        vec![2, 3],
+        "the previous version stays as the witness; older bodies are pruned"
+    );
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    let newest = record::latest_snapshot(&db.runtime, tenant)
+        .await
+        .expect("snapshot read")
+        .expect("the newest snapshot exists");
+    assert_eq!(state.current_snapshot_id, Some(newest.id));
+    assert_eq!(newest.version, 3);
+}
+
+#[tokio::test]
 async fn the_snapshot_is_tenant_isolated() {
     let db = common::TestDb::fresh().await;
     let a = a_tenant(&db, "record-a").await;

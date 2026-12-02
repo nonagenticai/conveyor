@@ -40,6 +40,75 @@ async fn get(running: &support::Running, path: &str) -> reqwest::Response {
         .expect("http request")
 }
 
+/// P2.1 (#1212): the standards route serves the newest `record_snapshot` row and reports its
+/// version and lag as the freshness fact; the age remains the display, and a snapshot behind the
+/// state is marked stale.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let tenant: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'public'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the public tenant");
+    // The record is at version 3; the served snapshot was written at version 2.
+    sqlx::query("INSERT INTO record_state (tenant_id, version) VALUES ($1, 3)")
+        .bind(tenant)
+        .execute(&pg.super_pool)
+        .await
+        .expect("record state");
+    let body = json!({
+        "schema": "design-standards/v1",
+        "artefacts": [{"id": "a-1", "status": "evidenced"}],
+    });
+    sqlx::query(
+        "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+         VALUES ($1, 2, 'sha-2', $2)",
+    )
+    .bind(tenant)
+    .bind(body.to_string())
+    .execute(&pg.super_pool)
+    .await
+    .expect("record snapshot");
+
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let response = get(&running, "/design/data/standards.json").await;
+    assert_eq!(response.status(), 200);
+    let header = |name: &str| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    assert_eq!(header("x-record-version").as_deref(), Some("2"));
+    assert_eq!(header("x-record-lag").as_deref(), Some("1"));
+    assert!(
+        header("x-record-age-seconds").is_some(),
+        "the display age remains alongside the provenance"
+    );
+    assert_eq!(
+        header("warning").as_deref(),
+        Some("110 - \"Response is stale\""),
+        "a lagging snapshot is marked stale"
+    );
+    let served = response.text().await.expect("the record body");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&served).expect("the served record is JSON"),
+        body
+    );
+
+    // The `.js` wrapper carries the same row.
+    let js = get(&running, "/design/data/standards.js").await;
+    assert_eq!(js.status(), 200);
+    let wrapper = js.text().await.expect("the wrapper body");
+    assert!(
+        wrapper.starts_with("window.CONVEYOR_STANDARDS = "),
+        "{wrapper}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
     let pg = support::Pg::fresh().await;

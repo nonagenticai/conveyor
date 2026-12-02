@@ -122,6 +122,10 @@ pub async fn latest_snapshot(
 }
 
 /// Write a snapshot at `version` and make it the current one, in the caller's transaction.
+///
+/// The table retains the newest two versions (#1212): the route serves the newest, the previous
+/// one stays as the rollback and comparison witness, and a mutation per event cannot grow one
+/// full record body per bump forever.
 pub async fn insert_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -147,6 +151,14 @@ pub async fn insert_snapshot_tx(
     )
     .bind(tenant.as_uuid())
     .bind(id)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
+             SELECT id FROM record_snapshot WHERE tenant_id = $1 \
+             ORDER BY version DESC, id DESC LIMIT 2)",
+    )
+    .bind(tenant.as_uuid())
     .execute(&mut *tx)
     .await?;
     Ok(id)
@@ -264,12 +276,14 @@ where
 
 /// Sweep every active tenant's outbox forever, sleeping [`IDLE`] between empty passes.
 ///
-/// A pass that processed anything repeats immediately, so a backlog drains without waiting a
-/// poll interval per row. The caller interrupts by cancelling this future at its shutdown
-/// signal; every wait is an await point.
+/// The generator receives the tenant and its slug: the live pipeline shells out to
+/// `conveyor snapshot --tenant <slug>`, and the outbox alone carries only the id. A pass that
+/// processed anything repeats immediately, so a backlog drains without waiting a poll interval
+/// per row. The caller interrupts by cancelling this future at its shutdown signal; every wait
+/// is an await point.
 pub async fn run_forever<F>(pool: &PgPool, generate: F)
 where
-    F: Fn(TenantId) -> Result<Generated, String>,
+    F: Fn(TenantId, &str) -> Result<Generated, String>,
 {
     tracing::info!("record worker polling");
     loop {
@@ -283,7 +297,7 @@ where
 /// One pass over every active tenant. Returns `true` when at least one refresh was settled.
 async fn sweep<F>(pool: &PgPool, generate: &F) -> bool
 where
-    F: Fn(TenantId) -> Result<Generated, String> + ?Sized,
+    F: Fn(TenantId, &str) -> Result<Generated, String> + ?Sized,
 {
     let tenants = match tenants::active_ids(pool).await {
         Ok(tenants) => tenants,
@@ -294,7 +308,18 @@ where
     };
     let mut worked = false;
     for tenant in tenants {
-        match run_once(pool, tenant, generate).await {
+        let slug = match tenants::slug_by_id(pool, tenant.as_uuid()).await {
+            Ok(Some(slug)) => slug,
+            Ok(None) => {
+                tracing::warn!(%tenant, "an active tenant has no slug; skipped");
+                continue;
+            }
+            Err(error) => {
+                tracing::warn!(%tenant, %error, "the record worker cannot read the tenant slug");
+                continue;
+            }
+        };
+        match run_once(pool, tenant, &|t: TenantId| generate(t, &slug)).await {
             Ok(Some(outcome)) => {
                 worked = true;
                 match outcome.error.as_deref() {

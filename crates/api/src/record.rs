@@ -1,20 +1,24 @@
 #![forbid(unsafe_code)]
 //! `GET /design/data/standards.json` and `/design/data/standards.js` — the live standards record
-//! (#1022).
+//! (#1022, #1212).
 //!
-//! The publisher (`.github/workflows/publish-record.yml`) regenerates the record on every merge
-//! that can change it and force-updates the rolling `record-live` ref. This module serves that
-//! ref behind a 30 s cache, so the public record follows `main` without a generated-data commit
-//! or pull request — the failure measured on 2026-11-29 was a record generated on 28 Nov while
-//! the page passed it off as current.
+//! **The live path is the snapshot table.** A record-changing mutation advances
+//! `record_state.version` and writes a durable `record_refresh` row in its own transaction
+//! (`crates/store/src/record.rs`); the record worker regenerates the record from the store and
+//! writes `record_snapshot` at that version. This module serves the newest snapshot and reports
+//! its provenance: `X-Record-Version` is the snapshot's version, `X-Record-Lag` is the current
+//! record version minus the snapshot's — zero is fresh regardless of wall-clock, a positive lag
+//! names the pending refresh. `X-Record-Age-Seconds` remains the display age.
+//!
+//! **The ref and the baked pack are the bootstrap fallback.** When the deployment has no
+//! snapshot yet (or the read fails), the publisher's rolling `record-live` ref is served; when
+//! that cannot be read either, the committed pack beside the image is served with `stale: true`
+//! and its real age. Neither fallback carries a version, so the freshness headers are absent
+//! rather than invented. When nothing exists the route answers `503`.
 //!
 //! **One writer, one ref.** The workflow's concurrency group coalesces two merges inside one
 //! interval to the later head, and a force-update of a single ref is atomic: a failed generation
-//! leaves the previous ref untouched, and a reader sees either the old record or the new one.
-//!
-//! **Failure is explicit.** When the ref cannot be read, the committed pack is served with
-//! `stale: true` and its real age (from the record's own `generated_at`); when neither exists the
-//! route answers `503`. The page shows the age, never an invented "current" record.
+//! leaves the previous ref untouched. The live route never depends on that ref (#1212).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
@@ -27,13 +31,29 @@ use crate::state::AppState;
 
 use conveyor_store as store;
 
-/// How long a served record is reused before the publisher's ref is consulted again.
+/// How long a served record is reused before the snapshot (or the fallback) is consulted again.
 pub const TTL: Duration = Duration::from_secs(30);
 
-/// The publisher's rolling ref. The repository is public, so the read needs no credential; a
-/// configured token is used when present to stay clear of the anonymous rate limit.
+/// The publisher's rolling ref — the static/offline export and the bootstrap fallback. The
+/// repository is public, so the read needs no credential; a configured token is used when
+/// present to stay clear of the anonymous rate limit.
 const RAW: &str =
     "https://raw.githubusercontent.com/nonagenticai/conveyor/record-live/docs/design/data";
+
+/// The served standards record, its freshness and its display age (#1212).
+#[derive(Clone, Debug)]
+pub struct Served {
+    /// The body (`js` selects the `window.CONVEYOR_STANDARDS` wrapper).
+    pub body: String,
+    /// True when the snapshot is behind the record version, or the fallback is in use.
+    pub stale: bool,
+    /// The record's own age in seconds — a display, never the freshness verdict.
+    pub age: u64,
+    /// The served snapshot's version; `None` for the ref / baked-pack fallback.
+    pub version: Option<i64>,
+    /// `record_state.version - snapshot.version`; 0 when fresh or when no snapshot is served.
+    pub lag: i64,
+}
 
 /// The record cache, one slot per process.
 #[derive(Default)]
@@ -68,6 +88,10 @@ struct Cached {
     js: Arc<String>,
     generated_at: Option<DateTime<Utc>>,
     stale: bool,
+    /// The served snapshot's version; absent for the ref / baked-pack fallback.
+    version: Option<i64>,
+    /// The state version minus the snapshot version (0 when fresh or no snapshot is served).
+    lag: i64,
     /// When the ref was last consulted. Gates the TTL independently of the record's own age.
     last_attempt: Instant,
     /// The committed file's mtime, when this snapshot came from the pack.
@@ -91,38 +115,41 @@ impl Cached {
         }
     }
 
-    fn body(&self, js: bool) -> (String, bool, u64) {
+    fn served(&self, js: bool, stale: bool) -> Served {
         let body = if js {
             self.js.as_str()
         } else {
             self.json.as_str()
         };
-        (body.to_owned(), self.stale, self.age_seconds())
+        Served {
+            body: body.to_owned(),
+            stale,
+            age: self.age_seconds(),
+            version: self.version,
+            lag: self.lag,
+        }
     }
 }
 
-/// The served record body (`js` selects the wrapper), its `stale` flag and its age in seconds.
+/// The served record: body, freshness and display age.
 ///
 /// One lock, one refresh: a caller that finds a fresh snapshot returns it; a stale one refreshes
 /// under the same lock, so concurrent readers never fan out.
-pub async fn record(state: &AppState, js: bool) -> Option<(String, bool, u64)> {
+pub async fn record(state: &AppState, js: bool) -> Option<Served> {
     let mut guard = state.record.inner.lock().await;
     if let Some(cached) = guard.as_ref()
         && cached.last_attempt.elapsed() < TTL
     {
-        return Some(cached.body(js));
+        return Some(cached.served(js, cached.stale));
     }
     match refresh(state).await {
         Some(refreshed) => {
-            let answer = refreshed.body(js);
+            let answer = refreshed.served(js, refreshed.stale);
             *guard = Some(refreshed);
             Some(answer)
         }
         // A failed refresh never blanks the route: the last good record is served, marked stale.
-        None => guard.as_ref().map(|previous| {
-            let (body, _, age) = previous.body(js);
-            (body, true, age)
-        }),
+        None => guard.as_ref().map(|previous| previous.served(js, true)),
     }
 }
 
@@ -143,26 +170,32 @@ async fn refresh(state: &AppState) -> Option<Cached> {
 ///
 /// This is the live path: a record-changing mutation advances the version, the worker writes the
 /// snapshot, and this read never consults GitHub. A snapshot behind the state's version is served
-/// with `stale: true` until the worker catches up. An empty table is the bootstrap state and
-/// falls through to the ref and the baked pack.
+/// with `stale: true` and its lag until the worker catches up. An empty table is the bootstrap
+/// state and falls through to the ref and the baked pack.
 async fn snapshot_from_db(state: &AppState) -> Option<Cached> {
     let slug = state.config.public_tenant.as_deref()?;
     let tenant = store::tenants::id_by_slug(&state.pool, slug).await.ok()??;
     let snapshot = store::record::latest_snapshot(&state.pool, tenant)
         .await
         .ok()??;
-    let lagging = store::record::state(&state.pool, tenant)
+    let current = store::record::state(&state.pool, tenant)
         .await
         .ok()
-        .flatten()
-        .map(|row| row.version > snapshot.version)
-        .unwrap_or(false);
+        .flatten();
+    // The freshness verdict (#1212): the state version the snapshot was written at minus the
+    // version the record has now. A zero lag is fresh regardless of wall-clock.
+    let lag = current
+        .as_ref()
+        .map(|row| (row.version - snapshot.version).max(0))
+        .unwrap_or(0);
     let js = format!("window.CONVEYOR_STANDARDS = {};", snapshot.json);
     Some(Cached {
         json: Arc::new(snapshot.json),
         js: Arc::new(js),
         generated_at: Some(snapshot.generated_at),
-        stale: lagging,
+        stale: lag > 0,
+        version: Some(snapshot.version),
+        lag,
         last_attempt: Instant::now(),
         file_mtime: None,
     })
@@ -196,6 +229,8 @@ async fn fetch_live(state: &AppState) -> Result<Cached, String> {
         js: Arc::new(js),
         generated_at,
         stale: false,
+        version: None,
+        lag: 0,
         last_attempt: Instant::now(),
         file_mtime: None,
     })
@@ -238,6 +273,8 @@ fn file_cached() -> Option<Cached> {
         js: Arc::new(js),
         generated_at,
         stale: true,
+        version: None,
+        lag: 0,
         last_attempt: Instant::now(),
         file_mtime,
     })

@@ -83,8 +83,8 @@ enum LivePath {
     ProgrammeCsv,
     /// `/design/data/issues.json` — the live issue registry (U1, #998), from the shared cache.
     Issues,
-    /// `/design/data/standards.json` — the live standards record (#1022), from the publisher's
-    /// rolling ref.
+    /// `/design/data/standards.json` — the live standards record (#1022/#1212), from the
+    /// `record_snapshot` table.
     StandardsJson,
     /// `/design/data/standards.js` — the same record as the page's `window.CONVEYOR_STANDARDS`.
     StandardsJs,
@@ -167,14 +167,13 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         );
     }
 
-    // #1022: the standards record is the publisher's rolling ref behind the shared 30 s cache;
-    // the committed pack beside the image is its stale fallback. It needs neither the tenant
-    // lookup nor a database read.
+    // #1212: the standards record is the snapshot table's newest row behind the shared cache;
+    // the record-live ref and the committed pack beside the image are its bootstrap fallback.
     if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
         let js = matches!(live, LivePath::StandardsJs);
         return match crate::record::record(state, js).await {
-            Some((body, stale, age)) => {
-                let etag = format!("\"{}\"", sha256_hex(body.as_bytes()));
+            Some(served) => {
+                let etag = format!("\"{}\"", sha256_hex(served.body.as_bytes()));
                 if let Some(response) = not_modified(headers, &etag) {
                     return response;
                 }
@@ -183,12 +182,33 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
                 } else {
                     "application/json; charset=utf-8"
                 };
-                let mut response = hit(body.as_bytes(), content_type, &etag, head, stale);
-                if let Ok(value) = HeaderValue::from_str(&age.to_string()) {
-                    response.headers_mut().insert(
+                let mut response = hit(
+                    served.body.as_bytes(),
+                    content_type,
+                    &etag,
+                    head,
+                    served.stale,
+                );
+                // The display age is not the verdict; the version provenance is (#1212). A
+                // fallback carries no version, so it reports none rather than inventing one.
+                let record_headers = response.headers_mut();
+                if let Ok(value) = HeaderValue::from_str(&served.age.to_string()) {
+                    record_headers.insert(
                         axum::http::HeaderName::from_static("x-record-age-seconds"),
                         value,
                     );
+                }
+                if let Some(version) = served.version {
+                    if let Ok(value) = HeaderValue::from_str(&version.to_string()) {
+                        record_headers.insert(
+                            axum::http::HeaderName::from_static("x-record-version"),
+                            value,
+                        );
+                    }
+                    if let Ok(value) = HeaderValue::from_str(&served.lag.to_string()) {
+                        record_headers
+                            .insert(axum::http::HeaderName::from_static("x-record-lag"), value);
+                    }
                 }
                 response
             }
