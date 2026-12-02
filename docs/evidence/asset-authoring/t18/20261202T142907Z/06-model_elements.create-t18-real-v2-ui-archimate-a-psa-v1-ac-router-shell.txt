@@ -1,0 +1,3 @@
+# The router and shell
+
+Action `model_elements.create` (application_component) in model 01a23728-e157-7947-b6a3-7a871c4ca534. Source docs/architecture/t18/models/a_psa.archimate.json.

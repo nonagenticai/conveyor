@@ -1020,6 +1020,7 @@ async fn seed_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 name,
                 status: None,
                 owner_user_id: None,
+                portfolio_id: None,
                 shared_config: serde_json::json!({}),
             },
         )
@@ -1674,6 +1675,23 @@ async fn seed_parity_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
             .fetch_one(&mut *tx)
             .await
             .expect("insert programme");
+    tx.commit().await.expect("commit");
+    id
+}
+
+async fn seed_parity_portfolio(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let suffix = Uuid::now_v7().simple().to_string();
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(format!("parity-{suffix}"))
+    .bind(format!("Parity portfolio {suffix}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert portfolio");
     tx.commit().await.expect("commit");
     id
 }
@@ -2936,6 +2954,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "project_dependencies.list" => {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("project_dependencies.list", p);
+        }
+        "portfolios.get" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.get", p);
+        }
+        "portfolios.update" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.update", p);
         }
         "portfolio.in_flight" => {
             // An empty set: the tenant's configured in-flight status matches no project, so
@@ -4708,6 +4734,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("raci.revoke", json!({}), None),
         expecting(plain("raci.list", json!({}), None), 200),
         expecting(plain("raci.matrix", json!({}), None), 200),
+        // ── T20 U4 (#1169): the collaboration layer ──────────────────────────────────────
+        // The five writes are sampled at the validation boundary — an empty body is a 422 on
+        // both transports. The two lists take no required filter, so they read the tenant's
+        // own rows; the three queue reads require a seat id, so their empty body is the
+        // validation refusal. Each new sample asserts its status (the 2026-11-09 rule).
+        expecting(plain("collaboration.request", json!({}), None), 422),
+        expecting(plain("collaboration.answer", json!({}), None), 422),
+        {
+            let mut sample = plain("collaboration.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.open_thread", json!({}), None), 422),
+        expecting(plain("messages.post", json!({}), None), 422),
+        {
+            let mut sample = plain("messages.list", json!({}), None);
+            sample.deterministic = true;
+            expecting(sample, 200)
+        },
+        expecting(plain("messages.resolve", json!({}), None), 422),
+        expecting(plain("queues.position", json!({}), None), 422),
+        expecting(plain("queues.working_set", json!({}), None), 422),
+        expecting(plain("queues.team", json!({}), None), 422),
         // ── T5: the kata on the spine (#77) ──────────────────────────────────────────────
         {
             let mut sample = plain("kata.open", json!({}), None);
@@ -8956,6 +9005,30 @@ fn spine_samples() -> Vec<Sample> {
             sample.prepare = true;
             expecting(sample, 200)
         },
+        {
+            // `portfolio.key` is unique per tenant, so it is minted per ROUND.
+            let mut sample = plain("portfolios.create", json!({}), None);
+            sample.input = Box::new(|_: &Ctx| {
+                let suffix = Uuid::now_v7().simple().to_string();
+                json!({
+                    "key": format!("parity-{suffix}"),
+                    "name": format!("Parity portfolio {suffix}"),
+                })
+            });
+            sample
+        },
+        on_prepared("portfolios.get", None),
+        {
+            let mut sample = on_prepared("portfolios.update", Some("\"1\""));
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("portfolios.update"),
+                    "name": format!("Renamed portfolio {}", Uuid::now_v7().simple()),
+                })
+            });
+            sample
+        },
+        plain("portfolios.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;

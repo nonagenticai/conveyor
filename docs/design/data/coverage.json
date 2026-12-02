@@ -1,31 +1,31 @@
 {
   "actions_invoked": [
     {
-      "line": 2237,
+      "line": 2255,
       "name": "approvals.decide"
     },
     {
-      "line": 7321,
+      "line": 7339,
       "name": "approvals.decide"
     },
     {
-      "line": 7108,
+      "line": 7126,
       "name": "approvals.list"
     },
     {
-      "line": 7109,
+      "line": 7127,
       "name": "approvals.list"
     },
     {
-      "line": 7281,
+      "line": 7299,
       "name": "approvals.request"
     },
     {
-      "line": 2137,
+      "line": 2155,
       "name": "architecture.artifacts_entries"
     },
     {
-      "line": 2138,
+      "line": 2156,
       "name": "architecture.artifacts_links"
     },
     {
@@ -53,111 +53,111 @@
       "name": "cards.release"
     },
     {
-      "line": 3474,
+      "line": 3492,
       "name": "documents.compose"
     },
     {
-      "line": 3961,
+      "line": 3979,
       "name": "documents.compose"
     },
     {
-      "line": 3756,
+      "line": 3774,
       "name": "documents.create"
     },
     {
-      "line": 3827,
+      "line": 3845,
       "name": "documents.delete"
     },
     {
-      "line": 3773,
-      "name": "documents.download"
-    },
-    {
-      "line": 3806,
-      "name": "documents.download"
-    },
-    {
-      "line": 3496,
-      "name": "documents.get"
-    },
-    {
       "line": 3791,
+      "name": "documents.download"
+    },
+    {
+      "line": 3824,
+      "name": "documents.download"
+    },
+    {
+      "line": 3514,
       "name": "documents.get"
     },
     {
-      "line": 1996,
+      "line": 3809,
+      "name": "documents.get"
+    },
+    {
+      "line": 2014,
       "name": "documents.list"
     },
     {
-      "line": 2019,
+      "line": 2037,
       "name": "documents.list"
     },
     {
-      "line": 2046,
+      "line": 2064,
       "name": "documents.list"
     },
     {
-      "line": 3724,
+      "line": 3742,
       "name": "documents.list"
     },
     {
-      "line": 3858,
+      "line": 3876,
       "name": "documents.preview"
     },
     {
-      "line": 3904,
+      "line": 3922,
       "name": "documents.return"
     },
     {
-      "line": 3645,
+      "line": 3663,
       "name": "documents.revision_get"
     },
     {
-      "line": 3606,
+      "line": 3624,
       "name": "documents.revision_list"
     },
     {
-      "line": 7189,
+      "line": 7207,
       "name": "procedures.ingest_process"
     },
     {
-      "line": 7181,
+      "line": 7199,
       "name": "procedures.ingest_rdf"
     },
     {
-      "line": 7197,
+      "line": 7215,
       "name": "procedures.ingest_sop"
     },
     {
-      "line": 7065,
+      "line": 7083,
       "name": "procedures.list"
     },
     {
-      "line": 7394,
+      "line": 7412,
       "name": "procedures.publish"
     },
     {
-      "line": 7242,
+      "line": 7260,
       "name": "procedures.review_source"
     },
     {
-      "line": 7224,
+      "line": 7242,
       "name": "procedures.validate"
     },
     {
-      "line": 2260,
+      "line": 2278,
       "name": "process_runs.start"
     },
     {
-      "line": 7088,
+      "line": 7106,
       "name": "processes.get"
     },
     {
-      "line": 7068,
+      "line": 7086,
       "name": "processes.list"
     },
     {
-      "line": 7396,
+      "line": 7414,
       "name": "processes.publish"
     },
     {
@@ -165,31 +165,31 @@
       "name": "programmes.list"
     },
     {
-      "line": 1473,
+      "line": 1491,
       "name": "programmes.list"
     },
     {
-      "line": 1541,
+      "line": 1559,
       "name": "programmes.refresh"
     },
     {
-      "line": 3405,
+      "line": 3423,
       "name": "projects.close"
     },
     {
-      "line": 3266,
+      "line": 3284,
       "name": "projects.create"
     },
     {
-      "line": 2210,
+      "line": 2228,
       "name": "runs.cancel"
     },
     {
-      "line": 2188,
+      "line": 2206,
       "name": "runs.get"
     },
     {
-      "line": 2165,
+      "line": 2183,
       "name": "runs.list"
     },
     {
@@ -2316,13 +2316,14 @@
         "crates/actions/src/positions.rs",
         "crates/actions/src/raci.rs",
         "migrations/0119_organisation_position.sql",
-        "migrations/0121_organisation_raci.sql"
+        "migrations/0121_organisation_raci.sql",
+        "migrations/0122_collaboration.sql"
       ],
-      "gap": "table collaboration_request, table message_thread, action collaboration.request, action collaboration.answer, action collaboration.list, action messages.open_thread",
+      "gap": "module org-chart",
       "key": "T20",
       "measured": {
         "actions": [
-          18,
+          28,
           28
         ],
         "modules": [
@@ -2330,7 +2331,7 @@
           3
         ],
         "tables": [
-          4,
+          6,
           6
         ]
       },
