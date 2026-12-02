@@ -143,6 +143,79 @@
 </tbody>
 </table>
 <p>A miss on any Gate row is a <strong>No-Go</strong>: the JS client stays and the Bevy build stops. The first smoke above is a first number, not the protocol; the five-run protocol is the gate.</p>
+<h2 id="amendment--the-f-ui0-protocol-result-2026-12-02">Amendment — the F-UI0 protocol result (2026-12-02)</h2>
+<p>Owner direction 2026-12-02: nothing in this build is blocked on the owner; the pre-registered ceilings stand as the build's protocol and the five-run measurement is the gate. The protocol was run by the build on the reference M4 Pro (headed Chrome, ANGLE Metal/WebGL2, the machine-wide browser lease); the record is <code>docs/evidence/walk-ui0.md</code>.</p>
+<p>Before the five runs the artifact was pruned in the direction this ADR intended: the LLVM name section (50,523,518 B of a 100,465,953 B wasm) is stripped by <code>scripts/ci/strip-wasm.py</code>; <code>Tonemapping::None</code> keeps the LUT assets and their ktx2/zstd backends out; <code>bevy_state</code>, <code>bevy_scene</code>, <code>bevy_camera_controller</code> and <code>png</code> are removed as unused. The artifact went <strong>14.52 MB → 10.46 MB gzip</strong> (49.9 MB raw).</p>
+<p>Five cold runs, median (min–max), measured against this ADR's pre-registration:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Measured</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>10 438 752 B</td>
+<td>≤ 6 291 456 B</td>
+<td><strong>MISS</strong> (1.66×)</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>2</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>cold load → first interactive (4× CPU, Slow 4G)</td>
+<td>51 666.8 ms (51 654.4–51 980.7)</td>
+<td>≤ 4 000 ms</td>
+<td><strong>MISS</strong> (12.9×)</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 / 16.7 ms</td>
+<td>≤ 16.9 / ≤ 33 ms</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>long tasks over 50 ms after the first frames</td>
+<td>0</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.184× first-load (1.174–1.190)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.165× first-load (1.158–1.229)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>browser requirement</td>
+<td>WebGL2; no WebGPU</td>
+<td>record</td>
+<td>recorded</td>
+</tr>
+<tr>
+<td>CI release build + bindgen</td>
+<td>cold 4 min 12 s; warm 65 s</td>
+<td>≤ 40 min cold; ≤ 10 min cached</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The verdict under this ADR's rule is No-Go</strong>: two Gate rows miss, and the rule says a miss on any Gate row stops the Bevy build and keeps the JS client.</p>
+<p>The measurement also shows the two transfer ceilings cannot both hold: at Slow 4G (1.6 Mbps) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load against a 4 000 ms row, and a build meeting 4 000 ms would have to be ≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime rows show the engine is not the constraint: vsync-capped frames, zero long tasks, heap ≤ 1.19×/1.23× after five minutes and 20 floor changes, two requests.</p>
+<p>So this No-Go is a statement about the pre-registered transfer gates, not about the engine. Keeping the rule (the JS client stays) and changing the two transfer ceilings (e.g. bytes ≤ 12 MB, cold load ≤ 60 s on Slow 4G, the wasm lazy and outside the sign-in path) are both change-control decisions; the build does not re-baseline its own gates. Both outcomes and the numbers above are recorded in <code>docs/evidence/walk-ui0.md</code>.</p>
 <h2 id="links">Links</h2>
 <p>ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) · ADR 0025 (two permanent clients) · ADR 0027 (the real Bevy game UI; scope and effort) · <code>docs/design/GEMBA-WALK-SPEC.md</code> §6.3, §12 · <code>docs/design/GEMBA-WALK-ECS.md</code> §13 · <code>docs/plans/GEMBA-WALK.md</code> §7, §7.1 · <code>docs/design/game.html</code> (the nine-floor mock, the visual reference)</p>
 </main>

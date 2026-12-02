@@ -142,6 +142,48 @@ lease. A software adapter's frames (SwiftShader) are not product evidence.
 A miss on any Gate row is a **No-Go**: the JS client stays and the Bevy build stops. The first
 smoke above is a first number, not the protocol; the five-run protocol is the gate.
 
+## Amendment — the F-UI0 protocol result (2026-12-02)
+
+Owner direction 2026-12-02: nothing in this build is blocked on the owner; the pre-registered
+ceilings stand as the build's protocol and the five-run measurement is the gate. The protocol
+was run by the build on the reference M4 Pro (headed Chrome, ANGLE Metal/WebGL2, the
+machine-wide browser lease); the record is `docs/evidence/walk-ui0.md`.
+
+Before the five runs the artifact was pruned in the direction this ADR intended: the LLVM name
+section (50,523,518 B of a 100,465,953 B wasm) is stripped by `scripts/ci/strip-wasm.py`;
+`Tonemapping::None` keeps the LUT assets and their ktx2/zstd backends out; `bevy_state`,
+`bevy_scene`, `bevy_camera_controller` and `png` are removed as unused. The artifact went
+**14.52 MB → 10.46 MB gzip** (49.9 MB raw).
+
+Five cold runs, median (min–max), measured against this ADR's pre-registration:
+
+| Metric | Measured | Ceiling | Verdict |
+|---|---|---|---|
+| wasm + glue bytes, gzip | 10 438 752 B | ≤ 6 291 456 B | **MISS** (1.66×) |
+| request count | 2 | ≤ 6 | PASS |
+| cold load → first interactive (4× CPU, Slow 4G) | 51 666.8 ms (51 654.4–51 980.7) | ≤ 4 000 ms | **MISS** (12.9×) |
+| steady frame p50 / p95 | 16.7 / 16.7 ms | ≤ 16.9 / ≤ 33 ms | PASS |
+| long tasks over 50 ms after the first frames | 0 | 0 | PASS |
+| heap after 5 minutes | 1.184× first-load (1.174–1.190) | ≤ 1.5× | PASS |
+| heap after 20 floor changes | 1.165× first-load (1.158–1.229) | ≤ 1.5× | PASS |
+| browser requirement | WebGL2; no WebGPU | record | recorded |
+| CI release build + bindgen | cold 4 min 12 s; warm 65 s | ≤ 40 min cold; ≤ 10 min cached | PASS |
+
+**The verdict under this ADR's rule is No-Go**: two Gate rows miss, and the rule says a miss on
+any Gate row stops the Bevy build and keeps the JS client.
+
+The measurement also shows the two transfer ceilings cannot both hold: at Slow 4G (1.6 Mbps)
+the 6.0 MB byte ceiling alone implies a **≥ 30 s** cold load against a 4 000 ms row, and a
+build meeting 4 000 ms would have to be ≈ 0.8 MB — below any Bevy 3D + UI wasm. The runtime
+rows show the engine is not the constraint: vsync-capped frames, zero long tasks, heap
+≤ 1.19×/1.23× after five minutes and 20 floor changes, two requests.
+
+So this No-Go is a statement about the pre-registered transfer gates, not about the engine.
+Keeping the rule (the JS client stays) and changing the two transfer ceilings (e.g. bytes
+≤ 12 MB, cold load ≤ 60 s on Slow 4G, the wasm lazy and outside the sign-in path) are both
+change-control decisions; the build does not re-baseline its own gates. Both outcomes and the
+numbers above are recorded in `docs/evidence/walk-ui0.md`.
+
 ## Links
 
 ADR 0022 (the bevy_ecs simulation) · ADR 0023 (the canvas-2D selection; superseded in part) ·

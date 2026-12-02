@@ -276,8 +276,8 @@ window.CONVEYOR_DOCUMENTS = {
       "path": "docs/decisions/0026-nine-floor-renderer.html",
       "source": "docs/decisions/0026-nine-floor-renderer.md",
       "section": "Decisions",
-      "sha256": "7e5f5e34ef8fa9ff380c7d8f20e02b1b12e6315afbda34a999d91658e5fa89e4",
-      "bytes": 10041,
+      "sha256": "690fb67d8ad9744d58d32bdef5f95e41380e7eb4d8db1da194c690e390a4e0f3",
+      "bytes": 12748,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0026-nine-floor-renderer.md"
     },
     {
@@ -7308,6 +7308,15 @@ window.CONVEYOR_DOCUMENTS = {
       "sha256": "f36a548ddfe4e190941f535298e855c11a2973b29c5e143813773ed17a75fe76",
       "bytes": 5585,
       "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-spike.md"
+    },
+    {
+      "title": "The F-UI0 record — the nine-floor Bevy world",
+      "path": "docs/evidence/walk-ui0.html",
+      "source": "docs/evidence/walk-ui0.md",
+      "section": "Evidence",
+      "sha256": "429a5e51bb343632351853559ebc3d851e27b3057f0eb79d9f3ca2af05e67658",
+      "bytes": 5216,
+      "source_url": "https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-ui0.md"
     },
     {
       "title": "00 — INDEX · conveyor implementation plans",
