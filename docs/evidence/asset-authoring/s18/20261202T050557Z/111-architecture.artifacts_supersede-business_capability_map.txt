@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S18 Kata Continuous Improvement (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

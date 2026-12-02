@@ -1,0 +1,132 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S18",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s18-kata-improvement-archimate-b-hld-v1",
+  "title": "S18 — Business capability map (B / HLD)",
+  "description": "The five capabilities the kata continuous-improvement slice delivers, composed under the improvement loop. Source: docs/plans/slices/S18-kata-improvement.md § 1 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-improvement-loop",
+      "kind": "capability",
+      "name": "The improvement loop",
+      "documentation": "The benchmark becomes the kata loop's measuring instrument: measure, compare, promote, iterate and read the trend, with the exact test deciding whether a candidate won."
+    },
+    {
+      "key": "cap-measure",
+      "kind": "capability",
+      "name": "Measure a subject version",
+      "documentation": "A pinned capability_agent or process version becomes a suite run started through the public action."
+    },
+    {
+      "key": "cap-compare",
+      "kind": "capability",
+      "name": "Compare against the baseline",
+      "documentation": "Two runs of one subject become an exact McNemar delta with its direction and controls."
+    },
+    {
+      "key": "cap-promote",
+      "kind": "capability",
+      "name": "Promote the baseline",
+      "documentation": "One run becomes the suite's fixed point by an explicit act recorded on the run."
+    },
+    {
+      "key": "cap-iterate",
+      "kind": "capability",
+      "name": "Run the improvement iteration",
+      "documentation": "A candidate becomes a recorded keep, revert or inconclusive with the delta, on an ordinary durable job."
+    },
+    {
+      "key": "cap-trend",
+      "kind": "capability",
+      "name": "Read the trend",
+      "documentation": "Stored runs become points with a baseline line, control badges and regression flags on screen 14."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "k-c1",
+      "kind": "composition",
+      "source": "cap-improvement-loop",
+      "target": "cap-measure"
+    },
+    {
+      "key": "k-c2",
+      "kind": "composition",
+      "source": "cap-improvement-loop",
+      "target": "cap-compare"
+    },
+    {
+      "key": "k-c3",
+      "kind": "composition",
+      "source": "cap-improvement-loop",
+      "target": "cap-promote"
+    },
+    {
+      "key": "k-c4",
+      "kind": "composition",
+      "source": "cap-improvement-loop",
+      "target": "cap-iterate"
+    },
+    {
+      "key": "k-c5",
+      "kind": "composition",
+      "source": "cap-improvement-loop",
+      "target": "cap-trend"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S18 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-improvement-loop",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-measure",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-compare",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-promote",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-iterate",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-trend",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        }
+      ],
+      "connections": [
+        "k-c1",
+        "k-c2",
+        "k-c3",
+        "k-c4",
+        "k-c5"
+      ]
+    }
+  ]
+}

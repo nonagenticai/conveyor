@@ -1,0 +1,3 @@
+# cap-promote on S18 — Business capability map
+
+Action `view_objects.create`.
