@@ -1,7 +1,13 @@
 # Web UI design
 
+**The pack's generated half is a build output (#1215).** A fresh checkout carries source only.
+Before opening the data-backed pages or serving the pack, run `bash scripts/ci/build-design-pack.sh`:
+it materialises the published ref `refs/heads/design-pack-live` and regenerates the source-derived
+files (needs `pandoc`). The gate, the image build and the publish workflow run it for you; the
+files it writes are gitignored, so a branch never carries them.
+
 The latest design is **[studio.html](studio.html)** — the **SPEC_V2 organisational operating model**.
-Open it directly in a browser; no build or server is required. When `data/snapshot.js` is present
+Open it directly in a browser once the pack is built; no server is required. When `data/snapshot.js` is present
 (written by `conveyor snapshot`), the pages it covers render the conveyor's own rows — Portfolio,
 Organisation, Jobs, Metering and the Plan **Boards** tab — and carry a `LIVE` ribbon with the
 snapshot hash and timestamp; an unwired destination or tab keeps the `V2 · PROPOSED` ribbon.

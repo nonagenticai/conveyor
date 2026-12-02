@@ -1,0 +1,3 @@
+# b-c5 on DESIGN-PUBLISH — Business capability map
+
+Action `view_connections.create`.

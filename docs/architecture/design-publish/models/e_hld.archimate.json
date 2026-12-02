@@ -1,0 +1,441 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "design-publish-archimate-e-hld-v1",
+  "title": "DESIGN-PUBLISH — Benefits and project context (E / HLD)",
+  "description": "The B4 public-collaboration benefit chain and the publication's context: the work packages that published the pack, the committed pack and live window as deliverables, the programme office and public reader, and the U7 republish that still restores the live window. Source: the record's benefits and project-context entries, docs/evidence/rework/DESIGN-PUBLISH.md and the B4 benefit profile.",
+  "elements": [
+    {
+      "key": "stk-board",
+      "kind": "stakeholder",
+      "name": "The programme office",
+      "documentation": "Consumes the closure record; the benefit serves the programme office and the sponsoring group (the record's stakeholders)."
+    },
+    {
+      "key": "drv-readable",
+      "kind": "driver",
+      "name": "The design must be publicly readable",
+      "documentation": "Without a readable public design record there is no public collaboration; derived from B4's observable outcome."
+    },
+    {
+      "key": "goal-collaboration",
+      "kind": "goal",
+      "name": "Public collaboration (B4)",
+      "documentation": "Benefit profile B4, description 'Public collaboration' (profile 01a1e9df-1592-79a5-839e-037d8fe4251b, msp.json)."
+    },
+    {
+      "key": "out-readable",
+      "kind": "outcome",
+      "name": "Every published output is readable by an outside reader",
+      "documentation": "B4's observable outcome: 'An outside reader can read every published output, and an outside issue or PR changes the design.'"
+    },
+    {
+      "key": "out-contribution",
+      "kind": "outcome",
+      "name": "An outside contribution changes a published output",
+      "documentation": "B4's objective: 'at least one outside contribution changes a published output'."
+    },
+    {
+      "key": "asm-kpi",
+      "kind": "assessment",
+      "name": "Outside contributions (KPI)",
+      "documentation": "B4's KPI 'outside contributions': baseline 0.0 at 2026-11-22, target at least one outside contribution changes a published output."
+    },
+    {
+      "key": "wp-publication",
+      "kind": "work_package",
+      "name": "The publication",
+      "documentation": "The work packages that published the pack: artefact publication, output publication and the one still open, U7 republish (the record's Implementation and Migration Plan Catalog entry)."
+    },
+    {
+      "key": "del-pack",
+      "kind": "deliverable",
+      "name": "The committed pack",
+      "documentation": "165 outputs committed (the record's benefits entry)."
+    },
+    {
+      "key": "del-window",
+      "kind": "deliverable",
+      "name": "The live window",
+      "documentation": "102 outputs live against 165 committed at the 2026-11-21 record (the record's benefits entry)."
+    },
+    {
+      "key": "wp-artefacts",
+      "kind": "work_package",
+      "name": "Artefact publication",
+      "documentation": "Published the seven A–D artefacts approved by the board (the rework note's records)."
+    },
+    {
+      "key": "wp-outputs",
+      "kind": "work_package",
+      "name": "Output publication",
+      "documentation": "Published the pack's outputs and the closure review (the rework note's records)."
+    },
+    {
+      "key": "wp-republish",
+      "kind": "work_package",
+      "name": "U7 republish",
+      "documentation": "Restores the live window from live rows; the residual named in the rework note."
+    },
+    {
+      "key": "ba-office",
+      "kind": "business_actor",
+      "name": "The programme office",
+      "documentation": "Consumes the closure record: the acceptance record and the closure gate (the record's project-context entry)."
+    },
+    {
+      "key": "ba-reader",
+      "kind": "business_actor",
+      "name": "The public reader",
+      "documentation": "Reads the live pages; the live window carries 102 outputs (the record's project-context entry)."
+    },
+    {
+      "key": "ac-republish",
+      "kind": "application_component",
+      "name": "U7 republish (external system)",
+      "documentation": "The external system named as the owner of the republish in the rework note's residuals."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "e-i1",
+      "kind": "influence",
+      "source": "drv-readable",
+      "target": "goal-collaboration"
+    },
+    {
+      "key": "e-i2",
+      "kind": "influence",
+      "source": "asm-kpi",
+      "target": "goal-collaboration"
+    },
+    {
+      "key": "e-r1",
+      "kind": "realization",
+      "source": "out-readable",
+      "target": "goal-collaboration"
+    },
+    {
+      "key": "e-r2",
+      "kind": "realization",
+      "source": "out-contribution",
+      "target": "goal-collaboration"
+    },
+    {
+      "key": "e-r3",
+      "kind": "realization",
+      "source": "del-pack",
+      "target": "out-readable"
+    },
+    {
+      "key": "e-r4",
+      "kind": "realization",
+      "source": "del-window",
+      "target": "out-readable"
+    },
+    {
+      "key": "e-c1",
+      "kind": "composition",
+      "source": "wp-publication",
+      "target": "wp-artefacts"
+    },
+    {
+      "key": "e-c2",
+      "kind": "composition",
+      "source": "wp-publication",
+      "target": "wp-outputs"
+    },
+    {
+      "key": "e-c3",
+      "kind": "composition",
+      "source": "wp-publication",
+      "target": "wp-republish"
+    },
+    {
+      "key": "e-r5",
+      "kind": "realization",
+      "source": "wp-artefacts",
+      "target": "del-pack"
+    },
+    {
+      "key": "e-r6",
+      "kind": "realization",
+      "source": "wp-outputs",
+      "target": "del-window"
+    },
+    {
+      "key": "e-r7",
+      "kind": "realization",
+      "source": "wp-republish",
+      "target": "del-window"
+    },
+    {
+      "key": "e-t1",
+      "kind": "triggering",
+      "source": "ba-office",
+      "target": "wp-publication"
+    },
+    {
+      "key": "e-s1",
+      "kind": "serving",
+      "source": "del-pack",
+      "target": "ba-reader"
+    },
+    {
+      "key": "e-s2",
+      "kind": "serving",
+      "source": "del-window",
+      "target": "ba-reader"
+    },
+    {
+      "key": "e-s3",
+      "kind": "serving",
+      "source": "wp-publication",
+      "target": "ba-office"
+    },
+    {
+      "key": "e-f1",
+      "kind": "flow",
+      "source": "ac-republish",
+      "target": "wp-republish"
+    },
+    {
+      "key": "e-f2",
+      "kind": "flow",
+      "source": "wp-republish",
+      "target": "ac-republish"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "DESIGN-PUBLISH — Benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stk-board",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "drv-readable",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "asm-kpi",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "goal-collaboration",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "out-readable",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "out-contribution",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "wp-publication",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "del-pack",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "del-window",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "e-i1",
+        "e-i2",
+        "e-r1",
+        "e-r2",
+        "e-r3",
+        "e-r4"
+      ]
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "DESIGN-PUBLISH — Project context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-office",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-reader",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "wp-publication",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "wp-artefacts",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "wp-outputs",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "wp-republish",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "del-pack",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "del-window",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ac-republish",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "e-c1",
+        "e-c2",
+        "e-c3",
+        "e-r5",
+        "e-r6",
+        "e-r7",
+        "e-t1",
+        "e-s1",
+        "e-s2",
+        "e-s3",
+        "e-f1",
+        "e-f2"
+      ]
+    }
+  ]
+}

@@ -189,7 +189,10 @@ def render(sources: list[str], published: dict[str, str], out: Path) -> list[str
                 "--from=gfm",
                 "--to=html5",
                 "--wrap=none",
-                "--syntax-highlighting=none",
+                # `--syntax-highlighting` exists only after pandoc 3.7 (`--no-highlight` is the
+                # legacy spelling, byte-identical on 3.14 and accepted by the 3.7.0.2 that
+                # ubuntu-24.04 ships — measured in the #1215 CI run, exit 6).
+                "--no-highlight",
                 str(ROOT / source),
             ],
             check=True,
