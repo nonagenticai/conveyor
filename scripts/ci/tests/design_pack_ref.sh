@@ -14,6 +14,14 @@ set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
+# build-design-pack-ref.sh's `git commit-tree` needs an identity, and the caller owns it. A
+# GitHub runner has none: `fatal: empty ident name` (measured 2026-12-02, PR #1273). Same
+# pattern as record_ref.sh.
+export GIT_AUTHOR_NAME="design-pack-ref test"
+export GIT_AUTHOR_EMAIL="design-pack-ref@example.invalid"
+export GIT_COMMITTER_NAME="design-pack-ref test"
+export GIT_COMMITTER_EMAIL="design-pack-ref@example.invalid"
+
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-test.XXXXXX")"
 wt="$tmp/wt"
 cleanup() {
