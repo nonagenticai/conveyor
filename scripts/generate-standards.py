@@ -436,6 +436,7 @@ def build_subjects(
         "phase": [],
         "artifact": [],
         "card": [],
+        "work_package": [],
     }
     subjects["capability"] = [{
         "kind": "capability",
@@ -581,6 +582,52 @@ def build_subjects(
             "project_id": project["id"],
             "project_key": project["key"],
             "meta": meta,
+        })
+    # #1232: the work package's §5.8 spec is its own standards subject. The card row carries the
+    # spec once (#1202); the board is the project link (a card's own `project_id` may be null).
+    board_project = {
+        str(board.get("id")): str(board.get("project_id") or "")
+        for board in work.get("boards") or []
+        if isinstance(board, dict) and board.get("id")
+    }
+    card_type_code = {
+        str(row.get("id")): str(row.get("code") or "")
+        for row in work.get("card_types") or []
+        if isinstance(row, dict) and row.get("id")
+    }
+    wbs_work_packages = {
+        str(row.get("card_id"))
+        for row in (snapshot.get("msp") or {}).get("wbs_nodes") or []
+        if isinstance(row, dict)
+        and row.get("kind") == "work_package"
+        and row.get("card_id")
+    }
+    for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
+        card_id = str(card.get("id"))
+        is_work_package = (
+            card_type_code.get(str(card.get("card_type_id") or "")) == "delivery"
+            or card_id in wbs_work_packages
+        )
+        if not is_work_package:
+            continue
+        project_id = str(
+            card.get("project_id")
+            or board_project.get(str(card.get("board_id") or ""))
+            or ""
+        )
+        project = project_by_id.get(project_id)
+        if project is None:
+            continue
+        subjects["work_package"].append({
+            "kind": "work_package",
+            "id": card_id,
+            "key": str(card.get("key") or card_id),
+            "title": str(card.get("name") or card.get("title") or card_id),
+            "programme_id": project["programme_id"],
+            "project_id": project["id"],
+            "project_key": project["key"],
+            "meta": card.get("meta") or {},
+            "spec": card.get("spec") if isinstance(card.get("spec"), dict) else None,
         })
     return subjects
 
@@ -857,6 +904,83 @@ def kata_candidate_rows(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
     return unique
 
 
+def work_package_spec_rows(
+    subject: dict[str, Any], source: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The four §5.8 sections of one work package's spec, as computed rows.
+
+    The spec is the card's published read (`work.cards[].spec`); a card with no spec yields no
+    rows, so every section is absent and the artefact names the DoR refusal rather than inventing
+    a story.
+    """
+    spec = subject.get("spec") if isinstance(subject.get("spec"), dict) else {}
+    part = str(source.get("part") or "")
+    story = spec.get("story") if isinstance(spec.get("story"), dict) else {}
+    if part == "story":
+        if not all(
+            str(story.get(key) or "").strip()
+            for key in ("persona", "action", "benefit")
+        ):
+            return []
+        return [{
+            "kind": "story",
+            "persona": str(story["persona"]),
+            "action": str(story["action"]),
+            "benefit": str(story["benefit"]),
+            "text": (
+                f"As {story['persona']}, I want {story['action']}, "
+                f"so that {story['benefit']}."
+            ),
+        }]
+    if part == "scenarios":
+        return [
+            {"kind": "scenario", **row}
+            for row in spec.get("scenarios") or []
+            if isinstance(row, dict)
+        ]
+    if part == "dor":
+        dor = spec.get("dor")
+        if isinstance(dor, dict):
+            return [
+                {
+                    "kind": "criterion",
+                    "criterion": key,
+                    "met": bool(value.get("met")),
+                    "evidence": str(value.get("evidence") or ""),
+                }
+                for key, value in dor.items()
+                if isinstance(value, dict)
+            ]
+        return [
+            {
+                "kind": "criterion",
+                "criterion": str(row.get("criterion") or ""),
+                "met": bool(row.get("met")),
+                "evidence": str(row.get("evidence") or ""),
+            }
+            for row in dor or []
+            if isinstance(row, dict)
+        ]
+    if part == "dod":
+        rows: list[dict[str, Any]] = []
+        for row in spec.get("dod") or []:
+            if not isinstance(row, dict):
+                continue
+            evidence = row.get("evidence")
+            rows.append({
+                "kind": "dod",
+                "scenario": str(row.get("scenario") or ""),
+                "verified": bool(row.get("verified")),
+                "evidence": (
+                    ", ".join(str(item) for item in evidence)
+                    if isinstance(evidence, list)
+                    else str(evidence or "")
+                ),
+            })
+        return rows
+    return []
+
+
 def computed_rows(
     name: str,
     source: dict[str, Any],
@@ -871,6 +995,8 @@ def computed_rows(
     msp = snapshot.get("msp") or {}
     architecture = snapshot.get("architecture") or {}
     programme_doc = snapshot.get("programme") or {}
+    if name == "work_package_spec":
+        return work_package_spec_rows(subject, source)
     if name == "gap-analysis":
         return gap_analysis_rows(snapshot, register, subject)
     if name == "shared_config":
@@ -1653,6 +1779,10 @@ def applies(
         return category == "architecture-artifact-instance"
     if subject["kind"] == "card":
         return True
+    if subject["kind"] == "work_package":
+        # #1232: the work package owes its §5.8 spec artefact; a card with no spec is absent and
+        # names the DoR refusal, never an invented story. A non-work-package card never gets here.
+        return True
     if subject["kind"] == "project":
         meta = subject.get("meta") or {}
         # An archived project is history, not work: it has no live artefacts to be missing. The
@@ -1725,7 +1855,7 @@ def gate_state(
 
 
 def owner_of(template: dict[str, Any], subject: dict[str, Any]) -> str:
-    if subject["kind"] in {"project", "phase", "card", "artifact"} and subject.get("project_key"):
+    if subject["kind"] in {"project", "phase", "card", "artifact", "work_package"} and subject.get("project_key"):
         return str(subject["project_key"])
     return "PLATFORM"
 
@@ -1753,7 +1883,7 @@ def build_instances(
     seen: set[str] = set()
     for category in std.get("categories") or []:
         template = std["templates"][category]
-        for kind in ("programme", "capability", "tranche", "benefit", "phase", "artifact", "project", "card"):
+        for kind in ("programme", "capability", "tranche", "benefit", "phase", "artifact", "project", "card", "work_package"):
             for subject in subjects.get(kind, []):
                 if not applies(
                     template, category, subject, snapshot, programme_projects,
@@ -3562,6 +3692,23 @@ def check_instance(
     where = str(instance.get("id") or "")
     documents = instance_documents(snapshot, template, category, subject)
     if not documents:
+        # A computed artefact has no separate document row: its composed page is built from the
+        # resolved sections. The document-backed rule still applies to every other artefact.
+        required = [str(heading) for heading in template.get("required") or []]
+        by_heading = {
+            normalise(str(section.get("heading") or "")): section.get("sources") or []
+            for section in instance.get("sections") or []
+        }
+        computed = bool(required) and all(
+            any(
+                str(source.get("kind") or "") == "computed"
+                and int(source.get("count") or 0) > 0
+                for source in by_heading.get(normalise(heading), [])
+            )
+            for heading in required
+        )
+        if computed:
+            return []
         wanted = str(template.get("document_category") or category)
         return [f"{where}: no published {wanted} document in the snapshot"]
     document = documents[-1]

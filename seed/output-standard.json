@@ -83,7 +83,8 @@
     "user-stories",
     "acceptance-criteria",
     "definition-of-ready",
-    "definition-of-done"
+    "definition-of-done",
+    "work-package-spec"
   ],
   "aliases": {
     "brief": "project-brief",
@@ -5876,6 +5877,55 @@
       },
       "verifier": "generate-standards.py --check-category definition-of-done",
       "document_authored": true
+    },
+    "work-package-spec": {
+      "required": [
+        "User story",
+        "Acceptance criteria",
+        "Definition of ready",
+        "Definition of done"
+      ],
+      "optional": [
+        "Links"
+      ],
+      "skeleton": "# Work package spec\n\nThe work package's §5.8 delivery artefacts: one story, its Gherkin acceptance, the six INVEST rows and the derived Definition of Done.\n\n## User story\n\nAs a role, I want the capability, so that the value.\n\n## Acceptance criteria\n\nOne Gherkin scenario per criterion, each with its @verify id.\n\n## Definition of ready\n\nThe six INVEST criteria with the work package's own evidence.\n\n## Definition of done\n\nOne row per scenario, with its evidence.\n\n## Links\n\nThe card and the work package's issue.\n",
+      "standard": "Delivery",
+      "level": "work_package",
+      "subject_kind": "work_package",
+      "mandatory": true,
+      "spec": "§5.8",
+      "document_category": "work-package-spec",
+      "sources": {
+        "User story": [
+          {
+            "kind": "computed",
+            "name": "work_package_spec",
+            "part": "story"
+          }
+        ],
+        "Acceptance criteria": [
+          {
+            "kind": "computed",
+            "name": "work_package_spec",
+            "part": "scenarios"
+          }
+        ],
+        "Definition of ready": [
+          {
+            "kind": "computed",
+            "name": "work_package_spec",
+            "part": "dor"
+          }
+        ],
+        "Definition of done": [
+          {
+            "kind": "computed",
+            "name": "work_package_spec",
+            "part": "dod"
+          }
+        ]
+      },
+      "verifier": "generate-standards.py --check-category work-package-spec"
     }
   },
   "on_demand": [
