@@ -25,10 +25,17 @@ pub fn publish_screens(json: String) {
     SCREENS.with(|screens| *screens.borrow_mut() = json);
 }
 
-/// The latest snapshot, as JSON.
+/// The latest snapshot, as JSON (`{}` before the app's first published frame).
 #[wasm_bindgen]
 pub fn state_json() -> String {
-    STATE.with(|state| state.borrow().clone())
+    STATE.with(|state| {
+        let value = state.borrow();
+        if value.is_empty() {
+            "{}".to_string()
+        } else {
+            value.clone()
+        }
+    })
 }
 
 /// The viewport position of a room's desk in logical pixels, as JSON, or `null`.

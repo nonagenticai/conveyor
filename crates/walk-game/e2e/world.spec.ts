@@ -66,7 +66,7 @@ test("the nine-floor world mounts on the operations floor", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test("the avatar moves, a desk opens its sheet, and the floor changes", async ({ page }) => {
+test("the avatar moves, a desk opens its sheet, and the floor changes", async ({ page }, testInfo) => {
   await page.goto("/");
   await waitForFrame(page);
 
@@ -108,6 +108,7 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
   const picked = await snapshot(page);
   expect(picked.selected).toBe(room);
   expect(picked.sheetOpen).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("world-after-pick.png") });
 
   // PageDown travels one storey down: the sheet closes and only the new floor is loaded.
   await page.keyboard.press("PageDown");

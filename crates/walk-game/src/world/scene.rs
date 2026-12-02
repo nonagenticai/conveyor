@@ -267,6 +267,9 @@ fn on_lift_click(
 }
 
 /// Applies a requested floor change: free the old floor, move the avatar and camera, draw the new.
+// A Bevy system's parameters are its dependencies; an 11-parameter system is normal here and
+// splitting it would just move the same resources into a SystemParam struct for no benefit.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn apply_floor_change(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
