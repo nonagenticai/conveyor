@@ -147,7 +147,9 @@ use serde_json::{Value, json};
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
 /// portfolio. 670 → 674.
-const EXPECTED: [&str; 674] = [
+/// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
+/// seat through the RACI `A` or the change chain's `approve` class. 674 → 675.
+const EXPECTED: [&str; 675] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -224,6 +226,7 @@ const EXPECTED: [&str; 674] = [
     "benchmark_runs.start",
     "benchmark_runs.trend",
     "benchmark_suites.list",
+    "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
     "benefits.get",
@@ -939,9 +942,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
-    // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
+    // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 649 -> 650; external stays 25.
+    // Measured at the merged head: 675 actions, 650 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (649, 25));
+    assert_eq!((internal, external), (650, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
