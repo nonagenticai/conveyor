@@ -8798,16 +8798,16 @@
       "sha256": "b84b2482df8ecd93fafb94b0c585edaad6c697c0a346868d3305ef145c595a8a"
     },
     {
-      "bytes": 11108461,
+      "bytes": 11136017,
       "path": "standards.js",
       "records": 0,
-      "sha256": "28a109a1bc666059e66c836d8867e5f7059124eb3d0e76affdc217695bdc3096"
+      "sha256": "00f3e8c953346c788be851a5e28e7e20ab49bb149f116f419713f758b60f318c"
     },
     {
-      "bytes": 11108432,
+      "bytes": 11135988,
       "path": "standards.json",
       "records": 0,
-      "sha256": "15bce5a7605e0bd298ff8261b0c34c53a480dff8dbc3303aa892c41315d6a269"
+      "sha256": "4a2dfdbbad6060f5c3fedd3c68d81e2c49d81700007ea16ca712cedd85a130cd"
     },
     {
       "bytes": 2833370,

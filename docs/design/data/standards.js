@@ -37859,6 +37859,750 @@ window.CONVEYOR_STANDARDS = {
       "title": "User Stories — SPEC_V2 slice T9 (docs/SPEC_V2.md §12)"
     },
     {
+      "category": "work-package-spec",
+      "covered_rule": "",
+      "document": {
+        "path": "docs/standards/std-delivery-work-package-spec-01a227b1-fcf6-719d-a0ad-26c75cf12b86.html",
+        "sha256": "759ab067768df825f5462f18843304d984f8d7f163f5a53f6398d19e3891bee2"
+      },
+      "due_state": "due",
+      "gate": {
+        "approval_id": "01a22cab-e94f-7ed4-851a-d02ca3655260",
+        "kind": "change",
+        "state": "approved"
+      },
+      "id": "std-delivery-work-package-spec-01a227b1-fcf6-719d-a0ad-26c75cf12b86",
+      "level": "work_package",
+      "mandatory": true,
+      "owner_project": "PLATFORM",
+      "package_key": "std-delivery-work-package-spec-01a227b1-fcf6-719d-a0ad-26c75cf12b86:PLATFORM",
+      "sections": [
+        {
+          "cause": "record",
+          "heading": "User story",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 1,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "As a conveyor developer, I want a CI verdict from the estate's runner pool and the hosted preflight at every pushed head, so that a red head is named before the merge queue and no compile or test answer depends on local hardware."
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Acceptance criteria",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 2,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=CI.1 · the runner pool lists a live runner · Given the estate's ARC runner pool · When the organisation's runners are listed · Then at least one runner is online, idle and attached to the organisation"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=CI.2 · the hosted preflight returns a verdict at a pushed head · Given a branch pushed to the repository · When the hosted preflight runs at that head · Then it completes with a success or failure conclusion at that exact head"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of ready",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 6,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "independent · met · the WBS node carries no depends_on; the change touches the CI workflow and the runner pool alone"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "negotiable · met · the outcome (a live runner and a preflight verdict) is fixed; the workflow's steps settle at delivery"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "valuable · met · the story's so-that names the gap: a verdict before the merge queue and no local compile"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "estimable · met · baseline main@29dd41cc5; the files are .github/workflows/preflight.yml and the cluster's ARC runner deployment"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "small · met · two scenarios, one runner pool, one workflow file - one run scale"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "testable · met · both scenarios carry @verify; the checks are `gh api orgs/nonagenticai/actions/runners` and one preflight dispatch at a pushed head"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of done",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 2,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-runner-pool-lists-a-live-runner · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-hosted-preflight-returns-a-verdict-at-a-pushed-head · open · no evidence"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        }
+      ],
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "status": "evidenced",
+      "subject": {
+        "id": "01a227b1-fcf6-719d-a0ad-26c75cf12b86",
+        "key": "01a227b1-fcf6-719d-a0ad-26c75cf12b86",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "PLATFORM",
+        "title": "CI and runners available"
+      },
+      "subject_kind": "work_package",
+      "title": "Work Package Spec — CI and runners available"
+    },
+    {
+      "category": "work-package-spec",
+      "covered_rule": "",
+      "document": {
+        "path": "docs/standards/std-delivery-work-package-spec-01a227b2-105c-7224-a245-59bbb5c55b18.html",
+        "sha256": "f18dd4f33552f042d6bd478e5869097be4eedaecb5ba3b116fa5db4efd940473"
+      },
+      "due_state": "due",
+      "gate": {
+        "approval_id": "01a22cab-e94f-7ed4-851a-d02ca3655260",
+        "kind": "change",
+        "state": "approved"
+      },
+      "id": "std-delivery-work-package-spec-01a227b2-105c-7224-a245-59bbb5c55b18",
+      "level": "work_package",
+      "mandatory": true,
+      "owner_project": "PLATFORM",
+      "package_key": "std-delivery-work-package-spec-01a227b2-105c-7224-a245-59bbb5c55b18:PLATFORM",
+      "sections": [
+        {
+          "cause": "record",
+          "heading": "User story",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 1,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "As a conveyor developer, I want pull and push the estate's images through one registry and reach every published route through the ingress, so that an image or a route has one path to production instead of a hand-copied endpoint."
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Acceptance criteria",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 3,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=REG.1 · the registry answers a pull · Given the estate registry at registry.example.com:5000 with its CA trusted · When an image is pulled by its repository name · Then the pull succeeds"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=REG.2 · a hand push succeeds with the CA in place · Given the registry CA is installed on the build host · When a tagged image is pushed by hand · Then the push is accepted and the tag is listed"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=REG.3 · a published route answers through the ingress · Given a published route on the ingress gateway · When its public URL is requested · Then the response is served through the ingress"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of ready",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 6,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "independent · met · the WBS node carries no depends_on; the change touches the registry host's CA and the ingress manifests alone"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "negotiable · met · the outcome (a pull, a push, a public answer) is fixed; the certificate layout settles at delivery"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "valuable · met · the story's so-that names the gap: one path for every image and every route"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "estimable · met · baseline main@29dd41cc5; the files are the registry host's CA directory and the cluster's ingress configuration"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "small · met · three scenarios, one registry, one ingress - one run scale"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "testable · met · every scenario carries @verify; the checks are one pull, one hand push and one public GET"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of done",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 3,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-registry-answers-a-pull · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "a-hand-push-succeeds-with-the-ca-in-place · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "a-published-route-answers-through-the-ingress · open · no evidence"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        }
+      ],
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "status": "evidenced",
+      "subject": {
+        "id": "01a227b2-105c-7224-a245-59bbb5c55b18",
+        "key": "01a227b2-105c-7224-a245-59bbb5c55b18",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "PLATFORM",
+        "title": "Registry and ingress available"
+      },
+      "subject_kind": "work_package",
+      "title": "Work Package Spec — Registry and ingress available"
+    },
+    {
+      "category": "work-package-spec",
+      "covered_rule": "",
+      "document": {
+        "path": "docs/standards/std-delivery-work-package-spec-01a227b2-21f2-7fe0-b755-1503667f5406.html",
+        "sha256": "8c9328427320e51b8530f207b087522ad90054821b2403e28795a474c534da95"
+      },
+      "due_state": "due",
+      "gate": {
+        "approval_id": "01a22cab-e94f-7ed4-851a-d02ca3655260",
+        "kind": "change",
+        "state": "approved"
+      },
+      "id": "std-delivery-work-package-spec-01a227b2-21f2-7fe0-b755-1503667f5406",
+      "level": "work_package",
+      "mandatory": true,
+      "owner_project": "PLATFORM",
+      "package_key": "std-delivery-work-package-spec-01a227b2-21f2-7fe0-b755-1503667f5406:PLATFORM",
+      "sections": [
+        {
+          "cause": "record",
+          "heading": "User story",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 1,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "As a conveyor operator, I want one write primary with a standby, a nightly dump that leaves the building, and a restore that reads the rows back, so that a lost host costs a restore, not the record."
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Acceptance criteria",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 3,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=PG.1 · the primary and the standby report the right roles · Given the primary and the standby · When pg_is_in_recovery is read on each · Then the primary reports false and the standby reports true"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=PG.2 · the nightly dump exists with its offsite relay · Given the nightly backup schedule · When the latest dump and its offsite copy are listed · Then a dump exists for the last night and its relay copy is present"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=PG.3 · a restore drill reads the rows back · Given a fresh Postgres 18 to restore into · When the dump is restored and a known table is read · Then the rows come back"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of ready",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 6,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "independent · met · the WBS node carries no depends_on; the change touches the datacenter primary and its backup schedule alone"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "negotiable · met · the outcome (correct roles, a nightly dump, a restore) is fixed; the tooling settles at delivery"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "valuable · met · the story's so-that names the gap: a lost host costs a restore, not the record"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "estimable · met · baseline main@29dd41cc5; the files are the provisioning and backup scripts under the GitOps host-configs"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "small · met · three scenarios, one cluster, one schedule - one run scale"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "testable · met · every scenario carries @verify; the checks are two SQL role reads, a file listing and one restore"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of done",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 3,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-primary-and-the-standby-report-the-right-roles · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-nightly-dump-exists-with-its-offsite-relay · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "a-restore-drill-reads-the-rows-back · open · no evidence"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        }
+      ],
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "status": "evidenced",
+      "subject": {
+        "id": "01a227b2-21f2-7fe0-b755-1503667f5406",
+        "key": "01a227b2-21f2-7fe0-b755-1503667f5406",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "PLATFORM",
+        "title": "Postgres primary, backups and restore"
+      },
+      "subject_kind": "work_package",
+      "title": "Work Package Spec — Postgres primary, backups and restore"
+    },
+    {
+      "category": "work-package-spec",
+      "covered_rule": "",
+      "document": {
+        "path": "docs/standards/std-delivery-work-package-spec-01a227b2-36c9-7ac3-8683-172295adca71.html",
+        "sha256": "eda82b6ad26883757752f80a9d3a3fb8b252ead394c1764dba6d8db2c98100eb"
+      },
+      "due_state": "due",
+      "gate": {
+        "approval_id": "01a22cab-e94f-7ed4-851a-d02ca3655260",
+        "kind": "change",
+        "state": "approved"
+      },
+      "id": "std-delivery-work-package-spec-01a227b2-36c9-7ac3-8683-172295adca71",
+      "level": "work_package",
+      "mandatory": true,
+      "owner_project": "PLATFORM",
+      "package_key": "std-delivery-work-package-spec-01a227b2-36c9-7ac3-8683-172295adca71:PLATFORM",
+      "sections": [
+        {
+          "cause": "record",
+          "heading": "User story",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 1,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "As a conveyor developer, I want consume the shared service workflow and archetypes unchanged in a new repository, so that a new service gets the estate's CI, image and deploy path without a hand-rolled workflow."
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Acceptance criteria",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 2,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=ARCH.1 · the service workflow is consumable unchanged · Given the shared service workflow at its published ref · When a consuming repository references it with no local edit · Then the workflow parses and its jobs are offered"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "@verify=ARCH.2 · a consuming project's CI runs on it · Given a consuming repository on the shared workflow · When its CI runs at a pushed head · Then the run completes on the estate's runner with the shared jobs"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of ready",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 6,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "independent · met · the WBS node carries no depends_on; the change touches the archetype workflow files alone"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "negotiable · met · the outcome (a consumable workflow and a green consuming run) is fixed; the jobs settle at delivery"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "valuable · met · the story's so-that names the gap: no hand-rolled workflow per service"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "estimable · met · baseline main@29dd41cc5; the files are the archetype workflows under .github/workflows at their published ref"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "small · met · two scenarios, one workflow family - one run scale"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "testable · met · both scenarios carry @verify; the checks are an actionlint parse and one consuming CI run"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        },
+        {
+          "cause": "record",
+          "heading": "Definition of done",
+          "missing": [],
+          "required": true,
+          "severity": "",
+          "sources": [
+            {
+              "count": 2,
+              "items": [
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "the-service-workflow-is-consumable-unchanged · open · no evidence"
+                },
+                {
+                  "id": "",
+                  "status": "",
+                  "title": "a-consuming-project-s-ci-runs-on-it · open · no evidence"
+                }
+              ],
+              "kind": "computed",
+              "name": "work_package_spec"
+            },
+            {
+              "count": 0,
+              "items": [],
+              "kind": "absence",
+              "record": "422 work_package_dor_unmet — no §5.8 spec is authored for this work package"
+            }
+          ],
+          "status": "evidenced"
+        }
+      ],
+      "spec": "§5.8",
+      "standard": "Delivery",
+      "status": "evidenced",
+      "subject": {
+        "id": "01a227b2-36c9-7ac3-8683-172295adca71",
+        "key": "01a227b2-36c9-7ac3-8683-172295adca71",
+        "kind": "work_package",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "PLATFORM",
+        "title": "Shared workflows and archetypes"
+      },
+      "subject_kind": "work_package",
+      "title": "Work Package Spec — Shared workflows and archetypes"
+    },
+    {
       "category": "benefit-evaluation",
       "covered_rule": "",
       "document": {
@@ -324429,8 +325173,8 @@ window.CONVEYOR_STANDARDS = {
   "by_standard": {
     "Delivery": {
       "absent": 0,
-      "artefacts": 204,
-      "evidenced": 46,
+      "artefacts": 208,
+      "evidenced": 50,
       "partial": 158
     },
     "MSP": {
@@ -324466,25 +325210,25 @@ window.CONVEYOR_STANDARDS = {
   },
   "generated_at": "2026-12-01T06:56:09.429852+00:00",
   "git_sha": "da629a9579ce91ab3138a2198e7dae6ba018c17c",
-  "payload_sha256": "1b470d0328e0a9d575806a5bc7b9f529ded543b7a9cf1d1c161733cc0e084d7c",
+  "payload_sha256": "ff4fd648492144c6d642db769a8a6ed1d6b4921381ef7253f274b00ad40ef83c",
   "schema": "design-standards/v1",
   "summary": {
     "absent": 148,
-    "artefacts": 1755,
-    "due": 1518,
+    "artefacts": 1759,
+    "due": 1522,
     "due_absent": 128,
-    "due_evidenced": 1249,
+    "due_evidenced": 1253,
     "due_partial": 141,
-    "evidenced": 1426,
+    "evidenced": 1430,
     "excluded": 0,
     "findings": 23,
-    "mandatory": 1491,
+    "mandatory": 1495,
     "optional_absent": 127,
     "optional_due": 214,
     "partial": 181,
     "required_absent": 1,
-    "required_due": 1304,
-    "required_evidenced": 1163,
+    "required_due": 1308,
+    "required_evidenced": 1167,
     "required_partial": 140,
     "scheduled": 237,
     "scope_through_tranche": 8,
