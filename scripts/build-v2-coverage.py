@@ -411,6 +411,14 @@ def route_guard_self_test() -> None:
     )
     assert unproven[0] == "extend", unproven
     assert any("no test references" in line for line in unproven[1]), unproven
+    route_only = destination_verdict(
+        rows["Alpha"],
+        routes,
+        {"alpha.spec.ts"},
+        {},
+        {"alpha.spec.ts": 'page.goto("/alpha")'},
+    )
+    assert route_only[0] == "extend", route_only
     near = destination_verdict(
         rows["Plan"],
         routes,
