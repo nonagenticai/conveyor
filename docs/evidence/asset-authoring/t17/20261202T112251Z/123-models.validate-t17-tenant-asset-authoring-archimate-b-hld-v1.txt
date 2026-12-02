@@ -1,0 +1,3 @@
+# Validate T17 — Business capability map (B / HLD)
+
+Action `models.validate` for model 01a23685-3dc3-7e98-abb6-554153e2909e.

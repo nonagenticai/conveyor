@@ -1,0 +1,50 @@
+# act: architecture.artifacts_retire
+# project: T1  key: business_capability_map
+# row: 01a2023e-a2b1-75a0-be60-db63bb552acd  replacement: 01a22789-f7d2-754f-814a-f88dfa4a46e6  version: 3
+# input:
+{"id":"01a2023e-a2b1-75a0-be60-db63bb552acd","replaced_by_id":"01a22789-f7d2-754f-814a-f88dfa4a46e6","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2023e-bacc-73c7-9a76-5b3da43a10cf",
+  "id": "01a2023e-a2b1-75a0-be60-db63bb552acd",
+  "meta": {
+    "artifact_key": "business_capability_map",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:20.871784+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "b",
+  "plateau": "hld",
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "purpose": "The capabilities T1 installs and how far each is live at the 2026-11-21 rework.",
+  "reviewed_at": "2026-11-22T07:53:26.972393Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "baseline and change control, dual control, prioritisation, portfolio, dependencies, MSP definition and benefit measurement.",
+  "stakeholders": {
+    "consumers": [
+      "the sponsoring group",
+      "the SRO",
+      "the BCM",
+      "the PM job",
+      "the delivery teams"
+    ],
+    "owner": "programme architect (conveyor-e2e)",
+    "reviewer": "the Architecture Board (conveyor-architecture-board)"
+  },
+  "status": "superseded",
+  "superseded_by_id": "01a22789-f7d2-754f-814a-f88dfa4a46e6",
+  "supersedes_id": "01a1ff99-8813-7c96-8cd1-0a7c292659c0",
+  "title": "Business Capability Map — T1 Plan spine (Phase B)",
+  "version": 4
+}
+--- exit: 0 ---

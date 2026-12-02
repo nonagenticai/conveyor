@@ -310,6 +310,121 @@ async fn one_holder_as_accountable_and_responsible_is_refused() {
     assert_eq!(refused.code, "dual_control_same_holder");
 }
 
+/// T20 U7 (#1194): leave exactly one active human member — the sole-holder mode.
+async fn only_human(fx: &Fixture) {
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(fx.seeded.tenant_id)
+        .bind(fx.user)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("leave exactly one human member");
+}
+
+/// T20 U7 (#1194): leave exactly two active human members.
+async fn two_humans(fx: &Fixture) {
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id NOT IN ($2, $3)")
+        .bind(fx.seeded.tenant_id)
+        .bind(fx.user)
+        .bind(fx.reviewer)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("leave exactly two human members");
+}
+
+/// U7.1 — a one-human tenant completes a subject with two seats.
+#[tokio::test]
+async fn a_one_human_tenant_completes_a_subject_with_two_seats() {
+    let fx = fixture().await;
+    // Both seats are held by `dev:alice`, the sole member once the others are removed.
+    let (_, programme_seat, _, work_package_seat) = seats(&fx).await;
+    only_human(&fx).await;
+
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the sole member may be accountable on one seat");
+    assign(&fx, "project", fx.project, "R", work_package_seat)
+        .await
+        .expect("and responsible on another");
+
+    let matrix = call(
+        &fx,
+        "raci.matrix",
+        json!({"subject_kind": "project", "subject_id": fx.project}),
+    )
+    .await
+    .expect("raci.matrix");
+    assert_eq!(matrix["sole_holder"], true, "{matrix}");
+    assert_eq!(matrix["rows"][0]["complete"], true, "{matrix}");
+}
+
+/// U7.2 — a two-human tenant keeps the holder-level rule.
+#[tokio::test]
+async fn a_two_human_tenant_keeps_the_holder_level_rule() {
+    let fx = fixture().await;
+    let (_, programme_seat, _, work_package_seat) = seats(&fx).await;
+    two_humans(&fx).await;
+
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the accountable");
+    // Two different seats, one holder: refused while the tenant has two humans.
+    let refused = assign(&fx, "project", fx.project, "R", work_package_seat)
+        .await
+        .expect_err("a two-human tenant keeps the holder-level rule");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "dual_control_same_holder");
+
+    let matrix = call(
+        &fx,
+        "raci.matrix",
+        json!({"subject_kind": "project", "subject_id": fx.project}),
+    )
+    .await
+    .expect("raci.matrix");
+    assert_eq!(matrix["sole_holder"], false, "{matrix}");
+}
+
+/// U7.3 — one seat is never both accountable and responsible, even in a one-human tenant.
+#[tokio::test]
+async fn one_seat_is_never_both_letters_in_a_one_human_tenant() {
+    let fx = fixture().await;
+    let (_, programme_seat, _, _) = seats(&fx).await;
+    only_human(&fx).await;
+
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the accountable");
+    let refused = assign(&fx, "project", fx.project, "R", programme_seat)
+        .await
+        .expect_err("the same seat cannot wear both letters");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "dual_control_same_holder");
+}
+
+/// U7.4 — the sole member may be accountable for the project they implement.
+#[tokio::test]
+async fn the_sole_member_may_account_for_the_project_they_implement() {
+    let fx = fixture().await;
+    // `programme_seat` is held by `dev:alice`, the project's implementer below.
+    let (_, programme_seat, _, _) = seats(&fx).await;
+    only_human(&fx).await;
+    sqlx::query(
+        "INSERT INTO development_project
+            (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+         VALUES ($1, $2, 'nonagenticai/conveyor', 'issue/1194-accountable-seat', $3, 'cargo test')",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.project)
+    .bind(fx.user)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("charter the project");
+
+    assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the sole member may be accountable for what they implement");
+}
+
 #[tokio::test]
 async fn the_implementer_cannot_be_the_accountable() {
     let fx = fixture().await;

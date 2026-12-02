@@ -23,6 +23,11 @@ use uuid::Uuid;
 
 use crate::approval::{ApprovalStoreError, NewApproval, get_approval_tx, insert_approval_tx};
 use crate::parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
+use crate::positions::{
+    PositionRow, PositionStoreError, position_escalate_tx, position_get_tx,
+    position_holds_class_tx, position_root_tx, positions_list_tx,
+};
+use crate::raci::{RaciStoreError, raci_accountable_tx};
 
 /// The plan spine's failures.
 #[derive(Debug, thiserror::Error)]
@@ -2300,6 +2305,186 @@ pub async fn get_benefit_tx(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?)
+}
+
+/// The decision class a benefit's change chain is walked for (T20 U7, #1194).
+const BENEFIT_APPROVE_CLASS: &str = "approve";
+
+/// The seat a benefit's accountability resolves to (`benefits.accountable_seat`, T20 U7).
+#[derive(Clone, Debug)]
+pub struct AccountableSeat {
+    /// The resolved seat.
+    pub position_id: Uuid,
+    /// The seat's holder; absent is `409 position_vacant`.
+    pub holder_user_id: Uuid,
+    /// `tenant | department | programme | project | work_package | capability`.
+    pub scope_kind: String,
+    /// The scope row; absent for the tenant seat.
+    pub scope_id: Option<Uuid>,
+    /// The seat's title.
+    pub title: String,
+    /// `raci` (the subject's `A`) or `chain` (the computed escalation).
+    pub via: &'static str,
+    /// The escalation depth; `chain` only, 0 = the governing subject's own seat.
+    pub depth: Option<i32>,
+}
+
+/// Why the benefit accountable-seat read failed.
+#[derive(Debug, thiserror::Error)]
+pub enum AccountableSeatError {
+    /// The benefit profile is absent, or a plan read failed.
+    #[error(transparent)]
+    Plan(#[from] PlanStoreError),
+    /// A position read failed.
+    #[error(transparent)]
+    Position(#[from] PositionStoreError),
+    /// A RACI read failed.
+    #[error(transparent)]
+    Raci(#[from] RaciStoreError),
+    /// The resolved seat has no holder (SPEC_V2 §4.7: `409 position_vacant`).
+    #[error("position_vacant: the resolved seat has no holder")]
+    Vacant,
+    /// No seat in the chain holds the class (SPEC_V2 §4.7: `409 no_authority_in_chain`).
+    #[error(
+        "no_authority_in_chain: decision class {decision_class} has no holder in the chain whose \
+         root is {root:?}"
+    )]
+    NoAuthorityInChain {
+        /// The class the chain was walked for.
+        decision_class: String,
+        /// The chain's root, when a chain seat exists.
+        root: Option<Uuid>,
+    },
+    /// Several change-chain roots resolve to different seats (`422 position_ambiguous`).
+    #[error("position_ambiguous: several change-chain roots resolve to different seats")]
+    Ambiguous,
+}
+
+/// Resolve one benefit to its accountable seat (SPEC_V2 §4.7; T20 U7, #1194).
+///
+/// The `A` over the governing subject wins — the benefit's project when it names one, otherwise
+/// its programme, with the programme's `A` serving a project that has none (`via: "raci"`). With
+/// no `A`, the change-chain seat over the governing subject is checked itself for the `approve`
+/// class and then escalated to the lowest ancestor holding it (`via: "chain"`, with its depth).
+/// Several chain roots must resolve to one seat; they refuse [`AccountableSeatError::Ambiguous`]
+/// when they disagree. Any resolved seat with no holder refuses
+/// [`AccountableSeatError::Vacant`].
+pub async fn benefit_accountable_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    benefit_id: Uuid,
+) -> Result<AccountableSeat, AccountableSeatError> {
+    let benefit = get_benefit_tx(&mut *conn, tenant, benefit_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "benefit profile",
+        })?;
+
+    // The RACI accountable wins. A project's programme `A` serves a project with none.
+    let subjects: Vec<(&str, Uuid)> = match benefit.project_id {
+        Some(project_id) => vec![("project", project_id), ("programme", benefit.programme_id)],
+        None => vec![("programme", benefit.programme_id)],
+    };
+    for (subject_kind, subject_id) in subjects {
+        let Some(row) = raci_accountable_tx(&mut *conn, tenant, subject_kind, subject_id).await?
+        else {
+            continue;
+        };
+        let seat = position_get_tx(&mut *conn, tenant, row.position_id).await?;
+        return resolved_seat(seat, "raci", None);
+    }
+
+    // The change chain. A project is governed by its own seat, or by its programme's seat when
+    // the project has none.
+    let (scope_kind, scope_id) = match benefit.project_id {
+        Some(project_id) => ("project", project_id),
+        None => ("programme", benefit.programme_id),
+    };
+    let mut starts = positions_list_tx(
+        &mut *conn,
+        tenant,
+        Some("change"),
+        Some(scope_kind),
+        Some(scope_id),
+        Some("active"),
+    )
+    .await?;
+    if starts.is_empty() && benefit.project_id.is_some() {
+        starts = positions_list_tx(
+            &mut *conn,
+            tenant,
+            Some("change"),
+            Some("programme"),
+            Some(benefit.programme_id),
+            Some("active"),
+        )
+        .await?;
+    }
+    if starts.is_empty() {
+        return Err(AccountableSeatError::NoAuthorityInChain {
+            decision_class: BENEFIT_APPROVE_CLASS.to_owned(),
+            root: None,
+        });
+    }
+
+    let mut root: Option<Uuid> = None;
+    let mut resolved: Vec<(Uuid, i32)> = Vec::new();
+    for start in &starts {
+        let found = if position_holds_class_tx(&mut *conn, tenant, start.id, BENEFIT_APPROVE_CLASS)
+            .await?
+        {
+            Some((start.id, 0))
+        } else {
+            match position_escalate_tx(&mut *conn, tenant, start.id, BENEFIT_APPROVE_CLASS).await {
+                Ok(found) => found,
+                Err(PositionStoreError::Vacant) => return Err(AccountableSeatError::Vacant),
+                Err(error) => return Err(AccountableSeatError::Position(error)),
+            }
+        };
+        match found {
+            Some(found) => resolved.push(found),
+            None => {
+                if root.is_none() {
+                    root = Some(position_root_tx(&mut *conn, tenant, start.id).await?);
+                }
+            }
+        }
+    }
+
+    let distinct: std::collections::BTreeSet<Uuid> = resolved
+        .iter()
+        .map(|(position_id, _)| *position_id)
+        .collect();
+    if distinct.len() > 1 {
+        return Err(AccountableSeatError::Ambiguous);
+    }
+    let Some((position_id, depth)) = resolved.into_iter().min_by_key(|(_, depth)| *depth) else {
+        return Err(AccountableSeatError::NoAuthorityInChain {
+            decision_class: BENEFIT_APPROVE_CLASS.to_owned(),
+            root,
+        });
+    };
+    let seat = position_get_tx(&mut *conn, tenant, position_id).await?;
+    resolved_seat(seat, "chain", Some(depth))
+}
+
+/// The wire's view of a resolved seat; a seat with no holder is `409 position_vacant`.
+fn resolved_seat(
+    seat: PositionRow,
+    via: &'static str,
+    depth: Option<i32>,
+) -> Result<AccountableSeat, AccountableSeatError> {
+    let holder_user_id = seat.holder_user_id.ok_or(AccountableSeatError::Vacant)?;
+    let scope_id = seat.scope_id();
+    Ok(AccountableSeat {
+        position_id: seat.id,
+        holder_user_id,
+        scope_kind: seat.scope_kind,
+        scope_id,
+        title: seat.title,
+        via,
+        depth,
+    })
 }
 
 /// List a programme's benefit profiles. A retired profile leaves the default list and map

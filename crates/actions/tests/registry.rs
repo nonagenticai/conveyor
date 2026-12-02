@@ -147,9 +147,11 @@ use serde_json::{Value, json};
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
 /// portfolio. 670 → 674.
+/// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
+/// seat through the RACI `A` or the change chain's `approve` class. 674 → 675.
 /// **#1308 (U10) adds 3 internal**: `coach.list`, `lessons.list|get` — the coach queue and the
-/// lesson reads. 674 → 677.
-const EXPECTED: [&str; 677] = [
+/// lesson reads. 675 → 678.
+const EXPECTED: [&str; 678] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -226,6 +228,7 @@ const EXPECTED: [&str; 677] = [
     "benchmark_runs.start",
     "benchmark_runs.trend",
     "benchmark_suites.list",
+    "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
     "benefits.get",
@@ -944,11 +947,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
-    // #1308 (U10) adds `coach.list`, `lessons.list` and `lessons.get` (internal): 649 -> 652;
+    // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 649 -> 650; external stays 25.
+    // #1308 (U10) adds `coach.list`, `lessons.list` and `lessons.get` (internal): 650 -> 653;
     // external stays 25.
-    // Measured at the merged head: 677 actions, 652 internal + 25 external. The action dump
+    // Measured at the merged head: 678 actions, 653 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (652, 25));
+    assert_eq!((internal, external), (653, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
