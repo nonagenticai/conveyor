@@ -1755,7 +1755,7 @@ async fn benchmark_measure(
     .map_err(|error| kata_error(error, action))?;
     if verdict != Verdict::Regressed {
         let view = view_tx(&mut *tx, ctx.tenant, row).await?;
-        emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
+        emit(&mut *tx, ctx, kata.id, "kata.measured", &view.status).await?;
         return Ok(HandlerOutput::ok(view));
     }
     // P2's regression rule reaches the benchmark too. A procedure surface restores its pinned
@@ -1821,7 +1821,7 @@ async fn benchmark_measure(
     .await
     .map_err(|error| kata_error(error, action))?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
-    emit(&mut *tx, &ctx, kata.id, "kata.measured", &view.status).await?;
+    emit(&mut *tx, ctx, kata.id, "kata.measured", &view.status).await?;
     Ok(HandlerOutput::ok(view))
 }
 

@@ -725,17 +725,19 @@ async fn coach_list(
     ctx: HandlerCtx,
     input: CoachListIn,
 ) -> Result<Page<QueueItemOut>, ActionError> {
-    if let Some(state) = input.state.as_deref() {
-        if !store::coach::INTERRUPTION_STATES.contains(&state) {
-            return Err(invalid(
-                "state",
-                "invalid_value",
-                format!(
-                    "{state:?} is not one of {}",
-                    store::coach::INTERRUPTION_STATES.join(", ")
-                ),
-            ));
-        }
+    if let Some(state) = input
+        .state
+        .as_deref()
+        .filter(|state| !store::coach::INTERRUPTION_STATES.contains(state))
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!(
+                "{state:?} is not one of {}",
+                store::coach::INTERRUPTION_STATES.join(", ")
+            ),
+        ));
     }
     let limit = store::actions::clamp_limit(input.page.limit);
     let cursor = match input.page.cursor.as_deref() {

@@ -9,9 +9,9 @@
 //! open form names the tenant the kata coaches as a pinned reference. The panel says both; the
 //! operator switches the active tenant in the top bar.
 //!
-//! Measured gaps, named: there is no `kata.list`, no interruption-list read and no lessons-list
-//! read in the registry, so each panel takes the id its action operates on and says so. No row
-//! is fabricated to fill a table.
+//! Measured gaps, named: the coach queue (`coach.list`), the lessons (`lessons.list|get`) and
+//! the kata's live topic are this unit's; before #1308 each panel took the id its action
+//! operated on and said so. No row is fabricated to fill a table.
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -271,6 +271,63 @@ fn kata_panel(
     notice: RwSignal<Option<String>>,
     kata: RwSignal<Option<Value>>,
 ) -> AnyView {
+    // #1308 (U10): the kata's own topic keeps the panel live. A frame refetches the row it
+    // names; the effect re-subscribes only when the looked-up kata changes, and cleanup aborts.
+    let subscription = RwSignal::new(Option::<crate::sse::Subscription>::None);
+    let subscribed_id = RwSignal::new(String::new());
+    Effect::new(move |_| {
+        let current = kata
+            .get()
+            .as_ref()
+            .and_then(|row| row.get("id"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if current.as_deref() == Some(subscribed_id.get().as_str()) {
+            return;
+        }
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+        let Some(id) = current else {
+            subscribed_id.set(String::new());
+            return;
+        };
+        subscribed_id.set(id.clone());
+        let target = kata;
+        let sse_ctx = ctx;
+        match crate::sse::subscribe(ctx.client(), format!("kata:{id}"), None, move |frame| {
+            let Ok(frame) = frame else { return };
+            if frame.event != "resync" && !frame.event.starts_with("kata.") {
+                return;
+            }
+            let ctx = sse_ctx;
+            let topic_id = id.clone();
+            leptos::task::spawn_local(async move {
+                if let Ok(invocation) = ctx
+                    .invoke(
+                        "kata.get",
+                        json!({ "id": topic_id }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    target.set(Some(invocation.output));
+                }
+            });
+        }) {
+            Ok(sub) => subscription.set(Some(sub)),
+            Err(error) => sse_ctx.report(&error),
+        }
+    });
+    on_cleanup(move || {
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+    });
     let open = move |_event: web_sys::MouseEvent| {
         let binding = form.job_binding_id.get().trim().to_owned();
         let signature = form.signature.get().trim().to_owned();
@@ -487,7 +544,7 @@ fn kata_panel(
                 <button class="btn small" on:click=lookup>"Read the kata"</button>
                 {move || match kata.get() {
                     None => view! {
-                        <Empty message="No kata read in this session. There is no kata.list read in the registry, so the screen takes the id the open response or the board names.".to_owned()/>
+                        <Empty message="No kata read in this session. kata.list exists but is not wired into this panel, so the screen takes the id the open response or the board names.".to_owned()/>
                     }.into_any(),
                     Some(view) => view! {
                         <div data-testid="kata-view">
@@ -525,6 +582,34 @@ fn coach_panel(
     notice: RwSignal<Option<String>>,
     interruption: RwSignal<Option<Value>>,
 ) -> AnyView {
+    let can_queue = ctx.has_action("coach.list");
+    let queue = RwSignal::new(Vec::<Value>::new());
+    let queue_error = RwSignal::new(Option::<String>::None);
+    if can_queue {
+        Effect::new(move |_| {
+            queue.set(Vec::new());
+            queue_error.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke("coach.list", json!({"limit": 50}), InvokeOptions::default())
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        queue.set(items);
+                    }
+                    Err(error) => {
+                        queue_error.set(Some(format!("coach.list refused: {}", error_text(&error))))
+                    }
+                }
+            });
+        });
+    }
     let triage = move |_event: web_sys::MouseEvent| {
         let id = form.interruption_id.get().trim().to_owned();
         if id.is_empty() {
@@ -629,9 +714,37 @@ fn coach_panel(
                     <input class="inp" aria-label="Escalation reason" prop:value=move || form.escalate_reason.get()
                         on:input=move |event| form.escalate_reason.set(input_value(&event))/></label>
                 <button class="btn small" on:click=escalate>"Escalate"</button>
-                <p class="muted">
-                    "There is no interruption-list read: the interruption is the coach card `coach.interrupt` opened on the failed card's board, and its id is what the card carries."
-                </p>
+                {if !can_queue {
+                    Some(view! {
+                        <p class="muted">
+                            "coach.list is not in this role's manifest; the interruption is the coach card `coach.interrupt` opened on the failed card's board, and its id is what the card carries."
+                        </p>
+                    })
+                } else { None }}
+            </section>
+            <section class="panel" data-testid="coach-queue">
+                <div class="ph"><span>"Coach queue"</span><span class="muted">"coach.list · newest first"</span></div>
+                {move || match (queue_error.get(), queue.get()) {
+                    (Some(error), _) => view! { <p class="notice" role="alert">{error}</p> }.into_any(),
+                    (None, items) if items.is_empty() => view! {
+                        <Empty message="The coach queue is empty: no flow interruption is recorded.".to_owned()/>
+                    }.into_any(),
+                    (None, items) => view! {
+                        <table class="table" data-testid="coach-queue-table">
+                            <thead><tr><th>"State"</th><th>"Signature"</th><th>"Triaged"</th><th>"Remedy"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td><StatusPill status=text(&row, "state")/></td>
+                                        <td>{text(&row, "signature")}</td>
+                                        <td>{text(&row, "triage_class")}</td>
+                                        <td>{row.get("remedy").map(|remedy| text(remedy, "remedy_class")).unwrap_or_else(|| "—".to_owned())}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
             </section>
             <section class="panel">
                 <div class="ph"><span>"Last response"</span></div>
@@ -658,6 +771,39 @@ fn lessons_panel(
     notice: RwSignal<Option<String>>,
     lesson: RwSignal<Option<Value>>,
 ) -> AnyView {
+    let can_list = ctx.has_action("lessons.list");
+    let lessons = RwSignal::new(Vec::<Value>::new());
+    let lessons_error = RwSignal::new(Option::<String>::None);
+    if can_list {
+        Effect::new(move |_| {
+            lessons.set(Vec::new());
+            lessons_error.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "lessons.list",
+                        json!({"limit": 50}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        lessons.set(items);
+                    }
+                    Err(error) => lessons_error.set(Some(format!(
+                        "lessons.list refused: {}",
+                        error_text(&error)
+                    ))),
+                }
+            });
+        });
+    }
     let propose = move |_event: web_sys::MouseEvent| {
         let statement = form.statement.get().trim().to_owned();
         if statement.is_empty() {
@@ -756,9 +902,37 @@ fn lessons_panel(
                     <button class="btn small" on:click=review>"Record the review"</button>
                     <button class="btn small" on:click=promote>"Promote"</button>
                 </div>
-                <p class="muted">
-                    "There is no lessons-list read in the registry; the response of the write is the row this panel renders."
-                </p>
+                {if !can_list {
+                    Some(view! {
+                        <p class="muted">
+                            "lessons.list is not in this role's manifest; the response of the write is the row this panel renders."
+                        </p>
+                    })
+                } else { None }}
+            </section>
+            <section class="panel" data-testid="lessons-queue">
+                <div class="ph"><span>"Lessons"</span><span class="muted">"lessons.list · newest first"</span></div>
+                {move || match (lessons_error.get(), lessons.get()) {
+                    (Some(error), _) => view! { <p class="notice" role="alert">{error}</p> }.into_any(),
+                    (None, items) if items.is_empty() => view! {
+                        <Empty message="No lesson is proposed or promoted yet.".to_owned()/>
+                    }.into_any(),
+                    (None, items) => view! {
+                        <table class="table" data-testid="lessons-table">
+                            <thead><tr><th>"Statement"</th><th>"State"</th><th class="n">"Independent"</th><th class="n">"Version"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td>{text(&row, "statement")}</td>
+                                        <td><StatusPill status=text(&row, "state")/></td>
+                                        <td class="n">{row.get("independent_count").and_then(Value::as_i64).unwrap_or(0).to_string()}</td>
+                                        <td class="n">{row.get("version").and_then(Value::as_i64).unwrap_or(0).to_string()}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
             </section>
             <section class="panel">
                 <div class="ph"><span>"Last response"</span></div>
