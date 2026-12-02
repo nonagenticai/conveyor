@@ -49,6 +49,10 @@ async function oneRun(index) {
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
+  // The load itself is the measurement: a multi-MB wasm on Slow 4G needs minutes, not the
+  // 30 s default.
+  page.setDefaultTimeout(300_000);
+  page.setDefaultNavigationTimeout(300_000);
   const logs = [];
   page.on("console", (message) => logs.push(`${message.type()}: ${message.text()}`));
   page.on("pageerror", (error) => logs.push(`pageerror: ${String(error)}`));
@@ -141,15 +145,13 @@ async function oneRun(index) {
   const heapAfterSoak = await page.evaluate(() => performance.memory.usedJSHeapSize);
 
   // Give the canvas the focus a player's first click would (winit-web keyboard needs it), clear
-  // any accidental selection, then 20 floor changes: ten down to B3 and ten back up to O1.
+  // any accidental selection, then 20 effective floor changes: ten down/up pairs around O1.
   await page.mouse.click(100, 660);
   await page.keyboard.press("Escape");
   const heapBeforeChanges = heapAfterSoak;
   for (let i = 0; i < 10; i += 1) {
     await page.keyboard.press("PageDown");
     await page.waitForTimeout(150);
-  }
-  for (let i = 0; i < 10; i += 1) {
     await page.keyboard.press("PageUp");
     await page.waitForTimeout(150);
   }
@@ -182,7 +184,8 @@ async function oneRun(index) {
     floorChanges: {
       heapBefore: heapBeforeChanges,
       heapAfter: afterChanges.heap,
-      ratio: heapBeforeChanges ? afterChanges.heap / heapBeforeChanges : null,
+      // The ADR's row is "heap after 5 min and after 20 floor changes <= 1.5x first-load heap".
+      ratio: load.heapFirstLoad ? afterChanges.heap / load.heapFirstLoad : null,
       floor: afterChanges.state.floor,
       loadedLevels: afterChanges.state.loadedLevels,
     },
