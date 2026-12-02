@@ -76,6 +76,7 @@
     "benchmark_runs.start",
     "benchmark_runs.trend",
     "benchmark_suites.list",
+    "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
     "benefits.get",

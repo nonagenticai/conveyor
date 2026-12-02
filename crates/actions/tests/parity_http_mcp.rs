@@ -2997,6 +2997,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let b = seed_parity_benefit(pg, ctx, g).await;
             ctx.push("benefits.get", b);
         }
+        "benefits.accountable_seat" => {
+            // T20 U7 (#1194): the fixture tenant has no position or RACI row, so the read
+            // exercises the empty-chain arm on both transports — a deterministic
+            // `409 no_authority_in_chain` naming the class and a null root.
+            let g = seed_parity_programme(pg, ctx).await;
+            let b = seed_parity_benefit(pg, ctx, g).await;
+            ctx.push(sample.name, b);
+        }
         "benefits.list" => {
             let g = seed_parity_programme(pg, ctx).await;
             ctx.push("benefits.list", g);
@@ -9097,6 +9105,9 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 422)
         },
         expecting(on_prepared("benefits.get", None), 200),
+        // T20 U7 (#1194): a benefit with no RACI `A` and no change-chain seat refuses with the
+        // server's own code; the seeded fixture has neither, so both transports agree.
+        expecting(on_prepared("benefits.accountable_seat", None), 409),
         {
             let mut sample = plain("benefits.list", json!({}), None);
             sample.prepare = true;
