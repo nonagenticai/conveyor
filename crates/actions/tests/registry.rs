@@ -146,8 +146,9 @@ use serde_json::{Value, json};
 /// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
-/// portfolio. 670 → 674.
-const EXPECTED: [&str; 674] = [
+/// portfolio. **#1258 adds 2 internal**: `andon.state|andon.history` — the scoped cord's current
+/// state and its transitions. 670 → 676.
+const EXPECTED: [&str; 676] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -158,7 +159,9 @@ const EXPECTED: [&str; 674] = [
     "analyse.site",
     "analyse.video",
     "andon.engage",
+    "andon.history",
     "andon.release",
+    "andon.state",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -935,6 +938,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
     // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
     // external stays 25.
+<<<<<<< HEAD
     // T20 U4 (#1169) adds the ten collaboration-layer actions — `collaboration.request|answer|
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
@@ -942,6 +946,13 @@ fn the_registry_is_exactly_the_declared_set() {
     // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
     // was regenerated from this same registry.
     assert_eq!((internal, external), (649, 25));
+=======
+    // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
+    // 635 -> 637 internal; external stays 25.
+    // Measured at the merged head: 662 actions, 637 internal + 25 external. The action dump
+    // was regenerated from this same registry.
+    assert_eq!((internal, external), (637, 25));
+>>>>>>> 15d43a732 (tests: the mirrors and the parity fixture follow the scoped cord (#1258 P5))
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

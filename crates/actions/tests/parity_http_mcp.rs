@@ -3780,11 +3780,15 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "andon.release" => {
             // Releasing needs a pulled cord, so each round starts engaged at version 1.
             scoped(pg, ctx, async |conn| {
+                // 0123 replaced the tenant-only primary key with the scoped unique index
+                // (`uq_andon_state_scope`, NULLS NOT DISTINCT); the arbiter names the whole
+                // scope so the tenant row's NULL `scope_id` still collides with itself.
                 sqlx::query(
                     "INSERT INTO andon_state
-                         (tenant_id, engaged, engaged_by, engaged_at, reason, version)
-                     VALUES ($1, true, $2, now(), 'parity', 1)
-                     ON CONFLICT (tenant_id) DO UPDATE
+                         (tenant_id, scope_kind, scope_id, engaged, engaged_by, engaged_at,
+                          reason, version)
+                     VALUES ($1, 'tenant', NULL, true, $2, now(), 'parity', 1)
+                     ON CONFLICT (tenant_id, scope_kind, scope_id) DO UPDATE
                         SET engaged = true, engaged_by = excluded.engaged_by,
                             engaged_at = now(), released_at = NULL,
                             reason = excluded.reason, version = 1",
@@ -6987,6 +6991,18 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         {
             let mut sample = plain("andon.release", json!({}), None);
             sample.prepare = true;
+            sample
+        },
+        // The scoped cord's reads (#1258): after the pair above the tenant cord is RELEASED,
+        // so both independent executions read one unchanged state and its transitions.
+        {
+            let mut sample = expecting(plain("andon.state", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
+        {
+            let mut sample = expecting(plain("andon.history", json!({}), None), 200);
+            sample.deterministic = true;
             sample
         },
         // ── S17's benchmark surface ─────────────────────────────────────────────────────────
