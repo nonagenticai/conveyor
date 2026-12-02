@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "675245e6f8bc5abe8b3147f5b2fef791af2e5695",
+    "git_sha": "ff17be3f2a81c403f73fcc58eb4a9445d1498f74",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 660,
-    "attrs": 632,
+    "actions": 664,
+    "attrs": 636,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "8ec38c122d52e90fd4c9a3de701697037f358507b184169f8555c09218c02c5a",
-    "actions_json_sha256": "45d0af3f9f5a1815d3e0c8e8918c05e1de38be02706292cec3939b2c990ae9c9",
+    "actions_sha256": "cf0d20ebd10787448f67688d8bcabc0a74645b197d8bc61cd0f31896a8bcc133",
+    "actions_json_sha256": "e6c65d6d4eb39327c88ef0f0c2e5a5ca291f5842d88e9138248a539f89d15ff4",
     "scope_map_entries": 76
   },
   "routes": [
@@ -6752,6 +6752,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolios.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolios.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolios.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "portfolios.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
       ],
       "metadata_complete": true,
       "status": "absent"
