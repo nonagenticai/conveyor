@@ -17,6 +17,13 @@ crate-type = ["cdylib", "rlib"]
 # dependency, not the renderer's — the native tests parse `data/building.json` with them.
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The ECS derive macros (`#[derive(Resource)]`, `#[derive(Component)]`) expand to
+# `bevy_ecs::…`, resolved by reading THIS manifest's `[dependencies]`/`[dev-dependencies]`
+# only — and `bevy` itself is a wasm-target dependency here, so without this entry the macro
+# cannot see it and the wasm build fails with "cannot find module or crate `bevy_ecs`"
+# (measured: bevy run 46918324835). `default-features = false` keeps this entry from adding
+# features bevy did not enable; bevy's own `std`/`bevy_reflect` features set the real set.
+bevy_ecs = { version = "=0.20.1", default-features = false }
 
 # The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
 # native half of this crate is `model`. Exact pin; the feature set was resolved against the
