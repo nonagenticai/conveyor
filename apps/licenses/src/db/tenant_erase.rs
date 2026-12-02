@@ -196,6 +196,19 @@ pub async fn erase(pool: &PgPool, tenant_id: Uuid) -> Result<EraseCounts, sqlx::
     .await?
     .rows_affected() as i64;
 
+    // A subject survives while any OTHER tenant still holds one of its licences. It must not
+    // keep pointing at the erased tenant: fk_subject_tenant is RESTRICT, and a subject shared
+    // across tenants has no single tenant. Clear it after the archived licences are gone and
+    // before the tenant row, in the same transaction.
+    sqlx::query(
+        "UPDATE subject SET tenant_id = NULL \
+         WHERE tenant_id = $1 \
+           AND EXISTS (SELECT 1 FROM license l WHERE l.subject_id = subject.id)",
+    )
+    .bind(tenant_id)
+    .execute(&mut *tx)
+    .await?;
+
     sqlx::query("DELETE FROM tenants WHERE id = $1")
         .bind(tenant_id)
         .execute(&mut *tx)

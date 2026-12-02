@@ -369,6 +369,16 @@ async fn the_execute_destroys_every_row_and_replays_idempotently() {
         .await
         .expect("subjects");
     assert_eq!(subjects, 1, "only the shared subject survives");
+    let shared_tenant: Option<Uuid> =
+        sqlx::query_scalar("SELECT tenant_id FROM subject WHERE id = $1")
+            .bind(SUBJECT_SHARED)
+            .fetch_one(&db.pool)
+            .await
+            .expect("shared subject");
+    assert_eq!(
+        shared_tenant, None,
+        "the shared subject must not keep pointing at the erased tenant"
+    );
     let shared_survives: i64 = sqlx::query_scalar("SELECT count(*) FROM license WHERE id = $1")
         .bind(L_LIVE_ELSEWHERE)
         .fetch_one(&db.pool)
