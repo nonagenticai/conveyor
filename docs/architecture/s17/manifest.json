@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S17",
+  "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+  "order": 8,
+  "sources": [
+    "docs/plans/slices/S17-benchmark-harness.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 3 D24, § 5.1, § 5.2, § 5.7, § 6, § 8 S17"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}

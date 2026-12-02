@@ -1,0 +1,3 @@
+# View S17 — Business capability map
+
+Action `model_views.create` (archimate_view) in model 01a233aa-2c96-7673-8882-75d877d7e2d0. Source docs/architecture/s17/models/b_hld.archimate.json.

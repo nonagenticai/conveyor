@@ -21,6 +21,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
 use serde_json::{Value, json};
+use tower::ServiceExt;
 use uuid::Uuid;
 
 /// A scripted `completions.create` answer queue.
@@ -42,9 +43,27 @@ type ModelState = (
     Arc<AtomicUsize>,
 );
 
+/// The accept errors that mean "this one connection was lost", not "the listener is gone": a
+/// connection aborted before `accept` returned (ECONNABORTED), a signal delivered mid-accept
+/// (EINTR), and the process at its file-descriptor limit (EMFILE/ENFILE — errno 24/23 on Linux
+/// and macOS alike). Anything else ends the loop and is reported on stderr.
+fn transient_accept_error(err: &std::io::Error) -> bool {
+    matches!(
+        err.kind(),
+        std::io::ErrorKind::ConnectionAborted | std::io::ErrorKind::Interrupted
+    ) || matches!(err.raw_os_error(), Some(24) | Some(23))
+}
+
 impl Model {
     /// Start the stub on an ephemeral port.
     pub async fn start() -> Model {
+        // gh #476: the client-side transport error is logged at WARN by `invoke.rs`; without a
+        // subscriber the error text is lost and the cause cannot be proven. `with_test_writer`
+        // keeps it in the test's captured output, so a failing run shows the reqwest error.
+        let _ = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::WARN)
+            .with_test_writer()
+            .try_init();
         let queue: Arc<Mutex<VecDeque<Value>>> = Arc::new(Mutex::new(VecDeque::new()));
         let hits = Arc::new(AtomicUsize::new(0));
         let failures = Arc::new(AtomicUsize::new(0));
@@ -71,7 +90,40 @@ impl Model {
                 ready
                     .send(listener.local_addr().expect("model stub addr"))
                     .expect("report the stub address");
-                let _ = axum::serve(listener, app).await;
+                // gh #476: `axum::serve` returns on ANY accept error, which drops the listener and
+                // turns every later model call into a transport error — measured 5/69 serial runs
+                // failing fast with `502 action-upstream-unreachable` after /health had passed. A
+                // connection aborted before `accept` returned, a signal delivered mid-accept, or
+                // the process at its fd limit are all transient; only they are retried.
+                loop {
+                    match listener.accept().await {
+                        Ok((stream, _peer)) => {
+                            let app = app.clone();
+                            tokio::spawn(async move {
+                                let io = hyper_util::rt::TokioIo::new(stream);
+                                let service = hyper::service::service_fn(move |request| {
+                                    let app = app.clone();
+                                    async move { app.oneshot(request).await }
+                                });
+                                if let Err(err) = hyper::server::conn::http1::Builder::new()
+                                    .serve_connection(io, service)
+                                    .await
+                                {
+                                    // This one connection ended (client hang-up, bad request);
+                                    // the listener is unaffected.
+                                    eprintln!("model stub: connection ended: {err}");
+                                }
+                            });
+                        }
+                        Err(err) if transient_accept_error(&err) => {
+                            eprintln!("model stub: transient accept error: {err}");
+                        }
+                        Err(err) => {
+                            eprintln!("model stub: accept loop ended: {err}");
+                            break;
+                        }
+                    }
+                }
             });
         });
         let addr = address.recv().expect("the stub address");
@@ -150,7 +202,10 @@ impl Model {
 // drop would only detach it, which is what we want). Aborting a std thread is not possible, and
 // the harness never needs the thread stopped mid-test.
 
-async fn answer(State((queue, hits, failures)): State<ModelState>) -> Response {
+async fn answer(
+    State((queue, hits, failures)): State<ModelState>,
+    _request: axum::body::Bytes,
+) -> Response {
     hits.fetch_add(1, Ordering::SeqCst);
     if failures.load(Ordering::SeqCst) > 0 {
         failures.fetch_sub(1, Ordering::SeqCst);

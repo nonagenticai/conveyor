@@ -2131,6 +2131,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "message_thread",
+          "kind": "foreign_key"
+        },
+        {
           "to": "position",
           "kind": "foreign_key"
         }

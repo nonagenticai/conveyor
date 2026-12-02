@@ -1195,6 +1195,17 @@ const SNAPSHOT = {
           unproven: 0,
           inconsistent: 0,
         },
+        // #1191: a work package the app knows (the progress map is its own predicate) but whose
+        // spec is not authored — its page must state the DoR refusal, not an empty panel.
+        "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 0, total: 0 },
+          unproven: 0,
+          inconsistent: 0,
+        },
       },
     },
     boards: [
@@ -1244,6 +1255,38 @@ const SNAPSHOT = {
         created_at: "2026-11-13T00:00:00Z",
         list_changed_at: "2026-11-14T00:00:00Z",
         archived_at: null,
+        // #1191: the card's own §5.8 spec, published by the snapshot exactly as
+        // `cards.spec_get` returns it — the story, the parsed scenarios with their @verify ids,
+        // the INVEST Definition of Ready and the derived DoD.
+        spec: {
+          story: {
+            persona: "a programme owner",
+            action: "read the work package's spec",
+            benefit: "the public record shows the delivery standard at the work-package level",
+          },
+          feature:
+            "Feature: the published spec\n\n  @verify=SPEC.1\n  Scenario: the spec is published\n    Given a card with a spec\n    When its work-package page renders\n    Then the four artefacts are shown\n",
+          dor: {
+            independent: { met: true, evidence: "no dependency; the files are this unit's alone" },
+            negotiable: { met: true, evidence: "the panel layout settles at delivery" },
+            valuable: { met: true, evidence: "the named gap is the missing card spec" },
+            estimable: { met: true, evidence: "the baseline and every file are named" },
+            small: { met: true, evidence: "one card, one projection" },
+            testable: { met: true, evidence: "@verify=SPEC.1" },
+          },
+          scenarios: [
+            {
+              key: "the-spec-is-published",
+              name: "the spec is published",
+              given: ["a card with a spec"],
+              when: ["its work-package page renders"],
+              then: ["the four artefacts are shown"],
+              verify: "SPEC.1",
+            },
+          ],
+          dod: [{ scenario: "the-spec-is-published", verified: false, evidence: [] }],
+          version: 1,
+        },
       },
       {
         id: "77777777-7777-7777-8777-777777777771",
@@ -1312,6 +1355,19 @@ const SNAPSHOT = {
         rework_key: "wbs_absent:tranche-9",
         rule: "wbs_absent",
         severity: "P1",
+      },
+      // #1191: a work package with no authored spec (the app's progress map lists it, so it IS
+      // a work package) — its page states the DoR refusal.
+      {
+        id: "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa",
+        board_id: "44444444-4444-7444-8444-444444444444",
+        list_id: "55555555-5555-7555-8555-555555555551",
+        card_type_id: "ct-delivery",
+        name: "Work package Beta",
+        parent_card_id: null,
+        created_at: "2026-11-18T00:00:00Z",
+        list_changed_at: "2026-11-18T00:00:00Z",
+        archived_at: null,
       },
       // #528: an archived root card — a closed project's completed work stays visible.
       {
@@ -4024,6 +4080,47 @@ function readBody(req, done) {
       assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
       assert.match(packageText, /attempts \(keys\)/i, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
+      // #1191: the card's own §5.8 spec renders as the four artefacts — the story, the parsed
+      // scenario with its @verify id and steps, the six INVEST rows and the per-scenario DoD.
+      assert.equal(
+        await page.locator("#main .exec.spec").count(),
+        1,
+        "the work-package page carries its spec panel",
+      );
+      const specText = await page.locator("#main .exec.spec").first().innerText();
+      // `.exec-title` is uppercased by CSS, so the rendered text is case-insensitive here.
+      assert.match(
+        specText,
+        /work package spec · spec_v2 §5\.8/i,
+        "the panel names the standard",
+      );
+      assert.match(
+        specText,
+        /As a programme owner, I want read the work package's spec, so that the public record shows the delivery standard/,
+        "the user story renders with all three clauses",
+      );
+      assert.match(specText, /@verify=SPEC\.1/, "the scenario carries its @verify id");
+      assert.match(specText, /the-spec-is-published/, "the scenario's stable key renders");
+      assert.match(specText, /Definition of Ready · INVEST/i, "the INVEST table renders");
+      for (const criterion of [
+        "Independent",
+        "Negotiable",
+        "Valuable",
+        "Estimable",
+        "Small",
+        "Testable",
+      ]) {
+        assert.ok(
+          specText.toLowerCase().includes(criterion.toLowerCase()),
+          `the INVEST row for ${criterion} renders`,
+        );
+      }
+      assert.match(specText, /Definition of Done · per scenario/i, "the per-scenario DoD renders");
+      assert.match(
+        specText,
+        /no approved card_done evidence/,
+        "an unverified scenario's DoD row is honest",
+      );
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
       assert.match(cardStandards, /evidence · Evidence card/, "L4 carries the card's evidence artefact");
@@ -4139,6 +4236,31 @@ function readBody(req, done) {
         wrongSubjectText,
         /Publish the tranche-4 WBS/,
         "another subject's package title is never shown",
+      );
+      // #1191: the card is not in the app's work-package progress map, so the DoR refusal is
+      // never stated on a card the standard does not govern.
+      assert.equal(
+        await page.locator("#main .exec.spec").count(),
+        0,
+        "a card outside the work-package set states no DoR refusal",
+      );
+      // #1191: a work package with no authored spec states the refusal — no empty panel, and
+      // the typed 422 the app would return.
+      await page.goto(
+        `http://127.0.0.1:${snapshotServer.port}/studio.html#projects/22222222-2222-7222-8222-222222222222/wp/aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa`,
+      );
+      await page.waitForSelector(".page");
+      await page.waitForTimeout(300);
+      const noSpecPanel = await page.locator("#main .exec.spec").first().innerText();
+      assert.match(
+        noSpecPanel,
+        /No work_package_spec is authored for this card/,
+        "a work package without a spec says so",
+      );
+      assert.match(
+        noSpecPanel,
+        /422 work_package_dor_unmet/,
+        "the refusal the app would return is named",
       );
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });

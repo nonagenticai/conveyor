@@ -33,11 +33,12 @@ use super::render;
 /// CR-WALK-001 / ADR 0024), again at the #526 merge, where the lane's SPEC V2 edits and
 /// D68's met in `docs/SPEC_V2.md`, again for D69 (§5.8, the delivery-item standard), again
 /// for T20 (§4.7 and D70–D76, owner 2026-11-30), and again for the 2026-11-30 owner direction
-/// on §5.8 (the run/attempt binding and the public artefact record). The Lean model
+/// on §5.8 (the run/attempt binding and the public artefact record), and again at the #1169
+/// merge (§4.7/§10.3, the U4 data layer). The Lean model
 /// (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin, not a model edit:
 /// certificates stored under the previous digest remain valid against the model they were
 /// proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "5c6a0c625bd45c0ab06c9c36c38ba224fbd1abb0273031af5769af43c3f188b1";
+pub const SPEC_V2_SHA256: &str = "9b7d630ee72db960dfac7c4d0c462423a37c7c3be31a8042f05cf756ff9c2614";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

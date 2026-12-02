@@ -17,22 +17,30 @@ review_date: 2026-12-03
 > W2b (the client) and W2c (tests and CI); W0 is amended to host-rooted `walk` paths. R-WALK-4 is
 > closed, R-WALK-6..9 are added, and the identity is owned delivery work.
 
+> **Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).** Two permanent UIs and the nine-floor
+> building: W7 becomes the completeness gate, P7 adds B1–B6, the charter's mandate and success
+> measures change, and the closure no longer waits on a primacy decision.
+
 ## Charter
 
-**Mandate.** The owner's 2026-11-27 direction (CR-WALK-001, ADR 0024): the Gemba Walk is a second,
-game-style client of the same conveyor service, served at `https://game.nonagentic.ai` with its own
-public Keycloak client `conveyor-game`, read/write at parity with `apps/web`. It is a candidate
-primary UI; `apps/web` stays normative until the owner grants primacy.
+**Mandate.** The owner's directions of 2026-11-27 (CR-WALK-001, ADR 0024) and 2026-12-01 (CR-WALK-002,
+ADR 0025/0026): the Gemba Walk is a permanent second UI of the same conveyor service, served at
+`https://game.nonagentic.ai` with its own public Keycloak client `conveyor-game`, read/write at
+parity with `apps/web`, set in a nine-level building with role assumption and the andon cord.
+`apps/web` stays the operator UI; neither client is retired.
 
 **Scope.** The five wings (G0, S1–S4), the route and action census, the retained V1 surfaces, the
-game-host dispatch and boundary, the parity instrument and the P6 gate. Excluded: a second backend,
-a second database, a separate realm, and the operator surfaces on the game host.
+game-host dispatch and boundary, the parity instrument, the completeness gate, and P7 (the nine-floor
+building, roles, andon, basements, presence gated, the 3D adapter). Excluded: a second backend, a
+second database, a separate realm, the operator surfaces on the game host, and any primacy claim.
 
-**Objectives.** Every retained route and action reachable and verified; the accessibility and
-performance budgets met; one image serving both hosts; the closure evidence on the record.
+**Objectives.** Every retained route and action reachable and verified; the building map covers
+every route; the accessibility and performance budgets met; one image serving both hosts; the
+closure evidence on the record.
 
-**Success measures.** The P6 gate green at the recorded census; the deployed full matrix green; the
-a11y and performance records met; the owner's primacy decision recorded.
+**Success measures.** The completeness gate green at the recorded census; the deployed full matrix
+green; the a11y and performance records met; the owner's acceptance of the game UI recorded; the P7
+building gates green.
 
 **Roles.** SRO (owner), programme manager (plan and records), programme architect (ADRs and
 Phase-G), delivery sessions (build), the Architecture Board (compliance), the BCM (benefits). The
@@ -58,12 +66,19 @@ PR; the client consumes existing actions and invents no state.
 | W4 | Write parity and gates | P3 | S1–S3 | contract tests per write | done 2026-11-27 (#814/#877, #815/#874, #816/#880) |
 | W5 | Retained V1 surfaces | P4 | S4 | every retained route and spec | planned |
 | W6 | Slice-dependent surfaces and gate audit | P5 | S4 | the gate audit matches `apps/web` | planned |
-| W7 | P6 parity gate and the primacy runbook | P6 | programme-manager + owner | instrument green; a11y/perf; the owner's decision | planned |
+| W7 | P6 completeness gate and the two-client model | P6 | programme-manager + owner | instrument green; a11y/perf; the building map; the owner's acceptance | planned |
 | W8 | Hardening and the closure evidence | P6 | delivery (S4) | the closure review | planned |
+| B1 | The nine-floor world: floors, stairs, lifts, the Kata tower, per-floor load/unload | P7 | delivery | `stairs_connect_only_adjacent_floors`, `lift_stops_all_levels`, `floor_unloads_when_left` | planned |
+| B2 | Role assumption: the tenant's catalogue, the avatar and default floor; no authority change | P7 | delivery | `role_assumption_changes_no_authority` | planned |
+| B3 | The andon cord: `andon.engage`/`andon.release` through the sheet, the mirror rendered | P7 | delivery | `andon_engage_is_a_call_not_a_mirror_write`, `andon_release_refused_for_machine` | planned |
+| B4 | The basements: application intelligence live; cluster and hardware honest gates | P7 | delivery | the rooms render the gate; no invented read | planned |
+| B5 | Presence: the gated stream and other players; absent until the backend exists | P7 | delivery | the absence is explicit; no fabricated crowd | planned |
+| B6 | The 3D adapter and the ADR 0026 nine-floor spike | P7 | programme-architect + delivery | the spike record; ADR 0026 accepted | planned |
 
 The WBS is the build order; the issue split is by file ownership: G0 = W0–W2 (with W2a–W2c),
 S1–S3 = W3–W4 by wing, S4 = W5–W8. The five build issues are created only after the inception set is published
-(#792); the split is the written exception approved for this plan.
+(#792); the split is the written exception approved for this plan. The P7 packages B1–B6 are new
+issues created after the completeness gate; they are not part of the five-issue split.
 
 ## Acceptance
 
@@ -84,9 +99,9 @@ through the engine.
 
 | Field | Value |
 |---|---|
-| Scope | the 52 `apps/web` route patterns, the 43 screens, the 46 specs and the 598 actions frozen in the 2026-11-27 census; the seven wings; the retained V1 surfaces; the game-host dispatch and boundary; the instrument; the P6 gate |
-| Schedule | stage order and gates, not calendar dates: P0 (census, spike, ADR 0022) → P1 (foundation + Portfolio) → P2 (reads) → P3 (writes) → P4 (V1) → P5 (slice-dependent) → P6 (gate). Each stage starts only when the previous gate is green. |
-| Cost | five build issues (G0 + S1–S4) plus the inception issue #792; one static tree, one browser suite, one instrument, one public Keycloak client and one host route. No new runtime or service cost. No token-spend KPI (owner decision 2026-11-25). |
+| Scope | the `apps/web` route patterns, screens, specs and the actions frozen in the census; the nine-floor building map (SPEC §4.1); the retained V1 surfaces; the game-host dispatch and boundary; the instrument; the completeness gate; P7 |
+| Schedule | stage order and gates, not calendar dates: P0 (census, spike, ADR 0022) → P1 (foundation + Portfolio) → P2 (reads) → P3 (writes) → P4 (V1) → P5 (slice-dependent) → P6 (completeness) → P7 (the nine-floor building). Each stage starts only when the previous gate is green. |
+| Cost | five build issues (G0 + S1–S4) plus the inception issue #792, then P7's B1–B6; one static tree, one browser suite, one instrument, one public Keycloak client and one host route, one 3D adapter and its spike. No new runtime or service cost. No token-spend KPI (owner decision 2026-11-25). |
 | Approval | this baseline is approved with the inception set; a scope change is a change request (§Change control), never a silent edit |
 
 The baseline is re-measured only by a signed commit that states what changed; the census is the
@@ -100,7 +115,9 @@ frozen comparator, not a live manifest.
 |---|---|---|---|---|---|
 | R-WALK-1 | parity theatre: a client that looks finished while destinations/actions are omitted | programme architect | low | census + instrument + per-destination specs; no credit without a spec | each stage gate |
 | R-WALK-2 | two clients drift; a contract change lands in one | programme architect | medium | one census; behavioural trace parity; a contract test per write | every contract change |
-| R-WALK-3 | the engine misses bundle/startup/accessibility budgets | platform lead | low | canvas baseline; the P0 spike; ADR 0022 | P0 |
+| R-WALK-3 | the 3D renderer misses bundle/startup/frame/accessibility budgets | platform lead | low | the canvas baseline stays; the nine-floor spike; ADR 0026 | P7 |
+| R-WALK-10 | the nine-floor scene exceeds the per-floor entity budget | programme architect | low | per-floor load/unload; the spike sets the renderer budget | P7 |
+| R-WALK-11 | presence, strategy and cluster/hardware reads have no backend | programme architect | medium | honest gates; the next-session inventory names the need | every building issue |
 | R-WALK-4 | **closed 2026-11-27** — the OIDC client is delivered (`conveyor-game`), not external | owner/ops | — | CR-WALK-001; the admin-API read-back | closed |
 | R-WALK-6 | the game host leaks an operator surface (`/mcp`, `/design`, the operator index) | programme architect | low | a router-level host gate, a host-aware dispatch, `app()` matrix tests, live 404 probes | G0 and every serving change |
 | R-WALK-7 | the `azp` allowlist widens the replay guard, or the game id is defaulted from the audience | platform lead | low | exactly two first-party ids; an explicit optional field; acceptance and rejection tests | every auth change |
@@ -195,12 +212,13 @@ absent.
 
 ## Closure review
 
-The project closes only on the P6 gate, not on "the UI looks finished": the instrument green with
-no open exemption; every destination `verified`; the named flows round-trip; a11y and performance
-met; the owner's primacy decision recorded (or the walk recorded as an alternative client); the
+The project closes only on the completeness gate and the P7 gates, not on "the UI looks finished":
+the instrument green with no open exemption; every destination `verified`; the named flows
+round-trip; a11y and performance met; the building map covers every route; the owner's acceptance of
+the game UI recorded; the P7 building gates green (including ADR 0026's renderer selection); the
 delivery contract's compliance review at one level; the benefit profile's post-measurement recorded
-or `unmeasured`. A closed project updates the slice's coverage row and the programme register; a
-retirement of `apps/web` is a separate, later decision.
+or `unmeasured`. A closed project updates the slice's coverage row and the programme register; no
+client is retired, and a retirement would be a separate, later decision.
 
 ## Links
 
@@ -211,7 +229,9 @@ retirement of `apps/web` is a separate, later decision.
 - SoAW: `06-statement-of-architecture-work.md`
 - Plan: `docs/plans/GEMBA-WALK.md` §7–§8, §11
 - ADR 0024: `docs/decisions/0024-gemba-walk-host-and-identity.md`
-- Change request: `08-change-request-001-host-and-identity.md`
+- ADR 0025: `docs/decisions/0025-two-client-uis.md` · ADR 0026: `docs/decisions/0026-nine-floor-renderer.md`
+- Change requests: `08-change-request-001-host-and-identity.md`,
+  `10-change-request-002-nine-floor-building.md`
 - Templates: `seed/output-standard.json` (`project-wbs`, `project-baseline`, `project-registers`, `change-control`, `evidence`, `closure-review`)
 
 ## Evidence
@@ -234,7 +254,7 @@ budgets met.
 | P2.2 | The audit's gaps are owned follow-ons | `sed -n '/## 6. Findings/,/## 7/p' docs/evidence/walk-gate-audit.md` | F2 (seven board write verbs) → #912; F3 (`/knowledge/sources`) → #910; F1 recorded as a non-goal | `8430123a7` |
 | P3.1 | The P6 parity gate | `cd apps/walk && npx playwright test && python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 --report test-results/walk-report.json` | wired in `.github/workflows/walk.yml`; the verdict is the PR's `walk` job | not measured |
 | P3.2 | The a11y and performance budgets | the commands in `docs/evidence/walk-a11y.md` and `docs/evidence/walk-perf.md` | met — soak 1.059× over 702 visits (warm baseline); shell 36.2 KB; frames p95 16.7 ms | not measured |
-| P3.3 | The P6 primacy runbook | `grep -n '^## 14\.' docs/plans/GEMBA-WALK.md` | present — §14 with 14.1–14.5: the gate, the evidence pack, both answers, roles | not measured |
+| P3.3 | The two-client operating model | `grep -n '^## 14\.' docs/plans/GEMBA-WALK.md` | present — §14 with 14.1–14.5: the completeness gate, the evidence pack, each client's release, rollback, roles | not measured |
 | P4.1 | The closure review is decided by a distinct seat | — | open — the requester cannot approve; an independent reviewer's decision closes it | — |
 | P4.2 | GW-A8 and GW-A9 are published and read back hash-equal | — | open — the live publish closes it | — |
 
