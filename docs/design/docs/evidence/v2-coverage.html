@@ -37,7 +37,7 @@
 <tr>
 <td><code>exists</code></td>
 <td>the real route and its Playwright spec exist</td>
-<td>71</td>
+<td>73</td>
 </tr>
 <tr>
 <td><code>extend</code></td>
@@ -47,7 +47,7 @@
 <tr>
 <td><code>new</code></td>
 <td>neither the route nor an ancestor exists</td>
-<td>3</td>
+<td>1</td>
 </tr>
 </tbody>
 </table>
@@ -445,8 +445,8 @@
 <td>§10.4</td>
 <td>actions</td>
 <td>collaboration</td>
-<td><code>new</code></td>
-<td>actions: collaboration.* absent</td>
+<td><code>exists</code></td>
+<td>actions: collaboration.* found (collaboration.answer, collaboration.list, collaboration.request)</td>
 </tr>
 <tr>
 <td><code>actions:messages</code></td>
@@ -454,15 +454,15 @@
 <td>actions</td>
 <td>messages</td>
 <td><code>exists</code></td>
-<td>actions: messages.* found (messages.send)</td>
+<td>actions: messages.* found (messages.list, messages.open_thread, messages.post…)</td>
 </tr>
 <tr>
 <td><code>actions:queues</code></td>
 <td>§10.4</td>
 <td>actions</td>
 <td>queues</td>
-<td><code>new</code></td>
-<td>actions: queues.* absent</td>
+<td><code>exists</code></td>
+<td>actions: queues.* found (queues.position, queues.team, queues.working_set)</td>
 </tr>
 <tr>
 <td><code>actions:procedures</code></td>

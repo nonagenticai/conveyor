@@ -42,7 +42,7 @@ pub struct PositionOut {
     pub id: Uuid,
     /// `line | change`.
     pub chain: String,
-    /// `tenant | department | programme | project | work_package | capability`.
+    /// `tenant | department | portfolio | programme | project | work_package | capability`.
     pub scope_kind: String,
     /// The scope row; absent for the tenant seat.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -108,7 +108,7 @@ pub struct PositionCreateIn {
     /// `line` (tenant → department → job) or `change` (tenant → programme → project → work
     /// package).
     pub chain: String,
-    /// `tenant | department | programme | project | work_package | capability`.
+    /// `tenant | department | portfolio | programme | project | work_package | capability`.
     pub scope_kind: String,
     /// The scope row the seat serves; absent only for a tenant seat.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -192,7 +192,7 @@ pub struct PositionListIn {
 /// `positions.chart` — the graph at one scope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ChartIn {
-    /// `tenant | department | programme | project | work_package | capability`.
+    /// `tenant | department | portfolio | programme | project | work_package | capability`.
     pub scope_kind: String,
     /// The scope row; absent only for the tenant chart.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -299,6 +299,7 @@ async fn positions_create(
             chain,
             scope_kind: input.scope_kind.trim().to_owned(),
             department_id: scope.department_id,
+            portfolio_id: scope.portfolio_id,
             programme_id: scope.programme_id,
             project_id: scope.project_id,
             work_package_id: scope.work_package_id,
@@ -682,6 +683,7 @@ async fn positions_revoke_delegation(
 #[derive(Clone, Copy, Debug, Default)]
 struct ScopeColumns {
     department_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     programme_id: Option<Uuid>,
     project_id: Option<Uuid>,
     work_package_id: Option<Uuid>,
@@ -703,6 +705,7 @@ impl ScopeColumns {
                 }
             }
             "department" => columns.department_id = Some(required_scope(scope_id)?),
+            "portfolio" => columns.portfolio_id = Some(required_scope(scope_id)?),
             "programme" => columns.programme_id = Some(required_scope(scope_id)?),
             "project" => columns.project_id = Some(required_scope(scope_id)?),
             "work_package" => columns.work_package_id = Some(required_scope(scope_id)?),
@@ -711,7 +714,8 @@ impl ScopeColumns {
                 return Err(invalid(
                     "scope_kind",
                     "invalid_value",
-                    "must be tenant, department, programme, project, work_package or capability",
+                    "must be tenant, department, portfolio, programme, project, work_package or \
+                     capability",
                 ));
             }
         }

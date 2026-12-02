@@ -16,7 +16,9 @@ use serde_json::json;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
-use crate::models::{BoardView, CardOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport};
+use crate::models::{
+    BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
+};
 use crate::state::AppCtx;
 
 /// One project's 30-day inference spend, as the ledger grouped it.
@@ -32,6 +34,7 @@ struct Spend {
 struct PortfolioData {
     projects: Vec<ProjectOut>,
     programmes: Vec<ProgrammeOut>,
+    portfolios: Vec<PortfolioOut>,
     spend: HashMap<String, Spend>,
 }
 
@@ -124,9 +127,24 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         }
     }
 
+    let mut portfolios = Vec::new();
+    if ctx.has_action("portfolios.list")
+        && let Ok(invocation) = client
+            .invoke(
+                "portfolios.list",
+                json!({ "limit": 200 }),
+                InvokeOptions::default(),
+            )
+            .await
+        && let Ok(parsed) = page::<PortfolioOut>(invocation.output, "portfolios")
+    {
+        portfolios = parsed.items;
+    }
+
     Ok(PortfolioData {
         projects,
         programmes,
+        portfolios,
         spend,
     })
 }
@@ -279,17 +297,29 @@ fn PortfolioBody(
     let mut projects = data.projects;
     projects.sort_by(|left, right| left.key.cmp(&right.key));
     let programmes = data.programmes;
+    let portfolios = data.portfolios;
     let spend = data.spend;
     let in_flight = projects
         .iter()
         .filter(|project| matches!(project.status.as_str(), "active" | "draft" | "paused"))
         .count();
     let programme_name = |project: &ProjectOut| -> String {
+        match project.programme_id.as_ref() {
+            // D78: a project with no programme is a solo project of its portfolio.
+            None => "solo".to_owned(),
+            Some(id) => programmes
+                .iter()
+                .find(|programme| &programme.id == id)
+                .map(|programme| programme.name.clone())
+                .unwrap_or_else(|| "—".to_owned()),
+        }
+    };
+    let portfolio_name = |project: &ProjectOut| -> String {
         project
-            .programme_id
+            .portfolio_id
             .as_ref()
-            .and_then(|id| programmes.iter().find(|programme| &programme.id == id))
-            .map(|programme| programme.name.clone())
+            .and_then(|id| portfolios.iter().find(|portfolio| &portfolio.id == id))
+            .map(|portfolio| portfolio.name.clone())
             .unwrap_or_else(|| "—".to_owned())
     };
     let programme_count = |id: &str| {
@@ -300,6 +330,7 @@ fn PortfolioBody(
     };
     let project_rows = projects.clone();
     let programme_rows = programmes.clone();
+    let portfolio_rows = portfolios.clone();
     let detail_retry = Callback::new(move |_| detail.refetch());
 
     view! {
@@ -308,16 +339,44 @@ fn PortfolioBody(
             <Tile label="In flight".to_owned() value=fmt_int(in_flight as i64) detail="active · draft · paused".to_owned()/>
             <Tile label="Programmes".to_owned() value=fmt_int(programmes.len() as i64) detail="tenant rows".to_owned()/>
         </div>
-        <h2 id="l1">"L1 · Portfolio"</h2>
-        {if project_rows.is_empty() {
-            view! { <Empty message="No projects in this tenant yet.".to_owned()/> }.into_any()
+        <h2 id="portfolios">"Portfolios"</h2>
+        {if portfolio_rows.is_empty() {
+            view! { <Empty message="No first-class portfolios in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {
                 <table class="table">
                     <thead>
                         <tr>
+                            <th>"Key"</th><th>"Name"</th><th>"Status"</th><th>"Owner"</th><th>"Version"</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {portfolio_rows.into_iter().map(|portfolio| {
+                            let owner = portfolio.owner_user_id.unwrap_or_else(|| "—".to_owned());
+                            view! {
+                                <tr>
+                                    <td class="mono">{portfolio.key}</td>
+                                    <td>{portfolio.name}</td>
+                                    <td><StatusPill status=portfolio.status/></td>
+                                    <td class="mono">{owner}</td>
+                                    <td>{fmt_int(portfolio.version)}</td>
+                                </tr>
+                            }
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+        <h2 id="l1">"L1 · Portfolio"</h2>
+        {if project_rows.is_empty() {
+            view! { <Empty message="No projects in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" id="l1-projects">
+                    <thead>
+                        <tr>
                             <th>"Key"</th><th>"Project"</th><th>"Status"</th><th>"Programme"</th>
-                            <th>"Plan"</th><th>"Spend (30d)"</th><th></th>
+                            <th>"Portfolio"</th><th>"Plan"</th><th>"Spend (30d)"</th><th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -326,12 +385,14 @@ fn PortfolioBody(
                             let plan = plan_label(&project);
                             let (amount, note) = spend_label(spend.get(&project.id));
                             let programme = programme_name(&project);
+                            let portfolio = portfolio_name(&project);
                             view! {
                                 <tr data-project-id=project.id.clone()>
                                     <td class="mono">{project.key.clone()}</td>
                                     <td>{project.name.clone()}</td>
                                     <td><StatusPill status=project.status.clone()/></td>
                                     <td>{programme}</td>
+                                    <td>{portfolio}</td>
                                     <td>{plan}</td>
                                     <td>
                                         <span class="mono">{amount}</span>

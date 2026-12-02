@@ -342,6 +342,17 @@ pub async fn create(pool: &PgPool, new: NewTenant<'_>) -> Result<CreatedTenant, 
         return Err(PlatformError::Database(error));
     }
 
+    // Every tenant starts with one first-class portfolio (D78); 0122 backfilled the existing
+    // tenants, and this is the creation path for the ones that come after it.
+    sqlx::query(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, 'default', 'Default portfolio')
+         ON CONFLICT (tenant_id, key) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await?;
+
     // Reuse an existing person by email; only a human may hold a tenant membership.
     let (admin_user_id, created_user) = ensure_human(&mut tx, email, display_name).await?;
 

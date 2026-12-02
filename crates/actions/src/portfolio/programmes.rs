@@ -32,6 +32,7 @@ use super::{
 fn programme_out(record: &ProgrammeRecord) -> ProgrammeOut {
     ProgrammeOut {
         id: record.id.to_string(),
+        portfolio_id: record.portfolio_id.to_string(),
         name: record.name.clone(),
         status: record.status.clone(),
         owner_user_id: record.owner_user_id.map(|id| id.to_string()),
@@ -140,6 +141,7 @@ async fn programmes_create(
             name: name.to_owned(),
             status: trimmed(input.status),
             owner_user_id: input.owner_user_id,
+            portfolio_id: input.portfolio_id,
             shared_config,
         },
     )
@@ -215,6 +217,7 @@ async fn programmes_update(
         name,
         status: trimmed(input.status),
         owner_user_id: input.owner_user_id,
+        portfolio_id: input.portfolio_id,
         shared_config: shared_config_patch(input.shared_config)?,
     };
 

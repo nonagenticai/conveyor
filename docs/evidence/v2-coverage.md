@@ -5,9 +5,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | the real route and its Playwright spec exist | 71 |
+| `exists` | the real route and its Playwright spec exist | 73 |
 | `extend` | a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 2 |
-| `new` | neither the route nor an ancestor exists | 3 |
+| `new` | neither the route nor an ancestor exists | 1 |
 
 ## Rows
 
@@ -60,9 +60,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.chain, positions.chart, positions.close…) |
 | `actions:authority` | §10.4 | actions | authority | `exists` | actions: authority.* found (authority.grant, authority.list, authority.resolve…) |
 | `actions:raci` | §10.4 | actions | raci | `exists` | actions: raci.* found (raci.assign, raci.list, raci.matrix…) |
-| `actions:collaboration` | §10.4 | actions | collaboration | `new` | actions: collaboration.* absent |
-| `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.send) |
-| `actions:queues` | §10.4 | actions | queues | `new` | actions: queues.* absent |
+| `actions:collaboration` | §10.4 | actions | collaboration | `exists` | actions: collaboration.* found (collaboration.answer, collaboration.list, collaboration.request) |
+| `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.list, messages.open_thread, messages.post…) |
+| `actions:queues` | §10.4 | actions | queues | `exists` | actions: queues.* found (queues.position, queues.team, queues.working_set) |
 | `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)<br>actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…) |
 | `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.assets, authoring.draft, authoring.intake…) |
 | `actions:approvals` | §10.4 | actions | approvals | `exists` | actions: approval_policies.* found (approval_policies.get, approval_policies.list, approval_policies.set)<br>actions: approvals.* found (approvals.decide, approvals.list, approvals.request) |

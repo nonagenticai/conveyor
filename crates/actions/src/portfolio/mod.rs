@@ -43,6 +43,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 
 // 2026-11-08: `capabilities`, `deliverables` and `registers` were deleted with migration 0011 — the S00 usage
 // inventory measured their tables at zero, so their 14 actions went too. Programmes and stakeholders stay.
+pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
 pub mod views;

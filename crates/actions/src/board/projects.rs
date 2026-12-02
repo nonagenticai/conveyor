@@ -170,6 +170,7 @@ async fn projects_create(
             // store's `active` default.
             status: input.programme_id.map(|_| "draft".to_owned()),
             programme_id: input.programme_id,
+            portfolio_id: input.portfolio_id,
             project_type_code: input.project_type_code,
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
