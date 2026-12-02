@@ -139,7 +139,10 @@ pub(crate) async fn emit_run_event(
             prev_data: serde_json::Value::Null,
         },
     )
-    .await
+    .await?;
+    // D78 / conveyor#1259 P2: the tenant-wide presence pointer commits or rolls back with the
+    // run event. A non-transition event (`run_step.changed`) is a no-op.
+    super::presence::publish_from_event_tx(conn, ctx.tenant, aggregate_id, event_type).await
 }
 
 /// Re-read the run as its full representation (the row has no `created_at` on [`Run`]).
