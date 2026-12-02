@@ -34,7 +34,7 @@
 <li>The design pack at <code>/design/</code> keeps its role as the public programme site and reviewed reference. The walk is not a pack page and never ships inside <code>/design/</code>.</li>
 </ul>
 <h2 id="2-experience-model">2. Experience model</h2>
-<p><strong>The world is navigation; the sheets are the work.</strong> The canvas renders the building, figures and state; every record, table, form, confirmation and decision is a DOM sheet with ordinary HTML semantics. No capability exists only in the world, and no text entry, table or long-form content is rendered inside the canvas or a game engine.</p>
+<p><strong>The game UI is Bevy-only; the Leptos app is the normal web UI.</strong> The Bevy application renders the building, the figures and the state, and it also renders the work: the record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory (ADR 0027). The Leptos operator app (<code>apps/web</code>) is the normal web UI and the accessible product path. There is no DOM game client or fallback; the JS walk client is the porting source and is retired at parity. No capability exists only in the world.</p>
 <ul>
 <li><strong>The building</strong> — the world is a nine-level building; the strategic → operational levels of the conveyor map top-down (§4.1). Strategic 2 holds the C-level and the strategy artefacts (Business Model Canvas, Operating Model, Go-To-Market); Strategic 1 the senior operations leadership and enterprise architecture; Tactical 2 the senior staff management and the central change machinery (the PMOs and the Kata Office); Tactical 1 the staff groups, programme management and Kata Management; Operations 2 the IT operations groups and the Kanban project organisations; Operations 1 the working groups and the work packages; Basements −1/−2/−3 the conveyor application, cluster and hardware intelligence. Every level below the top is split into an <strong>Operations side</strong> and a <strong>Change Management side</strong>; the Kata tower runs from the Tactical 2 Kata Office down to the basements, where Kata projects act.</li>
 <li><strong>Entrance</strong> — <code>/</code> on the game host is the arrival surface and the lobby on Operations 1: the floor directory, the assumed role, the queues that need a decision, and a fast path to every floor. It is usable with no pointer and no walk. (The no-host development shape serves the same tree at <code>/walk/</code>.)</li>
@@ -229,6 +229,8 @@
   src/world/adapter3d/        the 3D renderer target: WebGL2 scene graph, camera, picking, lifts
   src/world/building/         the nine-floor building graph and the per-floor scene derivation
   src/world/ecs/              the bevy_ecs wasm loader and the FrameView bridge
+  src/world/bevy/             the Bevy game&#39;s wasm loader during the porting-source transition (P8;
+                              the game is `crates/walk-game`, not a DOM client)
   src/destinations/           one module per destination; read views + curated flows
   src/state/                  session store, per-screen stores, per-viewer prefs
   src/a11y/                   focus management, skip link, shortcuts, announcements
@@ -236,6 +238,7 @@
   dev-server.mjs              static + same-origin proxy to :8930
   playwright.config.ts</code></pre>
 <p>Each route file exports an array of <code>{walk, app, room, spec, load}</code> rows, where <code>load</code> is a lazy <code>import()</code> of the destination module; <code>registry.js</code> concatenates the rows in a fixed order. The parent creates all five files as empty arrays, so a delivery sibling adds rows to its own file and never edits a shared one.</p>
+<p>P8 adds the Bevy-only game client: <code>crates/walk-game</code>, a Rust/Bevy workspace member (the world, the UI framework and the 49 destinations) compiled to wasm and loaded by the game host. <code>apps/walk</code> is the porting source and the comparison; it is retired at parity. The Leptos app (<code>apps/web</code>) is the normal web UI and is unchanged. The game and the porting source share the server contract and the parity matrix until retirement, and a change to a contract updates both.</p>
 <p>Dependency rule: <code>destinations</code> may import <code>api</code>, <code>forms</code>, <code>shell</code> and <code>router</code>; <code>shell</code> may import <code>api</code>, <code>router</code>, <code>world/port</code>; <code>world/*</code> imports only <code>world/port</code> and pure helpers. No destination imports another destination. A route file may lazily load only its own wing's destination modules, never another wing's. No engine module fetches, decides or stores authority.</p>
 <p><strong>Shared seams</strong> (parent-owned; siblings consume, never edit):</p>
 <table>
@@ -305,18 +308,19 @@
 <li><code>on(event, handler)</code> — <code>enter-room</code>, <code>enter-floor</code>, <code>select</code>, <code>hover</code>, <code>escape</code>; returns an unsubscribe.</li>
 <li><code>resize()</code>, <code>dispose()</code>.</li>
 </ul>
-<p>The port's producer is the world simulation: <code>crates/walk-world</code> (ADR 0022) emits a <code>FrameView</code> 3D scene list and the adapter draws it. The adapter never mutates the world — it returns input, and <code>setScene</code> carries the scene the simulation derived from the records.</p>
+<p>The port's producer is the world simulation: <code>crates/walk-world</code> (ADR 0022) emits a <code>FrameView</code> 3D scene list and the adapter draws it. The real game UI's primary producer is the Rust/Bevy wasm (ADR 0027); the JS adapters remain the fallback and comparison. The adapter never mutates the world — it returns input, and <code>setScene</code> carries the scene the simulation derived from the records.</p>
 <p>Constraints for every implementation: no text input, no tables, no long-form content; all scene text is a short label duplicated in the DOM; the canvas is labelled and never traps focus; a pure-DOM map/list view exposes the same rooms and records; no network access; no authority.</p>
 <h3 id="63-renderer">6.3 Renderer</h3>
 <p>The <strong>simulation is decided</strong>: <code>bevy_ecs 0.20.1</code> in <code>crates/walk-world</code> (ADR 0022), compiled to <code>wasm32-unknown-unknown</code> and loaded behind the port. The first draft's problem is the renderer, not the simulation.</p>
 <p>The <strong>renderer must be 3D.</strong> The 2026-12-01 direction fixes a nine-floor, first/third-person building; ADR 0023's canvas-2D selection was measured on a six-room flat scene and is superseded in part by ADR 0026. A painter's projection has no depth buffer, and floors, lift shafts and occlusion across nine levels are exactly where it fails.</p>
 <ul>
 <li><strong>Baseline — canvas 2D pseudo-3D</strong> (the delivered draft). Retained as the fallback and the comparison vector; never deleted.</li>
-<li><strong>Recommended — WebGL2 adapter.</strong> The same <code>FrameView</code> drawn through a depth-tested WebGL2 layer (hand-written flat-shaded, or three.js behind the port). It matches the mock's flat-shaded art direction, keeps the bundle small and needs no wasm renderer.</li>
-<li><strong>Measured alternative — Bevy-render wasm</strong> (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code>). It gives PBR, shadows and glTF at a multi-megabyte wasm, long CI builds and a GPU requirement; it renders one canvas while the DOM already owns the work surface.</li>
+<li><strong>Target — the full Bevy UI</strong> (ADR 0027). The real game UI is a Bevy application (<code>bevy_render</code>/<code>bevy_winit</code>/<code>bevy_asset</code> plus the UI framework) compiled to wasm; it hosts the deterministic <code>bevy_ecs</code> simulation and renders the nine-floor world <strong>and</strong> the work surfaces: record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory. There is no DOM game client or fallback: the Leptos app (<code>apps/web</code>) is the accessible product path, and the JS walk client is the porting source and the comparison, retired at parity. The full UI is 75–121 person-weeks (ADR 0027).</li>
+<li><strong>Fallback and comparison — WebGL2 adapter.</strong> The same scene through a depth-tested WebGL2 layer behind the port; it remains the funded path if the Bevy wasm misses the budgets.</li>
+<li><strong>Porting source — the JS walk client.</strong> The 49-destination HTML client is the porting source and the comparison until the Bevy game reaches parity; it is then retired, not kept as a DOM fallback inside the game.</li>
 </ul>
-<p>ADR 0026 records the nine-floor spike and the selection. Until it lands, the canvas adapter remains the shipped renderer and the 3D adapter is the build target.</p>
-<p>The engine rule stands: no <code>bevy_render</code>, <code>bevy_winit</code> or <code>bevy_asset</code> dependency is admitted without ADR 0026 admitting it; the simulation crate stays a simulation.</p>
+<p>ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records the owner direction, the scope and the effort (75–121 person-weeks). Until F-UI0 passes the budgets, the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.</p>
+<p>The engine rule is narrowed, not removed: <code>bevy_render</code>, <code>bevy_winit</code>, <code>bevy_asset</code> and the UI framework are admitted only in <code>crates/walk-game</code>, the sibling crate ADR 0027 defines; the native simulation crate stays a simulation and has none of them.</p>
 <h3 id="64-state">6.4 State</h3>
 <ul>
 <li><strong>Server state</strong> — fetched per screen, held in memory, refetched after a write; never written to storage.</li>
@@ -327,6 +331,7 @@
 <h3 id="65-sheets-and-forms">6.5 Sheets and forms</h3>
 <ul>
 <li>A sheet is one of: record, list/table, form, confirmation, refusal, history. It has a title, a close control, focus capture and return, and a URL that can be reloaded.</li>
+<li>In the Bevy-only game UI the sheets, lists, tables and forms are Bevy-rendered; the schema, effect, confirmation, refusal and focus rules apply. The Leptos app is the normal web UI; there is no DOM game fallback. An unsupported schema falls back to a labelled JSON editor in the Bevy UI.</li>
 <li>The schema form renderer maps JSON Schema to labelled fields (string, number, boolean, enum, array, object, date-time), shows required fields and descriptions, validates before sending where the schema allows, and always lets the server be the authority. An unsupported construct falls back to a labelled JSON editor with parse validation, so <strong>no action is unreachable</strong> because of a widget.</li>
 <li>A write shows the effect class: a <code>write</code> confirms once; a <code>destructive</code> action shows the approval requirement and, when the server refuses for a missing approval, the refusal verbatim.</li>
 <li>A 412 refetches the record and shows both versions' <code>version</code>; it never retries with a guessed <code>If-Match</code>.</li>
@@ -388,8 +393,8 @@
 </ul>
 <h2 id="8-accessibility-and-responsive-behaviour">8. Accessibility and responsive behaviour</h2>
 <ul>
-<li>Every destination, record, form and decision is reachable by keyboard alone; the skip link precedes the HUD; the palette is a keyboard path to any route and action.</li>
-<li>The canvas is <code>role="img"</code> with an accessible name and is not focus-trapped; a DOM floor directory exposes the same nine floors, rooms and records, and a floor change is announced. No information exists only in pixels, and no capability requires riding a lift or walking stairs.</li>
+<li><strong>The Leptos app is the accessible product path.</strong> Every destination, record, form and decision is reachable by keyboard, screen reader and 200% zoom in <code>apps/web</code>; the game UI is Bevy-only and is not a screen-reader path. The game's canvas limitation is recorded (ADR 0027); its own keyboard path, visible focus and keyboard-reachable floor directory are required.</li>
+<li>The Bevy canvas is not screen-reader accessible; the game's floor directory and controls are keyboard-reachable, and no capability requires riding a lift or walking stairs to complete a task through the game's palette and sheets. The accessible equivalent is the Leptos app.</li>
 <li>Sheets manage focus (capture, escape, return), have labelled headings and form fields, and announce refusals with a live region. Tables have captions and header scopes.</li>
 <li>Contrast meets WCAG 2.2 AA for ink-on-paper and cream-on-wood; focus is always visible.</li>
 <li>200% zoom and 390 px width: no horizontal page scroll, 16 px gutters, sheets full-screen, controls at least 44 px.</li>
@@ -402,7 +407,7 @@
 <li>World: 60 fps target on an M-series laptop at the nine-floor reference scene; no frame over 50 ms after the first two; degrade labels/effects rather than drop input. The renderer's own budget (adapter bytes, draw calls, GPU requirement) is set by ADR 0026's spike; the simulation wasm budget is unchanged.</li>
 <li>Sheets: virtualise any table above 200 rows; one read per screen plus its stream, not per row.</li>
 <li>Memory: a 5-minute soak with a stream and repeated navigation stays within 1.5× the first-load heap; a leaked interval or subscription is a defect.</li>
-<li>Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the sign-in path's critical budget.</li>
+<li>Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the sign-in path's critical budget. For the Bevy-only game (ADR 0027), F-UI0 records the wasm bytes (world + UI), cold load, frame p50/p95, UI frame and heap; a miss keeps the JS client (the porting source) rather than shipping an unbudgeted wasm. There is no DOM fallback to carry the budget.</li>
 </ul>
 <p><strong>Security</strong></p>
 <ul>
@@ -478,7 +483,7 @@
 </tr>
 </tbody>
 </table>
-<p>ADR 0026 records the measured budgets and selects the renderer; the recommendation is the WebGL2 adapter (a depth buffer, flat shading, a small bundle), with the Bevy-render wasm admitted only if the spike justifies its multi-megabyte wasm and CI cost. The canvas baseline is never deleted.</p>
+<p>ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner direction of 2026-12-02 makes the <strong>Bevy-only game UI</strong> the target (ADR 0027): the world and the work surfaces in the engine; the Leptos app is the normal web UI; the JS client is the porting source and retires at parity; the WebGL2 adapter and canvas baseline remain the renderer fallbacks. F-UI0 must pass the budgets before P8 starts; if it misses, the JS client stays and the Bevy build stops. The effort assessment (75–121 person-weeks, 90–145 with contingency; the 10–14 day agent schedule under the part map) is the input to that decision, not a substitute for the measurement.</p>
 <h2 id="13-completeness-gate-two-clients-no-primacy">13. Completeness gate (two clients, no primacy)</h2>
 <p>The walk is complete for its audience when all of these are true and recorded:</p>
 <ol type="1">
@@ -489,14 +494,14 @@
 <li>The building map (§4.1) assigns every census route to a home room on one of the nine levels.</li>
 <li>The owner signs the result as the game UI's acceptance.</li>
 </ol>
-<p><code>apps/web</code> remains the operator UI; neither client is frozen or retired by this gate (ADR 0025).</p>
+<p>The Bevy game must reach every destination; the JS client is the parity reference until it is retired at parity; the Leptos app remains the normal web UI and the accessible product. <code>apps/web</code> remains the operator UI; neither client is frozen or retired by this gate (ADR 0025).</p>
 <h2 id="14-do-not-list">14. Do-Not list</h2>
 <ul>
 <li>Do not invent a REST endpoint, a read model or an action. Reads use the app's read contract — a literal <code>GET</code> where one exists, otherwise the owning read action (e.g. <code>programmes.list</code>); writes are actions.</li>
 <li>Do not hardcode which actions exist. The manifest is the contract.</li>
 <li>Do not use the published snapshot, a seed, a fixture or <code>localStorage</code> as the app's programme state.</li>
 <li>Do not omit <code>Authorization</code>, <code>X-Active-Tenant</code>, <code>If-Match</code> or <code>Idempotency-Key</code>, or send a destructive action without its approval id.</li>
-<li>Do not render text entry, tables or long-form content in the canvas or the game UI.</li>
+<li>Do not add a DOM game client or a DOM fallback inside the game: the game is Bevy-only and the Leptos app is the normal web UI. Do not claim the game UI is screen-reader accessible; the accessible path is the Leptos app.</li>
 <li>Do not make walking mandatory for a capability; no building- or floor-overview camera substitutes for the DOM floor directory.</li>
 <li>Do not invent strategy (BMC/OM/GTM), cluster or hardware reads; their rooms render the honest not-yet-live gate until the owning slice names the action.</li>
 <li>Do not embed the design pack or copy its 4.7 MB payload; link to <code>/design/</code>.</li>

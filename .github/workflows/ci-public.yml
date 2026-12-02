@@ -857,6 +857,17 @@ jobs:
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # The registry cache export is a PUSH to ghcr, and BuildKit uses the Docker credential
+      # store. Before 2026-12-02 the build ran before any login, so every main run died
+      # `403 Forbidden` writing a layer blob (run 46865376704) and no image was pushed. The
+      # job has `packages: write` on main; a fork PR must never log in, and it never exports
+      # the cache (CACHE_EXPORT is empty there).
+      - name: log in to ghcr.io for the cache export (main only)
+        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
       # is a fresh builder every time — that, not the compile itself, is why this job measured
@@ -892,7 +903,9 @@ jobs:
                 --tag "$IMG"
                 --load
                 --cache-from "type=registry,ref=$CACHE_REF")
-          if [ -n "${CACHE_EXPORT:-}" ]; then args+=(--cache-to "type=registry,ref=$CACHE_REF,mode=max"); fi
+          # `ignore-error=true`: the cache is an optimisation, never the deploy. A registry
+          # outage or a revoked cache credential must not stop the image push that follows.
+          if [ -n "${CACHE_EXPORT:-}" ]; then args+=(--cache-to "type=registry,ref=$CACHE_REF,mode=max,ignore-error=true"); fi
           docker buildx build "${args[@]}" .
 
       # The default smoke would start the server, which exits on the missing DATABASE_URL /
