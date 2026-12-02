@@ -67,6 +67,20 @@ for (const marker of [
   "startLift",
   "takeRole",
   "setupGL",
+  "const WALLS=[",
+  "function openWall(",
+  "function openSurface(",
+  "function wallPanel(",
+  "function applyWallIntent(",
+  "function normaliseState(",
+  "function seedWalls(",
+  "kind:'surface'",
+  "ADM cycle",
+  "Investment queue",
+  "Work board",
+  "Charter & WBS",
+  "Interruption queue",
+  "Experiment bench",
 ]) {
   if (game.includes(marker)) ok(`carries ${marker}`);
   else bad(`missing ${marker}`);
