@@ -24,6 +24,13 @@ bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
+# #1221: the modelling instrument runs in the one list, not only at a PR head by hand.
+chk "the data list names the model harness self-test" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --self-test')" "1"
+chk "the data list names the register consistency check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --coverage --check')" "1"
+chk "the data list names the modelling-skills check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-modelling-skills.py --all')" "1"
 chk "the surfaces list names check-portfolio (#1045's verify)" \
   "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
 
