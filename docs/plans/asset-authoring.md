@@ -57,19 +57,19 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-01T06:56:09.429852+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 22 satisfied (backed or authored+evidenced), 92 outstanding; 8 legacy null-type.** Projects: 52 (43 with work outstanding); 8 authored, 7 evidenced; 1 with a recorded determination (50 missing).
+**Approved diagrams: 114 typed in place (+2 project-less) — 20 backed in the pack, 24 satisfied (backed or authored+evidenced), 90 outstanding; 8 legacy null-type.** Projects: 52 (42 with work outstanding); 9 authored, 9 evidenced; 1 with a recorded determination (50 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
 | 1 | T19F — Decision-forum governance (follow-on) | active | `01a210ba-b6cb-76cc-82a3-a2b45cfb498f` | business_capability_map, business_use_case, process_flow, solution_concept | 4/4 | yes | 4/4 | uml: required (business_use_case); bpmn: required (process_flow) |
 | 2 | GEMBA-WALK — The Gemba Walk — a separate game-style client | active | `01a21af4-f064-79b3-b302-7d9d81f9d072` | business_capability_map, principle_derivation, principle_realization, solution_concept | 4/4 | yes | 4/4 | missing |
 | 3 | PLATFORM — CI, runners and platform | active | `01a1d039-0d39-79ce-84b6-1173b94bc67f` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | missing |
-| 4 | S05 — Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | active | `01a1d039-0d29-796d-967b-1e819a4dd40a` | business_capability_map, solution_concept | 2/2 | — | 2/2 | missing |
+| 4 | S05 — Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | active | `01a1d039-0d29-796d-967b-1e819a4dd40a` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 5 | S06 — Control plane — claims, runs, approvals, andon, comms and notifications | active | `01a1d039-0d2a-7007-bcd8-29bb24f36b54` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 6 | S14 — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka | active | `01a1d039-0d2f-75f2-a1fb-aa95893aa206` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
-| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | missing |
 | 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
