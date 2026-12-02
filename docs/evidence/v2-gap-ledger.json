@@ -30,7 +30,7 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "7c32034911bb8138eef56fd4a13dca1dc98fd200247cb0e63d93ae70dff23ec3",
+        "sha256": "f621717b77f5b17bc52029bae7b9a27c91278307184ac8c2d649e67d7310fafd",
         "role": "post-close snapshot; absent set"
       },
       {
