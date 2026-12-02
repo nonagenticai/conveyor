@@ -37,9 +37,11 @@ if "github.ref == 'refs/heads/main'" not in step:
 if "github.event_name == 'push'" not in step or "github.event_name == 'workflow_dispatch'" not in step:
     raise SystemExit("FAIL: the login step is not gated to push/workflow_dispatch")
 
-text = "\n".join(lines)
-if "ignore-error=true" not in text:
-    raise SystemExit("FAIL: the cache-to is not non-fatal")
+cache_to = next((line for line in lines if "--cache-to" in line), "")
+if "type=registry" not in cache_to:
+    raise SystemExit("FAIL: the cache-to is not the registry exporter")
+if "ignore-error=true" not in cache_to:
+    raise SystemExit("FAIL: the cache-to line is not non-fatal")
 
 print("image cache auth: the ghcr login precedes the build on main; the cache export is non-fatal")
 PY
