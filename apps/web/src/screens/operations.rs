@@ -15,7 +15,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
-use crate::components::{Planned, StatusPill};
+use crate::components::{Empty, Planned, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 

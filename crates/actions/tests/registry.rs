@@ -938,21 +938,15 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
     // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
     // external stays 25.
-<<<<<<< HEAD
     // T20 U4 (#1169) adds the ten collaboration-layer actions — `collaboration.request|answer|
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
-    // Measured at the merged head: 674 actions, 649 internal + 25 external. The action dump
-    // was regenerated from this same registry.
-    assert_eq!((internal, external), (649, 25));
-=======
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
-    // 635 -> 637 internal; external stays 25.
-    // Measured at the merged head: 662 actions, 637 internal + 25 external. The action dump
+    // 649 -> 651 internal; external stays 25.
+    // Measured at the merged head: 676 actions, 651 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (637, 25));
->>>>>>> 15d43a732 (tests: the mirrors and the parity fixture follow the scoped cord (#1258 P5))
+    assert_eq!((internal, external), (651, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
