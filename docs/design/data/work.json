@@ -42136,6 +42136,83 @@
       "rework_key": null,
       "rule": null,
       "severity": null,
+      "spec": {
+        "dod": [
+          {
+            "evidence": [],
+            "scenario": "the-runner-pool-lists-a-live-runner",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "the-hosted-preflight-returns-a-verdict-at-a-pushed-head",
+            "verified": false
+          }
+        ],
+        "dor": {
+          "estimable": {
+            "evidence": "baseline main@29dd41cc5; the files are .github/workflows/preflight.yml and the cluster's ARC runner deployment",
+            "met": true
+          },
+          "independent": {
+            "evidence": "the WBS node carries no depends_on; the change touches the CI workflow and the runner pool alone",
+            "met": true
+          },
+          "negotiable": {
+            "evidence": "the outcome (a live runner and a preflight verdict) is fixed; the workflow's steps settle at delivery",
+            "met": true
+          },
+          "small": {
+            "evidence": "two scenarios, one runner pool, one workflow file - one run scale",
+            "met": true
+          },
+          "testable": {
+            "evidence": "both scenarios carry @verify; the checks are `gh api orgs/nonagenticai/actions/runners` and one preflight dispatch at a pushed head",
+            "met": true
+          },
+          "valuable": {
+            "evidence": "the story's so-that names the gap: a verdict before the merge queue and no local compile",
+            "met": true
+          }
+        },
+        "feature": "Feature: CI and runners are available\n\n  @verify=CI.1\n  Scenario: the runner pool lists a live runner\n    Given the estate's ARC runner pool\n    When the organisation's runners are listed\n    Then at least one runner is online, idle and attached to the organisation\n\n  @verify=CI.2\n  Scenario: the hosted preflight returns a verdict at a pushed head\n    Given a branch pushed to the repository\n    When the hosted preflight runs at that head\n    Then it completes with a success or failure conclusion at that exact head\n",
+        "scenarios": [
+          {
+            "given": [
+              "the estate's ARC runner pool"
+            ],
+            "key": "the-runner-pool-lists-a-live-runner",
+            "name": "the runner pool lists a live runner",
+            "then": [
+              "at least one runner is online, idle and attached to the organisation"
+            ],
+            "verify": "CI.1",
+            "when": [
+              "the organisation's runners are listed"
+            ]
+          },
+          {
+            "given": [
+              "a branch pushed to the repository"
+            ],
+            "key": "the-hosted-preflight-returns-a-verdict-at-a-pushed-head",
+            "name": "the hosted preflight returns a verdict at a pushed head",
+            "then": [
+              "it completes with a success or failure conclusion at that exact head"
+            ],
+            "verify": "CI.2",
+            "when": [
+              "the hosted preflight runs at that head"
+            ]
+          }
+        ],
+        "story": {
+          "action": "a CI verdict from the estate's runner pool and the hosted preflight at every pushed head",
+          "benefit": "a red head is named before the merge queue and no compile or test answer depends on local hardware",
+          "persona": "a conveyor developer"
+        },
+        "version": 1
+      },
       "unit_key": null,
       "updated_at": "2026-11-29T14:25:05.757405+00:00",
       "version": 1
@@ -42161,6 +42238,102 @@
       "rework_key": null,
       "rule": null,
       "severity": null,
+      "spec": {
+        "dod": [
+          {
+            "evidence": [],
+            "scenario": "the-registry-answers-a-pull",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "a-hand-push-succeeds-with-the-ca-in-place",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "a-published-route-answers-through-the-ingress",
+            "verified": false
+          }
+        ],
+        "dor": {
+          "estimable": {
+            "evidence": "baseline main@29dd41cc5; the files are the registry host's CA directory and the cluster's ingress configuration",
+            "met": true
+          },
+          "independent": {
+            "evidence": "the WBS node carries no depends_on; the change touches the registry host's CA and the ingress manifests alone",
+            "met": true
+          },
+          "negotiable": {
+            "evidence": "the outcome (a pull, a push, a public answer) is fixed; the certificate layout settles at delivery",
+            "met": true
+          },
+          "small": {
+            "evidence": "three scenarios, one registry, one ingress - one run scale",
+            "met": true
+          },
+          "testable": {
+            "evidence": "every scenario carries @verify; the checks are one pull, one hand push and one public GET",
+            "met": true
+          },
+          "valuable": {
+            "evidence": "the story's so-that names the gap: one path for every image and every route",
+            "met": true
+          }
+        },
+        "feature": "Feature: Registry and ingress are available\n\n  @verify=REG.1\n  Scenario: the registry answers a pull\n    Given the estate registry at registry.example.com:5000 with its CA trusted\n    When an image is pulled by its repository name\n    Then the pull succeeds\n\n  @verify=REG.2\n  Scenario: a hand push succeeds with the CA in place\n    Given the registry CA is installed on the build host\n    When a tagged image is pushed by hand\n    Then the push is accepted and the tag is listed\n\n  @verify=REG.3\n  Scenario: a published route answers through the ingress\n    Given a published route on the ingress gateway\n    When its public URL is requested\n    Then the response is served through the ingress\n",
+        "scenarios": [
+          {
+            "given": [
+              "the estate registry at registry.example.com:5000 with its CA trusted"
+            ],
+            "key": "the-registry-answers-a-pull",
+            "name": "the registry answers a pull",
+            "then": [
+              "the pull succeeds"
+            ],
+            "verify": "REG.1",
+            "when": [
+              "an image is pulled by its repository name"
+            ]
+          },
+          {
+            "given": [
+              "the registry CA is installed on the build host"
+            ],
+            "key": "a-hand-push-succeeds-with-the-ca-in-place",
+            "name": "a hand push succeeds with the CA in place",
+            "then": [
+              "the push is accepted and the tag is listed"
+            ],
+            "verify": "REG.2",
+            "when": [
+              "a tagged image is pushed by hand"
+            ]
+          },
+          {
+            "given": [
+              "a published route on the ingress gateway"
+            ],
+            "key": "a-published-route-answers-through-the-ingress",
+            "name": "a published route answers through the ingress",
+            "then": [
+              "the response is served through the ingress"
+            ],
+            "verify": "REG.3",
+            "when": [
+              "its public URL is requested"
+            ]
+          }
+        ],
+        "story": {
+          "action": "pull and push the estate's images through one registry and reach every published route through the ingress",
+          "benefit": "an image or a route has one path to production instead of a hand-copied endpoint",
+          "persona": "a conveyor developer"
+        },
+        "version": 1
+      },
       "unit_key": null,
       "updated_at": "2026-11-29T14:25:10.725746+00:00",
       "version": 1
@@ -42186,6 +42359,102 @@
       "rework_key": null,
       "rule": null,
       "severity": null,
+      "spec": {
+        "dod": [
+          {
+            "evidence": [],
+            "scenario": "the-primary-and-the-standby-report-the-right-roles",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "the-nightly-dump-exists-with-its-offsite-relay",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "a-restore-drill-reads-the-rows-back",
+            "verified": false
+          }
+        ],
+        "dor": {
+          "estimable": {
+            "evidence": "baseline main@29dd41cc5; the files are the provisioning and backup scripts under the GitOps host-configs",
+            "met": true
+          },
+          "independent": {
+            "evidence": "the WBS node carries no depends_on; the change touches the datacenter primary and its backup schedule alone",
+            "met": true
+          },
+          "negotiable": {
+            "evidence": "the outcome (correct roles, a nightly dump, a restore) is fixed; the tooling settles at delivery",
+            "met": true
+          },
+          "small": {
+            "evidence": "three scenarios, one cluster, one schedule - one run scale",
+            "met": true
+          },
+          "testable": {
+            "evidence": "every scenario carries @verify; the checks are two SQL role reads, a file listing and one restore",
+            "met": true
+          },
+          "valuable": {
+            "evidence": "the story's so-that names the gap: a lost host costs a restore, not the record",
+            "met": true
+          }
+        },
+        "feature": "Feature: Postgres primary, backups and restore\n\n  @verify=PG.1\n  Scenario: the primary and the standby report the right roles\n    Given the primary and the standby\n    When pg_is_in_recovery is read on each\n    Then the primary reports false and the standby reports true\n\n  @verify=PG.2\n  Scenario: the nightly dump exists with its offsite relay\n    Given the nightly backup schedule\n    When the latest dump and its offsite copy are listed\n    Then a dump exists for the last night and its relay copy is present\n\n  @verify=PG.3\n  Scenario: a restore drill reads the rows back\n    Given a fresh Postgres 18 to restore into\n    When the dump is restored and a known table is read\n    Then the rows come back\n",
+        "scenarios": [
+          {
+            "given": [
+              "the primary and the standby"
+            ],
+            "key": "the-primary-and-the-standby-report-the-right-roles",
+            "name": "the primary and the standby report the right roles",
+            "then": [
+              "the primary reports false and the standby reports true"
+            ],
+            "verify": "PG.1",
+            "when": [
+              "pg_is_in_recovery is read on each"
+            ]
+          },
+          {
+            "given": [
+              "the nightly backup schedule"
+            ],
+            "key": "the-nightly-dump-exists-with-its-offsite-relay",
+            "name": "the nightly dump exists with its offsite relay",
+            "then": [
+              "a dump exists for the last night and its relay copy is present"
+            ],
+            "verify": "PG.2",
+            "when": [
+              "the latest dump and its offsite copy are listed"
+            ]
+          },
+          {
+            "given": [
+              "a fresh Postgres 18 to restore into"
+            ],
+            "key": "a-restore-drill-reads-the-rows-back",
+            "name": "a restore drill reads the rows back",
+            "then": [
+              "the rows come back"
+            ],
+            "verify": "PG.3",
+            "when": [
+              "the dump is restored and a known table is read"
+            ]
+          }
+        ],
+        "story": {
+          "action": "one write primary with a standby, a nightly dump that leaves the building, and a restore that reads the rows back",
+          "benefit": "a lost host costs a restore, not the record",
+          "persona": "a conveyor operator"
+        },
+        "version": 1
+      },
       "unit_key": null,
       "updated_at": "2026-11-29T14:25:15.229297+00:00",
       "version": 1
@@ -42211,6 +42480,83 @@
       "rework_key": null,
       "rule": null,
       "severity": null,
+      "spec": {
+        "dod": [
+          {
+            "evidence": [],
+            "scenario": "the-service-workflow-is-consumable-unchanged",
+            "verified": false
+          },
+          {
+            "evidence": [],
+            "scenario": "a-consuming-project-s-ci-runs-on-it",
+            "verified": false
+          }
+        ],
+        "dor": {
+          "estimable": {
+            "evidence": "baseline main@29dd41cc5; the files are the archetype workflows under .github/workflows at their published ref",
+            "met": true
+          },
+          "independent": {
+            "evidence": "the WBS node carries no depends_on; the change touches the archetype workflow files alone",
+            "met": true
+          },
+          "negotiable": {
+            "evidence": "the outcome (a consumable workflow and a green consuming run) is fixed; the jobs settle at delivery",
+            "met": true
+          },
+          "small": {
+            "evidence": "two scenarios, one workflow family - one run scale",
+            "met": true
+          },
+          "testable": {
+            "evidence": "both scenarios carry @verify; the checks are an actionlint parse and one consuming CI run",
+            "met": true
+          },
+          "valuable": {
+            "evidence": "the story's so-that names the gap: no hand-rolled workflow per service",
+            "met": true
+          }
+        },
+        "feature": "Feature: Shared workflows and archetypes are available\n\n  @verify=ARCH.1\n  Scenario: the service workflow is consumable unchanged\n    Given the shared service workflow at its published ref\n    When a consuming repository references it with no local edit\n    Then the workflow parses and its jobs are offered\n\n  @verify=ARCH.2\n  Scenario: a consuming project's CI runs on it\n    Given a consuming repository on the shared workflow\n    When its CI runs at a pushed head\n    Then the run completes on the estate's runner with the shared jobs\n",
+        "scenarios": [
+          {
+            "given": [
+              "the shared service workflow at its published ref"
+            ],
+            "key": "the-service-workflow-is-consumable-unchanged",
+            "name": "the service workflow is consumable unchanged",
+            "then": [
+              "the workflow parses and its jobs are offered"
+            ],
+            "verify": "ARCH.1",
+            "when": [
+              "a consuming repository references it with no local edit"
+            ]
+          },
+          {
+            "given": [
+              "a consuming repository on the shared workflow"
+            ],
+            "key": "a-consuming-project-s-ci-runs-on-it",
+            "name": "a consuming project's CI runs on it",
+            "then": [
+              "the run completes on the estate's runner with the shared jobs"
+            ],
+            "verify": "ARCH.2",
+            "when": [
+              "its CI runs at a pushed head"
+            ]
+          }
+        ],
+        "story": {
+          "action": "consume the shared service workflow and archetypes unchanged in a new repository",
+          "benefit": "a new service gets the estate's CI, image and deploy path without a hand-rolled workflow",
+          "persona": "a conveyor developer"
+        },
+        "version": 1
+      },
       "unit_key": null,
       "updated_at": "2026-11-29T14:25:20.543652+00:00",
       "version": 1

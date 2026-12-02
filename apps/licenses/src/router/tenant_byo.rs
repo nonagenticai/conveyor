@@ -167,15 +167,17 @@ fn parse_byo_update(body: &Bytes) -> Result<String, Refusal> {
             "input": null,
         })));
     }
-    let value: Value = serde_json::from_slice(body).map_err(|error| {
-        body_error(json!({
-            "type": "json_invalid",
-            "loc": ["body"],
-            "msg": "JSON decode error",
-            "input": {},
-            "ctx": {"error": error.to_string()},
-        }))
-    })?;
+    let value: Value = axum::Json::<Value>::from_bytes(body)
+        .map(|axum::Json(value)| value)
+        .map_err(|rejection| {
+            body_error(json!({
+                "type": "json_invalid",
+                "loc": ["body"],
+                "msg": "JSON decode error",
+                "input": {},
+                "ctx": {"error": rejection.body_text()},
+            }))
+        })?;
     let Some(object) = value.as_object() else {
         return Err(body_error(json!({
             "type": "model_attributes_type",

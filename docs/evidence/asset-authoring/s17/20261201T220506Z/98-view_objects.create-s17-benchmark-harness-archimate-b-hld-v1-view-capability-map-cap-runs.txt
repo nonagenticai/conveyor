@@ -1,0 +1,3 @@
+# cap-runs on S17 — Business capability map
+
+Action `view_objects.create`.

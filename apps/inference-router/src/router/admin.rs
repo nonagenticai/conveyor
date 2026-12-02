@@ -291,8 +291,8 @@ pub async fn put_inference_policy(
         Ok(pool) => pool,
         Err(refusal) => return refusal.into_response(),
     };
-    let document: Value = match serde_json::from_slice(&body) {
-        Ok(document) => document,
+    let document: Value = match axum::Json::<Value>::from_bytes(&body) {
+        Ok(axum::Json(document)) => document,
         Err(_) => return invalid_json().into_response(),
     };
     let platform_providers: Vec<String> = state
@@ -363,8 +363,8 @@ pub async fn activate_inference_policy(
         Ok(pool) => pool,
         Err(refusal) => return refusal.into_response(),
     };
-    let requested: ActivateBody = match serde_json::from_slice(&body) {
-        Ok(requested) => requested,
+    let requested: ActivateBody = match axum::Json::<ActivateBody>::from_bytes(&body) {
+        Ok(axum::Json(requested)) => requested,
         Err(_) => return invalid_json().into_response(),
     };
     let version = match requested.version {

@@ -1,0 +1,3 @@
+# S17 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 10327 bytes) of the published graph 05ffc28c33c7.
