@@ -29,6 +29,7 @@ pub mod licence_tokens;
 pub mod owners;
 pub mod seat;
 pub mod tenant_byo;
+pub mod tenant_erase;
 pub mod tenant_offerings;
 pub mod tenants_crud;
 pub mod tokens;

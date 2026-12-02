@@ -3,7 +3,7 @@
 //! Each case pins the reference's observable contract: the exact response JSON (explicit
 //! nulls included), the role and owner guards, the create-time issuer rules, and the
 //! delete cascade's blast-radius gate and side effects. The wire documents are the
-//! capture's (`contract/openapi.lock.json`), not a rendering of the queries.
+//! absorbed service's published shapes, not a rendering of the queries.
 
 mod common;
 

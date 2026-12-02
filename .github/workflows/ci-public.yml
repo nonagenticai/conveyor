@@ -976,9 +976,10 @@ jobs:
   # #1201: the row set and its constraints below now live in `scripts/ci/service-images-affected.py`
   # (the single source); this job publishes the rows `classify` selected for the push.
   #
-  # The smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak to
-  # serve, and `--check-lock` runs before configuration is read and fails on contract drift — so
-  # an image that disagrees with the captured lock can never be published.
+  # The default smoke is `--check-lock`, not `/health`: both binaries need a database and Keycloak
+  # to serve, and `--check-lock` runs before configuration is read and fails on contract drift. A
+  # service whose lock was retired declares its own `smoke:` (licences: `--print-openapi`,
+  # conveyor#1209).
   #
   # ⛔ A MATRIX ROW MAY ONLY NAME A PACKAGE THAT IS ON `main`. Every absorbed service is merged
   # before it is deployed, so its row lands with (or after) its absorption, never before — a row
@@ -1008,6 +1009,7 @@ jobs:
       # workflow carries no second copy). An empty include cannot expand a matrix, so the
       # job-level `if` above skips the job when no row applies — skipped, never red.
       matrix: ${{ fromJSON(needs.classify.outputs.service_matrix) }}
+
     env:
       IMG: conveyor-service:ci
       GH_ACTOR: ${{ github.actor }}

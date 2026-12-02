@@ -49,6 +49,10 @@ ROWS = (
         "package": "conveyor-licenses",
         "bin": "conveyor-licenses",
         "image": "conveyor-licenses",
+        # The parity lock was retired (owner decision 2026-12-01, conveyor#1209): the Rust
+        # service owns its contract, so the smoke proves the binary runs and its served
+        # document builds, not equality with the absorbed Python capture.
+        "smoke": "--print-openapi",
     },
     {
         "package": "conveyor-research",
