@@ -9,12 +9,15 @@
 //! The mutation and its outbox row share the caller's transaction, so a rolled-back write leaves
 //! no refresh. Reads open their own read-only, tenant-scoped transaction.
 
+use std::time::Duration;
+
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::TenantId;
-use crate::scope::begin_scoped_read_only;
+use crate::scope::{begin_scoped, begin_scoped_read_only};
+use crate::tenants;
 
 /// The one row per tenant that names the current record version and its served snapshot.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -42,6 +45,27 @@ pub struct RecordRefreshRow {
     pub id: Uuid,
     pub tenant_id: Uuid,
     pub version: i64,
+}
+
+/// What the worker's generator produces for one tenant: the record body and the provenance the
+/// snapshot row carries. The generator is a closure, not a wired pipeline, so the worker is
+/// testable without the shell; the Deployment supplies the real one.
+#[derive(Debug, Clone)]
+pub struct Generated {
+    pub json: String,
+    pub source_sha: String,
+    pub generated_at: DateTime<Utc>,
+}
+
+/// What one [`run_once`] pass did. `None` from `run_once` means the tenant had no pending
+/// refresh; `snapshot_id: None` with an `error` means the generator failed and nothing was
+/// written to `record_snapshot`.
+#[derive(Debug, Clone)]
+pub struct RefreshOutcome {
+    pub refresh_id: Uuid,
+    pub version: i64,
+    pub snapshot_id: Option<Uuid>,
+    pub error: Option<String>,
 }
 
 /// Advance the record version and append the outbox row, in the caller's transaction.
@@ -133,7 +157,7 @@ pub async fn claim_refresh(
     pool: &PgPool,
     tenant: TenantId,
 ) -> Result<Option<RecordRefreshRow>, sqlx::Error> {
-    let mut tx = crate::scope::begin_scoped(pool, tenant).await?;
+    let mut tx = begin_scoped(pool, tenant).await?;
     let row = sqlx::query_as::<_, RecordRefreshRow>(
         "SELECT id, tenant_id, version FROM record_refresh \
          WHERE tenant_id = $1 AND completed_at IS NULL \
@@ -168,4 +192,130 @@ pub async fn complete_refresh_tx(
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+// -- The worker -------------------------------------------------------------------------------
+//
+// One pass claims the tenant's oldest completed-null refresh (the claim commits, so the row is
+// fenced for five minutes), runs the generator, and settles the row. Success writes the
+// snapshot and the completion in ONE transaction: a crash between them would otherwise leave a
+// snapshot at a version whose refresh is still pending, and the next pass would collide with
+// the snapshot's `(tenant_id, version)` uniqueness. A generator error writes no snapshot and
+// completes the row carrying the error — a deterministic failure must not spin the outbox.
+//
+// The loop waits a bounded interval between empty passes. It is driven by `tokio::select!`
+// against the Deployment's shutdown signal (as the bus relay is), so cancelling the future
+// ends it at an await point; there is no cron. The generator is synchronous by design: the
+// real pipeline is two subprocesses, so the Deployment calls the loop on a dedicated thread
+// rather than on a request-serving worker.
+
+/// How long an idle worker waits before reading the outbox again.
+pub const IDLE: Duration = Duration::from_secs(2);
+
+/// Process at most one pending refresh for `tenant`; `None` when the outbox is empty.
+///
+/// The generator receives the tenant it is generating for. Its body is the record JSON; on
+/// `Err` the outbox row is completed with the error and `record_snapshot` is untouched.
+pub async fn run_once<F>(
+    pool: &PgPool,
+    tenant: TenantId,
+    generate: &F,
+) -> Result<Option<RefreshOutcome>, sqlx::Error>
+where
+    F: Fn(TenantId) -> Result<Generated, String> + ?Sized,
+{
+    let Some(refresh) = claim_refresh(pool, tenant).await? else {
+        return Ok(None);
+    };
+    match generate(tenant) {
+        Ok(generated) => {
+            let mut tx = begin_scoped(pool, tenant).await?;
+            let snapshot_id = insert_snapshot_tx(
+                &mut tx,
+                tenant,
+                refresh.version,
+                Some(generated.source_sha.as_str()),
+                generated.generated_at,
+                &generated.json,
+            )
+            .await?;
+            complete_refresh_tx(&mut tx, refresh.id, None).await?;
+            tx.commit().await?;
+            Ok(Some(RefreshOutcome {
+                refresh_id: refresh.id,
+                version: refresh.version,
+                snapshot_id: Some(snapshot_id),
+                error: None,
+            }))
+        }
+        Err(error) => {
+            let mut tx = begin_scoped(pool, tenant).await?;
+            complete_refresh_tx(&mut tx, refresh.id, Some(error.as_str())).await?;
+            tx.commit().await?;
+            Ok(Some(RefreshOutcome {
+                refresh_id: refresh.id,
+                version: refresh.version,
+                snapshot_id: None,
+                error: Some(error),
+            }))
+        }
+    }
+}
+
+/// Sweep every active tenant's outbox forever, sleeping [`IDLE`] between empty passes.
+///
+/// A pass that processed anything repeats immediately, so a backlog drains without waiting a
+/// poll interval per row. The caller interrupts by cancelling this future at its shutdown
+/// signal; every wait is an await point.
+pub async fn run_forever<F>(pool: &PgPool, generate: F)
+where
+    F: Fn(TenantId) -> Result<Generated, String>,
+{
+    tracing::info!("record worker polling");
+    loop {
+        if sweep(pool, &generate).await {
+            continue;
+        }
+        tokio::time::sleep(IDLE).await;
+    }
+}
+
+/// One pass over every active tenant. Returns `true` when at least one refresh was settled.
+async fn sweep<F>(pool: &PgPool, generate: &F) -> bool
+where
+    F: Fn(TenantId) -> Result<Generated, String> + ?Sized,
+{
+    let tenants = match tenants::active_ids(pool).await {
+        Ok(tenants) => tenants,
+        Err(error) => {
+            tracing::warn!(%error, "the record worker cannot list tenants; retrying");
+            return false;
+        }
+    };
+    let mut worked = false;
+    for tenant in tenants {
+        match run_once(pool, tenant, generate).await {
+            Ok(Some(outcome)) => {
+                worked = true;
+                match outcome.error.as_deref() {
+                    Some(error) => tracing::warn!(
+                        %tenant,
+                        version = outcome.version,
+                        %error,
+                        "the record refresh failed; the outbox row completed with the error"
+                    ),
+                    None => tracing::info!(
+                        %tenant,
+                        version = outcome.version,
+                        "record snapshot written"
+                    ),
+                }
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(%tenant, %error, "the record refresh pass failed; retrying");
+            }
+        }
+    }
+    worked
 }
