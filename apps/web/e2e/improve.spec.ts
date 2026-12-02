@@ -200,3 +200,76 @@ test("the contract kind sends the tool and its threshold text", async ({ page, r
     expect(sent.input[key], `${key} is not a contract field`).toBeUndefined();
   }
 });
+
+// #1308 (U10): the queue and the lessons are reads now, not gaps the panel names.
+test("the coach queue and the lessons are readable", async ({ page }) => {
+  await asFrTest(page);
+  await page.route("**/api/actions/coach.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: "00000000-0000-4000-8000-0000000000c1",
+              coach_card_id: "00000000-0000-4000-8000-0000000000c2",
+              interrupted_card_id: "00000000-0000-4000-8000-0000000000c3",
+              signature: "card|conveyor_defect|run|step",
+              triage_class: "conveyor_defect",
+              state: "open",
+              remedy: {
+                id: "00000000-0000-4000-8000-0000000000c4",
+                remedy_class: "retry",
+                detail: {},
+                created_at: "2026-12-02T10:01:00Z",
+              },
+              window_ends_at: "2026-12-03T10:00:00Z",
+              created_at: "2026-12-02T10:00:00Z",
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/lessons.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: "00000000-0000-4000-8000-0000000000d1",
+              statement: "pull before assigning",
+              state: "promoted",
+              independent_count: 2,
+              version: 1,
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await expect(page.getByTestId("coach-queue-table")).toContainText("conveyor_defect");
+  await expect(page.getByTestId("coach-queue-table")).toContainText("retry");
+  await page.getByRole("tab", { name: "Lessons" }).click();
+  await expect(page.getByTestId("lessons-table")).toContainText("pull before assigning");
+});
+
+test("without coach.list the queue panel names the read", async ({ page }) => {
+  await asFrTest(page);
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => entry.name !== "coach.list");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await expect(page.getByText(/coach\.list is not in this role's manifest/)).toBeVisible();
+});

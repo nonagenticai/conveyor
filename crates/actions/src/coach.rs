@@ -194,13 +194,12 @@ pub struct RemedyOut {
 
 /// `coach.list` — one page of the coach queue.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct CoachListIn {
     /// One of `open | remedied | escalated | closed`; omitted means every state.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
-    /// The page.
-    #[serde(default)]
+    /// The shared pagination envelope.
+    #[serde(flatten)]
     pub page: PageIn,
 }
 

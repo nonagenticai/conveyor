@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-02",
-    "git_sha": "a7403d2fb91eedb1752a19bd5aaa11a8eda46f2c",
+    "git_sha": "792f3dd5ea5fd91cf7a6db5ae774840912eb6431",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 674,
-    "attrs": 646,
+    "actions": 677,
+    "attrs": 649,
     "manual": 28
   },
   "method": {
@@ -25,10 +25,10 @@
     "routes_absent": 0,
     "routes_registered": 56,
     "routes_verified": 0,
-    "actions_total": 674,
+    "actions_total": 677,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 674
+    "actions_schema_rendered": 677
   },
   "routes": [
     {
@@ -2782,6 +2782,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "coach.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "coach:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "coach.remedy",
       "source": "attr",
       "kind": "internal",
@@ -5283,6 +5298,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "lessons.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
+      "name": "lessons.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
       "status": "schema-rendered"
     },
     {
@@ -10729,8 +10774,8 @@
   "drift": {
     "live_routes": 56,
     "census_routes": 56,
-    "live_actions": 674,
-    "census_actions": 674,
+    "live_actions": 677,
+    "census_actions": 677,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],

@@ -569,6 +569,21 @@ mod tests {
     }
 
     #[test]
+    fn the_kata_topic_is_admitted_under_its_read_scope() {
+        let id = "0195f48b-d000-7000-8000-000000000099";
+        let topic = format!("kata:{id}");
+        let parsed = parse_topics(Some(&topic)).unwrap();
+        assert_eq!(parsed.topics, vec![topic]);
+        // #1308 (U10): the aggregate maps to the same scope the kata reads declare, so a
+        // subscriber must hold kata:read.
+        assert_eq!(
+            topic_scope("kata"),
+            Some(conveyor_actions::Scope::KataRead),
+            "a kata subscription is gated on kata:read"
+        );
+    }
+
+    #[test]
     fn last_event_id_is_an_optional_non_negative_integer() {
         assert_eq!(parse_last_event_id(&headers(&[])).unwrap(), 0);
         assert_eq!(
