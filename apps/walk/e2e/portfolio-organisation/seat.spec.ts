@@ -21,7 +21,8 @@ test("a seat page shows its chain and an unknown id is a not-found state", async
   });
   const root = await invoke(page.request, "positions.create", {
     chain: "change",
-    scope_kind: "tenant",
+    scope_kind: "programme",
+    scope_id: programme.id,
     title: `Walk seat root ${tag}`,
   });
   const child = await invoke(page.request, "positions.create", {

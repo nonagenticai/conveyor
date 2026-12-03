@@ -43,6 +43,7 @@ test("the matrix renders assignments and a second A is the server's refusal", as
     chain: "change",
     scope_kind: "programme",
     scope_id: programmeId,
+    parent_position_id: accountable,
     title: `RACI B ${tag}`,
   });
   await invoke(request, "raci.assign", {

@@ -35,7 +35,8 @@ test("a seat shows its chain, its delegations and the resolution per class", asy
   const other = people.find((member) => member.user_id !== holder.user_id);
   const root = await seat(request, {
     chain: "change",
-    scope_kind: "tenant",
+    scope_kind: "programme",
+    scope_id: programmeId,
     title: `Seat root ${tag}`,
   });
   const child = await seat(request, {

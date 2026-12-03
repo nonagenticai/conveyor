@@ -21,9 +21,12 @@ async function seat(
 test("the chart renders the graph and a node is a URL", async ({ page, request }) => {
   const tag = `${Date.now()}`;
   const programmeId = await programme(request, `Chart programme ${tag}`);
+  // One root per programme: `uq_position` is NULLS NOT DISTINCT, so two parentless tenant
+  // seats with the same job collide across specs.
   const root = await seat(request, {
     chain: "change",
-    scope_kind: "tenant",
+    scope_kind: "programme",
+    scope_id: programmeId,
     title: `Chart root ${tag}`,
   });
   const child = await seat(request, {

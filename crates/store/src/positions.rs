@@ -587,7 +587,7 @@ pub async fn position_chart_tx(
             SELECT {POSITION_COLUMNS} FROM position
              WHERE tenant_id = $1
                AND ($2 = 'tenant' OR (scope_kind = $2 AND {column} = $3))
-            UNION ALL
+            UNION
             SELECT {POSITION_COLUMNS_C} FROM position c
               JOIN down d ON c.parent_position_id = d.id
              WHERE c.tenant_id = $1

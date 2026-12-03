@@ -12,6 +12,7 @@
 use std::collections::{HashMap, HashSet};
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -177,7 +178,7 @@ fn node_view(
                 .into_iter()
                 .map(|letter| view! { <span class="pill">{letter}</span> })
                 .collect_view()}
-            <A href=href aria-label=link_label>"open"</A>
+            <A href=href attr:aria-label=link_label>"open"</A>
             <ul class="chart-children">{child_views.into_iter().collect_view()}</ul>
         </li>
     }

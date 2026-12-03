@@ -22,7 +22,8 @@ test("the chart renders the graph and a node is a URL", async ({ page }) => {
   });
   const root = await invoke(page.request, "positions.create", {
     chain: "change",
-    scope_kind: "tenant",
+    scope_kind: "programme",
+    scope_id: programme.id,
     title: `Walk chart root ${tag}`,
   });
   const seat = await invoke(page.request, "positions.create", {

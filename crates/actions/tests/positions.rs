@@ -219,6 +219,12 @@ async fn the_chain_and_the_chart_read_the_same_graph() {
         .await
         .expect("positions.chart");
     let nodes = chart["nodes"].as_array().expect("nodes");
+    let unique: std::collections::HashSet<Uuid> = nodes.iter().map(id_of).collect();
+    assert_eq!(
+        unique.len(),
+        nodes.len(),
+        "the chart returns each seat once"
+    );
     for id in [tenant_seat, programme_seat, middle, leaf] {
         assert!(
             nodes.iter().any(|node| id_of(node) == id),

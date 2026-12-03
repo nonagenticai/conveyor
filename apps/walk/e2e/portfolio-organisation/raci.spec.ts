@@ -37,6 +37,7 @@ test("the matrix renders and a second A is refused with the server's code", asyn
     chain: "change",
     scope_kind: "programme",
     scope_id: programme.id,
+    parent_position_id: accountable.id,
     title: `Walk RACI B ${tag}`,
   });
   await invoke(page.request, "raci.assign", {
