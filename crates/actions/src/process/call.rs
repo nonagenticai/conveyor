@@ -328,6 +328,7 @@ fn service_ctx(
         app_key: app_key.to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
     }
 }
 
