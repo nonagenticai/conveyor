@@ -61,6 +61,8 @@ SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 EVIDENCE = ROOT / "docs/evidence"
 CENSUS = EVIDENCE / "walk-census.json"
 BUILDING = ROOT / "crates/walk-world/data/building.json"
+# The game's own route registry (P6): one row per census route, proved equal by --game.
+DESTINATIONS = ROOT / "crates/walk-game/data/destinations.json"
 EXEMPTIONS = EVIDENCE / "walk-exemptions.json"
 COVERAGE = EVIDENCE / "walk-coverage.json"
 WALK = ROOT / "apps/walk"
@@ -1074,6 +1076,49 @@ def check_building(census: dict[str, Any]) -> list[str]:
     return gaps
 
 
+def check_game(census: dict[str, Any]) -> list[str]:
+    """The game's destination registry against the census (P6.1, issue #1283).
+
+    One game row per census route, and no row the census does not carry: the registry is a
+    derived copy, so a route added to or removed from the census must move here too. The view
+    and room must match the census row — a screen filed under the wrong room is reachable from
+    the wrong floor, which the browser specs would not catch for a route they do not open.
+    """
+    if not DESTINATIONS.is_file():
+        return [f"{DESTINATIONS.relative_to(ROOT)} is missing"]
+    try:
+        document = json.loads(DESTINATIONS.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{DESTINATIONS.relative_to(ROOT)}: {exc}"]
+
+    rows = document.get("routes") or []
+    gaps: list[str] = []
+    by_path: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        path = row.get("path")
+        if not isinstance(path, str) or path == "":
+            gaps.append("destinations: a row has no path")
+            continue
+        if path in by_path:
+            gaps.append(f"destinations: duplicate path {path!r}")
+        by_path[path] = row
+
+    census_rows = {route["walk"]: route for route in census.get("routes", [])}
+    for path in sorted(set(census_rows) - set(by_path)):
+        gaps.append(f"destinations: census route {path!r} has no game row")
+    for path in sorted(set(by_path) - set(census_rows)):
+        gaps.append(f"destinations: game row {path!r} is not a census route")
+    for path in sorted(set(census_rows) & set(by_path)):
+        want = census_rows[path]
+        have = by_path[path]
+        for field in ("view", "room", "owner"):
+            if have.get(field) != want.get(field):
+                gaps.append(
+                    f"destinations: {path!r} {field} is {have.get(field)!r}, census says {want.get(field)!r}"
+                )
+    return gaps
+
+
 def main(argv: list[str] | None = None) -> int:
     global SCOPE_MAP
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1088,6 +1133,11 @@ def main(argv: list[str] | None = None) -> int:
         "--require-verified",
         action="store_true",
         help="fail when a registered route's spec did not run and pass in the report",
+    )
+    parser.add_argument(
+        "--game",
+        action="store_true",
+        help="with --check: prove the game's destination registry equals the census routes",
     )
     parser.add_argument("--baseline", help="the code baseline sha for --freeze")
     parser.add_argument("--report", help="a Playwright JSON report; marks passing specs verified")
@@ -1114,6 +1164,14 @@ def main(argv: list[str] | None = None) -> int:
         if building_gaps:
             print(f"build-walk-coverage: {len(building_gaps)} building failure(s)")
             return 1
+        if args.game:
+            # P6.1: the game's registry is a derived copy of the census; prove it has not drifted.
+            game_gaps = check_game(census)
+            for gap in game_gaps:
+                print(gap)
+            if game_gaps:
+                print(f"build-walk-coverage: {len(game_gaps)} game failure(s)")
+                return 1
     coverage = build_coverage(
         census,
         parse_registry(),

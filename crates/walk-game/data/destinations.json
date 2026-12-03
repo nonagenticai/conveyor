@@ -1,0 +1,342 @@
+{
+  "schema": 1,
+  "source": "docs/evidence/walk-census.json (frozen routes); one row per census route",
+  "routes": [
+    {
+      "path": "/architecture",
+      "view": "SystemArchitectureScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/copilot",
+      "view": "CopilotScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/design/adm",
+      "view": "ArchitectureScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/design/models",
+      "view": "ModelsScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/design/models/:model_id",
+      "view": "ModelDetail",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/design/requirements",
+      "view": "RequirementsScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/design/requirements/:id",
+      "view": "RequirementDetail",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
+      "path": "/knowledge",
+      "view": "KnowledgeScreen",
+      "room": "knowledge",
+      "owner": "S3"
+    },
+    {
+      "path": "/knowledge/memory",
+      "view": "MemoryScreen",
+      "room": "knowledge",
+      "owner": "S3"
+    },
+    {
+      "path": "/knowledge/sources",
+      "view": "SourcesScreen",
+      "room": "knowledge",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals",
+      "view": "Evals",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals/:eval_id",
+      "view": "EvalDetail",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals/:eval_id/:tab",
+      "view": "EvalDetail",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals/benchmarks",
+      "view": "Benchmarks",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals/benchmarks/run/:run_id",
+      "view": "BenchmarkRunDetail",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/evals/improvement",
+      "view": "Improvement",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/improve",
+      "view": "Improve",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/measure",
+      "view": "MeasureScreen",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/measure/prompt-audit",
+      "view": "PromptAuditScreen",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/measure/usage",
+      "view": "Usage",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/metering",
+      "view": "Metering",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
+      "path": "/operations",
+      "view": "Operations",
+      "room": "operations",
+      "owner": "S3"
+    },
+    {
+      "path": "/agents",
+      "view": "AgentsScreen",
+      "room": "organisation",
+      "owner": "S1"
+    },
+    {
+      "path": "/jobs",
+      "view": "JobsScreen",
+      "room": "organisation",
+      "owner": "S1"
+    },
+    {
+      "path": "/organisation",
+      "view": "OrganisationScreen",
+      "room": "organisation",
+      "owner": "S1"
+    },
+    {
+      "path": "/project-types",
+      "view": "ProjectTypesScreen",
+      "room": "organisation",
+      "owner": "S1"
+    },
+    {
+      "path": "/tools",
+      "view": "Tools",
+      "room": "organisation",
+      "owner": "S1"
+    },
+    {
+      "path": "/",
+      "view": "Today",
+      "room": "portfolio",
+      "owner": "G0"
+    },
+    {
+      "path": "/board/:board_id",
+      "view": "BoardScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/boards",
+      "view": "BoardIndex",
+      "room": "portfolio",
+      "owner": "S4"
+    },
+    {
+      "path": "/card/:card_id",
+      "view": "Cockpit",
+      "room": "portfolio",
+      "owner": "S4"
+    },
+    {
+      "path": "/decisions",
+      "view": "DecisionInboxScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/execution",
+      "view": "ExecutionScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/meetings",
+      "view": "MeetingsScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/meetings/:id",
+      "view": "MeetingRoomScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/plan",
+      "view": "PlanScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/portfolio",
+      "view": "PortfolioScreen",
+      "room": "portfolio",
+      "owner": "G0"
+    },
+    {
+      "path": "/portfolio/:programme_id",
+      "view": "PortfolioScreen",
+      "room": "portfolio",
+      "owner": "G0"
+    },
+    {
+      "path": "/programme",
+      "view": "ProgrammeScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/runs",
+      "view": "RunQueue",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/runs/:run_id",
+      "view": "RunDetail",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/validation",
+      "view": "ValidationScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
+      "path": "/authoring",
+      "view": "Authoring",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/build/process-map",
+      "view": "ProcessMapList",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/build/process-map/:map_id",
+      "view": "ProcessMapDetail",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/build/processes",
+      "view": "ProcessesScreen",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/build/processes/:process_id",
+      "view": "ProcessDetail",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/procedures",
+      "view": "ProceduresScreen",
+      "room": "procedures",
+      "owner": "S2"
+    },
+    {
+      "path": "/approvals",
+      "view": "Approvals",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/feedback",
+      "view": "FeedbackScreen",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/platform",
+      "view": "Platform",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/search",
+      "view": "SearchScreen",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/settings/admin",
+      "view": "AdminScreen",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/settings/inference",
+      "view": "InferenceEndpoint",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/settings/members",
+      "view": "Members",
+      "room": "utilities",
+      "owner": "S3"
+    },
+    {
+      "path": "/settings/roles",
+      "view": "Roles",
+      "room": "utilities",
+      "owner": "S3"
+    }
+  ]
+}

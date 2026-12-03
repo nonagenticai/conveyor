@@ -13,6 +13,7 @@
 #![allow(clippy::type_complexity)]
 
 pub mod building;
+pub mod destinations;
 pub mod model;
 pub mod platform;
 pub mod ui;
