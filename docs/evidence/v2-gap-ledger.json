@@ -35,7 +35,7 @@
       },
       {
         "path": "docs/design/docs",
-        "sha256": "6b4f94d679fe42c2a6dc2f0f4703aecc50cc773d4b2d372ff9ce92dccf013454",
+        "sha256": "e5365729b3d027a9b57e59305b10c38dd4545c399e28f3ae9791d9c6cff512cc",
         "role": "published pages the record resolves document headings from"
       },
       {
@@ -55,7 +55,7 @@
       },
       {
         "path": "docs/evidence/v1-conformance-findings.json",
-        "sha256": "2be19a336a38f326aee7dd0ad7d37b53456162ad83ac1f07afedf91fbc381edc",
+        "sha256": "2d856c2884d0586c4d0476a5674c367ba57e87a96599fb3275ad4188362df91b",
         "role": "v1 findings; open ledger"
       },
       {
