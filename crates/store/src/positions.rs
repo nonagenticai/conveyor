@@ -23,8 +23,8 @@
 //!   this primitive into `precheck`; U1 ships and proves it.
 //!
 //! `chain_of_command` is the only ancestry read (the migration's recursive view).
-//! `positions.chart` assembles its nodes and edges from the same rows, so a chart is a
-//! projection, never a second store.
+//! `positions.chart` assembles its nodes and edges from the same rows, and overlays the scope's
+//! RACI letters in the same read, so a chart is a projection, never a second store.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -254,14 +254,30 @@ pub struct ChartEdge {
     pub child_id: Uuid,
 }
 
-/// The graph at one scope: the nodes and their command edges. The RACI overlay is U3's; it is
-/// empty here rather than invented.
+/// One RACI letter over a chart's scope: the seat, the letter and the subject it covers.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ChartOverlay {
+    /// The seat that carries the letter.
+    pub position_id: Uuid,
+    /// `R | A | C | I`.
+    pub letter: String,
+    /// The subject kind (the chart's scope kind).
+    pub subject_kind: String,
+    /// The subject row (the chart's scope row).
+    pub subject_id: Uuid,
+}
+
+/// The graph at one scope: the nodes, their command edges, and the RACI letters over that scope,
+/// all read on the same connection.
 #[derive(Clone, Debug)]
 pub struct PositionChart {
     /// The seats in the scope.
     pub nodes: Vec<PositionRow>,
     /// The parent→child edges among the returned seats.
     pub edges: Vec<ChartEdge>,
+    /// The RACI letters over the chart's own scope; empty for the tenant and portfolio charts,
+    /// which have no RACI subject.
+    pub overlay: Vec<ChartOverlay>,
 }
 
 /// A new authority row.
@@ -571,7 +587,7 @@ pub async fn position_chart_tx(
             SELECT {POSITION_COLUMNS} FROM position
              WHERE tenant_id = $1
                AND ($2 = 'tenant' OR (scope_kind = $2 AND {column} = $3))
-            UNION ALL
+            UNION
             SELECT {POSITION_COLUMNS_C} FROM position c
               JOIN down d ON c.parent_position_id = d.id
              WHERE c.tenant_id = $1
@@ -596,7 +612,30 @@ pub async fn position_chart_tx(
                 })
         })
         .collect();
-    Ok(PositionChart { nodes, edges })
+    // The overlay is the RACI letters over the chart's own scope, read on the same connection.
+    // The tenant chart has no RACI subject, and portfolio is not one of §4.7's RACI subject
+    // kinds, so those charts carry none rather than inventing a letter.
+    let overlay: Vec<ChartOverlay> =
+        if tenant_chart || !crate::raci::SUBJECT_KINDS.contains(&scope.scope_kind.as_str()) {
+            Vec::new()
+        } else {
+            sqlx::query_as(
+                "SELECT position_id, letter, subject_kind, subject_id
+                   FROM raci_assignment
+                  WHERE tenant_id = $1 AND subject_kind = $2 AND subject_id = $3
+                  ORDER BY letter, position_id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&scope.scope_kind)
+            .bind(scope.scope_id)
+            .fetch_all(&mut *conn)
+            .await?
+        };
+    Ok(PositionChart {
+        nodes,
+        edges,
+        overlay,
+    })
 }
 
 /// Set (or replace) one authority row.
@@ -660,6 +699,25 @@ pub async fn position_delegation_create_tx(
         .bind(input.starts_at)
         .bind(input.ends_at)
         .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// Every delegation of one seat, newest first. A lapsed or revoked row is still returned, with
+/// its window, so the seat page can show the expiry; the resolver ignores it.
+pub async fn position_delegations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Vec<DelegationRow>, PositionStoreError> {
+    let sql = format!(
+        "SELECT {DELEGATION_COLUMNS} FROM position_delegation
+          WHERE tenant_id = $1 AND position_id = $2
+          ORDER BY created_at DESC, id"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(position_id)
+        .fetch_all(&mut *conn)
         .await?)
 }
 

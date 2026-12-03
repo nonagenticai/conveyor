@@ -40,6 +40,25 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     (pg, running, seeded)
 }
 
+/// The seed carries the gate a converted BPMN gateway names (#1329): without it a converted
+/// process publication would refuse `UnknownGate`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_seed_carries_the_bpmn_gateway_gate() {
+    let (pg, _running, seeded) = fixture().await;
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    let code: Option<String> = sqlx::query_scalar(
+        "SELECT code FROM catalogue_entry
+          WHERE tenant_id = $1 AND kind = 'gate' AND code = 'bpmn_gateway'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the gate catalogue");
+    assert_eq!(code.as_deref(), Some("bpmn_gateway"));
+}
+
 /// The shipped capability vocabulary the catalogue's agents hang off (`migrate --seed`'s import).
 async fn seed_capabilities(pg: &support::Pg, seeded: &support::Seeded) {
     let export = conveyor_store::seed::capability_export().expect("the capability seed parses");

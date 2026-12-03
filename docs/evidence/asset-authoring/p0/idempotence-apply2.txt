@@ -1,0 +1,12 @@
+SKIP   model a_psa.archimate.json: every bound artefact is current and approved
+SKIP   model b_hld.archimate.json: every bound artefact is current and approved
+SKIP   model e_hld.archimate.json: every bound artefact is current and approved
+SKIP   approve solution_concept: already approved
+SKIP   approve business_capability_map: already approved
+SKIP   approve benefits_diagram: already approved
+SKIP   approve project_context_diagram: already approved
+SKIP   approve solution_concept: already approved
+SKIP   approve business_capability_map: already approved
+SKIP   approve benefits_diagram: already approved
+SKIP   approve project_context_diagram: already approved
+apply P0: writes=0 reads=22 evidence=docs/evidence/asset-authoring/p0/20261203T034908Z

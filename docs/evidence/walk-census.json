@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "b11359920b881e35a266b04bbe87598391835ebb",
+    "git_sha": "29229dce542629900cef1157804e28a4d2f29182",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 56,
+    "routes": 59,
     "actions": 680,
     "attrs": 652,
     "manual": 28
   },
   "provenance": {
-    "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "7656d4427ab76cd0071831479be4338a893f2c67313f287b560e7f46c59d2d6c",
+    "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
+    "actions_sha256": "e052575beb869d1ec42deb0e8835797704aad4183b61367433b88726333ecaba",
     "actions_json_sha256": "2780ed5e10d3256e216c5ee170064068af82f35b90ac8927a3e6c9c2334dc625",
     "scope_map_entries": 79
   },
@@ -380,6 +380,33 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/organisation.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/organisation/chart",
+      "walk": "/organisation/chart",
+      "view": "OrgChartScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/org-chart.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/organisation/positions/:id",
+      "walk": "/organisation/positions/:id",
+      "view": "PositionSeatScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/seat.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/organisation/raci",
+      "walk": "/organisation/raci",
+      "view": "RaciScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/raci.spec.ts",
       "status": "absent"
     },
     {

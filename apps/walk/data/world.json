@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "b11359920b881e35a266b04bbe87598391835ebb",
+    "git_sha": "29229dce542629900cef1157804e28a4d2f29182",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -323,6 +323,27 @@
       "room": "organisation",
       "view": "OrganisationScreen",
       "owner": "S1"
+    },
+    {
+      "route": "/organisation/chart",
+      "walk": "/organisation/chart",
+      "room": "organisation",
+      "view": "OrgChartScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/positions/:id",
+      "walk": "/organisation/positions/:id",
+      "room": "organisation",
+      "view": "PositionSeatScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/raci",
+      "walk": "/organisation/raci",
+      "room": "organisation",
+      "view": "RaciScreen",
+      "owner": "T20"
     },
     {
       "route": "/plan",

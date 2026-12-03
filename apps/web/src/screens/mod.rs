@@ -24,6 +24,7 @@ pub mod memory;
 pub mod metering;
 pub mod models;
 pub mod operations;
+pub mod org_chart;
 pub mod organisation;
 pub mod plan;
 pub mod platform;
