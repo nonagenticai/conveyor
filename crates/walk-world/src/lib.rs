@@ -4,6 +4,7 @@
 //! session (`session`/`resource`), and the derived (`system`/`view`). A write leaves as an
 //! [`ActionCall`]; only a receipt or a delta changes the mirror.
 
+pub mod building;
 pub mod command;
 pub mod component;
 pub mod entity;
@@ -11,6 +12,7 @@ pub mod message;
 pub mod projection;
 pub mod replay;
 pub mod resource;
+pub mod scene;
 pub mod session;
 pub mod system;
 pub mod view;
@@ -23,19 +25,26 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_time::{Fixed, Time};
 
+pub use building::{BuildingGraph, CordSpec, Floor, LinkKind, LinkSpec, RoomSpec};
 pub use command::{ActionCall, CallState, Outcome, Problem};
-pub use component::{Avatar, CameraMode, Position, Vec2, Vec3};
-pub use entity::{
-    CallId, InteractableId, RecordKey, RecordKind, RoomKey, RouteId, SceneKey, SeatId,
+pub use component::{
+    Agent, AndonCord, AndonState, AssumedRole, Avatar, CameraMode, FloorId, LiftPhase, LiftState,
+    OnFloor, PlayerToken, Position, Vec2, Vec3, VerticalLink,
 };
-pub use message::Input;
+pub use entity::{
+    CallId, InteractableId, LevelId, RecordKey, RecordKind, RoleKey, RoomKey, RouteId, SceneKey,
+    SeatId,
+};
+pub use message::{AndonStateIn, Input, PresenceIn};
 pub use projection::{Delta, DeltaKind, DeltaOp, Record, Snapshot};
 pub use replay::{Entry, ReplayLog, TimedEntry, replay};
 pub use resource::{
-    ActionManifest, ManifestEntry, RoomConfig, SceneIndex, SessionState, WallConfig, WorldConfig,
+    ActionManifest, AgentConfig, AndonMirror, FloorSceneCache, ManifestEntry, PresencePlayer,
+    PresenceState, RoleCatalog, RoleSpec, RoomConfig, SceneIndex, SessionState, WallConfig,
+    WorldConfig,
 };
 pub use session::{CameraSnapshot, SessionSnapshot};
-pub use view::{ActionInfo, FrameView, SheetContext, hash_view};
+pub use view::{ActionInfo, FrameView, NodeView, SheetContext, VerticalView, hash_view};
 
 use projection::LastSeq;
 use resource::{
@@ -58,6 +67,9 @@ impl WalkWorld {
         app.insert_resource(Time::<Fixed>::from_hz(60.0));
         app.add_plugins(WalkWorldPlugin);
         app.insert_resource(config.clone());
+        app.insert_resource(RoleCatalog {
+            roles: config.roles.clone(),
+        });
 
         let settings = ScheduleBuildSettings {
             ambiguity_detection: LogLevel::Error,
@@ -71,7 +83,7 @@ impl WalkWorld {
             schedule.set_build_settings(settings.clone());
         });
 
-        spawn_scene(app.world_mut(), &config);
+        scene::spawn_scene(app.world_mut(), &config);
         Self { app }
     }
 
@@ -121,6 +133,22 @@ impl WalkWorld {
             .write(message::InputIn(input));
     }
 
+    /// The tenant andon topic's last state; the mirror's only other writer is a receipt.
+    pub fn push_andon(&mut self, state: message::AndonStateIn) {
+        self.app
+            .world_mut()
+            .resource_mut::<Messages<message::AndonStateIn>>()
+            .write(state);
+    }
+
+    /// The gated presence stream's last frame.
+    pub fn push_presence(&mut self, players: Vec<resource::PresencePlayer>) {
+        self.app
+            .world_mut()
+            .resource_mut::<Messages<message::PresenceIn>>()
+            .write(message::PresenceIn(players));
+    }
+
     pub fn resolve(&mut self, id: CallId, outcome: Outcome) {
         self.app
             .world_mut()
@@ -132,6 +160,10 @@ impl WalkWorld {
         self.app.insert_resource(manifest);
     }
 
+    pub fn manifest(&self) -> ActionManifest {
+        self.app.world().resource::<ActionManifest>().clone()
+    }
+
     pub fn drain_calls(&mut self) -> Vec<ActionCall> {
         let mut outbox = self.app.world_mut().resource_mut::<Outbox>();
         std::mem::take(&mut outbox.queue)
@@ -139,6 +171,28 @@ impl WalkWorld {
 
     pub fn view(&self) -> FrameView {
         self.app.world().resource::<FrameViewRes>().0.clone()
+    }
+
+    /// The floor whose scene is loaded; one floor at a time (ECS §5).
+    pub fn loaded_floor(&self) -> LevelId {
+        self.app
+            .world()
+            .resource::<FloorSceneCache>()
+            .floor
+            .unwrap_or_default()
+    }
+
+    /// The live scene-only entity count; a floor change frees the previous floor's scene.
+    pub fn scene_entity_count(&self) -> usize {
+        let world = self.app.world_mut();
+        let mut query = world.query::<&entity::SceneRef>();
+        query.iter(world).count()
+    }
+
+    /// The mirrored andon state: (engaged, reason).
+    pub fn andon_state(&self) -> (bool, String) {
+        let mirror = self.app.world().resource::<AndonMirror>();
+        (mirror.engaged, mirror.reason.clone())
     }
 
     pub fn context(&self, target: InteractableId) -> SheetContext {
@@ -170,10 +224,24 @@ impl WalkWorld {
                 {
                     context.title = wall.label.clone();
                 }
+                if context.title.is_empty()
+                    && let Some(wall) = world.resource::<WorldConfig>().walls.get(route.0 as usize)
+                {
+                    context.title = if wall.label.is_empty() {
+                        wall.view.clone()
+                    } else {
+                        wall.label.clone()
+                    };
+                }
             }
             InteractableId::Room(key) => {
                 if let Some(entity) = world.resource::<SceneIndex>().rooms.get(key).copied()
                     && let Some(room) = world.get::<component::Room>(entity)
+                {
+                    context.title = room.label.clone();
+                }
+                if context.title.is_empty()
+                    && let Some(room) = world.resource::<WorldConfig>().rooms.get(key.0 as usize)
                 {
                     context.title = room.label.clone();
                 }
@@ -202,6 +270,8 @@ impl WalkWorld {
         let rig = self.app.world().resource::<CameraRig>();
         SessionSnapshot {
             seat: session.seat,
+            role: session.role.clone(),
+            floor: session.floor,
             sheet: session.sheet.clone(),
             selection: session.selection.clone(),
             camera: CameraSnapshot {
@@ -216,6 +286,8 @@ impl WalkWorld {
         {
             let mut session = world.resource_mut::<SessionState>();
             session.seat = snapshot.seat;
+            session.role = snapshot.role.clone();
+            session.floor = snapshot.floor;
             session.sheet = snapshot.sheet.clone();
             session.selection = snapshot.selection.clone();
         }
@@ -246,6 +318,10 @@ impl Plugin for WalkWorldPlugin {
             .insert_resource(CallSeq::default())
             .insert_resource(RecordIndex::default())
             .insert_resource(SceneIndex::default())
+            .insert_resource(FloorSceneCache::default())
+            .insert_resource(AndonMirror::default())
+            .insert_resource(PresenceState::default())
+            .insert_resource(RoleCatalog::default())
             .insert_resource(LastSeq::default())
             .add_message::<message::InputIn>()
             .add_message::<message::SnapshotIn>()
@@ -255,6 +331,11 @@ impl Plugin for WalkWorldPlugin {
             .add_message::<message::ValidatedRequested>()
             .add_message::<message::ActionResolved>()
             .add_message::<message::PromptChanged>()
+            .add_message::<message::FloorChanged>()
+            .add_message::<message::AndonRequested>()
+            .add_message::<message::AndonStateIn>()
+            .add_message::<message::RoleAssumed>()
+            .add_message::<message::PresenceIn>()
             .add_message::<message::ResyncRequested>()
             .configure_sets(
                 FixedUpdate,
@@ -262,6 +343,7 @@ impl Plugin for WalkWorldPlugin {
                     system::IntentSet,
                     system::LocomotionSet,
                     system::CollisionSet,
+                    system::VerticalSet,
                     system::InteractionSet,
                     system::CameraSet,
                     system::AnimationSet,
@@ -282,8 +364,12 @@ impl Plugin for WalkWorldPlugin {
                     system::locomotion::apply_intent.in_set(system::LocomotionSet),
                     system::collision::integrate.in_set(system::CollisionSet),
                     system::collision::resolve_walls.in_set(system::CollisionSet),
+                    system::vertical::integrate_stairs.in_set(system::VerticalSet),
+                    system::vertical::lift_transit.in_set(system::VerticalSet),
                     system::interaction::resolve_proximity.in_set(system::InteractionSet),
                     system::interaction::resolve_pick.in_set(system::InteractionSet),
+                    system::interaction::resolve_andon.in_set(system::InteractionSet),
+                    system::interaction::resolve_role_switch.in_set(system::InteractionSet),
                     system::camera::follow.in_set(system::CameraSet),
                     system::camera::boom_collision.in_set(system::CameraSet),
                     system::animation::advance_phase.in_set(system::AnimationSet),
@@ -300,6 +386,8 @@ impl Plugin for WalkWorldPlugin {
                     projection::apply_snapshot,
                     projection::apply_delta,
                     system::outbox::apply_receipt,
+                    projection::apply_andon,
+                    projection::apply_presence,
                     projection::despawn_absent,
                 )
                     .chain()
@@ -307,116 +395,9 @@ impl Plugin for WalkWorldPlugin {
             )
             .add_systems(
                 Update,
-                view::build_frame_view.in_set(system::RenderPrepareSet),
+                (view::activate_floor, view::build_frame_view)
+                    .chain()
+                    .in_set(system::RenderPrepareSet),
             );
     }
-}
-
-/// Spawn the rooms, the walls and the one avatar. The layout is deterministic from the config
-/// order; the census supplies the ids and labels, never the geometry.
-fn spawn_scene(world: &mut World, config: &WorldConfig) {
-    let layout = |index: usize| {
-        let column = (index % 4) as f32;
-        let row = (index / 4) as f32;
-        Vec3::new(column * 4.0 - 6.0, 0.0, row * 4.0 - 2.0)
-    };
-
-    let mut scene = SceneIndex::default();
-    for (index, room) in config.rooms.iter().enumerate() {
-        let key = RoomKey(index as u8);
-        let entity = world
-            .spawn((
-                entity::SceneRef(SceneKey(index as u64 + 1)),
-                component::Room {
-                    key,
-                    label: room.label.clone(),
-                    size: Vec2::new(3.0, 3.0),
-                },
-                component::Position(layout(index)),
-                component::Interactable {
-                    target: InteractableId::Room(key),
-                },
-                component::Highlight::default(),
-            ))
-            .id();
-        scene.rooms.insert(key, entity);
-    }
-
-    let mut per_room: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
-    for (index, wall) in config.walls.iter().enumerate() {
-        let room_index = config
-            .rooms
-            .iter()
-            .position(|room| room.id == wall.room)
-            .unwrap_or(0);
-        let center = if config.rooms.is_empty() {
-            Vec3::default()
-        } else {
-            layout(room_index)
-        };
-        let within = {
-            let counter = per_room.entry(wall.room.clone()).or_insert(0);
-            let value = *counter;
-            *counter += 1;
-            value
-        };
-        let route = RouteId(index as u16);
-        let label = if wall.label.is_empty() {
-            wall.view.clone()
-        } else {
-            wall.label.clone()
-        };
-        let entity = world
-            .spawn((
-                entity::SceneRef(SceneKey(1000 + index as u64)),
-                component::Wall { route, label },
-                component::Position(Vec3::new(
-                    center.x + (within as f32 - 1.0) * 0.6,
-                    0.4,
-                    center.z - 1.45,
-                )),
-                component::Collider {
-                    half_extents: Vec2::new(0.28, 0.08),
-                },
-                component::Interactable {
-                    target: InteractableId::Wall(route),
-                },
-                component::Highlight::default(),
-            ))
-            .id();
-        scene.walls.insert(route, entity);
-    }
-
-    let start = if config.rooms.is_empty() {
-        Vec3::default()
-    } else {
-        layout(0)
-    };
-    world.spawn((
-        entity::SceneRef(SceneKey(5000)),
-        Avatar,
-        component::Position(start),
-        component::Velocity::default(),
-        component::Facing::default(),
-        component::Collider {
-            half_extents: Vec2::new(0.3, 0.3),
-        },
-        component::InRoom(if config.rooms.is_empty() {
-            None
-        } else {
-            Some(RoomKey(0))
-        }),
-        component::AnimPhase::default(),
-        component::Mood::default(),
-        component::Badge::default(),
-        component::SeatPreset(SeatId(0)),
-        component::Highlight::default(),
-    ));
-    world.insert_resource(CameraRig {
-        mode: CameraMode::Third,
-        focus: start,
-        position: start + Vec3::new(0.0, 3.0, 4.0),
-        distance: 4.0,
-    });
-    world.insert_resource(scene);
 }

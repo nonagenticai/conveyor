@@ -48,7 +48,6 @@
     { "id": "andon-o2", "floor": "O2" },
     { "id": "andon-t1", "floor": "T1" },
     { "id": "andon-t2", "floor": "T2" },
-    { "id": "andon-s1", "floor": "S1" },
-    { "id": "andon-s2", "floor": "S2" }
+    { "id": "andon-s1", "floor": "S1" }
   ]
 }

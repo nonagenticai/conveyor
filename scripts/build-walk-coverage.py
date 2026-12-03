@@ -989,7 +989,8 @@ def check_building(census: dict[str, Any]) -> list[str]:
     """The nine-floor building map's invariants (ECS §5, issue #1283 P2.1).
 
     Nine levels; every census route has exactly one home room; stairs connect only
-    adjacent levels; the lift stops at all nine; one andon cord per level.
+    adjacent levels; the lift stops at all nine; one andon cord on every level below
+    the highest, and none on the highest (Strategic 2 has no Change Management side).
     """
     if not BUILDING.is_file():
         return [f"{BUILDING.relative_to(ROOT)} is missing"]
@@ -1054,14 +1055,22 @@ def check_building(census: dict[str, Any]) -> list[str]:
         if abs(a - b) != 1:
             gaps.append(f"building: stair {link.get('id')} joins non-adjacent floors {served}")
 
-    # The andon cords: exactly one per floor, no floor without one.
+    # The andon cords: every floor below the highest has exactly one; the highest
+    # floor has none (ECS §3, plan F-UI1; Strategic 2 has no Change Management side,
+    # SPEC §4.1).
     cord_floors = [c.get("floor") for c in cords]
     if len(set(cord_floors)) != len(cord_floors):
         gaps.append("building: two andon cords on one floor")
-    for floor in sorted(set(by_id) - set(cord_floors)):
-        gaps.append(f"building: floor {floor} has no andon cord")
     for floor in sorted({c for c in cord_floors if c not in by_id}):
         gaps.append(f"building: andon cord on unknown floor {floor}")
+    if by_id:
+        top_index = max(f["index"] for f in by_id.values())
+        for fid in sorted(by_id, key=lambda f: by_id[f]["index"]):
+            count = cord_floors.count(fid)
+            if by_id[fid]["index"] < top_index and count == 0:
+                gaps.append(f"building: floor {fid} has no andon cord")
+            elif by_id[fid]["index"] == top_index and count:
+                gaps.append(f"building: top floor {fid} must not have an andon cord")
     return gaps
 
 
