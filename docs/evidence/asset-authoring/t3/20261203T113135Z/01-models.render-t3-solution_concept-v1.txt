@@ -1,0 +1,3 @@
+# Verify render T3 — PM job solution concept
+
+Action `models.render` as the verification probe.

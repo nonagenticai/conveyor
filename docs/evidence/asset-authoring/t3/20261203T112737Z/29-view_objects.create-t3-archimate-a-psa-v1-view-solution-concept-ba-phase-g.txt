@@ -1,0 +1,3 @@
+# ba-phase-g on T3 — PM job solution concept
+
+Action `view_objects.create`.

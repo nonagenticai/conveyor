@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T3 PM job (Phase A, retrospective)
+
+Action `architecture.artifacts_supersede` at If-Match 3.
