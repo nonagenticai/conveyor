@@ -1,9 +1,11 @@
 //! The deterministic route hint: the abstract tier the router's rules would choose for a request.
 //!
-//! Shadow only. The hint is computed in the handler and recorded on the ledger row beside the
-//! provider that was actually chosen; it NEVER takes part in selection — `routing.rs` and
-//! `policy.rs` do not read it. Enforcement (routing on the hint) is a later unit gated on the
-//! rows this module makes measurable.
+//! Shadow by default. In `shadow` the hint is computed in the handler and recorded on the
+//! ledger row beside the provider actually chosen, and selection never reads it. In `enforce`
+//! the handler ALSO hands the small tier to selection: a router-picked non-policy request gets
+//! the hinted alias first in its chain (commercial-access callers only), and a policy tenant
+//! resolves its declared `tier-small` first — both capacity-checked, both fail-open to today's
+//! route. `routing.rs` never reads this module.
 //!
 //! The vocabulary is the per-tenant policy's (`tier-small` / `tier-medium` / `tier-high`), so a
 //! future enforcement pass can hand a hint to `policy::resolve` unchanged.
@@ -22,8 +24,16 @@ pub struct RouteHint {
     pub reason: &'static str,
 }
 
+impl RouteHint {
+    /// Whether the hint names the small tier — the only tier `enforce` acts on today (medium is
+    /// the default route already).
+    pub fn is_small(&self) -> bool {
+        self.tier == TIER_SMALL
+    }
+}
+
 /// Compute the hint for a request, or `None` when the mode is off (the kill switch: nothing is
-/// computed and the columns stay NULL).
+/// computed, the columns stay NULL, and selection does not change).
 pub fn compute(
     mode: RouteHintMode,
     request: &ChatCompletionRequest,
@@ -31,7 +41,7 @@ pub fn compute(
 ) -> Option<RouteHint> {
     match mode {
         RouteHintMode::Off => None,
-        RouteHintMode::Shadow => Some(hint_for(request, small_max_tokens)),
+        RouteHintMode::Shadow | RouteHintMode::Enforce => Some(hint_for(request, small_max_tokens)),
     }
 }
 
@@ -156,5 +166,20 @@ mod tests {
     #[test]
     fn off_computes_nothing() {
         assert_eq!(compute(RouteHintMode::Off, &prompt(10), 1500), None);
+    }
+
+    #[test]
+    fn enforce_computes_the_same_hint_as_shadow_and_names_small() {
+        let enforce = compute(RouteHintMode::Enforce, &prompt(10), 1500).expect("a hint");
+        assert_eq!(
+            Some(enforce),
+            compute(RouteHintMode::Shadow, &prompt(10), 1500)
+        );
+        assert!(enforce.is_small());
+        assert!(
+            !compute(RouteHintMode::Enforce, &prompt(20_000), 1500)
+                .expect("a hint")
+                .is_small()
+        );
     }
 }
