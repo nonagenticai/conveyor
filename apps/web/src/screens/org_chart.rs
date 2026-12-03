@@ -24,7 +24,7 @@ use crate::state::AppCtx;
 
 // ── shared helpers ───────────────────────────────────────────────────────────────────────
 
-fn select_value(event: &web_sys::Event) -> String {
+pub(crate) fn select_value(event: &web_sys::Event) -> String {
     event
         .target()
         .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
@@ -51,7 +51,7 @@ fn query_param(name: &str) -> Option<String> {
 }
 
 /// The server's refusal with its status and machine code, never a client paraphrase.
-fn refusal(error: &ApiError) -> String {
+pub(crate) fn refusal(error: &ApiError) -> String {
     match error {
         ApiError::Conflict(_) => format!("409 {error}"),
         ApiError::Invalid { .. } => format!("422 {error}"),
@@ -153,6 +153,7 @@ fn node_view(
     let title = text(&node, "title");
     let kind = text(&node, "scope_kind");
     let href = format!("/organisation/positions/{id}");
+    let link_label = format!("open {title}");
     let click_id = id.clone();
     let badge_key = id.clone();
     let child_key = id.clone();
@@ -176,7 +177,7 @@ fn node_view(
                 .into_iter()
                 .map(|letter| view! { <span class="pill">{letter}</span> })
                 .collect_view()}
-            <A href=href>"open"</A>
+            <A href=href aria-label=link_label>"open"</A>
             <ul class="chart-children">{child_views.into_iter().collect_view()}</ul>
         </li>
     }

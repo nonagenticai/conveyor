@@ -1,6 +1,7 @@
 // The Programme destination (S1): the programme definition read, with the T10 gates exactly as
 // `apps/web` renders them — the benefit profiles, benefits map and tranche reviews are not live.
 
+import { problemText as problemLine } from "../api/problem.js";
 import { el } from "../dom.js";
 
 /** @param {any} value @returns {any[]} */
@@ -19,6 +20,11 @@ function text(row, key) {
 function int(row, key) {
   const value = row?.[key];
   return typeof value === "number" ? String(value) : "—";
+}
+
+/** @param {any} error */
+function problemText(error) {
+  return error?.problem ? problemLine(error.problem) : String(error?.message ?? error);
 }
 
 /** @param {string} detail */
@@ -114,10 +120,84 @@ export async function render(ctx) {
     table.append(tbody);
     body.append(table);
   }
+  if (programmes.length > 0 && ctx.hasAction("benefits.list")) {
+    const benefitsBody = el("div", { class: "destination" });
+    const select = el("select", { "aria-label": "Programme benefits" });
+    for (const programme of programmes) {
+      select.append(el("option", { value: text(programme, "id"), text: text(programme, "name") }));
+    }
+    select.value = text(programmes[0], "id");
+    body.append(
+      el(
+        "section",
+        {},
+        el("h2", { text: "Benefits and their accountable seats" }),
+        select,
+        benefitsBody,
+      ),
+    );
+    const loadBenefits = async () => {
+      benefitsBody.replaceChildren();
+      let benefits;
+      try {
+        benefits = rows((await ctx.api.invoke("benefits.list", { programme_id: select.value })).output);
+      } catch (error) {
+        benefitsBody.append(
+          el("section", { class: "problem", role: "alert" }, el("h2", { text: problemText(error) })),
+        );
+        return;
+      }
+      if (benefits.length === 0) {
+        benefitsBody.append(
+          el("div", { class: "empty" }, el("p", { text: "No benefits on this programme yet." })),
+        );
+        return;
+      }
+      const table = el("table", { class: "table", "data-testid": "programme-benefits" });
+      table.append(
+        el(
+          "thead",
+          {},
+          el(
+            "tr",
+            {},
+            el("th", { text: "Reference" }),
+            el("th", { text: "Outcome" }),
+            el("th", { text: "Accountable seat" }),
+          ),
+        ),
+      );
+      const tbody = el("tbody");
+      for (const benefit of benefits) {
+        let seat = "—";
+        if (ctx.hasAction("benefits.accountable_seat")) {
+          try {
+            const resolved = (
+              await ctx.api.invoke("benefits.accountable_seat", { id: text(benefit, "id") })
+            ).output;
+            seat = `${text(resolved, "title")} · ${text(resolved, "holder_user_id")} · ${text(resolved, "scope_kind")}`;
+          } catch (error) {
+            seat = problemText(error);
+          }
+        }
+        tbody.append(
+          el(
+            "tr",
+            {},
+            el("td", { text: text(benefit, "reference") }),
+            el("td", { text: text(benefit, "observable_outcome") }),
+            el("td", { text: seat }),
+          ),
+        );
+      }
+      table.append(tbody);
+      benefitsBody.append(table);
+    };
+    select.addEventListener("change", loadBenefits);
+    await loadBenefits();
+  }
   body.append(
-    notYetLive(
-      "The benefit profiles, the benefits map and the tranche reviews are not rendered here yet",
-    ),
+    notYetLive("The benefits map and the tranche reviews are not rendered here yet"),
   );
   return { element: section, title: "Programme" };
 }

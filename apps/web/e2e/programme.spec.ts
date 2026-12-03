@@ -63,3 +63,46 @@ test("a duplicate programme is refused by the server", async ({ request }) => {
   expect(response.status()).toBe(409);
   expect(await response.text()).toContain("duplicate");
 });
+
+// T20 U5 (#1182): the benefits section names the accountable seat the server resolves, and a
+// benefit with no seat in its chain shows the server's own refusal.
+test("a programme's benefits name their accountable seats", async ({ page, request }) => {
+  const tag = Date.now();
+  const name = `Benefits programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  const seat = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    title: `Benefits seat ${tag}`,
+  });
+  await invoke(request, "raci.assign", {
+    subject_kind: "programme",
+    subject_id: programme.id,
+    letter: "A",
+    position_id: seat.id,
+  });
+  await invoke(request, "benefits.create", {
+    programme_id: programme.id,
+    reference: `BEN-${tag}`,
+    observable_outcome: "fewer handoffs",
+  });
+
+  await page.goto("/programme");
+  await page.getByLabel("Programme").selectOption({ label: name });
+  await expect(page.getByTestId("programme-benefits")).toContainText(`BEN-${tag}`);
+  await expect(page.getByTestId("programme-benefits")).toContainText(`Benefits seat ${tag}`);
+});
+
+test("a benefit with no seat in its chain shows the server's refusal", async ({ page, request }) => {
+  const tag = Date.now();
+  const name = `No seat programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  await invoke(request, "benefits.create", {
+    programme_id: programme.id,
+    reference: `BEN-${tag}`,
+  });
+  await page.goto("/programme");
+  await page.getByLabel("Programme").selectOption({ label: name });
+  await expect(page.getByTestId("programme-benefits")).toContainText("no_authority_in_chain");
+});
