@@ -1,0 +1,5 @@
+OK     solution_concept
+OK     business_capability_map
+OK     benefits_diagram
+OK     project_context_diagram
+verify P0: ok

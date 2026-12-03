@@ -59,8 +59,41 @@ test("the programme renders with its project count and the T10 benefit gate", as
   const row = page.getByRole("row", { name: /S1 programme/ });
   await expect(row).toContainText("1");
   await expect(
-    page.getByText("The benefit profiles, the benefits map and the tranche reviews are not rendered here yet"),
+    page.getByText("The benefits map and the tranche reviews are not rendered here yet"),
   ).toBeVisible();
+});
+
+// T20 U5 (#1182): the benefits section names the accountable seat the server resolves.
+test("the benefits name their accountable seats", async ({ page }) => {
+  await page.route("**/api/actions/programmes.list/invocations", (route) =>
+    json(route, { items: [PROGRAMME] }),
+  );
+  await page.route(/\/api\/projects\?limit=200$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ items: [] }),
+    }),
+  );
+  await page.route("**/api/actions/benefits.list/invocations", (route) =>
+    json(route, {
+      items: [{ id: "b1", reference: "BEN-1", observable_outcome: "fewer handoffs" }],
+    }),
+  );
+  await page.route("**/api/actions/benefits.accountable_seat/invocations", (route) =>
+    json(route, {
+      title: "Seat A",
+      holder_user_id: "u1",
+      scope_kind: "programme",
+      scope_id: PROGRAMME.id,
+      position_id: "p1",
+      via: "raci",
+      depth: 0,
+    }),
+  );
+  await page.goto("/programme");
+  await expect(page.getByTestId("programme-benefits")).toContainText("BEN-1");
+  await expect(page.getByTestId("programme-benefits")).toContainText("Seat A");
 });
 
 test("without programmes.list the screen is the T10 gate naming it", async ({ page }) => {

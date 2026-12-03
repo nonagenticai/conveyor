@@ -320,7 +320,15 @@ pub fn problem(status: u16, text: &str) -> ApiError {
             ApiError::Forbidden(detail)
         }
         404 => ApiError::NotFound(detail),
-        409 => ApiError::Conflict(detail),
+        409 => {
+            // The machine code (`accountable_exists`, `position_vacant`, …) travels with the
+            // sentence so a form can assert the server's code, not a client paraphrase.
+            let detail = match problem.kind.as_deref() {
+                Some(kind) if !detail.ends_with(kind) => format!("{detail} [{kind}]"),
+                _ => detail,
+            };
+            ApiError::Conflict(detail)
+        }
         412 => ApiError::Precondition(detail),
         422 => ApiError::Invalid {
             detail,

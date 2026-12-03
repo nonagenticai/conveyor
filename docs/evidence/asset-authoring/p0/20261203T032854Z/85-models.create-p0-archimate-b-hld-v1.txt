@@ -1,0 +1,3 @@
+# P0 — Programme definition capability map (B / HLD)
+
+Action `models.create` for project P0, archimate 3.2 at b/hld. Source docs/architecture/p0/models/b_hld.archimate.json (b4aa4fd1be43).

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "da97927774ed2ae67cef12dffbb78afc33599e22",
+    "git_sha": "29229dce542629900cef1157804e28a4d2f29182",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,7 +10,7 @@
     }
   },
   "counts": {
-    "routes": 56,
+    "routes": 59,
     "actions": 679,
     "attrs": 651,
     "manual": 28
@@ -21,9 +21,9 @@
     "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot"
   },
   "summary": {
-    "routes_total": 56,
+    "routes_total": 59,
     "routes_absent": 0,
-    "routes_registered": 56,
+    "routes_registered": 59,
     "routes_verified": 0,
     "actions_total": 679,
     "actions_absent": 0,
@@ -467,6 +467,39 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/organisation.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/organisation/chart",
+      "walk": "/organisation/chart",
+      "view": "OrgChartScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/org-chart.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/organisation/positions/:id",
+      "walk": "/organisation/positions/:id",
+      "view": "PositionSeatScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/seat.spec.ts",
+      "status": "registered",
+      "spec_present": true,
+      "registered": true
+    },
+    {
+      "pattern": "/organisation/raci",
+      "walk": "/organisation/raci",
+      "view": "RaciScreen",
+      "room": "organisation",
+      "owner": "T20",
+      "spec": "e2e/portfolio-organisation/raci.spec.ts",
       "status": "registered",
       "spec_present": true,
       "registered": true
@@ -10802,8 +10835,8 @@
     }
   ],
   "drift": {
-    "live_routes": 56,
-    "census_routes": 56,
+    "live_routes": 59,
+    "census_routes": 59,
     "live_actions": 679,
     "census_actions": 679,
     "missing_routes": [],
