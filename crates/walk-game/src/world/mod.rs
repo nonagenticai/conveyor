@@ -1,11 +1,11 @@
 //! The world part (plan §7.1 `bevy/world`): the nine-floor scene, the third-person boom
-//! camera, room picking, movement and the per-floor load/unload.
+//! camera, room picking, movement, collision and the per-floor load/unload.
 //!
 //! One floor is drawn at a time: `scene::spawn_floor` creates a `FloorRoot` and the
-//! `building` part furnishes it (slab, zone bands, stations, figures, lift, stairs and the
-//! per-floor andon cord); a floor change despawns that root (children included) before
-//! spawning the next. That is the F-UI0 load/unload subject: after a change exactly one floor
-//! root exists, and the previous floor's meshes and materials are freed with it.
+//! `building` part furnishes it (shell, carpets, stations, figures, lift, stairs, cord and the
+//! andon cord); a floor change despawns that root (children included) before spawning the next,
+//! and rebuilds the collision map from the new floor's own geometry. That is the F-UI0
+//! load/unload subject: after a change exactly one floor root exists.
 
 mod camera;
 mod input;
@@ -16,7 +16,9 @@ mod state;
 use bevy::picking::mesh_picking::MeshPickingPlugin;
 use bevy::prelude::*;
 
+use crate::building::materials::Art;
 use crate::model::building::Building;
+use crate::model::collision::CollisionMap;
 
 /// The loaded building, shared by the scene, the sheet and the state bridge.
 #[derive(Resource)]
@@ -56,9 +58,10 @@ pub struct Boom {
 impl Default for Boom {
     fn default() -> Self {
         Self {
+            // GTA-style over-the-shoulder: close, low and behind, not a floor overview.
             yaw: 0.0,
-            pitch: 0.34,
-            distance: 7.2,
+            pitch: 0.22,
+            distance: 4.4,
         }
     }
 }
@@ -66,6 +69,40 @@ impl Default for Boom {
 /// A requested floor change, applied by `scene::apply_floor_change`.
 #[derive(Resource, Default)]
 pub struct PendingFloor(pub Option<u32>);
+
+/// The look surface: what the material and light setup actually built, published by `state`.
+#[derive(Resource)]
+pub struct LookStats {
+    /// Materials carrying a base-colour texture.
+    pub textured: usize,
+    /// Generated texture images.
+    pub images: usize,
+    /// Lights in the scene (the sun plus the floor's ceiling fixtures).
+    pub lights: usize,
+    /// Shadow-casting lights.
+    pub shadow_lights: usize,
+    /// Whether the camera has the bloom pass.
+    pub bloom: bool,
+    /// The tonemapping curve's code.
+    pub tonemapping: &'static str,
+    /// Solids in the active floor's collision map.
+    pub colliders: usize,
+}
+
+impl LookStats {
+    pub fn from_art(art: &Art) -> Self {
+        Self {
+            textured: art.textured,
+            images: art.images,
+            // The sun, plus the floor's ceiling fixtures.
+            lights: 1 + crate::building::scene::FLOOR_LIGHTS,
+            shadow_lights: 1,
+            bloom: true,
+            tonemapping: "aces_fitted",
+            colliders: 0,
+        }
+    }
+}
 
 /// The player's avatar. Not a child of the floor root: it moves between floors.
 #[derive(Component)]
@@ -92,7 +129,10 @@ impl Plugin for WorldPlugin {
             .init_resource::<Selection>()
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
-            .add_systems(Startup, scene::setup)
+            .init_resource::<CollisionMap>()
+            // The art and the scene are one ordered startup pair: the materials must exist
+            // before the first floor is furnished.
+            .add_systems(Startup, (scene::build_art, scene::setup).chain())
             .add_systems(
                 Update,
                 (
@@ -103,13 +143,29 @@ impl Plugin for WorldPlugin {
                     scene::apply_floor_change,
                     camera::follow_camera,
                     sheet::sync_sheet,
+                    crate::building::scene::sway_figures,
                 )
                     .chain(),
             )
             .add_systems(
                 PostUpdate,
-                (state::publish, crate::building::inventory::publish)
+                (
+                    state::publish,
+                    crate::building::inventory::publish,
+                    publish_collision,
+                )
                     .after(TransformSystems::Propagate),
             );
     }
+}
+
+/// Publishes the active floor's collision boxes for the browser spec (the map is small and
+/// rebuilt only on a floor change; serialising it per frame is the simple, honest surface).
+fn publish_collision(colliders: Res<CollisionMap>) {
+    let boxes: Vec<[f32; 4]> = colliders
+        .solids
+        .iter()
+        .map(|solid| [solid.min_x, solid.min_z, solid.max_x, solid.max_z])
+        .collect();
+    crate::bridge::publish_collision(serde_json::to_string(&boxes).unwrap_or_default());
 }

@@ -11,7 +11,23 @@ use serde::Serialize;
 
 use crate::bridge;
 
-use super::{ActiveFloor, Avatar, BuildingData, FloorRoot, RoomId, Selection, sheet::SheetRoot};
+use super::{
+    ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection,
+    sheet::SheetRoot,
+};
+
+/// What the look setup actually built: the browser spec asserts these rather than prose.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Look {
+    textured: usize,
+    images: usize,
+    lights: usize,
+    shadow_lights: usize,
+    bloom: bool,
+    tonemapping: &'static str,
+    colliders: usize,
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,11 +38,17 @@ struct Snapshot<'a> {
     floor_name: &'a str,
     levels: u32,
     rooms_on_floor: usize,
+    /// The active storey's slab height in world coordinates: the camera's box and the floor's
+    /// content are relative to it.
+    floor_base: f32,
     loaded_levels: Vec<u32>,
     avatar: [f32; 2],
     camera: [f32; 3],
+    /// The boom's orbit angle: the direction WASD's forward points.
+    yaw: f32,
     selected: Option<&'a str>,
     sheet_open: bool,
+    look: Look,
     frame: u64,
 }
 
@@ -35,6 +57,8 @@ pub(super) fn publish(
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     selection: Res<Selection>,
+    boom: Res<Boom>,
+    look: Res<LookStats>,
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
@@ -68,13 +92,24 @@ pub(super) fn publish(
         floor_name: &floor.name,
         levels: crate::model::building::LEVELS,
         rooms_on_floor: building.0.rooms_on(active.level).len(),
+        floor_base: super::scene::floor_base(active.level),
         loaded_levels: roots.iter().map(|root| root.level).collect(),
         avatar: avatar
             .map(|avatar| [avatar.translation().x, avatar.translation().z])
             .unwrap_or([0.0, 0.0]),
         camera: [camera_position.x, camera_position.y, camera_position.z],
+        yaw: boom.yaw,
         selected: selection.room.as_deref(),
         sheet_open: !sheet.is_empty(),
+        look: Look {
+            textured: look.textured,
+            images: look.images,
+            lights: look.lights,
+            shadow_lights: look.shadow_lights,
+            bloom: look.bloom,
+            tonemapping: look.tonemapping,
+            colliders: look.colliders,
+        },
         frame: *frame,
     };
     bridge::publish_state(serde_json::to_string(&snapshot).unwrap_or_default());

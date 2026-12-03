@@ -14,7 +14,7 @@ use wasm_bindgen::prelude::*;
 use crate::world::{ActiveFloor, BuildingData, FloorRoot};
 
 use super::StationKind;
-use super::scene::{FixtureMarker, StationMarker};
+use super::scene::{FigureMarker, FixtureMarker, StationMarker};
 
 thread_local! {
     static INVENTORY: RefCell<String> = const { RefCell::new(String::new()) };
@@ -28,6 +28,10 @@ struct Row<'a> {
     label: &'a str,
     zone: &'a str,
     colour: &'a str,
+    /// World x of the station's body (the collision spec walks to it).
+    x: f32,
+    /// World z of the station's body.
+    z: f32,
 }
 
 #[derive(Serialize)]
@@ -41,6 +45,8 @@ struct Snapshot<'a> {
     stations: Vec<Row<'a>>,
     counts: BTreeMap<&'static str, usize>,
     fixtures: BTreeMap<&'static str, bool>,
+    /// The figures the renderer spawned on this floor (one per station).
+    figures: usize,
 }
 
 /// The latest inventory, as JSON (`{}` before the first furnished floor).
@@ -63,6 +69,7 @@ pub(crate) fn publish(
     roots: Query<&FloorRoot>,
     stations: Query<&StationMarker>,
     fixtures: Query<&FixtureMarker>,
+    figures: Query<&FigureMarker>,
 ) {
     if roots.is_empty() {
         return;
@@ -78,6 +85,8 @@ pub(crate) fn publish(
             label: &station.label,
             zone: &station.zone,
             colour: &station.colour,
+            x: station.x,
+            z: station.z,
         })
         .collect();
     let mut counts: BTreeMap<&'static str, usize> = StationKind::ALL
@@ -107,6 +116,7 @@ pub(crate) fn publish(
         stations: rows,
         counts,
         fixtures: present,
+        figures: figures.iter().count(),
     };
     let json = serde_json::to_string(&snapshot).unwrap_or_default();
     INVENTORY.with(|inventory| *inventory.borrow_mut() = json);

@@ -10,6 +10,8 @@ use crate::model::layout::map_floor;
 #[cfg(target_arch = "wasm32")]
 pub mod inventory;
 #[cfg(target_arch = "wasm32")]
+pub mod materials;
+#[cfg(target_arch = "wasm32")]
 pub mod scene;
 
 /// The top storey. This crate's floor indices are top-down: 0 is S2, which has no Change

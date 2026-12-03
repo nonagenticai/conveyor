@@ -30,6 +30,7 @@ declare global {
     __walkGame: {
       state: () => GameState;
       roomScreen: (id: string) => { x: number; y: number } | null;
+      inventory: () => { stations: Array<{ room: string; kind: string }> };
     };
   }
 }
@@ -100,16 +101,34 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
   expect(boom).toBeGreaterThan(2.5);
   expect(boom).toBeLessThan(15.5);
 
-  // Pick a front-row desk at the viewport point the app computes for it. A pointer click must
-  // span frames: Bevy computes the hover map between events, so a move+down+up in one frame
+  // Pick a desk at the viewport point the app computes for it. The room is chosen from the
+  // live inventory and must be clear of the shell's own overlays (the platform panel sits over
+  // the top-left), so the click reaches the world, not a UI node. A pointer click must span
+  // frames: Bevy computes the hover map between events, so a move+down+up in one frame
   // (Playwright's instant `mouse.click`) never registers a click on the desk.
-  const room = "cellWP-103";
-  const point = await page.evaluate((id) => window.__walkGame.roomScreen(id), room);
+  const stations = await page.evaluate(() => window.__walkGame.inventory().stations);
+  const wanted = { x: canvas!.width * 0.62, y: canvas!.height * 0.62 };
+  let room: string | null = null;
+  let point: { x: number; y: number } | null = null;
+  let score = Number.POSITIVE_INFINITY;
+  for (const station of stations) {
+    if (station.kind !== "desk") continue;
+    const candidate = await page.evaluate(
+      (id) => window.__walkGame.roomScreen(id),
+      station.room,
+    );
+    if (!candidate) continue;
+    if (candidate.x < 430 || candidate.x > canvas!.width - 60) continue;
+    if (candidate.y < 140 || candidate.y > canvas!.height - 40) continue;
+    const distance = Math.hypot(candidate.x - wanted.x, candidate.y - wanted.y);
+    if (distance < score) {
+      score = distance;
+      room = station.room;
+      point = candidate;
+    }
+  }
+  expect(room).not.toBeNull();
   expect(point).not.toBeNull();
-  expect(point!.x).toBeGreaterThan(0);
-  expect(point!.x).toBeLessThan(canvas!.width);
-  expect(point!.y).toBeGreaterThan(0);
-  expect(point!.y).toBeLessThan(canvas!.height);
   await page.mouse.move(canvas!.x + point!.x, canvas!.y + point!.y);
   await page.waitForTimeout(100);
   await page.mouse.down();
