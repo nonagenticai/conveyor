@@ -522,6 +522,9 @@ mod tests {
                 // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
                 // #1257's 0123/0124 at this rebase).
                 (125, "andon scope".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox (renumbered
+                // above #1258's 0125 at this merge).
+                (126, "record snapshot".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
