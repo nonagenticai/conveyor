@@ -1,0 +1,3 @@
+# do-conversation on S10 — Copilot / AG-UI solution concept
+
+Action `view_objects.create`.

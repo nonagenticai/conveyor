@@ -1,0 +1,3 @@
+# c-02 on S10 — Copilot / AG-UI capability map
+
+Action `view_connections.create`.
