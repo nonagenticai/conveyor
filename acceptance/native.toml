@@ -54,6 +54,13 @@ conclusion = "success"
 name = "web-gate"
 conclusion = "success"
 
+# Added 2026-12-03 (#1363): the `main` ruleset gained `walk-gate` when the walk workflow landed
+# (.github/workflows/walk.yml: it passes immediately for a non-walk change). The job runs on every
+# event, so a main sha carries `success` — measured on f990e5d36.
+[[contexts]]
+name = "walk-gate"
+conclusion = "success"
+
 # `dco` is required by the `main` ruleset but only runs on pull requests, so its check-run's
 # conclusion depends on the ref: `skipped` on a main-push sha (measured 2026-11-24 on f4c2947)
 # and `success` on a PR sha (measured 2026-11-25 on 434aa8fa, the #716 dispatch). Both are the
