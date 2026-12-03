@@ -4,7 +4,8 @@
 use bevy_ecs::prelude::Component;
 use serde::{Deserialize, Serialize};
 
-use crate::entity::{CallId, RoomKey, RouteId, SeatId};
+use crate::building::LinkKind;
+use crate::entity::{CallId, LevelId, RoleKey, RoomKey, RouteId, SeatId};
 
 /// A tiny local vector; the crate deliberately avoids the `bevy_math` dependency.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -171,4 +172,79 @@ pub enum CameraMode {
     #[default]
     Third,
     First,
+}
+
+/// The level a room, wall, cord or stair belongs to (ECS §4).
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FloorId(pub LevelId);
+
+/// The avatar's active level; written only by `vertical` (ECS §4).
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OnFloor(pub LevelId);
+
+/// The lift's phases: call → arrive → board → travel → exit (ECS §6).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LiftPhase {
+    #[default]
+    Idle,
+    Arriving,
+    Boarded,
+    Traveling,
+}
+
+/// The lift's tick-based transit state; a stair carries the default (never advances).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LiftState {
+    pub phase: LiftPhase,
+    /// The floor the car is on.
+    #[serde(default)]
+    pub at: LevelId,
+    /// The floor the rider asked for.
+    #[serde(default)]
+    pub target: Option<LevelId>,
+    /// The `WorldClock` tick at which the phase completes.
+    #[serde(default)]
+    pub due_tick: u64,
+}
+
+/// A stair or a lift shaft (ECS §4). A stair's `lower`/`upper` are the adjacent pair it joins;
+/// a lift's are the extremes of the range it serves.
+#[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct VerticalLink {
+    pub kind: LinkKind,
+    pub lower: LevelId,
+    pub upper: LevelId,
+    #[serde(default)]
+    pub state: LiftState,
+}
+
+/// The cord on a floor's Change Management side (ECS §4).
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AndonCord {
+    pub level: LevelId,
+}
+
+/// The mirrored tenant andon state; written only by `apply_andon` (ECS §4).
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AndonState {
+    pub engaged: bool,
+    #[serde(default)]
+    pub reason: String,
+}
+
+/// The role the player assumed; session state, never authority (ECS §4).
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssumedRole(pub Option<RoleKey>);
+
+/// A figure placed by department/role (ECS §4).
+#[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Agent {
+    pub role: RoleKey,
+}
+
+/// Another player, when the presence stream exists (gated, ECS §4).
+#[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlayerToken {
+    pub id: String,
 }

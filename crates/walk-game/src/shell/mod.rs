@@ -1,0 +1,232 @@
+//! The shell (F-UI4): the game bar, the command palette, the floor directory and the UI lab.
+//!
+//! The shell is the keyboard path to everything the world can show: every floor, every room's
+//! record, and the framework's own surfaces. It is built only from the widget families in
+//! `crate::ui::render::widgets`, so the destinations part (F-UI5) consumes the same controls the
+//! player has already been using.
+//!
+//! Keys: Ctrl/Cmd+K palette, F3 directory, F2 UI lab, F4 contrast, `[`/`]` zoom (the latter two
+//! live in the render layer). Esc closes a modal through the dialog barrier.
+
+pub mod directory;
+pub mod hud;
+pub mod lab;
+pub mod palette;
+
+use bevy::input::ButtonState;
+use bevy::input::keyboard::KeyboardInput;
+
+use crate::model::building::Building;
+use crate::ui::render::Theme;
+use crate::ui::render::widgets::modal::{self, ModalStack};
+use crate::world::{ActiveFloor, BuildingData, PendingFloor, Selection};
+use bevy::prelude::*;
+
+/// A room record requested from the palette: the level to be on, and the room id.
+#[derive(Resource, Default)]
+pub struct PendingRoom(pub Option<(u32, String)>);
+
+/// The modifiers held, tracked from the keyboard message stream in event order.
+///
+/// `ButtonInput::pressed` is rebuilt from the frame's messages, so a chord whose keydown and
+/// keyup both land in one frame (a scripted press, a very fast tap) is already released by the
+/// time a system reads it — the measured failure: `Ctrl+Shift+P` arrived as a lone `just_pressed`
+/// P with no held modifiers. Reading the stream keeps the order: Control down, Shift down, P.
+#[derive(Resource, Default)]
+pub struct ShellKeys {
+    control: bool,
+    shift: bool,
+    command: bool,
+}
+
+/// The shell plugin.
+pub struct ShellPlugin;
+
+impl Plugin for ShellPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<PendingRoom>()
+            .init_resource::<palette::PaletteState>()
+            .init_resource::<palette::PaletteEntries>()
+            .init_resource::<directory::DirectoryState>()
+            .init_resource::<lab::LabState>()
+            .init_resource::<ShellKeys>()
+            .add_systems(Startup, palette::build_entries)
+            .add_systems(Update, (hud::sync, shortcuts))
+            .add_systems(
+                Update,
+                (palette::sync, palette::keys, palette::activate).chain(),
+            )
+            .add_systems(Update, (directory::sync, lab::sync, apply_pending_room));
+    }
+}
+
+/// Applies a room-record request once the world is on the room's floor.
+fn apply_pending_room(
+    mut pending: ResMut<PendingRoom>,
+    active: Res<ActiveFloor>,
+    mut floor: ResMut<PendingFloor>,
+    mut selection: ResMut<Selection>,
+) {
+    let Some((level, id)) = pending.0.clone() else {
+        return;
+    };
+    if active.level != level {
+        floor.0 = Some(level);
+        return;
+    }
+    selection.room = Some(id);
+    pending.0 = None;
+}
+
+/// The shell's entry points: palette, directory and lab, from the keys or the HUD buttons.
+#[allow(clippy::too_many_arguments)]
+fn shortcuts(
+    mut input: MessageReader<KeyboardInput>,
+    mut held: ResMut<ShellKeys>,
+    mut commands: Commands,
+    theme: Res<Theme>,
+    building: Res<BuildingData>,
+    active: Res<ActiveFloor>,
+    mut stack: ResMut<ModalStack>,
+    entries: Res<palette::PaletteEntries>,
+    mut palette_state: ResMut<palette::PaletteState>,
+    mut directory_state: ResMut<directory::DirectoryState>,
+    mut lab_state: ResMut<lab::LabState>,
+) {
+    for event in input.read() {
+        let pressed = event.state == ButtonState::Pressed;
+        match event.key_code {
+            KeyCode::ControlLeft | KeyCode::ControlRight => held.control = pressed,
+            KeyCode::ShiftLeft | KeyCode::ShiftRight => held.shift = pressed,
+            KeyCode::SuperLeft | KeyCode::SuperRight => held.command = pressed,
+            _ => {}
+        }
+        if !pressed || event.repeat {
+            continue;
+        }
+        let command = held.control || held.command;
+        // Ctrl/Cmd+Shift+P is the portable palette binding: Chrome reserves Ctrl/Cmd+K for its
+        // omnibox search and never delivers it to the page, so K is only an alias where it does.
+        if command && held.shift && event.key_code == KeyCode::KeyP {
+            toggle_palette(
+                &mut commands,
+                &theme.tokens,
+                &mut stack,
+                &mut palette_state,
+                &entries.0,
+            );
+        }
+        if command && !held.shift && event.key_code == KeyCode::KeyK {
+            toggle_palette(
+                &mut commands,
+                &theme.tokens,
+                &mut stack,
+                &mut palette_state,
+                &entries.0,
+            );
+        }
+        if event.key_code == KeyCode::F3 {
+            if stack.is_open("directory") {
+                modal::close_modal(&mut commands, &mut stack, "directory");
+            } else {
+                directory::open(
+                    &mut commands,
+                    &theme.tokens,
+                    &mut stack,
+                    &mut directory_state,
+                    &building.0,
+                    active.level,
+                );
+            }
+        }
+        if event.key_code == KeyCode::F2 {
+            if stack.is_open("lab") {
+                modal::close_modal(&mut commands, &mut stack, "lab");
+            } else {
+                lab::open(&mut commands, &theme.tokens, &mut stack, &mut lab_state);
+            }
+        }
+    }
+}
+
+/// The shell's own commands, as palette entries.
+pub fn command_entries() -> Vec<crate::ui::palette::PaletteEntry> {
+    use crate::ui::palette::{PaletteEntry, PaletteKind};
+    vec![
+        PaletteEntry::new(
+            "command:directory",
+            PaletteKind::Command,
+            "Open the floor directory",
+            "Every floor and every room, by keyboard",
+        ),
+        PaletteEntry::new(
+            "command:lab",
+            PaletteKind::Command,
+            "Open the UI lab",
+            "Every widget family, live",
+        ),
+        PaletteEntry::new(
+            "command:contrast",
+            PaletteKind::Command,
+            "Toggle high contrast",
+            "Black surfaces, white ink (F4)",
+        ),
+        PaletteEntry::new(
+            "command:zoom-in",
+            PaletteKind::Command,
+            "Zoom the interface in",
+            "The ] key",
+        ),
+        PaletteEntry::new(
+            "command:zoom-out",
+            PaletteKind::Command,
+            "Zoom the interface out",
+            "The [ key",
+        ),
+    ]
+}
+
+/// Re-exported for the HUD's buttons: the same toggles the keys reach.
+pub(crate) fn toggle_palette(
+    commands: &mut Commands,
+    tokens: &crate::ui::tokens::Tokens,
+    stack: &mut ModalStack,
+    state: &mut palette::PaletteState,
+    entries: &[crate::ui::palette::PaletteEntry],
+) {
+    if stack.is_open("palette") {
+        modal::close_modal(commands, stack, "palette");
+    } else {
+        palette::open(commands, tokens, stack, state, entries);
+    }
+}
+
+/// The HUD's directory button.
+pub(crate) fn toggle_directory(
+    commands: &mut Commands,
+    tokens: &crate::ui::tokens::Tokens,
+    stack: &mut ModalStack,
+    state: &mut directory::DirectoryState,
+    building: &Building,
+    active: u32,
+) {
+    if stack.is_open("directory") {
+        modal::close_modal(commands, stack, "directory");
+    } else {
+        directory::open(commands, tokens, stack, state, building, active);
+    }
+}
+
+/// The HUD's lab button.
+pub(crate) fn toggle_lab(
+    commands: &mut Commands,
+    tokens: &crate::ui::tokens::Tokens,
+    stack: &mut ModalStack,
+    state: &mut lab::LabState,
+) {
+    if stack.is_open("lab") {
+        modal::close_modal(commands, stack, "lab");
+    } else {
+        lab::open(commands, tokens, stack, state);
+    }
+}
