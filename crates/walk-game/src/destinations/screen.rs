@@ -72,6 +72,11 @@ pub fn console_key() -> &'static str {
     static_key("dest.console.form")
 }
 
+/// The board action sheet's form key.
+pub fn board_form_key() -> &'static str {
+    static_key("dest.board.form")
+}
+
 /// Rebuilds the panel when the screen state, the theme or the manifest moved.
 pub fn sync(
     mut commands: Commands,
@@ -198,12 +203,40 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, spec: &ScreenSpec, forms: &mu
         style::spawn_line(commands, root, tokens, TextRole::Body, note.clone());
     }
 
-    if spec.write.is_some() {
-        spawn_write(commands, root, tokens, spec, forms);
-    }
-
-    for (index, read) in spec.reads.iter().enumerate() {
-        spawn_read(commands, root, tokens, index, read);
+    if spec.sections.is_empty() {
+        // The v1 path: the primary write, then the read blocks.
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms);
+        }
+        for (index, read) in spec.reads.iter().enumerate() {
+            spawn_read(commands, root, tokens, index, read);
+        }
+    } else {
+        // The v2 path: the sections own the reads; the write (when present) follows them.
+        let mut index = 0;
+        for section in &spec.sections {
+            match section {
+                screens::Section::Table(read) => {
+                    spawn_read(commands, root, tokens, index, read);
+                    index += 1;
+                }
+                screens::Section::Board(board) => {
+                    crate::destinations::board::spawn_board(
+                        commands,
+                        root,
+                        tokens,
+                        forms,
+                        board,
+                        index,
+                        index + 1,
+                    );
+                    index += 2;
+                }
+            }
+        }
+        if spec.write.is_some() {
+            spawn_write(commands, root, tokens, spec, forms);
+        }
     }
 
     if spec.console {
@@ -456,6 +489,7 @@ fn spawn_write(
                     fields,
                     submit: write.label.clone(),
                     notify: false,
+                    initial: BTreeMap::new(),
                 },
             );
         }
@@ -480,10 +514,12 @@ pub fn paint_outcomes(
 ) {
     let write = state::write_outcome();
     let console = state::console_state().and_then(|form| form.outcome);
+    let board = state::board_action_state().and_then(|action| action.form.outcome);
     for (key, mut text, mut colour, mut node) in &mut lines {
         let value = match key.0.as_str() {
             "dest.write.outcome" => write.clone(),
             "dest.console.outcome" => console.clone(),
+            "dest.board.outcome" => board.clone(),
             _ => continue,
         };
         let value = value.unwrap_or_default();
@@ -639,6 +675,7 @@ fn spawn_console(commands: &mut Commands, root: Entity, tokens: &Tokens, forms: 
                     fields,
                     submit: format!("Invoke {}", form_state.action),
                     notify: false,
+                    initial: BTreeMap::new(),
                 },
             );
         }
