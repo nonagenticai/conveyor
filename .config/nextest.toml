@@ -43,29 +43,3 @@ max-threads = 1
 [[profile.default.overrides]]
 filter = 'package(conveyor-media) & test(/browser/)'
 test-group = 'serial-browser-cdp'
-
-# ⛔ `conveyor-server`'s `benchmark_producer` integration tests each take a process-local
-# `tokio::sync::Mutex` (`SERIAL`, `apps/server/tests/benchmark_producer.rs:74`) and then create a
-# FRESH migrated database through `TestDb::fresh()` — whose own harness documents that the mutex
-# "is not, and never was, a cross-process guard; under nextest every test is its own process"
-# (`apps/server/tests/common/mod.rs:47-54`). Under libtest SERIAL holds; under nextest all 15 run
-# concurrently, and `scripts/db-roles.sql` re-asserts the cluster-global role rows on every fresh
-# database.
-#
-# MEASURED 2026-12-03 (merge queue, #1324): three queue runs (47022975809, 47025631848,
-# 47028344054) failed ONLY in `conveyor-server::benchmark_producer` — zero model calls at the
-# stub, and `no_attempt` where an outcome was expected (benchmark_producer.rs:596, :646, :697,
-# :808, :1294). The same tree passes 15/15 locally on PG18 and PG19, serial and with default
-# parallelism; main's own full `ci` is green. The queue runs `--partition "count:M/4"`
-# (`ci-public.yml:604-605`), and #1259's added cases shifted the partition so several producer
-# tests share a shard and run at once as separate processes. Each CI shard has its own Postgres
-# (127.0.0.1), so serialising within the shard is enough.
-#
-# The scope is the binary, not the test: a sibling added later inherits the protection, and the
-# cost is ~1.5 s per sibling serialised inside one shard.
-[test-groups.serial-benchmark-producer]
-max-threads = 1
-
-[[profile.default.overrides]]
-filter = 'package(conveyor-server) & binary(benchmark_producer)'
-test-group = 'serial-benchmark-producer'

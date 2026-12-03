@@ -752,13 +752,18 @@ fn budget_spent(started: Instant, cap_ms: i64) -> ActionError {
 /// Read the run's status and pending nudges at one loop boundary (D78, conveyor#1259 P3).
 ///
 /// One store call on the caller's scoped connection. The loop runs this at the top of every
-/// iteration, before the next model or tool call; `None` (a run that vanished) is reported as
-/// "not live" so the executor stops.
+/// iteration, before the next model or tool call.
+///
+/// `None` means the id names no row in `run` — a benchmark producer or eval run drives a
+/// `benchmark_run`/eval row, and this table holds only the workflow runs a walk steers. That is
+/// not a dead run: a steered run's stop IS a terminal status on its row, which the caller still
+/// checks. Reporting `None` as "not live" refused every producer tick before its first model
+/// call (measured 2026-12-03, `benchmark_producer`: zero calls, `no_attempt`).
 async fn read_boundary(
     pool: &PgPool,
     tenant: TenantId,
     run_id: Uuid,
-) -> Result<store::run::RunBoundaryRecord, ActionError> {
+) -> Result<Option<store::run::RunBoundaryRecord>, ActionError> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
         tracing::error!(%error, run = %run_id, "agent.run: begin the boundary read");
         ActionError::internal()
@@ -768,13 +773,6 @@ async fn read_boundary(
         .map_err(|error| {
             tracing::error!(%error, run = %run_id, "agent.run: read the run boundary");
             ActionError::internal()
-        })?
-        .ok_or_else(|| {
-            ActionError::new(
-                409,
-                "run_not_live",
-                format!("run {run_id} does not exist in this tenant; the executor stopped at the step boundary"),
-            )
         })?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, run = %run_id, "agent.run: commit the boundary read");
@@ -853,27 +851,32 @@ pub(crate) async fn drive(
         // D78 §3–§4, the pause boundary: one store call reads the stop and any pending nudge
         // before the next Plan::CallModel/Plan::CallTool. An in-flight call is never interrupted;
         // the check only runs between calls, and a terminal run stops the loop before it spends.
-        let boundary = read_boundary(pool, tenant, run.run_id).await?;
-        if RunStatus::TERMINAL.contains(&boundary.status) {
-            return Err(ActionError::new(
-                409,
-                "run_not_live",
-                format!(
-                    "run {} is {}; the executor stopped at the step boundary",
-                    run.run_id, boundary.status
-                ),
-            ));
-        }
-        // A loop that is already finishing has no model call left to steer: leave a late nudge
-        // pending rather than claim an injection the model never saw.
-        if matches!(&plan, Plan::CallModel { .. } | Plan::CallTool(_))
-            && !boundary.nudges.is_empty()
-        {
-            let ids: Vec<Uuid> = boundary.nudges.iter().map(|nudge| nudge.id).collect();
-            for nudge in &boundary.nudges {
-                steering.push(Message::text("user", nudge.message.clone()));
+        //
+        // An absent row is not a dead run: a benchmark producer or eval run names a
+        // `benchmark_run`/eval row, so there is nothing here to stop or inject and the loop
+        // continues. A steered run's stop is its row's terminal status, checked below.
+        if let Some(boundary) = read_boundary(pool, tenant, run.run_id).await? {
+            if RunStatus::TERMINAL.contains(&boundary.status) {
+                return Err(ActionError::new(
+                    409,
+                    "run_not_live",
+                    format!(
+                        "run {} is {}; the executor stopped at the step boundary",
+                        run.run_id, boundary.status
+                    ),
+                ));
             }
-            mark_nudges_injected(pool, tenant, run.run_id, &ids).await?;
+            // A loop that is already finishing has no model call left to steer: leave a late
+            // nudge pending rather than claim an injection the model never saw.
+            if matches!(&plan, Plan::CallModel { .. } | Plan::CallTool(_))
+                && !boundary.nudges.is_empty()
+            {
+                let ids: Vec<Uuid> = boundary.nudges.iter().map(|nudge| nudge.id).collect();
+                for nudge in &boundary.nudges {
+                    steering.push(Message::text("user", nudge.message.clone()));
+                }
+                mark_nudges_injected(pool, tenant, run.run_id, &ids).await?;
+            }
         }
         let Some(remaining) = budget_remaining(started, cap_ms) else {
             return Err(budget_spent(started, cap_ms));
