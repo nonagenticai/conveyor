@@ -280,8 +280,8 @@ fn andon_release_refused_for_machine() {
         before,
         "a refusal never writes the mirror"
     );
-    let problem = world
-        .view()
+    let view = world.view();
+    let problem = view
         .overlays
         .iter()
         .find(|overlay| overlay.kind == "problem")
@@ -315,8 +315,8 @@ fn role_assumption_changes_no_authority() {
         authority,
         "a role is a view preset, never a privilege"
     );
-    let role = world
-        .view()
+    let view = world.view();
+    let role = view
         .overlays
         .iter()
         .find(|overlay| overlay.kind == "role")
