@@ -168,7 +168,7 @@ test("the Workers tab lists a live lease and the answering build", async ({ page
               lease_until: "2030-01-01T00:00:45Z",
               runner: {
                 attempt: 2,
-                image: "registry.internal:5000/conveyor:lease-e2e",
+                image: "conveyor:lease-e2e",
                 job_name: "runner-lease-e2e",
                 status: "running",
               },
@@ -185,7 +185,7 @@ test("the Workers tab lists a live lease and the answering build", async ({ page
   const leases = page.getByTestId("admin-leases");
   await expect(leases).toBeVisible();
   await expect(leases).toContainText("run.execute");
-  await expect(leases).toContainText("registry.internal:5000/conveyor:lease-e2e");
+  await expect(leases).toContainText("conveyor:lease-e2e");
   await expect(leases).toContainText("01a23a3e-1111-7000-8000-00000000c317");
   await expect(page.getByText("build-sha-e2e")).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);

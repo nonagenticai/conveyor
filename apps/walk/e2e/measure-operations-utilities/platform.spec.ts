@@ -22,7 +22,7 @@ const LEASES = {
       lease_until: "2030-01-01T00:00:45Z",
       runner: {
         attempt: 1,
-        image: "registry.internal:5000/conveyor:lease-walk",
+        image: "conveyor:lease-walk",
         job_name: "runner-lease-walk",
         status: "running",
       },
@@ -63,7 +63,7 @@ test("the five status sections render", async ({ page }) => {
   await expect(page.getByTestId("platform-deployments")).toBeVisible();
   await expect(page.getByTestId("platform-pods")).toContainText("conveyor-abc");
   // #1317: the application runtime sits beside the ops reads, with its lease and build.
-  await expect(page.getByTestId("platform-leases")).toContainText("registry.internal:5000/conveyor:lease-walk");
+  await expect(page.getByTestId("platform-leases")).toContainText("conveyor:lease-walk");
   await expect(page.getByTestId("platform-leases")).toContainText("01a23a3e-2222-7000-8000-00000000c318");
   await expect(page.getByText("build-sha-walk")).toBeVisible();
 });
@@ -130,7 +130,7 @@ test("the application runtime survives the unconfigured ops gate", async ({ page
   await page.goto("/platform");
   await expect(page.getByTestId("ops-gate")).toHaveCount(1);
   await expect(page.getByTestId("platform-leases")).toContainText(
-    "registry.internal:5000/conveyor:lease-walk",
+    "conveyor:lease-walk",
   );
   await expect(page.getByText("build-sha-walk")).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);

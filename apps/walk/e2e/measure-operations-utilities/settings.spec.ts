@@ -102,7 +102,7 @@ const LEASES = {
       lease_until: "2030-01-01T00:00:45Z",
       runner: {
         attempt: 1,
-        image: "registry.internal:5000/conveyor:lease-settings",
+        image: "conveyor:lease-settings",
         job_name: "runner-lease-settings",
         status: "running",
       },
@@ -117,7 +117,7 @@ test("the admin tab lists the live leases and the answering build", async ({ pag
   await page.route("**/api/actions/workers.leases/invocations", (route: any) => json(route, LEASES));
   await page.goto("/settings/admin");
   const runtime = page.getByTestId("settings-runtime");
-  await expect(runtime).toContainText("registry.internal:5000/conveyor:lease-settings");
+  await expect(runtime).toContainText("conveyor:lease-settings");
   await expect(runtime).toContainText("build-sha-settings");
   await expect(page.getByTestId("settings-tenant")).toContainText("Non-Agentic AI");
 });

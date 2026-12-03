@@ -74,7 +74,7 @@ async fn a_live_lease_lists_its_deadline_attempts_and_runner() {
         &runner::NewRun {
             job_id: job.id,
             attempt: job.attempts,
-            image: "registry.internal:5000/conveyor:lease-test",
+            image: "conveyor:lease-test",
             namespace: "conveyor",
             job_name: "runner-lease-p1-1",
             instruction: json!({"job_id": job.id}),
@@ -101,10 +101,7 @@ async fn a_live_lease_lists_its_deadline_attempts_and_runner() {
         row["lease_until"].is_string(),
         "a live lease has a deadline: {body}"
     );
-    assert_eq!(
-        row["runner"]["image"], "registry.internal:5000/conveyor:lease-test",
-        "{body}"
-    );
+    assert_eq!(row["runner"]["image"], "conveyor:lease-test", "{body}");
     assert_eq!(row["runner"]["job_name"], "runner-lease-p1-1", "{body}");
     assert_eq!(row["runner"]["status"], "dispatched", "{body}");
     assert_no_lease_token(&body, "response");
