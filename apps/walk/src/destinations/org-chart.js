@@ -69,7 +69,7 @@ export async function render(ctx) {
     projectFailure = error;
   }
 
-  const kindSelect = el("select", { "aria-label": "Scope" });
+  const kindSelect = /** @type {HTMLSelectElement} */ (el("select", { "aria-label": "Scope" }));
   for (const [value, label] of [
     ["tenant", "Whole organisation"],
     ["programme", "Programme"],
@@ -80,9 +80,15 @@ export async function render(ctx) {
   }
   kindSelect.value = kind;
 
-  const rowSelect = el("select", { "aria-label": "Scope row" });
-  const wpProjectSelect = el("select", { "aria-label": "Work package project" });
-  const wpSelect = el("select", { "aria-label": "Work package" });
+  const rowSelect = /** @type {HTMLSelectElement} */ (
+    el("select", { "aria-label": "Scope row" })
+  );
+  const wpProjectSelect = /** @type {HTMLSelectElement} */ (
+    el("select", { "aria-label": "Work package project" })
+  );
+  const wpSelect = /** @type {HTMLSelectElement} */ (
+    el("select", { "aria-label": "Work package" })
+  );
   let wpProject = "";
   let workPackages = [];
 

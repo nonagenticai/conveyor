@@ -122,7 +122,9 @@ export async function render(ctx) {
   }
   if (programmes.length > 0 && ctx.hasAction("benefits.list")) {
     const benefitsBody = el("div", { class: "destination" });
-    const select = el("select", { "aria-label": "Programme benefits" });
+    const select = /** @type {HTMLSelectElement} */ (
+      el("select", { "aria-label": "Programme benefits" })
+    );
     for (const programme of programmes) {
       select.append(el("option", { value: text(programme, "id"), text: text(programme, "name") }));
     }
