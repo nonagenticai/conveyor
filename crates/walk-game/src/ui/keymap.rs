@@ -17,8 +17,8 @@ pub struct Shortcut {
 /// Every binding the shell implements, in help order.
 pub const SHORTCUTS: &[Shortcut] = &[
     Shortcut {
-        keys: "Ctrl/Cmd+K",
-        action: "Palette: search every floor, room and command",
+        keys: "Ctrl/Cmd+Shift+P",
+        action: "Palette: search every floor, room and command (Ctrl/Cmd+K is an alias)",
     },
     Shortcut {
         keys: "F3",
@@ -93,7 +93,7 @@ mod tests {
     #[test]
     fn the_shell_entrances_are_bound() {
         let has = |keys: &str| SHORTCUTS.iter().any(|shortcut| shortcut.keys == keys);
-        assert!(has("Ctrl/Cmd+K"), "the palette shortcut is missing");
+        assert!(has("Ctrl/Cmd+Shift+P"), "the palette shortcut is missing");
         assert!(has("F3"), "the floor directory shortcut is missing");
         assert!(has("F2"), "the UI lab shortcut is missing");
         assert!(has("F4"), "the contrast shortcut is missing");
@@ -107,7 +107,7 @@ mod tests {
         assert!(
             lines
                 .iter()
-                .any(|line| line.starts_with("Ctrl/Cmd+K · Palette"))
+                .any(|line| line.starts_with("Ctrl/Cmd+Shift+P · Palette"))
         );
     }
 }

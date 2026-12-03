@@ -73,7 +73,8 @@ directory (`directory::open`), and the UI lab (`lab::open`). The palette's entri
 `PaletteEntry { key: "floor:<n>" | "room:<level>:<id>" | "command:<slug>", kind, title,
 subtitle }`; `command_entries()` is the shell's own list.
 
-Frozen keys: `Ctrl/Cmd+K` palette, `F3` directory, `F2` UI lab, `F4` contrast, `[`/`]` zoom,
+Frozen keys: `Ctrl/Cmd+Shift+P` palette (`Ctrl/Cmd+K` alias), `F3` directory, `F2` UI lab,
+`F4` contrast, `[`/`]` zoom,
 `Esc` close, `Tab`/`Shift+Tab` focus, `Up/Down` move, `Enter/Space` activate. The native
 `ui::keymap::SHORTCUTS` table is the single source the HUD hint and the tests read.
 

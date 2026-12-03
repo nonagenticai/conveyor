@@ -5,6 +5,8 @@
 //! selected state and the clickable rows. Selection is app state: [`select_row`] is the one
 //! place that inserts `Selected` and the active descendant.
 
+use std::collections::HashSet;
+
 use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -133,18 +135,25 @@ pub fn row_index(keys: &Query<&RowKey>, entity: Entity) -> Option<usize> {
     keys.get(entity).ok().map(|key| key.0)
 }
 
-/// Paints the rows from the active tokens and their selected/hovered state.
+/// Paints the rows from the active tokens: selected, the list's active (focus) row, hovered.
+///
+/// The widget tracks a roving active descendant rather than focusing rows; without this the
+/// keyboard highlight would be invisible until a row is selected.
 pub(crate) fn paint(
     theme: Res<Theme>,
+    active: Query<&ActiveDescendant, With<ListBox>>,
     mut rows: Query<
-        (Has<Selected>, Has<Hovered>, &mut BackgroundColor),
+        (Entity, Has<Selected>, Has<Hovered>, &mut BackgroundColor),
         (With<ListItem>, Without<ListBox>),
     >,
 ) {
     let tokens = &theme.tokens;
-    for (selected, hovered, mut background) in &mut rows {
+    let active_rows: HashSet<Entity> = active.iter().filter_map(|active| active.0).collect();
+    for (entity, selected, hovered, mut background) in &mut rows {
         let fill = if selected {
             tokens.button_primary
+        } else if active_rows.contains(&entity) {
+            style::shade(tokens.field, 2.1)
         } else if hovered {
             style::shade(tokens.field, 1.5)
         } else {

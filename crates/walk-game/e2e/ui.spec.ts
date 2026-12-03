@@ -165,6 +165,13 @@ async function waitUi(page: Page, want: Want, timeout = 20_000): Promise<void> {
   );
 }
 
+async function waitNode(page: Page, key: string): Promise<void> {
+  await page.waitForFunction((key) => {
+    const game = window.__walkGame;
+    return game !== undefined && game.ui !== undefined && key in game.ui().nodes;
+  }, key, { timeout: 20_000 });
+}
+
 async function nodeRect(page: Page, key: string): Promise<Rect> {
   const rect = await page.evaluate((key) => {
     const game = window.__walkGame;
@@ -198,16 +205,15 @@ async function tap(page: Page, key: string): Promise<void> {
   await page.waitForTimeout(45);
 }
 
-test.describe.configure({ mode: "serial" });
-
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   test.setTimeout(180_000);
   await openGame(page);
 
-  // The palette: Ctrl/Cmd+K opens it, typing filters, Enter activates, Esc closes.
-  await tap(page, "Control+k");
+  // The palette: Ctrl/Cmd+Shift+P opens it, typing filters, Enter activates, Esc closes.
+  // (Ctrl/Cmd+K is Chrome's omnibox shortcut and never reaches the page.)
+  await tap(page, "Control+Shift+P");
   await waitUi(page, { paletteOpen: true, modal: "palette" });
   await page.keyboard.type("b3");
   await page.waitForFunction(() => {
@@ -220,6 +226,8 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   // The UI lab: every family is on screen (read from spawned entities, not a plan).
   await tap(page, "F2");
   await waitUi(page, { modal: "lab", tab: "lab.tab.widgets" });
+  await waitNode(page, "lab.list.row.0");
+  await waitNode(page, "lab.scroll");
   const widgets = (await snapshot(page)).widgets;
   for (const family of ["hud", "modal", "lab", "panel", "tabs", "list", "table", "scroll"]) {
     expect(widgets, `family ${family}`).toContain(family);
@@ -244,6 +252,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   // Tabs switch the lab's content.
   await clickNode(page, "lab.tab.form");
   await waitUi(page, { tab: "lab.tab.form", modal: "lab" });
+  await waitNode(page, "lab.form.name");
   expect((await snapshot(page)).widgets).toEqual(expect.arrayContaining(["form", "textinput"]));
 
   // A refusal is shown verbatim beside the fields.
@@ -265,6 +274,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   // Text input, selection and the clipboard: type, copy, paste into the second field.
   await clickNode(page, "lab.tab.input");
   await waitUi(page, { tab: "lab.tab.input" });
+  await waitNode(page, "lab.input.first");
   await typeInto(page, "lab.input.first", "hello");
   await waitUi(page, { value: { key: "lab.input.first", text: "hello" } });
   await page.keyboard.press("Meta+a");
@@ -276,6 +286,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   // Toasts: an info toast appears and clears itself.
   await clickNode(page, "lab.tab.feedback");
   await waitUi(page, { tab: "lab.tab.feedback" });
+  await waitNode(page, "lab.toast.info");
   await clickNode(page, "lab.toast.info");
   await waitUi(page, { toastText: "a toast from the shell" });
   await waitUi(page, { toastEmpty: true }, 30_000);
@@ -342,7 +353,8 @@ test("P4.2 every floor and room is reachable by keyboard without walking", async
         await page.waitForTimeout(150);
       }
       await tap(page, "Tab");
-      for (let step = 0; step <= room; step += 1) {
+      // The widget's focus handler makes row 0 the active row when the list takes focus.
+      for (let step = 0; step < room; step += 1) {
         await tap(page, "ArrowDown");
       }
       await tap(page, "Enter");

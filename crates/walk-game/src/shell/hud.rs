@@ -26,8 +26,7 @@ use super::{directory, lab, palette};
 pub struct HudRoot;
 
 /// The bar's own hint line.
-pub(crate) const HINT: &str =
-    "Tab: focus - Up/Down: move - Enter: activate - F3 directory - Ctrl/Cmd+K palette - F2 UI lab";
+pub(crate) const HINT: &str = "Tab: focus - Up/Down: move - Enter: activate - F3 directory - Ctrl/Cmd+Shift+P palette - F2 UI lab";
 
 /// Rebuilds the bar when the floor or the tokens changed.
 pub(crate) fn sync(
@@ -123,7 +122,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
         tokens,
         &ButtonSpec {
             key: "hud.palette".to_string(),
-            label: "Palette (Ctrl/Cmd+K)".to_string(),
+            label: "Palette (Ctrl+Shift+P)".to_string(),
             kind: ButtonKind::Default,
         },
     );

@@ -79,7 +79,12 @@ fn shortcuts(
         || keys.pressed(KeyCode::SuperRight)
         || keys.pressed(KeyCode::ControlLeft)
         || keys.pressed(KeyCode::ControlRight);
-    if command && keys.just_pressed(KeyCode::KeyK) {
+    let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    // Ctrl/Cmd+Shift+P is the portable binding: Chrome reserves Ctrl/Cmd+K for its omnibox
+    // search and never delivers it to the page, so K is only an alias where it does arrive.
+    if (command && shift && keys.just_pressed(KeyCode::KeyP))
+        || (command && !shift && keys.just_pressed(KeyCode::KeyK))
+    {
         if stack.is_open("palette") {
             modal::close_modal(&mut commands, &mut stack, "palette");
         } else {
