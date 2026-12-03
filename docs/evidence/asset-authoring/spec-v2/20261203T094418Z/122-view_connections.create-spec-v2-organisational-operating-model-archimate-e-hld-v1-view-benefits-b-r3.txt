@@ -1,0 +1,3 @@
+# b-r3 on SPEC-V2 — Benefits diagram
+
+Action `view_connections.create`.

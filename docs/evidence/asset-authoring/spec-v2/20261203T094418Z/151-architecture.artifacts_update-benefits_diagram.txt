@@ -1,0 +1,3 @@
+# SPEC-V2 — Benefits diagram — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b4f-1645-76fa-a77b-0b80297a78df, graph 67266eeef133.
