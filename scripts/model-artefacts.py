@@ -2137,8 +2137,10 @@ def coverage_live() -> int:
 
 # The approved document-backed family: catalogs and matrices carry a document, not a model.
 # The adopted standard lists their types as mandatory (`architecture.profile_get`), and the
-# artefact standard's backing for them is the published document. Measured 2026-12-03 (#1327):
-# 304 approved rows across the programme, every one with a type in the adopted profile.
+# artefact standard's backing for them is the published document. Measured live 2026-12-03
+# (#1327, #1405): 304 approved rows (catalog 241, matrix 61, principles 2), every one with a type
+# in the adopted profile. `--coverage --non-diagram --check` reads the committed pack, not the
+# live record, so it names 300 until the next pack refresh.
 NON_DIAGRAM_KINDS = ("catalog", "matrix", "principles_catalog")
 
 
