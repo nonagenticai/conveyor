@@ -219,6 +219,12 @@ async fn the_chain_and_the_chart_read_the_same_graph() {
         .await
         .expect("positions.chart");
     let nodes = chart["nodes"].as_array().expect("nodes");
+    let unique: std::collections::HashSet<Uuid> = nodes.iter().map(id_of).collect();
+    assert_eq!(
+        unique.len(),
+        nodes.len(),
+        "the chart returns each seat once"
+    );
     for id in [tenant_seat, programme_seat, middle, leaf] {
         assert!(
             nodes.iter().any(|node| id_of(node) == id),
@@ -251,6 +257,71 @@ async fn the_chain_and_the_chart_read_the_same_graph() {
         }
     }
     assert_eq!(path, ancestors, "chart and chain_of_command agree");
+}
+
+#[tokio::test]
+async fn the_chart_carries_the_raci_overlay_of_its_scope() {
+    let fx = fixture().await;
+    let programme_seat = create(
+        &fx,
+        json!({
+            "chain": "change", "scope_kind": "programme", "scope_id": fx.programme,
+            "title": "Accountable programme seat"
+        }),
+    )
+    .await;
+    call(
+        &fx,
+        "raci.assign",
+        json!({
+            "subject_kind": "programme",
+            "subject_id": fx.programme,
+            "letter": "A",
+            "position_id": programme_seat
+        }),
+    )
+    .await
+    .expect("raci.assign");
+
+    let scoped = call(
+        &fx,
+        "positions.chart",
+        json!({"scope_kind": "programme", "scope_id": fx.programme}),
+    )
+    .await
+    .expect("positions.chart at the programme");
+    let overlay = scoped["overlay"].as_array().expect("the overlay array");
+    assert_eq!(overlay.len(), 1, "the programme subject carries one letter");
+    assert_eq!(uuid_of(&overlay[0]["position_id"]), programme_seat);
+    assert_eq!(overlay[0]["letter"], "A");
+    assert_eq!(overlay[0]["subject_kind"], "programme");
+    assert_eq!(uuid_of(&overlay[0]["subject_id"]), fx.programme);
+
+    // A scope with no letter carries an empty overlay, and the tenant chart carries none.
+    let project_chart = call(
+        &fx,
+        "positions.chart",
+        json!({"scope_kind": "project", "scope_id": fx.project}),
+    )
+    .await
+    .expect("positions.chart at the project");
+    assert!(
+        project_chart["overlay"]
+            .as_array()
+            .map(Vec::is_empty)
+            .unwrap_or(true),
+        "the project subject has no letter"
+    );
+    let tenant_chart = call(&fx, "positions.chart", json!({"scope_kind": "tenant"}))
+        .await
+        .expect("positions.chart at the tenant");
+    assert!(
+        tenant_chart["overlay"]
+            .as_array()
+            .map(Vec::is_empty)
+            .unwrap_or(true),
+        "the tenant chart has no RACI subject"
+    );
 }
 
 #[tokio::test]
