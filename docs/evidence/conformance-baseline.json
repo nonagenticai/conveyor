@@ -1,26 +1,7 @@
 {
   "version": 1,
   "standard": "governance/conformance.json",
-  "entries": [
-    {
-      "rule": "project_in_unauthorised_tranche",
-      "subject": "T12",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "terminal tranche-13 review (2026-12-02, decision 'stop', exit green: 16 checks, member T12) cannot close the last tranche: a 'continue' needs a next tranche and 'stop' leaves it non-authorising, so the prior continue and T12's closed project read as unauthorised; accepted as rework-tracked conformance debt for the #1293 design-pack publish; the terminal-tranche close gap is a follow-up unit"
-    },
-    {
-      "rule": "tranche_review_without_authorisation",
-      "subject": "tranche 12 review",
-      "severity": "P0",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "terminal tranche-13 review (2026-12-02, decision 'stop', exit green: 16 checks, member T12) cannot close the last tranche: a 'continue' needs a next tranche and 'stop' leaves it non-authorising, so the prior continue and T12's closed project read as unauthorised; accepted as rework-tracked conformance debt for the #1293 design-pack publish; the terminal-tranche close gap is a follow-up unit"
-    }
-  ],
+  "entries": [],
   "accepted_at": "2026-12-02T16:57:15.926465+00:00",
   "accepted_by": "conveyor-e2e",
   "approver": "conveyor-approver",
