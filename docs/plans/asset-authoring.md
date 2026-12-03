@@ -60,7 +60,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 77 satisfied (backed or authored+evidenced), 42 outstanding; 0 legacy null-type.** Projects: 52 (21 with work outstanding); 51 authored, 30 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 79 satisfied (backed or authored+evidenced), 40 outstanding; 0 legacy null-type.** Projects: 52 (20 with work outstanding); 51 authored, 31 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -94,7 +94,7 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 5/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
