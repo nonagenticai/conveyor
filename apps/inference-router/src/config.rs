@@ -83,6 +83,12 @@ pub struct Config {
     pub policy_cache_ttl_seconds: f64,
     /// `INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS` — no LISTEN/NOTIFY: pgbouncer pools.
     pub policy_epoch_poll_seconds: f64,
+    /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default) or `shadow`. Shadow computes the
+    /// deterministic tier hint and records it on every call; it never changes routing.
+    pub route_hint_mode: RouteHintMode,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS` — the estimated prompt size at or below
+    /// which a tool-free request is hinted `tier-small`.
+    pub route_hint_small_max_tokens: u32,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES` — Host suffixes that mean the request
@@ -153,6 +159,25 @@ impl PolicyMode {
     }
 }
 
+/// `INFERENCE_ROUTER_ROUTE_HINT`. `off` records nothing; `shadow` computes the deterministic
+/// tier hint and records it beside the real choice. There is no `enforce`: a value this build
+/// cannot honour is a boot error, never a silent downgrade to shadow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteHintMode {
+    Off,
+    Shadow,
+}
+
+impl RouteHintMode {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "shadow" => Some(Self::Shadow),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
     #[error("BIND_ADDR is not a socket address: {0}")]
@@ -179,6 +204,10 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow: {0}")]
+    InvalidRouteHintMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS is not a token count: {0}")]
+    InvalidRouteHintSmallMaxTokens(String),
     #[error(
         "INFERENCE_ROUTER_BUDGET_GATE_TIMEOUT_SECONDS is not a positive number of seconds: {0}"
     )]
@@ -381,6 +410,21 @@ impl Config {
                 policy_epoch_poll_seconds.to_string(),
             ));
         }
+        // The route hint is a recording, not a routing rule: absent means off, and a mode this
+        // build cannot honour (`enforce`) is a boot error rather than a silent downgrade.
+        let route_hint_mode = match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT")) {
+            Some(raw) => {
+                RouteHintMode::parse(&raw).ok_or(ConfigError::InvalidRouteHintMode(raw))?
+            }
+            None => RouteHintMode::Off,
+        };
+        let route_hint_small_max_tokens: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidRouteHintSmallMaxTokens(raw.clone()))?,
+                None => 1500,
+            };
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let public_host_suffixes =
@@ -444,6 +488,8 @@ impl Config {
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
+            route_hint_mode,
+            route_hint_small_max_tokens,
             private_api_secret,
             public_host_suffixes,
             keycloak_jwks_url,
@@ -812,8 +858,38 @@ mod tests {
         assert_eq!(config.policy_mode, PolicyMode::Off);
         assert_eq!(config.policy_cache_ttl_seconds, 15.0);
         assert_eq!(config.policy_epoch_poll_seconds, 5.0);
+        // The route hint records, it does not route: absent is off, and the threshold is the
+        // documented default.
+        assert_eq!(config.route_hint_mode, RouteHintMode::Off);
+        assert_eq!(config.route_hint_small_max_tokens, 1500);
         assert_eq!(config.private_api_secret, None);
         assert!(config.commercial_platform_tenant_ids.is_empty());
+    }
+
+    #[test]
+    fn the_route_hint_is_shadow_or_off_and_never_silently_enforces() {
+        let shadow = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "shadow")]).expect("shadow parses");
+        assert_eq!(shadow.route_hint_mode, RouteHintMode::Shadow);
+        assert_eq!(shadow.route_hint_small_max_tokens, 1500);
+        assert_eq!(
+            parse(&[
+                ("INFERENCE_ROUTER_ROUTE_HINT", "shadow"),
+                ("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "2500"),
+            ])
+            .expect("threshold parses")
+            .route_hint_small_max_tokens,
+            2500
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "enforce")]),
+            Err(ConfigError::InvalidRouteHintMode("enforce".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "many")]),
+            Err(ConfigError::InvalidRouteHintSmallMaxTokens(
+                "many".to_owned()
+            ))
+        );
     }
 
     #[test]

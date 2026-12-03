@@ -42,7 +42,7 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 16);
+    assert_eq!(applied(&database.pool).await, 17);
 }
 
 #[tokio::test]
@@ -50,7 +50,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 16);
+    assert_eq!(applied(&database.pool).await, 17);
 }
 
 #[tokio::test]
@@ -133,14 +133,18 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 16);
+    assert_eq!(stamped, 17);
+    // NOTE: 0017 is Rust-only (post the translated alembic head). baseline stamps it WITHOUT
+    // running its DDL, so this synthetic database claims the columns exist when they do not --
+    // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.
+    // The live database is migrated with plain `migrate`, which runs 0017's DDL.
 
     // The stamp is what makes the cutover safe: migrate must now be a no-op that neither
     // re-runs DDL nor fails on tables it did not create.
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 16);
+    assert_eq!(applied(&database.pool).await, 17);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(

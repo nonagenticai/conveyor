@@ -52,6 +52,11 @@ pub struct CallContext {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    /// The deterministic tier hint (`tier-small` | `tier-medium` | `tier-high`) and the rule that
+    /// fired, computed in the handler before dispatch. Shadow-only signal: `None` when
+    /// `INFERENCE_ROUTER_ROUTE_HINT` is off, and never read by routing.
+    pub route_hint: Option<String>,
+    pub route_hint_reason: Option<String>,
     /// `X-Capture: full` from an `X-App-Id` on `INFERENCE_CAPTURE_ALLOWED_CALLERS`. A streamed
     /// request never captures, whatever this says (the reference forces it false on that path).
     pub capture_full: bool,
@@ -102,6 +107,9 @@ pub struct LedgerRow {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    /// The shadow route hint copied from `CallContext`; NULL in off mode.
+    pub route_hint: Option<String>,
+    pub route_hint_reason: Option<String>,
 }
 
 /// Parse an optional uuid the way the reference does: an unparseable value is absent, not an
@@ -335,6 +343,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            route_hint: context.route_hint.clone(),
+            route_hint_reason: context.route_hint_reason.clone(),
         }
     }
 
@@ -391,6 +401,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            route_hint: context.route_hint.clone(),
+            route_hint_reason: context.route_hint_reason.clone(),
         }
     }
 
@@ -442,6 +454,8 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            route_hint: context.route_hint.clone(),
+            route_hint_reason: context.route_hint_reason.clone(),
         }
     }
 }
@@ -474,6 +488,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             trace_id, card_id, project_id, parent_execution_id,
             streamed, stream_status, response_json_valid,
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
+            route_hint, route_hint_reason,
             request_json, response_json, request_text, response_text
          ) VALUES (
             $1, $2, $3, $4,
@@ -484,7 +499,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $22, $23, $24, $25,
             $26, $27, $28,
             $29, $30, $31, $32, $33,
-            $34, $35, $36, $37
+            $34, $35,
+            $36, $37, $38, $39
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -521,6 +537,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(row.hop_index)
     .bind(&row.hop_reason)
     .bind(&row.key_owner)
+    .bind(&row.route_hint)
+    .bind(&row.route_hint_reason)
     .bind(&row.request_json)
     .bind(&row.response_json)
     .bind(&row.request_text)
@@ -688,5 +706,39 @@ mod tests {
         assert!(row.response_json.is_none());
         assert!(row.request_text.is_none());
         assert!(row.response_text.is_none());
+    }
+
+    #[test]
+    fn every_row_kind_copies_the_context_route_hint() {
+        let context = CallContext {
+            route_hint: Some("tier-medium".to_owned()),
+            route_hint_reason: Some("tools".to_owned()),
+            ..CallContext::default()
+        };
+        let served_row = LedgerRow::served(&context, &request(), &response(), None, 5);
+        assert_eq!(served_row.route_hint.as_deref(), Some("tier-medium"));
+        assert_eq!(served_row.route_hint_reason.as_deref(), Some("tools"));
+        let refused_row = LedgerRow::refused(&context, &request(), "502", 5);
+        assert_eq!(refused_row.route_hint.as_deref(), Some("tier-medium"));
+        assert_eq!(refused_row.route_hint_reason.as_deref(), Some("tools"));
+        let stream = StreamRow {
+            served_provider: Some("stub-openai"),
+            served_model: Some("stub-model"),
+            finish_reason: None,
+            response_sha256: None,
+            response_json_valid: None,
+            status: "error".to_owned(),
+            stream_status: Some("upstream_error"),
+        };
+        let streamed_row = LedgerRow::streamed(&context, &request(), stream, 5);
+        assert_eq!(streamed_row.route_hint.as_deref(), Some("tier-medium"));
+        assert_eq!(streamed_row.route_hint_reason.as_deref(), Some("tools"));
+    }
+
+    #[test]
+    fn a_default_context_writes_no_route_hint() {
+        let row = LedgerRow::served(&CallContext::default(), &request(), &response(), None, 5);
+        assert!(row.route_hint.is_none());
+        assert!(row.route_hint_reason.is_none());
     }
 }
