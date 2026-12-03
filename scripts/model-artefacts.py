@@ -12,6 +12,10 @@ Modes:
   --coverage --check                the committed register agrees with the record
   --coverage --complete             the finish line: every row satisfied, every determination
   --coverage --live                 the live rows through the operator path (read-only)
+  --coverage --non-diagram [--report] [--out PATH]
+                                    the approved document-backed catalog/matrix family:
+                                    every row's type in the adopted standard (or a recorded
+                                    exception) and its document published (read-only)
   --check --project KEY             offline: profile kinds, endpoint rules, viewpoint, unique keys
   --plan  --project KEY             the offline check plus the live rows it would change (no writes)
   --apply --project KEY             apply through scripts/programme-record.py (writes + evidence)
@@ -1974,6 +1978,144 @@ def coverage_live() -> int:
     return 0
 
 
+# The approved document-backed family: catalogs and matrices carry a document, not a model.
+# The adopted standard lists their types as mandatory (`architecture.profile_get`), and the
+# artefact standard's backing for them is the published document. Measured 2026-12-03 (#1327):
+# 304 approved rows across the programme, every one with a type in the adopted profile.
+NON_DIAGRAM_KINDS = ("catalog", "matrix", "principles_catalog")
+
+
+EXCEPTIONS_DOC = ROOT / "docs" / "plans" / "asset-authoring-exceptions.json"
+
+
+def load_exceptions() -> dict:
+    """The recorded out-of-profile types: a committed row per type key, with its reason."""
+    if not EXCEPTIONS_DOC.exists():
+        return {}
+    data = read_json(EXCEPTIONS_DOC)
+    return {row.get("key"): row.get("reason") or "" for row in data.get("exceptions") or []}
+
+
+def row_type_key(row: dict, type_by_id: dict) -> str | None:
+    """A row's type key from the standard's type row, falling back to its meta. The row's own
+    kind is not the test: model-backed capability-map rows carry catalog/matrix row kinds."""
+    type_row = type_by_id.get(row.get("artifact_type_id")) or {}
+    return type_row.get("key") or (row.get("meta") or {}).get("artifact_key")
+
+
+def non_diagram_rows(artefacts: list, type_by_id: dict) -> list:
+    """The approved document-backed rows: a type the standard defines whose key is not a
+    diagram key."""
+    diagram_keys = set(NOTATION_BY_KEY)
+    rows = []
+    for row in artefacts:
+        if row.get("status") != "approved":
+            continue
+        type_row = type_by_id.get(row.get("artifact_type_id")) or {}
+        kind = type_row.get("artifact_kind") or row.get("artifact_kind")
+        if kind not in NON_DIAGRAM_KINDS:
+            continue
+        key = row_type_key(row, type_by_id)
+        if key in diagram_keys:
+            continue
+        rows.append({**row, "_type_key": key})
+    return rows
+
+
+def non_diagram_types(requirements) -> set:
+    """The type keys the adopted standard names, from its phase → plateau → keys map (or the
+    flat list the fixture and an older profile shape use)."""
+    named: set[str] = set()
+    if isinstance(requirements, dict):
+        for by_plateau in requirements.values():
+            if isinstance(by_plateau, dict):
+                for keys in by_plateau.values():
+                    named.update(key for key in keys if isinstance(key, str))
+            elif isinstance(by_plateau, list):
+                named.update(key for key in by_plateau if isinstance(key, str))
+    elif isinstance(requirements, list):
+        for row in requirements:
+            if isinstance(row, dict) and row.get("key"):
+                named.add(row["key"])
+            elif isinstance(row, str):
+                named.add(row)
+    return named
+
+
+def non_diagram_anomalies(artefacts: list, documents: dict, requirements, type_by_id: dict,
+                          exceptions: dict) -> tuple[list, list]:
+    """Every approved document-backed row needs a type the standard names (or a recorded
+    exception) and a published document. Pure classification, so `--self-test` pins the shapes."""
+    named = non_diagram_types(requirements)
+    rows = non_diagram_rows(artefacts, type_by_id)
+    failures: list[str] = []
+    for row in rows:
+        key = row.get("_type_key")
+        label = key or row.get("id")
+        if key is None:
+            failures.append(f"{label}: no artefact type (unknown type "
+                            f"{row.get('artifact_type_id')})")
+        elif key not in named and key not in exceptions:
+            failures.append(f"{key}: the adopted standard names no such artefact type and no "
+                            "exception records it")
+        document_id = row.get("document_id")
+        if document_id is None:
+            failures.append(f"{label}: no document")
+            continue
+        document = documents.get(document_id)
+        if document is None:
+            failures.append(f"{label}: document {document_id} is not readable")
+        elif document.get("status") != "active" or not document.get("published_at"):
+            failures.append(f"{label}: document {document_id} is not a published active document "
+                            f"(status={document.get('status')}, "
+                            f"published_at={document.get('published_at')})")
+    return rows, failures
+
+
+def coverage_non_diagram(*, report: bool, out_path: Path | None) -> int:
+    """The document-backed half of the record: every approved catalog/matrix row, its type in
+    the adopted standard, and its document published. Read-only through the operator path."""
+    profile = record("architecture.profile_get", {}).get("read") or {}
+    requirements = ((profile.get("profile") or {}).get("artifact_requirements")) or []
+    type_by_id = {row.get("id"): row for row in (profile.get("standard") or [])}
+    exceptions = load_exceptions()
+    artefacts = (record("architecture.artifacts_list", {"limit": 1000}).get("read")
+                 or {}).get("items") or []
+    documents: dict = {}
+    cursor = None
+    while True:
+        payload: dict = {"limit": 200}
+        if cursor:
+            payload["cursor"] = cursor
+        page = record("documents.list", payload).get("read") or {}
+        for document in page.get("items") or []:
+            documents[document["id"]] = document
+        cursor = page.get("next_cursor")
+        if not cursor:
+            break
+    rows, failures = non_diagram_anomalies(artefacts, documents, requirements, type_by_id,
+                                           exceptions)
+    kinds: dict = {}
+    for row in rows:
+        type_row = type_by_id.get(row.get("artifact_type_id")) or {}
+        kind = type_row.get("artifact_kind") or row.get("artifact_kind")
+        kinds[kind] = kinds.get(kind, 0) + 1
+    projects = {row.get("project_id") for row in rows if row.get("project_id")}
+    if report:
+        for row in sorted(rows, key=lambda r: ((r.get("_type_key") or ""),
+                                               r.get("project_id") or "", r.get("id") or "")):
+            print(f"  {str(row.get('_type_key')):28} {row.get('status')}  "
+                  f"{row.get('title', '')[:64]}")
+    if out_path:
+        out_path.write_text(json.dumps({"rows": rows, "failures": failures}, indent=1) + "\n")
+    print(f"coverage non-diagram: {len(rows)} approved document-backed rows "
+          f"({', '.join(f'{kind}={count}' for kind, count in sorted(kinds.items()))}) across "
+          f"{len(projects)} projects; {len(failures)} anomalies")
+    for failure in failures:
+        print(f"FAIL: {failure}", file=sys.stderr)
+    return 1 if failures else 0
+
+
 def inventory(out_path: Path | None) -> int:
     matrix = coverage_matrix(read_json(PACK / "architecture.json"),
                              read_json(PACK / "programme.json"))
@@ -2236,6 +2378,44 @@ def self_test() -> int:
         print(f"FAIL: the document heal published a rejected artefact's document: "
               f"{rejected.writes}", file=sys.stderr)
         return 1
+    # The document-backed family: a published catalog passes; a missing document, an unknown
+    # type, an unrecorded out-of-profile type and an unpublished document each refuse, and a
+    # recorded exception admits the out-of-profile type.
+    requirements = {"a": {"psa": ["requirements_catalog"]}}
+    type_by_id = {"t-catalog": {"id": "t-catalog", "key": "requirements_catalog",
+                                "artifact_kind": "catalog"}}
+    catalog_row = {"id": "c1", "status": "approved", "artifact_kind": "catalog",
+                   "artifact_type_id": "t-catalog", "document_id": "d1",
+                   "meta": {"artifact_key": "requirements_catalog"}}
+    out_row = {**catalog_row, "artifact_type_id": "t-out", "meta": {}}
+    out_types = {**type_by_id, "t-out": {"id": "t-out", "key": "gap_analysis",
+                                         "artifact_kind": "matrix"}}
+    published = {"d1": {"id": "d1", "status": "active",
+                        "published_at": "2026-12-03T00:00:00Z"}}
+    clean_rows, clean_bad = non_diagram_anomalies([catalog_row], published, requirements,
+                                                  type_by_id, {})
+    if len(clean_rows) != 1 or clean_bad:
+        print(f"FAIL: the non-diagram check refused a clean published catalog: {clean_bad}",
+              file=sys.stderr)
+        return 1
+    _, missing = non_diagram_anomalies([catalog_row], {}, requirements, type_by_id, {})
+    _, unknown = non_diagram_anomalies(
+        [{**catalog_row, "artifact_type_id": "t-unknown", "meta": {}}], published,
+        requirements, type_by_id, {})
+    _, outside = non_diagram_anomalies([out_row], published, requirements, out_types, {})
+    _, excused = non_diagram_anomalies([out_row], published, requirements, out_types,
+                                       {"gap_analysis": "recorded"})
+    _, unpublished = non_diagram_anomalies(
+        [catalog_row], {"d1": {"id": "d1", "status": "draft", "published_at": None}},
+        requirements, type_by_id, {})
+    if not (missing and unknown and outside and unpublished):
+        print(f"FAIL: the non-diagram check missed an anomaly shape: missing={missing} "
+              f"unknown={unknown} outside={outside} unpublished={unpublished}",
+              file=sys.stderr)
+        return 1
+    if excused:
+        print(f"FAIL: a recorded exception did not admit its type: {excused}", file=sys.stderr)
+        return 1
     print("self-test: ok")
     return 0
 
@@ -2298,6 +2478,8 @@ def main() -> int:
                         help="with --coverage: assert the programme's finish line")
     parser.add_argument("--live", action="store_true",
                         help="with --coverage: read the live rows through the operator path")
+    parser.add_argument("--non-diagram", action="store_true",
+                        help="with --coverage: the approved document-backed catalog/matrix family")
     parser.add_argument("--format", choices=("md", "json"), default="md")
     parser.add_argument("--project")
     parser.add_argument("--key")
@@ -2314,6 +2496,10 @@ def main() -> int:
             if args.project or args.key or args.process or args.project_id or args.approval_id:
                 parser.error("--coverage is project-agnostic; drop --project/--key/--process/"
                              "--project-id/--approval-id")
+            if args.non_diagram:
+                if args.complete or args.live:
+                    parser.error("--non-diagram cannot combine with --complete or --live")
+                return coverage_non_diagram(report=args.report, out_path=args.out)
             actions = [name for name, flag in (("--report", args.report), ("--check", args.check),
                                                ("--complete", args.complete),
                                                ("--live", args.live)) if flag]
