@@ -7,6 +7,8 @@ use bevy::prelude::*;
 use wasm_bindgen::prelude::*;
 
 use crate::model::{CANVAS_ID, TITLE};
+use crate::shell::ShellPlugin;
+use crate::ui::render::UiPlugin;
 use crate::world::WorldPlugin;
 
 /// The game's entry point, called by the thin host bridge after the wasm module initialises.
@@ -27,5 +29,7 @@ pub fn run() {
             ..default()
         }))
         .add_plugins(WorldPlugin)
+        .add_plugins(UiPlugin)
+        .add_plugins(ShellPlugin)
         .run();
 }

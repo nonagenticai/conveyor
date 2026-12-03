@@ -21,8 +21,12 @@ pub(super) fn move_avatar(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     boom: Res<Boom>,
+    capture: Res<crate::ui::render::KeyboardCapture>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
+    if capture.0 {
+        return;
+    }
     let Ok(mut avatar) = avatar.single_mut() else {
         return;
     };
@@ -61,8 +65,12 @@ pub(super) fn orbit(
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
     keys: Res<ButtonInput<KeyCode>>,
+    capture: Res<crate::ui::render::KeyboardCapture>,
     mut boom: ResMut<Boom>,
 ) {
+    if capture.0 {
+        return;
+    }
     if buttons.pressed(MouseButton::Left) && motion.delta != Vec2::ZERO {
         boom.yaw -= motion.delta.x * 0.005;
         boom.pitch = (boom.pitch + motion.delta.y * 0.004).clamp(0.06, 1.25);
@@ -89,8 +97,12 @@ pub(super) fn orbit(
 pub(super) fn floor_keys(
     keys: Res<ButtonInput<KeyCode>>,
     active: Res<ActiveFloor>,
+    capture: Res<crate::ui::render::KeyboardCapture>,
     mut pending: ResMut<PendingFloor>,
 ) {
+    if capture.0 {
+        return;
+    }
     let target = if keys.just_pressed(KeyCode::PageDown) {
         (active.level + 1 < LEVELS).then_some(active.level + 1)
     } else if keys.just_pressed(KeyCode::PageUp) {
@@ -108,9 +120,13 @@ pub(super) fn interact(
     keys: Res<ButtonInput<KeyCode>>,
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
+    capture: Res<crate::ui::render::KeyboardCapture>,
     avatar: Query<&Transform, With<Avatar>>,
     mut selection: ResMut<Selection>,
 ) {
+    if capture.0 {
+        return;
+    }
     if keys.just_pressed(KeyCode::Escape) {
         selection.room = None;
         return;

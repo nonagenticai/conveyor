@@ -1,14 +1,13 @@
-//! The HUD and the work sheet: plain `bevy_ui` nodes, rebuilt when the floor or selection changes.
+//! The work sheet: plain `bevy_ui` nodes, rebuilt when the selection changes.
+//!
+//! The game bar, the palette and the directory are the UI part's (`crate::shell`); this is the
+//! room record the world opens when a desk is picked or the directory chooses a room.
 
 use bevy::prelude::*;
 
 use crate::model::building::{Building, Room, hex_to_srgb};
 
-use super::{ActiveFloor, BuildingData, Selection};
-
-/// The HUD root (rebuilt on a floor change).
-#[derive(Component)]
-pub(super) struct HudRoot;
+use super::{BuildingData, Selection};
 
 /// The work sheet's root (rebuilt on a selection change).
 #[derive(Component)]
@@ -74,34 +73,6 @@ fn panel_node() -> Node {
     }
 }
 
-fn spawn_hud(commands: &mut Commands, building: &Building, level: u32) {
-    let Some(floor) = building.level(level) else {
-        return;
-    };
-    commands
-        .spawn((
-            Node {
-                left: Val::Px(16.0),
-                top: Val::Px(16.0),
-                width: Val::Px(430.0),
-                ..panel_node()
-            },
-            BackgroundColor(panel()),
-            HudRoot,
-        ))
-        .with_children(|parent| {
-            line(parent, 11.0, accent(), format!("GEMBA WALK · FLOOR {}", floor.code));
-            line(parent, 20.0, ink(), floor.title.clone());
-            line(parent, 13.0, muted(), floor.name.clone());
-            line(
-                parent,
-                12.0,
-                muted(),
-                "WASD move · drag look · wheel zoom · E/click inspect · PgUp/PgDn or the lift changes floor",
-            );
-        });
-}
-
 fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room) {
     commands
         .spawn((
@@ -155,20 +126,4 @@ pub(super) fn sync_sheet(
         return;
     };
     spawn_sheet(&mut commands, &building.0, room);
-}
-
-/// Rebuilds the HUD when the floor changes.
-pub(super) fn sync_hud(
-    mut commands: Commands,
-    building: Res<BuildingData>,
-    active: Res<ActiveFloor>,
-    hud: Query<Entity, With<HudRoot>>,
-) {
-    if !active.is_changed() {
-        return;
-    }
-    for entity in &hud {
-        commands.entity(entity).despawn();
-    }
-    spawn_hud(&mut commands, &building.0, active.level);
 }

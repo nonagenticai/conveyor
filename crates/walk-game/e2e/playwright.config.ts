@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // (gitignored, never committed). The suite proves the app, not a fixture.
 export default defineConfig({
   testDir: ".",
-  testMatch: /(world|building)\.spec\.ts/,
+  testMatch: /(world|building|ui)\.spec\.ts/,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

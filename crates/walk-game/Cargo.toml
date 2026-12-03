@@ -49,6 +49,13 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_text",
   "bevy_ui",
   "bevy_ui_render",
+  # The UI part (F-UI4): the official headless widget behaviours (button, list, tabs, dialog,
+  # scroll area, text input with IME) and the clipboard the text input's copy/paste uses. Both
+  # crates were already resolved in the lock as bevy's optional dependencies, so this enables
+  # them without a lock resolution change.
+  "bevy_ui_widgets",
+  "bevy_input_focus",
+  "bevy_clipboard",
   "default_font",
   "bevy_picking",
   # Mesh picking is a bevy_picking feature, not part of the crate feature: without it the

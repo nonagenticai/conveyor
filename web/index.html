@@ -31,6 +31,7 @@
         state_json,
         room_screen,
         building_inventory,
+        ui_json,
       } from "./pkg/walk_game.js";
       await init();
       // The read-only status surface the e2e world spec reads: the latest frame's facts and a
@@ -41,6 +42,9 @@
         // The active floor's live content: the stations the renderer spawned, their counts
         // and the fixtures (the e2e building spec reads it).
         inventory: () => JSON.parse(building_inventory()),
+        // The UI's read-only frame facts: focus, the open modal, the live widget families, the
+        // text values, toasts, and each keyed node's rectangle (the e2e ui spec reads it).
+        ui: () => JSON.parse(ui_json()),
       };
       run();
     </script>

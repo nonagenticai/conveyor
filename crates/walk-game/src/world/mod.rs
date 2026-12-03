@@ -103,7 +103,6 @@ impl Plugin for WorldPlugin {
                     scene::apply_floor_change,
                     camera::follow_camera,
                     sheet::sync_sheet,
-                    sheet::sync_hud,
                 )
                     .chain(),
             )
