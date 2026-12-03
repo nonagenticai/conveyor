@@ -60,7 +60,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 115 satisfied (backed or authored+evidenced), 4 outstanding; 0 legacy null-type.** Projects: 52 (2 with work outstanding); 51 authored, 49 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 117 satisfied (backed or authored+evidenced), 2 outstanding; 0 legacy null-type.** Projects: 52 (1 with work outstanding); 51 authored, 50 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -114,7 +114,7 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 48 | T5 — Kata | closed | `01a1d039-0d34-73db-975e-5d178d729cef` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 49 | T6 — Development project | closed | `01a1d039-0d34-7973-8989-0b83246fc888` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 50 | T7 — Operations | closed | `01a1d039-0d34-7f89-a0be-f3de3c9f540e` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 52 | T9 — TOGAF ADM capability | closed | `01a1d039-0d35-7bd1-945d-cea12c5dfd6d` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 
 ### Anomalies — named, never silently skipped

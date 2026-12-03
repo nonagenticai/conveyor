@@ -1,0 +1,3 @@
+# Validate T8 — Organisational memory solution concept (A / PSA)
+
+Action `models.validate` for model 01a23bcb-090d-77d4-910f-435b94b4c20a.
