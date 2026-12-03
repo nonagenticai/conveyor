@@ -1,0 +1,3 @@
+# T12 — One organisation loop capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b78-3ac4-70c5-830c-a0f01d999df1, graph 9842659e0a95.
