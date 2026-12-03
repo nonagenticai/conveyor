@@ -1,0 +1,3 @@
+# ac-source on T16 — Procedure ingestion solution concept
+
+Action `view_objects.create`.

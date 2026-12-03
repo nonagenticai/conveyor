@@ -1,0 +1,3 @@
+# Publish T16 — Procedure ingestion capability map (B / HLD)
+
+Action `models.publish` for model 01a23b93-3afd-7f5b-9b6d-59f421d1eaa2 at If-Match 1 after validation 2a0676afbb7b.

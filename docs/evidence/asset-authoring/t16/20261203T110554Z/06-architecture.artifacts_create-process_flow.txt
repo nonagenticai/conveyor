@@ -1,0 +1,3 @@
+# T16 — Procedure ingestion lifecycle
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a23b94-8ce6-74d4-a957-b166ef418993, document 01a23b95-5552-766e-9be7-359c9bfa80b9.
