@@ -183,7 +183,7 @@ impl WalkWorld {
     }
 
     /// The live scene-only entity count; a floor change frees the previous floor's scene.
-    pub fn scene_entity_count(&self) -> usize {
+    pub fn scene_entity_count(&mut self) -> usize {
         let world = self.app.world_mut();
         let mut query = world.query::<&entity::SceneRef>();
         query.iter(world).count()
