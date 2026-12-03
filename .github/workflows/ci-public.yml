@@ -904,6 +904,45 @@ jobs:
           fi
           bash scripts/ci/build-design-pack.sh
 
+      # The game's wasm is a build output too (#1372, ADR 0027): the Dockerfile copies web/ into
+      # the image at /srv/site/game, so build it here — into the build context — the same way the
+      # design pack above is materialised. web/pkg is never committed; a checkout without it fails
+      # the Dockerfile's game copy by design, exactly as a missing design pack does.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-wasm
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: the game wasm for the image
+        # Same gate as `build`: a run that assembles no image has nothing to put the game in.
+        if: ${{ github.event_name == 'push' || (github.event_name != 'merge_group' && needs.classify.outputs.generated_only != 'true') }}
+        run: |
+          set -euo pipefail
+          # The pinned toolchain, installed from rust-toolchain.toml (the bevy.yml pattern).
+          rustup show
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
+          mkdir -p web/pkg
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          # The pinned tarball, verbatim from bevy.yml's wasm job (the web.yml pattern): a crate
+          # index fetch of wasm-bindgen-cli is a transient-618 failure mode the tarball avoids.
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-bindgen" --target web --no-typescript \
+            --out-dir web/pkg --out-name walk_game \
+            target/wasm32-unknown-unknown/release/walk_game.wasm
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
       # is a fresh builder every time — that, not the compile itself, is why this job measured
@@ -969,6 +1008,10 @@ jobs:
           docker run --rm \
             -v "$PWD/served-spec.lock.json:/var/lib/app/served-spec.lock.json:ro" \
             "$IMG" --print-openapi --check-lock >/dev/null
+          # The game host's static half (ADR 0027): game.nonagentic.ai 404s unless the image
+          # carries the tree at /srv/site/game. All three files are the deployable's payload, so
+          # an empty or absent one fails here rather than live.
+          docker run --rm --entrypoint sh "$IMG" -c 'test -s /srv/site/game/index.html && test -s /srv/site/game/platform.js && test -s /srv/site/game/pkg/walk_game_bg.wasm'
 
       # A dispatch on main is a maintainer action, so it may publish too — that is how the first
       # image after the flip can be produced without an empty commit.

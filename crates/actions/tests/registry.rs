@@ -154,8 +154,10 @@ use serde_json::{Value, json};
 /// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
 /// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
 /// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
-/// the answering build. 679 → 680.
-const EXPECTED: [&str; 680] = [
+/// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
+/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
+/// 683 actions, 658 internal + 25 external.
+const EXPECTED: [&str; 683] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -301,6 +303,7 @@ const EXPECTED: [&str; 680] = [
     "channels.unbind",
     "coach.escalate",
     "coach.interrupt",
+    "coach.list",
     "coach.remedy",
     "coach.triage",
     "coding_jobs.create",
@@ -469,6 +472,8 @@ const EXPECTED: [&str; 680] = [
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
+    "lessons.get",
+    "lessons.list",
     "lessons.promote",
     "lessons.propose",
     "lessons.review",
@@ -956,11 +961,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1259 (U2) adds two internal actions (`presence.list`, `runs.nudge`): 649 -> 651;
     // external stays 25.
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
-    // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), and #1317 (U5) adds
-    // `workers.leases` (internal): 652 -> 655; external stays 25.
-    // Measured at the merged head: 680 actions, 655 internal + 25 external. The action dump
-    // was regenerated from this same registry.
-    assert_eq!((internal, external), (655, 25));
+    // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
+    // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
+    // external = 683. The action dump was regenerated from this same registry.
+    assert_eq!((internal, external), (658, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

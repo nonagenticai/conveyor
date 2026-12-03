@@ -245,6 +245,9 @@ fn topic_scope(aggregate: &str) -> Option<conveyor_actions::Scope> {
         "eval" | "eval_version" | "eval_case" | "eval_metric" | "eval_run" | "eval_result"
         | "eval_finding" | "eval_audit" | "eval_climb" => Scope::EvalsRead,
         "prompt_audit" | "prompt_audit_finding" | "inference_call" => Scope::InferenceRead,
+        // #1308 (U10): a kata's own topic. The read scope is open to every role, the same
+        // predicate the kata actions use.
+        "kata" => Scope::KataRead,
         _ => return None,
     })
 }
@@ -565,6 +568,21 @@ mod tests {
             .collect::<Vec<_>>()
             .join(",");
         assert!(parse_topics(Some(&too_many)).is_err());
+    }
+
+    #[test]
+    fn the_kata_topic_is_admitted_under_its_read_scope() {
+        let id = "0195f48b-d000-7000-8000-000000000099";
+        let topic = format!("kata:{id}");
+        let parsed = parse_topics(Some(&topic)).unwrap();
+        assert_eq!(parsed.topics, vec![topic]);
+        // #1308 (U10): the aggregate maps to the same scope the kata reads declare, so a
+        // subscriber must hold kata:read.
+        assert_eq!(
+            topic_scope("kata"),
+            Some(conveyor_actions::Scope::KataRead),
+            "a kata subscription is gated on kata:read"
+        );
     }
 
     #[test]

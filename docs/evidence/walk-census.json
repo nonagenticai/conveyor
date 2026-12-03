@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "b4cd5fa670743cdcba101f8e49382ce1509987c5",
+    "git_sha": "41ed9772f574b9e9c52cdae057f1a4f5a6811b6b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 59,
-    "actions": 680,
-    "attrs": 652,
+    "actions": 683,
+    "attrs": 655,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "6c46feb2f7bc55c03cf2e2c4146f09bbac18de9c83fc2cffe6ed72bdd2d6d606",
-    "actions_json_sha256": "a757bba6ad25f46688e43e0640ccdf160aeba3c1e41c50be058699c9915aea5b",
-    "scope_map_entries": 77
+    "actions_sha256": "b0eb3d09acea76e40ea71c3210940800fd48cb28d39f96522cc249c6cd37531a",
+    "actions_json_sha256": "347009d1227a1e0bd72a380a0184352ad35fcda0d94bc64b187c4cc88aa78cc1",
+    "scope_map_entries": 79
   },
   "routes": [
     {
@@ -2733,6 +2733,21 @@
       "status": "absent"
     },
     {
+      "name": "coach.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "coach:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coach.remedy",
       "source": "attr",
       "kind": "internal",
@@ -5234,6 +5249,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "lessons.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lessons.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

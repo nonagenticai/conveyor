@@ -148,7 +148,13 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # and under /walk/ on a no-host dev origin; pkg/ is the wasm build above.
     && mkdir -p /out/site/walk \
     && cp -a apps/walk/index.html apps/walk/style.css apps/walk/src apps/walk/data apps/walk/pkg \
-         /out/site/walk/
+         /out/site/walk/ \
+    # The Bevy game (2026-12-03, ADR 0027): the game host's root serves this tree. web/pkg is
+    # the wasm build output the CI image job produces in web/ before the build context is
+    # assembled — it is never committed, so a local docker build must produce it first, exactly
+    # like the design pack above.
+    && mkdir -p /out/site/game \
+    && cp -a web/index.html web/platform.js web/pkg /out/site/game/
 
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when
 # it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the

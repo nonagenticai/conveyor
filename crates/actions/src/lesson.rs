@@ -33,6 +33,7 @@ use uuid::Uuid;
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::views::{Page, PageIn};
 
 /// One evidence reference as a proposal names it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -80,6 +81,25 @@ pub struct LessonReviewIn {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct LessonPromoteIn {
     /// The reviewed lesson to promote.
+    pub lesson_id: Uuid,
+}
+
+/// `lessons.list` input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+pub struct LessonsListIn {
+    /// One of `proposed | reviewed | promoted | rejected`; omitted means every state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// `lessons.get` input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LessonsGetIn {
+    /// The lesson.
     pub lesson_id: Uuid,
 }
 
@@ -487,5 +507,94 @@ async fn lessons_promote(
     let row = store::lesson::promote_tx(&mut *tx, ctx.tenant, lesson.id, Some(ctx.actor_id))
         .await
         .map_err(|error| lesson_error(error, "lessons.promote"))?;
+    Ok(HandlerOutput::ok(view(row)))
+}
+
+// ── the lesson reads ────────────────────────────────────────────────────────────────────
+
+/// One page of lessons, newest first.
+#[crate::action(
+    name = "lessons.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["lessons:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn lessons_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: LessonsListIn,
+) -> Result<Page<LessonView>, ActionError> {
+    if let Some(state) = input
+        .state
+        .as_deref()
+        .filter(|state| !store::lesson::LESSON_STATES.contains(state))
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!(
+                "{state:?} is not one of {}",
+                store::lesson::LESSON_STATES.join(", ")
+            ),
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::lesson::list_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.state.as_deref(),
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| lesson_error(error, "lessons.list"))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(view).collect(),
+        next_cursor,
+    })
+}
+
+/// One lesson by id.
+#[crate::action(
+    name = "lessons.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["lessons:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn lessons_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: LessonsGetIn,
+) -> Result<HandlerOutput<LessonView>, ActionError> {
+    let row = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.get"))?;
     Ok(HandlerOutput::ok(view(row)))
 }
