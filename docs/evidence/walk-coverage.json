@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "b11359920b881e35a266b04bbe87598391835ebb",
+    "git_sha": "87518bd7ce544f6dec63c96ed972fdb5fc21067f",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,8 +11,8 @@
   },
   "counts": {
     "routes": 59,
-    "actions": 677,
-    "attrs": 649,
+    "actions": 678,
+    "attrs": 650,
     "manual": 28
   },
   "method": {
@@ -25,10 +25,10 @@
     "routes_absent": 0,
     "routes_registered": 59,
     "routes_verified": 0,
-    "actions_total": 677,
+    "actions_total": 678,
     "actions_absent": 0,
     "actions_reachable": 0,
-    "actions_schema_rendered": 677
+    "actions_schema_rendered": 678
   },
   "routes": [
     {
@@ -10519,6 +10519,21 @@
       "status": "schema-rendered"
     },
     {
+      "name": "workers.leases",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "schema-rendered"
+    },
+    {
       "name": "workers.list",
       "source": "attr",
       "kind": "internal",
@@ -10807,8 +10822,8 @@
   "drift": {
     "live_routes": 59,
     "census_routes": 59,
-    "live_actions": 677,
-    "census_actions": 677,
+    "live_actions": 678,
+    "census_actions": 678,
     "missing_routes": [],
     "extra_routes": [],
     "missing_actions": [],
