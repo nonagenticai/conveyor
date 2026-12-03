@@ -20,5 +20,26 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The message-construction design names a compile pipeline and an audit hook, not an actor-goal use-case set.",
+      "sources": [
+        "docs/plans/slices/S21-message-construction.md § 4 — the compile pipeline",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The compile pipeline (select → fetch → render → budget → hash → audit) is an automated application pipeline; the handover decision it mentions is the delivery-unit approval gate already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e.",
+      "sources": [
+        "docs/plans/slices/S21-message-construction.md § 4 — the compile pipeline",
+        "docs/plans/slices/S21-message-construction.md § 16 — the handover, decision and resume",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
 }

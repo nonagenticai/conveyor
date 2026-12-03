@@ -1,0 +1,70 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t16-archimate-a-psa-v1",
+  "title": "T16 — Procedure ingestion solution concept (A / PSA)",
+  "description": "The ingestion design at a glance: the three intake actions, the one draft store, the knowledge-pack binding by reference, the human publication gate and the process engine that runs a reviewed, bound procedure, over PostgreSQL 18 and strata_ingest. Source: docs/SPEC_V2.md § 5.6; the record's solution_concept, stakeholder_map and technology_standards entries.",
+  "elements": [
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "The contract and the Phase-G conformance are approved; the ingestion design is reviewed at the gate (the record's stakeholder_map row)."},
+    {"key": "ba-teams", "kind": "business_actor", "name": "The delivery teams", "documentation": "They consume a stable ingestion and PDDL surface (the record's stakeholder_map row)."},
+    {"key": "ba-owners", "kind": "business_actor", "name": "Operations / procedure owners", "documentation": "Their SOPs become runnable procedures (the record's stakeholder_map row)."},
+    {"key": "ba-publishers", "kind": "business_actor", "name": "The procedure publishers", "documentation": "They decide what is published (the record's stakeholder_map row)."},
+    {"key": "ba-owner", "kind": "business_actor", "name": "The programme owner", "documentation": "The outcome is governed procedure knowledge (the record's stakeholder_map row)."},
+    {"key": "ba-tenants", "kind": "business_actor", "name": "The tenants", "documentation": "They keep their own rows and sources (the record's stakeholder_map row)."},
+    {"key": "bs-ingestion", "kind": "business_service", "name": "Governed procedure ingestion", "documentation": "A supplied source becomes a typed procedure draft, and only a human decision publishes it (the record's solution_concept and requirements rows)."},
+    {"key": "ac-source", "kind": "application_component", "name": "The source intake", "documentation": "SOP / RDF-OWL / BPMN, Visio and draw.io: the three intake actions procedures.ingest_sop, ingest_rdf and ingest_process, with no side channel (the record's solution_concept entry)."},
+    {"key": "ac-drafts", "kind": "application_component", "name": "The procedures capability (draft rows)", "documentation": "Capability drafts, job drafts and PDDL procedure drafts in the one store; procedure_draft and procedure are the rows (the record's solution_concept and data_entity_catalog entries)."},
+    {"key": "ac-knowledge", "kind": "application_component", "name": "The knowledge-pack binding", "documentation": "RDF/OWL is bound to the procedure by reference as knowledge_pack_ref, not copied; the knowledge_pack row is the bound pack (the record's solution_concept entry)."},
+    {"key": "ac-gate", "kind": "application_component", "name": "The publication gate", "documentation": "The drafting job cannot publish; a human decision does, recorded in approval / approval_decision (the record's solution_concept and data_entity_catalog entries)."},
+    {"key": "ac-engine", "kind": "application_component", "name": "The process engine (bound job)", "documentation": "Runs the PDDL steps of a reviewed, bound procedure (the record's solution_concept entry)."},
+    {"key": "node-postgres", "kind": "node", "name": "PostgreSQL 18", "documentation": "The one store: tenant-scoped rows read and written by psycopg 3.3 clients (the record's technology_standards entry)."},
+    {"key": "node-strata", "kind": "node", "name": "strata_ingest", "documentation": "The shared ingest and retrieval service; an RDF/OWL import returns the job id that becomes knowledge_pack_ref (docs/SPEC_V2.md § 5.6; docs/plans/04-TOOL-ESTATE-INVENTORY.md)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-ingestion", "target": "ba-owners"},
+    {"key": "r-02", "kind": "serving", "source": "bs-ingestion", "target": "ba-publishers"},
+    {"key": "r-03", "kind": "serving", "source": "bs-ingestion", "target": "ba-tenants"},
+    {"key": "r-04", "kind": "serving", "source": "bs-ingestion", "target": "ba-teams"},
+    {"key": "r-05", "kind": "serving", "source": "bs-ingestion", "target": "ba-owner"},
+    {"key": "r-06", "kind": "realization", "source": "ac-source", "target": "bs-ingestion"},
+    {"key": "r-07", "kind": "realization", "source": "ac-drafts", "target": "bs-ingestion"},
+    {"key": "r-08", "kind": "realization", "source": "ac-gate", "target": "bs-ingestion"},
+    {"key": "r-09", "kind": "triggering", "source": "ac-source", "target": "ac-drafts"},
+    {"key": "r-10", "kind": "access", "source": "ac-drafts", "target": "node-postgres"},
+    {"key": "r-11", "kind": "access", "source": "ac-engine", "target": "node-postgres"},
+    {"key": "r-12", "kind": "access", "source": "ac-knowledge", "target": "node-strata"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T16 — Procedure ingestion solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-board", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-teams", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-owners", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-publishers", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-owner", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-tenants", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "bs-ingestion", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-source", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-drafts", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-knowledge", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-gate", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-engine", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "node-postgres", "bounds": {"x": 40, "y": 400, "w": 220, "h": 80}, "position": 12},
+        {"element": "node-strata", "bounds": {"x": 300, "y": 400, "w": 220, "h": 80}, "position": 13}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09",
+        "r-10", "r-11", "r-12"
+      ]
+    }
+  ]
+}

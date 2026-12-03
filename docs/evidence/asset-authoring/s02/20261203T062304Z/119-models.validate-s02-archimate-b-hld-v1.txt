@@ -1,0 +1,3 @@
+# Validate S02 — Skeleton capability map (B / HLD)
+
+Action `models.validate` for model 01a23a98-a805-7b7a-a337-bb8b755a130a.

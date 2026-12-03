@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S02",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s02-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S02 — Skeleton capability map",
+  "purpose": "The seven capabilities the skeleton establishes: tenancy isolation, identity and access, job execution, realtime events, audit and evidence, entitlement enforcement and operability.",
+  "scope": "S02 — Skeleton: workspace, tenancy, auth, jobs, SSE (docs/plans/slices/S02-skeleton.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the delivery teams (S03–S21)",
+    "the auth and tenancy reviewer (R8)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

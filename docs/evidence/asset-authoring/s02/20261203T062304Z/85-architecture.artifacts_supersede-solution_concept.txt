@@ -1,0 +1,3 @@
+# Supersede Solution concept — S02 Skeleton
+
+Action `architecture.artifacts_supersede` at If-Match 2.

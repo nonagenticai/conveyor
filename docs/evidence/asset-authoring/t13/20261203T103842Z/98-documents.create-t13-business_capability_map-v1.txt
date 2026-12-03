@@ -1,0 +1,3 @@
+# T13 — Tool platform capability map — the render
+
+Action `documents.create` (image/svg+xml, 5278 bytes) of the published graph caf65013b8aa.

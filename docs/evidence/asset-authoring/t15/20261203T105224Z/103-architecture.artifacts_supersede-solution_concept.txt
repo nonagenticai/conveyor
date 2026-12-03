@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T15 Tool authoring and BYO (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

@@ -1,0 +1,3 @@
+# cap-convene on T19 — Decision forums capability map
+
+Action `view_objects.create`.

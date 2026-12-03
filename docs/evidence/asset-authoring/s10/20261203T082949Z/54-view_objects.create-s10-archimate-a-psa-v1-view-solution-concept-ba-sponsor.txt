@@ -1,0 +1,3 @@
+# ba-sponsor on S10 — Copilot / AG-UI solution concept
+
+Action `view_objects.create`.

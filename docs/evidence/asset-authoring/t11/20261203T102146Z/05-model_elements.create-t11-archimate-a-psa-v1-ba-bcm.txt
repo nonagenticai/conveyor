@@ -1,0 +1,3 @@
+# The BCM
+
+Action `model_elements.create` (business_actor) in model 01a23b6c-b939-7824-a23f-a20856a86fb0. Source docs/architecture/t11/models/a_psa.archimate.json.

@@ -1,0 +1,49 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T3",
+  "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+  "order": 46,
+  "sources": [
+    "docs/SPEC_V2.md § 12 — the T3 row: PM job — charter, WBS, baseline, staffing, gate routing, closure; the PM runs a request end to end, cannot approve its own gate, and a baseline change requires a change request",
+    "docs/SPEC_V2.md — the PM job's `Direct the work` row: the PM job appoints delivery, runs risk workshops, handles project exceptions and manages the teams through cards",
+    "docs/plans/00-INDEX.md — #74 (T3) is the claimed PM-job unit on the T0–T3 spine (measured 2026-11-17)",
+    "docs/plans/asset-authoring.md — register row 46: T3 — PM job, closed, project 01a1d039-0d33-7915-8833-75f4dc31cc07, approved keys business_capability_map and solution_concept",
+    "the record's current solution_concept row 01a2222b-abe8-778e-9a70-ce5144430d6c and its 14 entries (positions 1–14)",
+    "the record's current business_capability_map row 01a2222b-cf64-7c6d-95cf-0ff637e4d94e and its 7 entries (positions 1–7)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/pm_job_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a role-executed project lifecycle and its capability set, not an actor-goal use-case set: the record's two approved diagram keys are ArchiMate, and neither a business_use_case nor an application_use_case row exists for T3. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/SPEC_V2.md § 12 — the T3 row (the PM job runs a request end to end through named stages)",
+        "the record's current solution_concept row 01a2222b-abe8-778e-9a70-ce5144430d6c (nine components, five ordered edges)",
+        "the record's current business_capability_map row 01a2222b-cf64-7c6d-95cf-0ff637e4d94e (seven capabilities)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered lifecycle of its own: a request is chartered, decomposed and sized, frozen as a scope baseline, staffed, gated and closed, with every gate routed to an approver other than the requester and a baseline change travelling as an approved change request. The record's own edges charter to WBS to baseline to gate to closure, plus change request to baseline, are a business process, and no approved process_flow recorded it.",
+      "sources": [
+        "docs/SPEC_V2.md § 12 — the T3 row: charter, WBS, baseline, staffing, gate routing, closure",
+        "the record's current solution_concept entries positions 10–14 — charter to WBS, WBS to baseline, baseline to gate, gate to closure, change request to baseline",
+        "the record's current business_capability_map entries positions 1–7 — chartered execution through complete closure"
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T10",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t10-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T10 — SAFe cadence and MSP tranches capability map",
+  "purpose": "The ten capabilities the cadence and tranche design establishes: computed WSJF, WIP-bounded materialisation, approved-plan-only materialisation, an idempotent PI tick, backlog refinement, the demo evidence gate, retro lessons, tranche review evidence, benefit realisation and MSP programme governance.",
+  "scope": "T10 — SAFe cadence and MSP tranches (docs/SPEC_V2.md § 8.2–§ 8.3; the record's business_capability_map row 01a223f7-1d46-75f4-b2e8-4d3a6d1bc317).",
+  "stakeholders": [
+    "The programme architect",
+    "the sponsoring group",
+    "the SRO",
+    "the BCM",
+    "the coach"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

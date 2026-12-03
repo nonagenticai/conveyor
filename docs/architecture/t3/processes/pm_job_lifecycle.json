@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T3",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t3-process_flow-pm-job-lifecycle-v1",
+  "process_key": "pm_job_lifecycle",
+  "source_key": "t3-pm-job-lifecycle-bpmn-v1",
+  "title": "T3 — PM job lifecycle",
+  "purpose": "The PM job as one process: a request is chartered, decomposed into sized WBS deliverables, frozen as a scope baseline and staffed; each gate is decided by an actor other than the requester; a baseline change travels as its own request and approval; and the project closes on its published outputs.",
+  "scope": "docs/SPEC_V2.md § 12 — the T3 row; the record's current solution_concept and business_capability_map rows.",
+  "stakeholders": [
+    "The programme manager",
+    "the independent approver",
+    "the programme office"
+  ],
+  "review_note": "Reviewed against docs/SPEC_V2.md § 12 and the record's T3 rows: charter, WBS, baseline, staffing, gate routing and closure appear in order; the change path returns to the baseline and never edits the frozen row; no gate is decided by its requester.",
+  "xml": "processes/pm_job_lifecycle.bpmn",
+  "links": []
+}

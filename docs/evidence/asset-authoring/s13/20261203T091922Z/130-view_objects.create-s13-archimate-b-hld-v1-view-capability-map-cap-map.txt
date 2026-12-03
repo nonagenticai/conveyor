@@ -1,0 +1,3 @@
+# cap-map on S13 — Process engine capability map
+
+Action `view_objects.create`.

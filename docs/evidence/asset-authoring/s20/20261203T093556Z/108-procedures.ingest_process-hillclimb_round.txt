@@ -1,0 +1,3 @@
+# S20 — Hillclimb round protocol
+
+Action `procedures.ingest_process` from processes/hillclimb_round.bpmn (eed2e4853a34). The source lands as a governed sop_source asset.

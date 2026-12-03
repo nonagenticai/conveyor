@@ -1,0 +1,30 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T9",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t9-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T9 — TOGAF ADM capability map",
+  "purpose": "The ten capabilities T9 installs: the typed artefact repository, the phase-gated ADM lifecycle, the contract lifecycle, the compliance review, the waiver record, the Architecture Board and governance, maturity, skills, the architecture project type and the retrospective record assembly.",
+  "scope": "T9 — TOGAF ADM capability: Preliminary and A–H artefacts, contracts, compliance, waivers, board, maturity and skills (docs/plans/T9-architecture-capability.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the Architecture Board",
+    "the programme architect",
+    "the delivery projects (T1–T17)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

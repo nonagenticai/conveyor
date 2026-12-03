@@ -1,0 +1,3 @@
+# Publish T5 — Kata solution concept (A / PSA)
+
+Action `models.publish` for model 01a23bb6-0c76-7d6f-a96a-bffa6f00b2b3 at If-Match 1 after validation ee2b196b9f37.

@@ -1,0 +1,3 @@
+# The S06 approval seam
+
+Action `model_elements.create` (application_component) in model 01a23b24-efa9-75e3-9189-3b06bf77e242. Source docs/architecture/s11/models/a_psa.archimate.json.

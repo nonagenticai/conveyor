@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T9 TOGAF ADM capability (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

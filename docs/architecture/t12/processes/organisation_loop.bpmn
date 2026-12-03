@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T12 — the one organisation loop (BPMN 2.0).
+
+  The source of the steps is docs/plans/T12/evidence.md § Claim and § Evidence and
+  docs/SPEC_V2.md § 12 — the T12 row: one tenant runs request → PM → delivery jobs → coach
+  interruption → kata → development project → deploy → operations incident → lesson, every
+  transition audited and the loop within budget. Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t12-organisation-loop"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t12">
+  <process id="organisation_loop" name="The one organisation loop" isExecutable="false">
+    <startEvent id="tenant_request_received" name="A tenant request is received"/>
+    <userTask id="turn_the_request_into_a_project" name="The PM job turns the request into a project, charter, WBS and baseline"/>
+    <exclusiveGateway id="charter_approved" name="Charter approved?"/>
+    <userTask id="return_the_request_with_its_findings" name="Return the request with its findings"/>
+    <userTask id="assign_the_wbs_node_or_card" name="Assign the wbs_node or card"/>
+    <userTask id="bind_the_job_and_execute" name="Bind the job and execute: card → job_binding → run → runner_artefact / inference_call"/>
+    <exclusiveGateway id="call_within_budget" name="Is the call within budget?"/>
+    <userTask id="refuse_the_over_budget_call" name="Refuse the over-budget call before it is made"/>
+    <exclusiveGateway id="run_succeeded" name="Did the run succeed?"/>
+    <userTask id="open_the_coach_card" name="Open the coach card for the interruption"/>
+    <userTask id="open_the_kata" name="Open the kata: six Gets and a prediction"/>
+    <userTask id="propose_the_development_project" name="The kata proposes a development project"/>
+    <userTask id="deploy_and_verify_live" name="Deploy the development project and verify it live"/>
+    <exclusiveGateway id="deploy_verified" name="Is the deploy verified?"/>
+    <userTask id="open_the_operations_incident" name="Open the operations incident card"/>
+    <userTask id="promote_the_lesson" name="Promote the incident card to a lesson"/>
+    <userTask id="record_every_transition_in_audit_event" name="Record every transition in audit_event: one row per transition with tenant, actor kind and evidence ref"/>
+    <endEvent id="request_returned" name="The request is returned to the sponsor"/>
+    <endEvent id="call_refused" name="The over-budget call is refused"/>
+    <endEvent id="loop_complete_audited_and_within_budget" name="The loop completes, audited and within budget"/>
+
+    <sequenceFlow id="flow_01" sourceRef="tenant_request_received" targetRef="turn_the_request_into_a_project"/>
+    <sequenceFlow id="flow_02" sourceRef="turn_the_request_into_a_project" targetRef="charter_approved"/>
+    <sequenceFlow id="flow_03" sourceRef="charter_approved" targetRef="assign_the_wbs_node_or_card" name="yes"/>
+    <sequenceFlow id="flow_04" sourceRef="charter_approved" targetRef="return_the_request_with_its_findings" name="no"/>
+    <sequenceFlow id="flow_05" sourceRef="return_the_request_with_its_findings" targetRef="request_returned"/>
+    <sequenceFlow id="flow_06" sourceRef="assign_the_wbs_node_or_card" targetRef="bind_the_job_and_execute"/>
+    <sequenceFlow id="flow_07" sourceRef="bind_the_job_and_execute" targetRef="call_within_budget"/>
+    <sequenceFlow id="flow_08" sourceRef="call_within_budget" targetRef="refuse_the_over_budget_call" name="no"/>
+    <sequenceFlow id="flow_09" sourceRef="refuse_the_over_budget_call" targetRef="call_refused"/>
+    <sequenceFlow id="flow_10" sourceRef="call_within_budget" targetRef="run_succeeded" name="yes"/>
+    <sequenceFlow id="flow_11" sourceRef="run_succeeded" targetRef="open_the_coach_card" name="no"/>
+    <sequenceFlow id="flow_12" sourceRef="run_succeeded" targetRef="record_every_transition_in_audit_event" name="yes"/>
+    <sequenceFlow id="flow_13" sourceRef="open_the_coach_card" targetRef="open_the_kata"/>
+    <sequenceFlow id="flow_14" sourceRef="open_the_kata" targetRef="propose_the_development_project"/>
+    <sequenceFlow id="flow_15" sourceRef="propose_the_development_project" targetRef="deploy_and_verify_live"/>
+    <sequenceFlow id="flow_16" sourceRef="deploy_and_verify_live" targetRef="deploy_verified"/>
+    <sequenceFlow id="flow_17" sourceRef="deploy_verified" targetRef="open_the_operations_incident" name="no"/>
+    <sequenceFlow id="flow_18" sourceRef="deploy_verified" targetRef="record_every_transition_in_audit_event" name="yes"/>
+    <sequenceFlow id="flow_19" sourceRef="open_the_operations_incident" targetRef="promote_the_lesson"/>
+    <sequenceFlow id="flow_20" sourceRef="promote_the_lesson" targetRef="record_every_transition_in_audit_event"/>
+    <sequenceFlow id="flow_21" sourceRef="record_every_transition_in_audit_event" targetRef="loop_complete_audited_and_within_budget"/>
+  </process>
+</definitions>

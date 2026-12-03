@@ -1,0 +1,44 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06d",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s06d-archimate-b-hld-v1",
+  "title": "S06d — Interaction connector standard capability map (B / HLD)",
+  "description": "The five capabilities the connector standard establishes: connector onboarding, inbound interaction, multicast approval delivery, first-response resolution and tenant-admin governance. Source: docs/plans/slices/S06d-connector-standard.md § 1, § 2; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-connector", "kind": "capability", "name": "The interaction connector standard", "documentation": "Web, Telegram and MCP are three instances of one class of user-interaction app, so the next connector is one registry entry and one binding (design § 1; the record's capability entries)."},
+    {"key": "cap-onboarding", "kind": "capability", "name": "Connector onboarding", "documentation": "Adding a kind is one ConnectorSpec and one binding; the kind's schema is the web form and the bind validation (the record's capability entry; delivered by channel/connectors/mod.rs)."},
+    {"key": "cap-inbound", "kind": "capability", "name": "Inbound interaction", "documentation": "One route turns platform payloads into invoke calls; the adapter never authorizes (the record's capability entry; delivered by crates/api/src/routes/channels.rs)."},
+    {"key": "cap-multicast", "kind": "capability", "name": "Multicast approval delivery", "documentation": "One gate is offered to every eligible channel and the human web inbox; the dispatch primary key is the fan-out idempotency (the record's capability entry; delivered by apps/server/src/worker.rs)."},
+    {"key": "cap-first-response", "kind": "capability", "name": "First-response resolution", "documentation": "One winner, an expired loss with a superseded last_error and one closure notice per dispatch (the record's capability entry; delivered by crates/store/src/interaction.rs)."},
+    {"key": "cap-governance", "kind": "capability", "name": "Tenant-admin governance", "documentation": "The stored grant matrix over the computed machine floor; the tenant admin owns it through channels.policy_set (the record's capability entry; delivered by crates/actions/src/control/channels.rs)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-connector", "target": "cap-onboarding"},
+    {"key": "c-02", "kind": "composition", "source": "cap-connector", "target": "cap-inbound"},
+    {"key": "c-03", "kind": "composition", "source": "cap-connector", "target": "cap-multicast"},
+    {"key": "c-04", "kind": "composition", "source": "cap-connector", "target": "cap-first-response"},
+    {"key": "c-05", "kind": "composition", "source": "cap-connector", "target": "cap-governance"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S06d — Interaction connector standard capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-connector", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-onboarding", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-inbound", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-multicast", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-first-response", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-governance", "bounds": {"x": 1080, "y": 200, "w": 220, "h": 80}, "position": 5}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05"]
+    }
+  ]
+}

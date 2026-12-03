@@ -1,0 +1,72 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T4",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t4-archimate-a-psa-v1",
+  "title": "T4 — Kanban coach solution concept (A / PSA)",
+  "description": "The coach at a glance: the coach action surface and its schema, store, kata hand-off, policy row, human gates, proof surface and executable gate, over Postgres 18 — one card and one interruption per failure, a windowed escalation instead of a second card. Source: docs/SPEC_V2.md § 6.2–§ 6.3; the record's solution_concept and business_capability_map entries.",
+  "elements": [
+    {"key": "ba-coach", "kind": "business_actor", "name": "The kanban coach job", "documentation": "Every interruption becomes exactly one coach card; triage and either a bounded remedy or an escalation; a kata candidate when the evidence says systemic (SPEC_V2 § 6.2)."},
+    {"key": "ba-teams", "kind": "business_actor", "name": "The delivery teams", "documentation": "The flow a coach card protects; the coach organises and never does the work it is unblocking (SPEC_V2 § 6.2, Never)."},
+    {"key": "ba-human", "kind": "business_actor", "name": "The human approver", "documentation": "Holds the escalation, ask and adoption decisions: confidence below policy asks a human, and kata.adopt requires evals:approve (SPEC_V2 § 6.2–§ 6.3; the record's human-gates entry)."},
+    {"key": "bs-flow", "kind": "business_service", "name": "Flow protection", "documentation": "One coach card per interruption with a triage row and a bounded remedy or escalation, and a measured kata when the evidence is systemic (SPEC_V2 § 6.2; the record's capability entries)."},
+    {"key": "ac-coach", "kind": "application_component", "name": "The coach subsystem", "documentation": "The action surface, store vocabulary, schema, kata hand-off, policy row, human gates, proof surface and executable gate — the eight solution entries (the record's solution_concept row)."},
+    {"key": "ac-schema", "kind": "application_component", "name": "The coach schema (coach_interruption, coach_remedy)", "documentation": "coach_interruption is mutable as triage and state advance; coach_remedy is written once; uq_coach_interruption_open is the partial unique index on (tenant, card, signature) (the record's entry 1)."},
+    {"key": "ac-store", "kind": "application_component", "name": "crates/store/src/coach.rs", "documentation": "TRIAGE_CLASSES (five) and REMEDY_CLASSES (six), open_interruption_tx, close_expired_tx and the escalation case (the record's entry 2)."},
+    {"key": "ac-actions", "kind": "application_component", "name": "crates/actions/src/coach.rs", "documentation": "coach.interrupt, coach.triage, coach.remedy and coach.escalate; policy_tx reads coach.window; remedy_for is the closed mapping (the record's entry 3)."},
+    {"key": "ac-kata", "kind": "application_component", "name": "crates/actions/src/kata.rs", "documentation": "kata.open requires the pinned instrument, prediction, split and split hash, and refuses a second live kata for the same signature by name (the record's entry 4)."},
+    {"key": "ac-policy", "kind": "application_component", "name": "The coach.window policy row", "documentation": "window_hours (24), threshold (0.7), systemic_classes ([conveyor_defect]) and the kata pin block; a partial block is treated as no pin (the record's entry 5)."},
+    {"key": "ac-gates", "kind": "application_component", "name": "The human gates (coach.escalation, coach.ask, coach.kata)", "documentation": "human_approval rows attached to the coach card and the project; the ask gate also starts the ask_fr process (the record's entry 6)."},
+    {"key": "ac-proof", "kind": "application_component", "name": "The proof surface (crates/actions/tests/coach.rs)", "documentation": "Twelve named tests, exactly the set the gate instrument maps to the four SPEC_V2 § 12 clauses (the record's entry 7)."},
+    {"key": "ac-gate", "kind": "application_component", "name": "The executable gate (scripts/check-t4-coach-gate.py)", "documentation": "--self-test checks the clause/test mapping without cargo; --run runs the named tests and writes a sha-bound evidence file; --check validates it against HEAD (the record's entry 8)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The record of the interruption, card and remedy rows; the partial unique index is the backstop against a second open card (the record's schema entry)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-flow", "target": "ba-teams"},
+    {"key": "r-02", "kind": "serving", "source": "bs-flow", "target": "ba-human"},
+    {"key": "r-03", "kind": "serving", "source": "ac-coach", "target": "ba-coach"},
+    {"key": "r-04", "kind": "realization", "source": "ac-coach", "target": "bs-flow"},
+    {"key": "r-05", "kind": "composition", "source": "ac-coach", "target": "ac-schema"},
+    {"key": "r-06", "kind": "composition", "source": "ac-coach", "target": "ac-store"},
+    {"key": "r-07", "kind": "composition", "source": "ac-coach", "target": "ac-actions"},
+    {"key": "r-08", "kind": "composition", "source": "ac-coach", "target": "ac-kata"},
+    {"key": "r-09", "kind": "composition", "source": "ac-coach", "target": "ac-policy"},
+    {"key": "r-10", "kind": "composition", "source": "ac-coach", "target": "ac-gates"},
+    {"key": "r-11", "kind": "composition", "source": "ac-coach", "target": "ac-proof"},
+    {"key": "r-12", "kind": "composition", "source": "ac-coach", "target": "ac-gate"},
+    {"key": "r-13", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-14", "kind": "access", "source": "ac-schema", "target": "node-postgres"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T4 — Kanban coach solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-coach", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-teams", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-human", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "bs-flow", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ac-coach", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-schema", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-store", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-actions", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-kata", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-policy", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-gates", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-proof", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-gate", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "node-postgres", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 13}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08",
+        "r-09", "r-10", "r-11", "r-12", "r-13", "r-14"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# S04 — Action registry solution concept — the render
+
+Action `documents.create` (image/svg+xml, 11229 bytes) of the published graph 146b5266986a.

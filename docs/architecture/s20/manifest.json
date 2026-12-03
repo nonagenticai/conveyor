@@ -1,0 +1,48 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S20",
+  "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+  "order": 33,
+  "sources": [
+    "docs/plans/slices/S20-eval-hillclimb.md § 1 — the objective",
+    "docs/plans/slices/S20-eval-hillclimb.md § 3 — the scope (IN/OUT and the round protocol)",
+    "docs/plans/slices/S20-eval-hillclimb.md § 5 — the deliverables and the plan sign-off",
+    "docs/plans/slices/S20-eval-hillclimb.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (9 + 6)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/hillclimb_round.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the caller, the plan approver, the round approver and the S12 screen are participants in one runtime loop, and the loop's actions are recorded as application components in the approved solution concept. The role-executed lifecycle is recorded as the BPMN process flow, not as use cases.",
+      "sources": [
+        "docs/plans/slices/S20-eval-hillclimb.md § 1 — the loop and the person's check-in cadence",
+        "docs/plans/slices/S20-eval-hillclimb.md § 3 — the round protocol as one action per round",
+        "the record's solution_concept row (nine entries, no use-case row)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed round protocol with a plan sign-off that must precede round 1, an optional per-round approval gate, a person's check-in cadence between rounds, a mandated stall-triage round, and a person who applies the winner; no approved process_flow row recorded it.",
+      "sources": [
+        "docs/plans/slices/S20-eval-hillclimb.md § 3 — `the round protocol (analyze → apply → run → record → keep or revert) as one action per round`",
+        "docs/plans/slices/S20-eval-hillclimb.md § 5 — the plan sign-off (`must precede: round 1`) and `approve_each_round` emitting gate='eval_round'",
+        "docs/plans/slices/S20-eval-hillclimb.md § 9 — `A round returns to the caller` and `Applying the winner is a person's action`"
+      ]
+    }
+  }
+}

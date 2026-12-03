@@ -1,0 +1,3 @@
+# S02 — Skeleton capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23a9b-bd80-7213-b1bb-d246359bfe50, graph 064bff030fa7.

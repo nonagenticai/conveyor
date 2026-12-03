@@ -1,0 +1,3 @@
+# Render T5 — Kata capability map
+
+Action `models.render` of view 01a23bb9-3b02-7d71-a5f9-732df87d48b5 at graph 2070cc620967.

@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T2",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t2-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T2 — Decision ladder capability map",
+  "purpose": "The eleven capabilities the decision ladder establishes: one decision audit shape, version-pinned decisions, tenant refinement without a build, a gated policy change, L1 laya evaluation, the L3 human gate, the draft gate, the generation split, authored options and questions, budget enforcement, and tenant isolation with an audit event.",
+  "scope": "T2 — Decision ladder (docs/SPEC_V2.md § 12 T2 and § 15.1 D30; the record's business-capability-map row).",
+  "stakeholders": [
+    "The Architecture Board",
+    "the tenant policy owner (admin)",
+    "security and audit",
+    "the delivery jobs (T4, T5, T7, T13, T16)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

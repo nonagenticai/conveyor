@@ -1,0 +1,3 @@
+# ac-conveyor on S06c — MCP tasks solution concept
+
+Action `view_objects.create`.

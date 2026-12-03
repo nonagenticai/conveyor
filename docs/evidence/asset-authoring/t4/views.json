@@ -1,0 +1,202 @@
+{
+  "t4-archimate-a-psa-v1": {
+    "view-solution-concept": {
+      "view_id": "01a23bb0-e29d-7d63-9dde-f143f4a7aa56",
+      "placement_sha": "f4630685ed29c7ab7be5569d14514145ed7149e255b5aed70a7add7b0883c557",
+      "objects": {
+        "ba-coach": {
+          "object_id": "01a23bb0-eac5-7f42-be40-819b78cec332",
+          "version": 1
+        },
+        "ba-teams": {
+          "object_id": "01a23bb0-f21a-76a5-a109-db69db737d14",
+          "version": 1
+        },
+        "ba-human": {
+          "object_id": "01a23bb0-f90f-79ec-8563-019d44072018",
+          "version": 1
+        },
+        "bs-flow": {
+          "object_id": "01a23bb1-005c-7b70-9c34-df3ca6180e8d",
+          "version": 1
+        },
+        "ac-coach": {
+          "object_id": "01a23bb1-0761-78a2-a489-ab8f198c21a1",
+          "version": 1
+        },
+        "ac-schema": {
+          "object_id": "01a23bb1-0ef9-76f5-8a9f-d068864cb9b7",
+          "version": 1
+        },
+        "ac-store": {
+          "object_id": "01a23bb1-1692-7f19-a130-6a57d3c0ca98",
+          "version": 1
+        },
+        "ac-actions": {
+          "object_id": "01a23bb1-1ede-7b20-a60a-d091edcd62ff",
+          "version": 1
+        },
+        "ac-kata": {
+          "object_id": "01a23bb1-2719-7880-a94d-7de65589e493",
+          "version": 1
+        },
+        "ac-policy": {
+          "object_id": "01a23bb1-2f08-776b-87f6-7aa6dd0d18ba",
+          "version": 1
+        },
+        "ac-gates": {
+          "object_id": "01a23bb1-361d-79c1-853f-b25b6880403a",
+          "version": 1
+        },
+        "ac-proof": {
+          "object_id": "01a23bb1-3d5a-7223-b8b9-0b8767930ed8",
+          "version": 1
+        },
+        "ac-gate": {
+          "object_id": "01a23bb1-4598-7f6a-aa97-53d3a2a830d5",
+          "version": 1
+        },
+        "node-postgres": {
+          "object_id": "01a23bb1-4da4-7ef5-89ea-cfab0ea1bb6b",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r-01": {
+          "connection_id": "01a23bb1-5535-741e-8000-854066e575f5",
+          "version": 1
+        },
+        "r-02": {
+          "connection_id": "01a23bb1-5e3c-73e5-82f9-a332db1b6de5",
+          "version": 1
+        },
+        "r-03": {
+          "connection_id": "01a23bb1-66d5-700d-b68e-010b34ef9645",
+          "version": 1
+        },
+        "r-04": {
+          "connection_id": "01a23bb1-6e01-7686-a801-72440effb3db",
+          "version": 1
+        },
+        "r-05": {
+          "connection_id": "01a23bb1-75e5-7a88-b294-9cd1cb97f05f",
+          "version": 1
+        },
+        "r-06": {
+          "connection_id": "01a23bb1-7d03-7f9d-9986-22e4a88fe03f",
+          "version": 1
+        },
+        "r-07": {
+          "connection_id": "01a23bb1-8411-7c93-b60f-759c1bb1526c",
+          "version": 1
+        },
+        "r-08": {
+          "connection_id": "01a23bb1-8af9-7d73-9ceb-6799e2c5e7ae",
+          "version": 1
+        },
+        "r-09": {
+          "connection_id": "01a23bb1-9184-7e74-8446-4e47a55fe063",
+          "version": 1
+        },
+        "r-10": {
+          "connection_id": "01a23bb1-97bc-75c1-bd26-14eca763d72d",
+          "version": 1
+        },
+        "r-11": {
+          "connection_id": "01a23bb1-9f42-702d-b9e7-d503fa9204b7",
+          "version": 1
+        },
+        "r-12": {
+          "connection_id": "01a23bb1-a664-74ee-a281-c31e56ce3d2e",
+          "version": 1
+        },
+        "r-13": {
+          "connection_id": "01a23bb1-ae42-79ca-9202-b89f84817806",
+          "version": 1
+        },
+        "r-14": {
+          "connection_id": "01a23bb1-b585-79ae-99f1-c79235952269",
+          "version": 1
+        }
+      }
+    }
+  },
+  "t4-archimate-b-hld-v1": {
+    "view-capability-map": {
+      "view_id": "01a23bb2-a434-7e61-bd40-c4caf224288e",
+      "placement_sha": "fa5d72a827a067f22d8f42951e4931dcc6b52696c827edfb489acf217c02c6c1",
+      "objects": {
+        "cap-coach": {
+          "object_id": "01a23bb2-ac16-7e74-9831-856fabddca79",
+          "version": 1
+        },
+        "cap-interrupt": {
+          "object_id": "01a23bb2-b3e3-766a-ab72-050dd3dea12a",
+          "version": 1
+        },
+        "cap-triage": {
+          "object_id": "01a23bb2-bdff-7b5f-a86c-41deb622c2b3",
+          "version": 1
+        },
+        "cap-remedy": {
+          "object_id": "01a23bb2-c5a2-73bd-8135-838d4a9e96bb",
+          "version": 1
+        },
+        "cap-escalation": {
+          "object_id": "01a23bb2-cd2c-7a56-82c4-21b3fb53fe1d",
+          "version": 1
+        },
+        "cap-recursion": {
+          "object_id": "01a23bb2-d54f-741b-86f9-556b138abe04",
+          "version": 1
+        },
+        "cap-systemic": {
+          "object_id": "01a23bb2-dca4-78f8-bdd3-1439669f08fc",
+          "version": 1
+        },
+        "cap-gates": {
+          "object_id": "01a23bb2-e43c-7f59-b5b3-d163738985d1",
+          "version": 1
+        },
+        "cap-evidence": {
+          "object_id": "01a23bb2-eb8c-7f8d-b323-055a5c9e0b8f",
+          "version": 1
+        }
+      },
+      "connections": {
+        "c-01": {
+          "connection_id": "01a23bb2-f3ac-7444-ae68-dd463b50abfc",
+          "version": 1
+        },
+        "c-02": {
+          "connection_id": "01a23bb2-fbab-79b6-8f49-f841b2e4602d",
+          "version": 1
+        },
+        "c-03": {
+          "connection_id": "01a23bb3-0449-7280-a0a1-a0a77347a434",
+          "version": 1
+        },
+        "c-04": {
+          "connection_id": "01a23bb3-0bb6-727f-8112-501a2c060c2e",
+          "version": 1
+        },
+        "c-05": {
+          "connection_id": "01a23bb3-13d8-7005-b5af-41e455ae4853",
+          "version": 1
+        },
+        "c-06": {
+          "connection_id": "01a23bb3-1c40-70ff-91c8-542b66f74e03",
+          "version": 1
+        },
+        "c-07": {
+          "connection_id": "01a23bb3-2464-70d6-bafe-69cf80269301",
+          "version": 1
+        },
+        "c-08": {
+          "connection_id": "01a23bb3-2c67-7d75-b450-47a2e9748f4a",
+          "version": 1
+        }
+      }
+    }
+  }
+}

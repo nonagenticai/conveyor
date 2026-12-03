@@ -1,0 +1,3 @@
+# ac-store on T12 — One organisation loop solution concept
+
+Action `view_objects.create`.

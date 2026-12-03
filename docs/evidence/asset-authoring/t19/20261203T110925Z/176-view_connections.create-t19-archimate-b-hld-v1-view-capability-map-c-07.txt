@@ -1,0 +1,3 @@
+# c-07 on T19 — Decision forums capability map
+
+Action `view_connections.create`.

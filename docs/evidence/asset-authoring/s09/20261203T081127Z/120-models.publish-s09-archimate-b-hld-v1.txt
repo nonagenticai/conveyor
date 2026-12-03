@@ -1,0 +1,3 @@
+# Publish S09 — Documents and integrations capability map (B / HLD)
+
+Action `models.publish` for model 01a23afc-3d13-795a-a6a9-660ce0bb263a at If-Match 1 after validation 3bc8729dc3b4.

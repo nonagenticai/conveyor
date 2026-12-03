@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "spec-v2-organisational-operating-model-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "SPEC-V2 — Project context diagram",
+  "purpose": "The operating-model work package against the tenants, the owner, the one service, the record and the identity realm it touches.",
+  "scope": "SPEC-V2 — the organisational operating model (docs/SPEC_V2.md §4.1–§4.7, §5.4, §10.1; the record's project context row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the tenants",
+    "the delivery projects"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

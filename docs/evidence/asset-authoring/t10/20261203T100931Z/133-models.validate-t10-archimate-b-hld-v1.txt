@@ -1,0 +1,3 @@
+# Validate T10 — SAFe cadence and MSP tranches capability map (B / HLD)
+
+Action `models.validate` for model 01a23b64-1f7a-71a3-bef1-444e825a98f3.

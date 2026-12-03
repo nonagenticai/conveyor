@@ -1,0 +1,3 @@
+# Relationship r-13 (serving)
+
+Action `model_relationships.create` in model 01a23a92-4031-7d0b-b8ea-475aac3e2d58. Source docs/architecture/s02/models/a_psa.archimate.json.

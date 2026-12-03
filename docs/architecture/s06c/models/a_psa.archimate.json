@@ -1,0 +1,69 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06c",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s06c-archimate-a-psa-v1",
+  "title": "S06c — MCP tasks solution concept (A / PSA)",
+  "description": "The MCP tasks surface at a glance: an MCP client that declares io.modelcontextprotocol/tasks calls projects.execute and receives resultType task, polls tasks/get through a project that waits on an approval, answers it with tasks/update and reads a terminal result — the task is the run and the input is the approval, over the existing run and approval tables. Source: docs/plans/slices/S06c-mcp-tasks.md § 1, § 5, § 7, § 9; the record's solution_concept and stakeholder_map entries.",
+  "elements": [
+    {"key": "ba-sponsor", "kind": "business_actor", "name": "The sponsoring group", "documentation": "Authorises tranche 7 and closes the project; the task surface changes no agreed outcome (the record's stakeholder entry)."},
+    {"key": "ba-sro", "kind": "business_actor", "name": "The SRO", "documentation": "Accountable for the agent interface and the tranche outcome (the record's stakeholder entry)."},
+    {"key": "ba-client-author", "kind": "business_actor", "name": "The MCP client author", "documentation": "Consumes the task contract and polls it: declares io.modelcontextprotocol/tasks at initialize, calls projects.execute, polls tasks/get and answers with tasks/update (the record's stakeholder entry; plan § 1)."},
+    {"key": "ba-agent-owner", "kind": "business_actor", "name": "The agent-platform owner", "documentation": "Consults: the agent's client-side task support against external servers is a separate plan, and mcp_server keeps its own task runtime (the record's stakeholder entry; plan § 3 OUT, § 9.4)."},
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "Approves the Phase A–D set and the Phase-G level (the record's stakeholder entry)."},
+    {"key": "bs-mcp-tasks", "kind": "business_service", "name": "MCP tasks for long-running projects", "documentation": "A durable task for a project that can run for days and stop to ask a human: start, poll, answer and reach a terminal result on the existing /mcp surface, with no new table (plan § 1, § 9.1–9.2; the record's solution entries)."},
+    {"key": "ac-conveyor", "kind": "application_component", "name": "The conveyor MCP task implementation", "documentation": "The slice's composition: the MCP task surface, the projects.execute action, the task mapping, the run and approval store, the worker and the compiled action registry, all in the one conveyor binary (plan § 5)."},
+    {"key": "ac-mcp", "kind": "application_component", "name": "The MCP task surface (crates/actions/src/mcp.rs)", "documentation": "enable_tasks() advertises io.modelcontextprotocol/tasks; call_tool returns CallToolResponse::Task for the task-capable action; get_task, update_task and cancel_task are backed by Postgres, not -32601 (plan § 5; § 7 a)."},
+    {"key": "ac-execute", "kind": "application_component", "name": "projects.execute", "documentation": "Create-or-return the live execution run and answer resultType task, 200 on both paths; only the creating call enqueues run.execute and emits run.created, and the task id is the run id (plan § 5 method table; § 9.1; the design's BUILT note)."},
+    {"key": "ac-tasks", "kind": "application_component", "name": "The task mapping (crates/actions/src/mcp/tasks.rs)", "documentation": "run to Task/DetailedTask and approval to InputRequest; the status map checks the run first, then pending approvals, then working, and failed is never a wire status; one -32602 for every ownership failure; the decision records the authenticated agent principal (plan § 5, § 7, traps 1–2 and 7; the design's BUILT note on actor provenance)."},
+    {"key": "ac-store", "kind": "application_component", "name": "The run and approval store", "documentation": "create_project_execution_tx and uq_run_project_live (one live execution per project); approvals.decide idempotent per (approval, approver); void_project_pending_tx on cancel; migration 0023 holds the two indexes and no table is added (plan § 5, § 9.1–9.2; the record's solution entry 3)."},
+    {"key": "ac-worker", "kind": "application_component", "name": "The worker (run.execute)", "documentation": "Accepts a card-less run and leaves it running; the reaper skips project executions, so a long-lived task is never reaped to crashed (plan § 5, trap 10)."},
+    {"key": "ac-registry", "kind": "application_component", "name": "The compiled action registry", "documentation": "ActionSpec.task_capable with the derive task = true; exactly one task-capable action, projects.execute, read from the compiled registry, while runs.cancel and runs.finish keep a task cancellable and completable (plan § 5, § 7; the design's BUILT note)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The run table is the task lifecycle and the approval table is the deferred answer; the two 0023 indexes are the only schema change, and a server restart mid-wait still answers tasks/get (plan § 7 j; § 9.1–9.2; the record's solution entries 2–3)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "ac-mcp", "target": "ba-client-author"},
+    {"key": "r-02", "kind": "serving", "source": "bs-mcp-tasks", "target": "ba-sro"},
+    {"key": "r-03", "kind": "serving", "source": "bs-mcp-tasks", "target": "ba-sponsor"},
+    {"key": "r-04", "kind": "realization", "source": "ac-conveyor", "target": "bs-mcp-tasks"},
+    {"key": "r-05", "kind": "composition", "source": "ac-conveyor", "target": "ac-mcp"},
+    {"key": "r-06", "kind": "composition", "source": "ac-conveyor", "target": "ac-execute"},
+    {"key": "r-07", "kind": "composition", "source": "ac-conveyor", "target": "ac-tasks"},
+    {"key": "r-08", "kind": "composition", "source": "ac-conveyor", "target": "ac-store"},
+    {"key": "r-09", "kind": "composition", "source": "ac-conveyor", "target": "ac-worker"},
+    {"key": "r-10", "kind": "composition", "source": "ac-conveyor", "target": "ac-registry"},
+    {"key": "r-11", "kind": "access", "source": "ac-store", "target": "node-postgres"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S06c — MCP tasks solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-sponsor", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-sro", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-client-author", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-agent-owner", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-board", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "bs-mcp-tasks", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-conveyor", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-mcp", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-execute", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-tasks", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-store", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-worker", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-registry", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "node-postgres", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 13}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08",
+        "r-09", "r-10", "r-11"
+      ]
+    }
+  ]
+}

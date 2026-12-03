@@ -1,0 +1,44 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06b",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s06b-archimate-b-hld-v1",
+  "title": "S06b — Agent interface capability map (B / HLD)",
+  "description": "The five capabilities the agent interface establishes: machine identity, scoped tool access, agent-operated project delivery, gate escalation, and attributable decisions. Source: docs/plans/slices/S06b-agent-direct-interface.md § 5; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-interface", "kind": "capability", "name": "The agent direct interface", "documentation": "The capability the five children deliver (plan § 1; the record's capability row)."},
+    {"key": "cap-identity", "kind": "capability", "name": "Machine identity", "documentation": "The licence bearer and the agent principal, delivered by crates/auth/src/machine.rs (the record's capability entry)."},
+    {"key": "cap-scoped", "kind": "capability", "name": "Scoped tool access", "documentation": "The compiled allowlist and the tenant channel policy, delivered by crates/actions/src/channel.rs (the record's capability entry)."},
+    {"key": "cap-delivery", "kind": "capability", "name": "Agent-operated project delivery", "documentation": "Create, read, decide and close over /mcp, delivered by crates/api/tests/mcp_agent.rs (the record's capability entry)."},
+    {"key": "cap-escalation", "kind": "capability", "name": "Gate escalation", "documentation": "approvals.request with a NULL run and an attributed decision (the record's capability entry)."},
+    {"key": "cap-attributable", "kind": "capability", "name": "Attributable decisions", "documentation": "decided_by_kind and via on every decision row (the record's capability entry)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-interface", "target": "cap-identity"},
+    {"key": "c-02", "kind": "composition", "source": "cap-interface", "target": "cap-scoped"},
+    {"key": "c-03", "kind": "composition", "source": "cap-interface", "target": "cap-delivery"},
+    {"key": "c-04", "kind": "composition", "source": "cap-interface", "target": "cap-escalation"},
+    {"key": "c-05", "kind": "composition", "source": "cap-interface", "target": "cap-attributable"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S06b — Agent interface capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-interface", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-identity", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-scoped", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-delivery", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-escalation", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-attributable", "bounds": {"x": 1080, "y": 200, "w": 220, "h": 80}, "position": 5}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05"]
+    }
+  ]
+}

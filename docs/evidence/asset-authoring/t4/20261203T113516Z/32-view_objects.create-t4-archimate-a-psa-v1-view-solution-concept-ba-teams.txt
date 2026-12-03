@@ -1,0 +1,3 @@
+# ba-teams on T4 — Kanban coach solution concept
+
+Action `view_objects.create`.

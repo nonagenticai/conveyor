@@ -1,0 +1,3 @@
+# benefit_profile + benefit_transition + benefit_link + project_dependency (the MSP benefit metrics)
+
+Action `model_elements.create` (application_component) in model 01a23b6c-b939-7824-a23f-a20856a86fb0. Source docs/architecture/t11/models/a_psa.archimate.json.

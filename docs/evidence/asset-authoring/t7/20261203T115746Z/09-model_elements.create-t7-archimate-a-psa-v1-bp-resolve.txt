@@ -1,0 +1,3 @@
+# Resolve
+
+Action `model_elements.create` (business_process) in model 01a23bc4-9daf-7189-b5e6-612f0bcde53a. Source docs/architecture/t7/models/a_psa.archimate.json.

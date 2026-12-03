@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T9 TOGAF ADM capability (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

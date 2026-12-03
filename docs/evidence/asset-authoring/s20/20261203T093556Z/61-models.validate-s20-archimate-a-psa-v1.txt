@@ -1,0 +1,3 @@
+# Validate S20 — Eval hillclimb solution concept (A / PSA)
+
+Action `models.validate` for model 01a23b42-c215-75ad-9162-a035ae1000d8.

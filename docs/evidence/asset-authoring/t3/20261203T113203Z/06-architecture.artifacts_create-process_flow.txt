@@ -1,0 +1,3 @@
+# T3 — PM job lifecycle
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a23bac-7032-7c32-8f84-d3d3f111806e, document 01a23bad-55ec-7184-83ca-79c000e3bab9.

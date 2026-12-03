@@ -1,0 +1,3 @@
+# Render T12 — One organisation loop solution concept
+
+Action `models.render` of view 01a23b75-ba83-72e4-bd30-3bfbb1bddd5b at graph 15f003bdd174.

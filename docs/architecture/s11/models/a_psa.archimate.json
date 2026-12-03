@@ -1,0 +1,61 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S11",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s11-archimate-a-psa-v1",
+  "title": "S11 — Processes, steps and SOPs solution concept (A / PSA)",
+  "description": "Executable process documentation at a glance: a process author publishes a process whose ordered steps name registry actions, a published SOP and a resolved input template; process_runs.start materialises a run and one immutable run_step per attempt, the process.step worker claims, resolves, invokes and records each attempt, a gated step parks on an S06 approval until a decision, and publish freezes a revision and appends events. Source: docs/plans/slices/S11-procedures.md § 1, § 5.2–§ 5.5; the record's solution_concept entries (9).",
+  "elements": [
+    {"key": "ba-author", "kind": "business_actor", "name": "The process author", "documentation": "Creates, updates, publishes and retires processes and their SOPs over the action registry; held by owner, admin, member and the kata_executor machine role (plan § 5.2, § 8; the record's solution entry 1)."},
+    {"key": "ba-approver", "kind": "business_actor", "name": "The gate approver", "documentation": "Decides the approval a gated step parks on; the requester may not decide her own gate (plan § 5.5, § 7; the record's solution entry 6)."},
+    {"key": "bs-execdoc", "kind": "business_service", "name": "Executable process documentation", "documentation": "A published process drives one card: ordered steps, each a registry action with a resolved input template and an optional pre-step approval, run as a run plus one immutable run_step per attempt (plan § 1; the record's solution entries)."},
+    {"key": "ac-surface", "kind": "application_component", "name": "The process action surface", "documentation": "processes.*, procedures.* (the SOP) and process_runs.start over the S04 action registry with JSON-Schema validation; publish checks the action manifest, the gate catalogue, the SOP and the template (plan § 5.2, § 5.3; the record's solution entry 2)."},
+    {"key": "ac-store", "kind": "application_component", "name": "store::process and store::run_step", "documentation": "Create and fork, copy-forward, materialise the ordered steps, claim and record an attempt; the tables are process, process_step, procedure and run_step (plan § 5.1, § 5.5; the record's solution entry 3)."},
+    {"key": "ac-template", "kind": "application_component", "name": "domain::template::resolve", "documentation": "The single pure resolver over the run, steps, card and procedure roots; a missing root, unknown path or forward step reference refuses 422, never an empty string (plan § 5.4; the record's solution entry 4)."},
+    {"key": "ac-worker", "kind": "application_component", "name": "The process.step worker", "documentation": "Claims, resolves, validates, invokes and records one attempt; the dedupe key is run, position, attempt, so a crash retries into the same invocation (plan § 5.5; the record's solution entry 5)."},
+    {"key": "ac-approval", "kind": "application_component", "name": "The S06 approval seam", "documentation": "A gated step parks as an approval with kind='procedure' and quorum from catalogue_entry(kind='gate'); approve enqueues the step, reject or expiry applies on_result (plan § 5.5, § 6 step 9; the record's solution entry 6)."},
+    {"key": "ac-revision", "kind": "application_component", "name": "The publish revision and event writer", "documentation": "Publish freezes a revision with a content hash, retires the previous published row and appends process.published, procedure.published and run_step.changed (plan § 5.2, § 5.3; the record's solution entry 8)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The store of the process, process_step, procedure, run and run_step rows under forced RLS, one published row per tenant and key (plan § 5.1, § 5.3; the record's solution entry 7)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-execdoc", "target": "ba-author"},
+    {"key": "r-02", "kind": "serving", "source": "bs-execdoc", "target": "ba-approver"},
+    {"key": "r-03", "kind": "realization", "source": "ac-surface", "target": "bs-execdoc"},
+    {"key": "r-04", "kind": "realization", "source": "ac-store", "target": "bs-execdoc"},
+    {"key": "r-05", "kind": "realization", "source": "ac-template", "target": "bs-execdoc"},
+    {"key": "r-06", "kind": "realization", "source": "ac-worker", "target": "bs-execdoc"},
+    {"key": "r-07", "kind": "realization", "source": "ac-approval", "target": "bs-execdoc"},
+    {"key": "r-08", "kind": "realization", "source": "ac-revision", "target": "bs-execdoc"},
+    {"key": "r-09", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-10", "kind": "serving", "source": "ac-surface", "target": "ba-author"},
+    {"key": "r-11", "kind": "serving", "source": "ac-approval", "target": "ba-approver"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S11 — Processes, steps and SOPs solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-author", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-approver", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "bs-execdoc", "bounds": {"x": 560, "y": 160, "w": 240, "h": 90}, "position": 2},
+        {"element": "ac-surface", "bounds": {"x": 40, "y": 300, "w": 220, "h": 80}, "position": 3},
+        {"element": "ac-store", "bounds": {"x": 300, "y": 300, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-template", "bounds": {"x": 560, "y": 300, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-worker", "bounds": {"x": 820, "y": 300, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-approval", "bounds": {"x": 1080, "y": 300, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-revision", "bounds": {"x": 1340, "y": 300, "w": 220, "h": 80}, "position": 8},
+        {"element": "node-postgres", "bounds": {"x": 300, "y": 440, "w": 220, "h": 80}, "position": 9}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06",
+        "r-07", "r-08", "r-09", "r-10", "r-11"
+      ]
+    }
+  ]
+}

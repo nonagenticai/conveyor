@@ -1,0 +1,3 @@
+# SPEC-V2 — Solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b4b-9103-7428-945e-a70b2558f987, graph 08443d80318c.

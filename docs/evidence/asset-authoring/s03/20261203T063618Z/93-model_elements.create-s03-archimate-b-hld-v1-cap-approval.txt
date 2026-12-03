@@ -1,0 +1,3 @@
+# Approval dual control
+
+Action `model_elements.create` (capability) in model 01a23aa4-eb1d-71a3-808d-27da4fbcf859. Source docs/architecture/s03/models/b_hld.archimate.json.

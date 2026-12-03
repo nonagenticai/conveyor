@@ -1,0 +1,3 @@
+# Render S10 — Copilot / AG-UI solution concept
+
+Action `models.render` of view 01a23b0b-830a-7e9f-8b97-6145190d273d at graph 6bddccafc34a.

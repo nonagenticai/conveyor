@@ -1,0 +1,3 @@
+# Validate T4 — Kanban coach solution concept (A / PSA)
+
+Action `models.validate` for model 01a23baf-ff72-7ff7-9aa7-61685f829ba6.

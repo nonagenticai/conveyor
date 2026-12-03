@@ -1,0 +1,3 @@
+# S02 — Skeleton capability map — the render
+
+Action `documents.create` (image/svg+xml, 4647 bytes) of the published graph 064bff030fa7.

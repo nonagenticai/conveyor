@@ -1,0 +1,49 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T13",
+  "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+  "order": 40,
+  "sources": [
+    "docs/design/data/architecture.json — the record's solution_concept row 01a22224-708a-7441-8500-02fd62093f69 (13 entries, the later complete Phase A row)",
+    "docs/design/data/architecture.json — the record's business_capability_map row 01a22224-9929-75c1-aad6-3fc48456d1d7 (8 entries, the later complete Phase B row)",
+    "docs/plans/asset-authoring.md register row 40 — T13 Tool platform, closed, approved keys business_capability_map and solution_concept",
+    "docs/plans/00-INDEX.md:21 — #76 is the T13 unit",
+    "docs/plans/03-DELIVERY.md:62 — the tranche rollups T0–T13",
+    "docs/SPEC_V2.md §11.3 — the seven-step tools.call path",
+    "docs/SPEC_V2.md §11.9 — tool metrics, the probe and retirement",
+    "docs/SPEC_V2.md §11.10 — the MinIO storage adapter",
+    "docs/SPEC_V2.md:2012 — the T13 Tool platform delivery row",
+    "docs/plans/04-TOOL-ESTATE-INVENTORY.md — examined; it names no T13 section"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: T13's record carries no business_use_case or application_use_case row, the approved keys are the two ArchiMate diagrams, and the solution_concept entries are application components and edges (the broker, four catalogue tables, credential profiles, the storage adapter, the alias registry and verify-then-judge) rather than actors pursuing goals.",
+      "sources": [
+        "the record's solution_concept row 01a22224-708a-7441-8500-02fd62093f69 — 13 component and edge entries, no use case",
+        "docs/plans/asset-authoring.md register row 40 — the approved keys are business_capability_map and solution_concept (ArchiMate)",
+        "docs/SPEC_V2.md §11.3 — the tool path is an application component's internal sequence"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the broker's seven-step path (SPEC_V2 §11.3) is one application component's internal sequence — resolve, check, validate, resolve credential, call, normalise, record — not a BPMN process with actors, tasks and gateways; T13's record carries no process_flow row, the approved keys are ArchiMate only, and the delivery row describes capabilities rather than a procedure.",
+      "sources": [
+        "docs/SPEC_V2.md §11.3 — the seven-step path as the broker component's sequence",
+        "docs/SPEC_V2.md:2012 — the T13 Tool platform delivery row names capabilities, not a process",
+        "docs/plans/asset-authoring.md register row 40 — no process_flow among the approved keys"
+      ]
+    }
+  }
+}

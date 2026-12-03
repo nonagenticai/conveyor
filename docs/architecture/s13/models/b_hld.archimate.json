@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S13",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s13-archimate-b-hld-v1",
+  "title": "S13 — Process engine capability map (B / HLD)",
+  "description": "The seven capabilities the process engine establishes: process authoring and publish, process execution, judged acceptance, run-tree orchestration, durable bus delivery, map authoring and read, and flow disposition parity. Source: docs/plans/slices/S13-n8n-engine.md § 1, § 5.2-§ 5.9; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-engine", "kind": "capability", "name": "The process engine", "documentation": "The one engine that executes processes rather than graphs, with the workflow engine retained only as the tool-sequence executor (plan § 1; the record's capability row)."},
+    {"key": "cap-authoring", "kind": "capability", "name": "Process authoring and publish", "documentation": "A tenant or the seed publishes a versioned process with its SOPs, and validation refuses an unresolvable step (plan § 5.2; the record's capability entry; requirements R-1, R-2)."},
+    {"key": "cap-execution", "kind": "capability", "name": "Process execution", "documentation": "One attempt runs one step of the declared kind and appends its outcome idempotently on (run_id, position, attempt) (plan § 5.4; the record's capability entry; R-3)."},
+    {"key": "cap-judged", "kind": "capability", "name": "Judged acceptance", "documentation": "The SOP's inspection accepts, rejects with a reason or parks on an outage; a reject reruns the same step, and an outage is never a reject (plan § 5.5; the record's capability entry; R-4)."},
+    {"key": "cap-runtree", "kind": "capability", "name": "Run-tree orchestration", "documentation": "A child starts under a live parent on the same card, depth at most 3, one live child per (parent, step), and cancel cascades (plan § 5.3; the record's capability entry; R-5)."},
+    {"key": "cap-bus", "kind": "capability", "name": "Durable bus delivery", "documentation": "Step work travels on Redis Streams and is re-delivered from Postgres after a loss, with no double outcome (plan § 5.7; the record's capability entry; R-6)."},
+    {"key": "cap-map", "kind": "capability", "name": "Map authoring and read", "documentation": "A declarative per-project-type map is authored, published, retired and served; the UI overlays the live position and nothing executes from it (plan § 5.6; the record's capability entry; R-2)."},
+    {"key": "cap-parity", "kind": "capability", "name": "Flow disposition parity", "documentation": "Every old n8n node has a mapping row and no delta row remains; 348 rows, 333 distinct process targets, 3 absorbed (plan § 5.9; the record's capability entry; R-8)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-engine", "target": "cap-authoring"},
+    {"key": "c-02", "kind": "composition", "source": "cap-engine", "target": "cap-execution"},
+    {"key": "c-03", "kind": "composition", "source": "cap-engine", "target": "cap-judged"},
+    {"key": "c-04", "kind": "composition", "source": "cap-engine", "target": "cap-runtree"},
+    {"key": "c-05", "kind": "composition", "source": "cap-engine", "target": "cap-bus"},
+    {"key": "c-06", "kind": "composition", "source": "cap-engine", "target": "cap-map"},
+    {"key": "c-07", "kind": "composition", "source": "cap-engine", "target": "cap-parity"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S13 — Process engine capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-engine", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-authoring", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-execution", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-judged", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-runtree", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-bus", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-map", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-parity", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

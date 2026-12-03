@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — S08 Governance and Modelling (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

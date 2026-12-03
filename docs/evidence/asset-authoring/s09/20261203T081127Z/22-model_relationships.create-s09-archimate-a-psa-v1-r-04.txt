@@ -1,0 +1,3 @@
+# Relationship r-04 (realization)
+
+Action `model_relationships.create` in model 01a23af5-7a8a-7be6-b236-ead0babc4fa7. Source docs/architecture/s09/models/a_psa.archimate.json.

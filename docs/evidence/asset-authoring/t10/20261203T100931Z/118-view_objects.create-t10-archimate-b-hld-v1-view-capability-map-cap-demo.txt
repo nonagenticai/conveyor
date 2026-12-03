@@ -1,0 +1,3 @@
+# cap-demo on T10 — SAFe cadence and MSP tranches capability map
+
+Action `view_objects.create`.

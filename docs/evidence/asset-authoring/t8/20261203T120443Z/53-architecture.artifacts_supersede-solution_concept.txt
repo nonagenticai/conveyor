@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T8 Organisational memory (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

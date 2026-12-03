@@ -1,0 +1,3 @@
+# Verify render S06d — Interaction connector standard capability map
+
+Action `models.render` as the verification probe.

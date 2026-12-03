@@ -1,0 +1,3 @@
+# node-redis on S02 — Skeleton solution concept
+
+Action `view_objects.create`.

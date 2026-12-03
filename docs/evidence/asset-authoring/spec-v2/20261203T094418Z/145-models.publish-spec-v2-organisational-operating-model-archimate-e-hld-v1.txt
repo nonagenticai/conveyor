@@ -1,0 +1,3 @@
+# Publish SPEC-V2 — Benefits and project context (E / HLD)
+
+Action `models.publish` for model 01a23b4c-bcc6-7001-b53f-46179e369d24 at If-Match 1 after validation 67266eeef133.

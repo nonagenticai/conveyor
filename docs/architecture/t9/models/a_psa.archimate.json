@@ -1,0 +1,80 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T9",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t9-archimate-a-psa-v1",
+  "title": "T9 — TOGAF ADM capability solution concept (A / PSA)",
+  "description": "The architecture capability at a glance: the typed artefact repository, the tailored profile, the phase gates, the four contract kinds, the compliance and waiver register, the Architecture Board, maturity and skills, the Phase-H change router and the Architecture console, over Postgres 18 and the document store. Source: docs/plans/T9-architecture-capability.md § 1, § 3, § 4; the record's solution_concept entries.",
+  "elements": [
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "Approves the mandatory artefacts and the phase contracts; its charter is a governance_body row (plan § 4.2; the record's solution entries 4 and 7)."},
+    {"key": "ba-architect", "kind": "business_actor", "name": "The programme architect", "documentation": "Tailors the ADM profile, owns the artefact standard and runs the phase advance (plan § 4.2–§ 4.3; the record's solution entry 7)."},
+    {"key": "ba-sponsor", "kind": "business_actor", "name": "The sponsoring group and SRO", "documentation": "Commission the capability and consume the compliance evidence (plan § 1; the record's solution entry 6)."},
+    {"key": "ba-delivery", "kind": "business_actor", "name": "Delivery projects T1–T17", "documentation": "Refused at design without a live contract; governed by the phase-G reviews (plan § 4.4; the record's business_capability_map entries 3 and 4)."},
+    {"key": "bs-adm", "kind": "business_service", "name": "The architecture capability", "documentation": "Typed artefacts, the tailored profile, phase gates, contracts, compliance and governance in one service (plan § 1, § 4.1–§ 4.4; the record's solution entries)."},
+    {"key": "ac-module", "kind": "application_component", "name": "The architecture module", "documentation": "The architecture.* action family: artefacts and entries, contracts, phase advance, reviews and waivers, board, maturity and skills (plan § 3, § 7; the record's solution entry 4)."},
+    {"key": "ac-repository", "kind": "application_component", "name": "The typed artefact repository", "documentation": "architecture_artifact with catalog, matrix and diagram entries, and derivation, realization, reuse and dependency links (plan § 4.1; the record's solution entry 4)."},
+    {"key": "ac-profile", "kind": "application_component", "name": "The ADM profile and artefact standard", "documentation": "adm_profile and artifact_type select the mandatory set by phase and plateau (plan § 4.2; the record's solution entry 9)."},
+    {"key": "ac-phases", "kind": "application_component", "name": "The phase-gate engine", "documentation": "architecture.phases.advance refuses a phase whose mandatory artefacts are not approved or whose contract is not live (plan § 4.3; the record's solution entries 9 and 10)."},
+    {"key": "ac-contracts", "kind": "application_component", "name": "The contract lifecycle", "documentation": "Four contract kinds across A–F, H and completion; a change is a new version and re-opens the gate (plan § 4.3; the record's solution entries 10 and 11)."},
+    {"key": "ac-compliance", "kind": "application_component", "name": "The compliance and waiver service", "documentation": "One compliance level per review; a waiver names its owner and reassessment date (plan § 4.4; the record's solution entry 11)."},
+    {"key": "ac-board", "kind": "application_component", "name": "The Architecture Board service", "documentation": "governance_body kind='architecture_board' with board_open, board_get and board_decide (plan § 4.2; the record's business_capability_map entry 6)."},
+    {"key": "ac-maturity", "kind": "application_component", "name": "Maturity and skills assessments", "documentation": "Nine maturity dimensions on 0–5 and the seven skill categories per role (plan § 4.2; the record's business_capability_map entries 7 and 8)."},
+    {"key": "ac-change", "kind": "application_component", "name": "The Phase-H change router", "documentation": "Exactly one typed outcome: a change register row with its gate, a kata candidate, or the request for architecture work (plan § 4.4; the record's business_capability_map entry 2)."},
+    {"key": "ac-console", "kind": "application_component", "name": "The Architecture console destination", "documentation": "Four tabs — Capability, ADM phases, Artefact repository, Board and compliance — plus the artefact inspector (plan § 3; the record's solution entry 5)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The eleven tables, tenant-scoped with forced RLS; the record of every artefact, contract, review, waiver and phase (plan § 6; the record's solution entries)."},
+    {"key": "node-minio", "kind": "node", "name": "The document store", "documentation": "The published artefact document behind each diagram row (plan § 2, § 4.1; the record's solution entry 4)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-adm", "target": "ba-architect"},
+    {"key": "r-02", "kind": "serving", "source": "bs-adm", "target": "ba-board"},
+    {"key": "r-03", "kind": "serving", "source": "bs-adm", "target": "ba-sponsor"},
+    {"key": "r-04", "kind": "serving", "source": "bs-adm", "target": "ba-delivery"},
+    {"key": "r-05", "kind": "realization", "source": "ac-module", "target": "bs-adm"},
+    {"key": "r-06", "kind": "composition", "source": "ac-module", "target": "ac-repository"},
+    {"key": "r-07", "kind": "composition", "source": "ac-module", "target": "ac-profile"},
+    {"key": "r-08", "kind": "composition", "source": "ac-module", "target": "ac-phases"},
+    {"key": "r-09", "kind": "composition", "source": "ac-module", "target": "ac-contracts"},
+    {"key": "r-10", "kind": "composition", "source": "ac-module", "target": "ac-compliance"},
+    {"key": "r-11", "kind": "composition", "source": "ac-module", "target": "ac-board"},
+    {"key": "r-12", "kind": "composition", "source": "ac-module", "target": "ac-maturity"},
+    {"key": "r-13", "kind": "composition", "source": "ac-module", "target": "ac-change"},
+    {"key": "r-14", "kind": "composition", "source": "ac-module", "target": "ac-console"},
+    {"key": "r-15", "kind": "access", "source": "ac-module", "target": "node-postgres"},
+    {"key": "r-16", "kind": "access", "source": "ac-repository", "target": "node-minio"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T9 — TOGAF ADM capability solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-board", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-architect", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-sponsor", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-delivery", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "bs-adm", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-module", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-repository", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-profile", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-phases", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-contracts", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-compliance", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-board", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-maturity", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-change", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "ac-console", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 14},
+        {"element": "node-postgres", "bounds": {"x": 1340, "y": 280, "w": 220, "h": 80}, "position": 15},
+        {"element": "node-minio", "bounds": {"x": 40, "y": 400, "w": 220, "h": 80}, "position": 16}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08",
+        "r-09", "r-10", "r-11", "r-12", "r-13", "r-14", "r-15", "r-16"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T12 One organisation loop (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

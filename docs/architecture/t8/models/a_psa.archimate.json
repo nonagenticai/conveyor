@@ -1,0 +1,62 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T8",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t8-archimate-a-psa-v1",
+  "title": "T8 — Organisational memory solution concept (A / PSA)",
+  "description": "The lesson lifecycle at a glance: a run finding, the lesson proposal with evidence references, the person's review through the approval primitive, and a promoted lesson the next unit reads, over Postgres 18. Source: docs/SPEC_V2.md §12 T8 and D36; docs/plans/T8/project-brief.md § Outcome, § Capabilities; the record's solution_concept and stakeholder_map rows.",
+  "elements": [
+    {"key": "ba-author", "kind": "business_actor", "name": "The lesson author", "documentation": "Proposes a lesson from a run and promotes nothing alone (the record's stakeholder row)."},
+    {"key": "ba-reviewer", "kind": "business_actor", "name": "The reviewer", "documentation": "The person whose review promotes or rejects a source draft (the record's stakeholder row)."},
+    {"key": "ba-sro", "kind": "business_actor", "name": "The SRO", "documentation": "Accountable for the organisational memory the programme keeps (the record's stakeholder row)."},
+    {"key": "ba-next-unit", "kind": "business_actor", "name": "The programme's next unit", "documentation": "Reads a promoted lesson, so a promoted lesson changes how the programme acts (the record's solution entry 4)."},
+    {"key": "bs-memory", "kind": "business_service", "name": "The programme lesson lifecycle", "documentation": "A lesson is proposed, reviewed and promoted; one evidence reference is refused and a bad run never becomes doctrine (docs/SPEC_V2.md §12 T8; the brief's Outcome)."},
+    {"key": "ac-memory", "kind": "application_component", "name": "The organisational-memory module", "documentation": "The lesson lifecycle, its evidence check, its review and its finding reader as one module (the record's solution entries 1–3)."},
+    {"key": "ac-lessons", "kind": "application_component", "name": "crates/actions lessons.rs", "documentation": "The propose, independence and promotion transitions: a lesson with one evidence ref is refused, and two refs plus a review promote a source draft (the closure review's Outcome vs acceptance)."},
+    {"key": "ac-store", "kind": "application_component", "name": "The lesson store (crates/store)", "documentation": "The lesson, evidence and review-state rows of migration 0069; the database itself refuses a one-independent-ref lesson (the closure review's Evidence)."},
+    {"key": "ac-approval", "kind": "application_component", "name": "The approval primitive", "documentation": "The approval row every promotion records, the same primitive the programme's other gates use (the brief's Reuse sources; the record's technology_standards row)."},
+    {"key": "ac-findings", "kind": "application_component", "name": "The run finding reader", "documentation": "The observation a lesson is proposed from: execution produces a finding (the record's solution entry 1 and data-entity row 'run finding')."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The record of the lesson, its evidence references and its approval rows (the record's technology_standards row)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-memory", "target": "ba-author"},
+    {"key": "r-02", "kind": "serving", "source": "bs-memory", "target": "ba-reviewer"},
+    {"key": "r-03", "kind": "serving", "source": "bs-memory", "target": "ba-sro"},
+    {"key": "r-04", "kind": "serving", "source": "bs-memory", "target": "ba-next-unit"},
+    {"key": "r-05", "kind": "realization", "source": "ac-memory", "target": "bs-memory"},
+    {"key": "r-06", "kind": "composition", "source": "ac-memory", "target": "ac-lessons"},
+    {"key": "r-07", "kind": "composition", "source": "ac-memory", "target": "ac-store"},
+    {"key": "r-08", "kind": "composition", "source": "ac-memory", "target": "ac-approval"},
+    {"key": "r-09", "kind": "composition", "source": "ac-memory", "target": "ac-findings"},
+    {"key": "r-10", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-11", "kind": "access", "source": "ac-approval", "target": "node-postgres"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T8 — Organisational memory solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-author", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-reviewer", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-sro", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-next-unit", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "bs-memory", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-memory", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-lessons", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-store", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-approval", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-findings", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "node-postgres", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 10}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09", "r-10", "r-11"
+      ]
+    }
+  ]
+}

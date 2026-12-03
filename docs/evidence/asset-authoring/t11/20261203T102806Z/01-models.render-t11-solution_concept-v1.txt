@@ -1,0 +1,3 @@
+# Verify render T11 — Metrics, metering and maturity solution concept
+
+Action `models.render` as the verification probe.

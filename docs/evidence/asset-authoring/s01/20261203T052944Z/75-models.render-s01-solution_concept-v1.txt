@@ -1,0 +1,3 @@
+# Render S01 — UI stack spike solution concept
+
+Action `models.render` of view 01a23a64-2c75-7ea4-8c49-110535359235 at graph c06965a9d8dc.

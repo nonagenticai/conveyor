@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S12",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s12-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S12 — UI build-out solution concept",
+  "purpose": "The UI build-out at a glance: the declared surface of twenty-two screens over the served action registry, realised by the web app's shell, one action client, the screen modules and the SSE subscription, and proved by the Playwright suite and the parity coverage check over the conveyor binary, a seeded Postgres 18 and Keycloak.",
+  "scope": "S12 — UI build-out: the twenty-two declared screens, their Playwright specs and the parity coverage rule (docs/plans/slices/S12-ui-buildout.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The tenant user",
+    "the declaring slice owner (S01–S20)",
+    "the approver and eval pilot",
+    "the accessibility reviewer",
+    "the S14 cutover owner",
+    "the programme owner"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
