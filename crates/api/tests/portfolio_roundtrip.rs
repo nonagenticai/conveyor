@@ -342,6 +342,7 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`prompts:read|write`); T5 added two (`kata:read|write`); T8 added two
     // (`lessons:write|review` — propose is a write, review/promote is a person's act).
     // #842 added two (`feedback:read|write`); #1258 P2 added one (`andon:read` — the scoped
-    // cord's state/history read; the pull and release stay `andon:write`).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 77);
+    // cord's state/history read; the pull and release stay `andon:write`); #1308 added two
+    // (`coach:read`, `lessons:read` — the coach queue and the lesson reads).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 79);
 }

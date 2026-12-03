@@ -1,9 +1,9 @@
-// The Improve destination (S3): the kata's Gets, the lookup that stands in for the absent
-// `kata.list`, and the lesson the organisation carries forward. Every write opens the
-// schema-rendered action sheet and refetches the kata; a read failure is the server's own
-// problem panel. No row is fabricated: without a looked-up kata, the Gets act on the id the
-// operator names.
+// The Improve destination (S3): the coach queue, the kata's Gets, the lessons and the lookup
+// that names an improvement. Every write opens the schema-rendered action sheet and refetches
+// its read; a read failure is the server's own problem panel. No row is fabricated: without a
+// looked-up kata, the Gets act on the id the operator names.
 
+import { streamSse } from "../api/events.js";
 import { el, clear } from "../dom.js";
 
 /** @param {any} value @returns {any[]} */
@@ -57,6 +57,57 @@ function table(title, labels, bodyRows, testId) {
   return block;
 }
 
+/**
+ * Reconnect the kata topic with backoff; abort when the root leaves the DOM. The caller owns
+ * reconnection and resync (SPEC §5).
+ * @param {any} ctx @param {HTMLElement} root @param {string} topics
+ * @param {(frame: {event: string, data: string, id: string}) => void} onFrame
+ */
+function subscribe(ctx, root, topics, onFrame) {
+  const controller = new AbortController();
+  const timer = setInterval(() => {
+    if (!root.isConnected) {
+      controller.abort();
+      clearInterval(timer);
+    }
+  }, 1000);
+  let lastId = "";
+  let note = null;
+  void (async () => {
+    let backoff = 1000;
+    while (!controller.signal.aborted) {
+      try {
+        await streamSse(`/api/events?topics=${encodeURIComponent(topics)}`, {
+          headers: {
+            ...ctx.api.auth.headers(),
+            ...(lastId ? { "last-event-id": lastId } : {}),
+          },
+          signal: controller.signal,
+          onFrame: (frame) => {
+            if (note) {
+              note.remove();
+              note = null;
+            }
+            if (frame.id) lastId = frame.id;
+            onFrame(frame);
+          },
+        });
+        backoff = 1000;
+      } catch {
+        if (controller.signal.aborted) break;
+        if (!note) {
+          note = el("p", { class: "field-hint", text: "Live updates are reconnecting…" });
+          root.append(note);
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, backoff));
+      backoff = Math.min(backoff * 2, 15000);
+    }
+    clearInterval(timer);
+  })();
+  return () => controller.abort();
+}
+
 /** The kata's Gets, in the procedure's order. Each one is evidence written by its own action.
  * @type {Array<[string, string]>} */
 const ACTS = [
@@ -79,8 +130,10 @@ export async function render(ctx) {
   const canOpen = ctx.hasAction("kata.open");
   const canGet = ctx.hasAction("kata.get");
   const canPropose = ctx.hasAction("lessons.propose");
+  const canQueue = ctx.hasAction("coach.list");
+  const canList = ctx.hasAction("lessons.list");
   const hasActs = ACTS.some(([, name]) => ctx.hasAction(name));
-  if (!canOpen && !canGet && !canPropose && !hasActs) {
+  if (!canOpen && !canGet && !canPropose && !canQueue && !canList && !hasActs) {
     return {
       element: el(
         "section",
@@ -97,6 +150,9 @@ export async function render(ctx) {
 
   /** The improvement `kata.get` last returned, and the id currently named. */
   let improvement = null;
+  /** The kata topic's unsubscribe, and the id it was opened for. */
+  let unsubscribeKata = null;
+  let subscribedId = "";
   const idInput = /** @type {HTMLInputElement} */ (
     el("input", { type: "text", placeholder: "the improvement (kata) id", "aria-label": "Improvement id" })
   );
@@ -142,7 +198,7 @@ export async function render(ctx) {
       resultHost.append(
         el("p", {
           class: "empty",
-          text: "No improvement read in this session. There is no kata.list read; name the id the open response or the board carries.",
+          text: "No improvement read in this session. kata.list exists but is not wired into this screen; name the id the open response, the board or the queue carries.",
         }),
       );
       return;
@@ -193,10 +249,112 @@ export async function render(ctx) {
       status.textContent = "";
       improvement = result.output ?? null;
       renderImprovement();
+      // #1308: the kata's own topic keeps the room live; a frame refetches the row it names.
+      const current =
+        improvement && typeof improvement.id === "string" ? improvement.id : "";
+      if (current !== "" && current !== subscribedId) {
+        subscribedId = current;
+        if (unsubscribeKata) unsubscribeKata();
+        unsubscribeKata = subscribe(ctx, resultHost, `kata:${current}`, () => {
+          void load();
+        });
+      }
     } catch (error) {
       status.textContent = "";
       clear(resultHost);
       resultHost.append(ctx.shell.problemPanel(error));
+    }
+  }
+
+  /** The coach queue: the tenant's flow interruptions, each with its one remedy. */
+  const queueHost = el("div", { class: "destination-body" });
+  async function loadQueue() {
+    if (!canQueue) {
+      queueHost.append(
+        el("p", {
+          class: "field-hint",
+          text: "coach.list is not in this role's manifest; the queue appears when the read is granted.",
+        }),
+      );
+      return;
+    }
+    queueHost.append(el("p", { class: "loading", role: "status", text: "Loading the coach queue…" }));
+    try {
+      const result = await ctx.api.invoke("coach.list", { limit: 50 });
+      const items = rows(result.output);
+      clear(queueHost);
+      if (items.length === 0) {
+        queueHost.append(
+          el("p", {
+            class: "empty",
+            text: "The coach queue is empty: no flow interruption is recorded.",
+          }),
+        );
+        return;
+      }
+      queueHost.append(
+        table(
+          "Coach queue",
+          ["State", "Signature", "Triaged", "Remedy"],
+          items.map((item) => [
+            text(item, "state"),
+            text(item, "signature"),
+            text(item, "triage_class"),
+            item.remedy ? text(item.remedy, "remedy_class") : "—",
+          ]),
+          "improve-queue",
+        ),
+      );
+    } catch (error) {
+      clear(queueHost);
+      queueHost.append(el("h2", { text: "Coach queue" }));
+      queueHost.append(ctx.shell.problemPanel(error));
+    }
+  }
+
+  /** The lessons the organisation carries, newest first. */
+  const lessonsHost = el("div", { class: "destination-body" });
+  async function loadLessons() {
+    if (!canList) {
+      lessonsHost.append(
+        el("p", {
+          class: "field-hint",
+          text: "lessons.list is not in this role's manifest; the lessons appear when the read is granted.",
+        }),
+      );
+      return;
+    }
+    lessonsHost.append(el("p", { class: "loading", role: "status", text: "Loading the lessons…" }));
+    try {
+      const result = await ctx.api.invoke("lessons.list", { limit: 50 });
+      const items = rows(result.output);
+      clear(lessonsHost);
+      if (items.length === 0) {
+        lessonsHost.append(
+          el("p", {
+            class: "empty",
+            text: "No lesson is proposed or promoted yet.",
+          }),
+        );
+        return;
+      }
+      lessonsHost.append(
+        table(
+          "Lessons",
+          ["Statement", "State", "Independent", "Version"],
+          items.map((item) => [
+            text(item, "statement"),
+            text(item, "state"),
+            num(item, "independent_count"),
+            num(item, "version"),
+          ]),
+          "improve-lessons",
+        ),
+      );
+    } catch (error) {
+      clear(lessonsHost);
+      lessonsHost.append(el("h2", { text: "Lessons" }));
+      lessonsHost.append(ctx.shell.problemPanel(error));
     }
   }
 
@@ -239,15 +397,17 @@ export async function render(ctx) {
     el("h1", { text: "Improve" }),
     el("p", {
       class: "lede",
-      text: "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption. There is no kata.list read, so an improvement is named by its id.",
+      text: "The coach queue, the kata that measures a systemic finding (its Gets and the held-out measurement), and the lessons the organisation carries forward.",
     }),
     actions,
     lookup,
     acts,
     status,
     resultHost,
+    queueHost,
+    lessonsHost,
   );
 
-  await load();
+  await Promise.all([load(), loadQueue(), loadLessons()]);
   return { element: section, title: "Improve" };
 }

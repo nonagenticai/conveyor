@@ -30,12 +30,12 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "b34b3787261a36f513bae569fb929c61b23ace284ad7720717195c71375e3bcd",
+        "sha256": "8eb7e5d9e3cd37721456f5176d7c558424c63c44ba1f0bf1956cef17daefd5b8",
         "role": "post-close snapshot; absent set"
       },
       {
         "path": "docs/design/docs",
-        "sha256": "be9b531f1cd412900d7daef714c9554b499ea4cde0317c906895425b00cd7249",
+        "sha256": "7fbccb47993f1a006cd9e9ad5aa30cbad9d66f2788d8dfbf1f380b8adefee41b",
         "role": "published pages the record resolves document headings from"
       },
       {

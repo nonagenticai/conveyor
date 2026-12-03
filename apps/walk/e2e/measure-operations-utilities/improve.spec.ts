@@ -75,3 +75,61 @@ test("a read failure is the problem panel", async ({ page }) => {
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.locator(".problem")).toContainText("the kata read failed");
 });
+
+test("the coach queue and the lessons render their rows", async ({ page }) => {
+  await page.route("**/api/actions/coach.list/invocations", (route: any) =>
+    json(route, {
+      items: [
+        {
+          id: "00000000-0000-4000-8000-0000000000c1",
+          coach_card_id: "00000000-0000-4000-8000-0000000000c2",
+          interrupted_card_id: "00000000-0000-4000-8000-0000000000c3",
+          signature: "card|conveyor_defect|run|step",
+          triage_class: "conveyor_defect",
+          confidence: 0.94,
+          narrative: "the step fails",
+          state: "open",
+          kata_candidate_id: null,
+          window_ends_at: "2026-12-03T10:00:00Z",
+          escalated_at: null,
+          created_at: "2026-12-02T10:00:00Z",
+          remedy: { id: "00000000-0000-4000-8000-0000000000c4", remedy_class: "retry", detail: {}, created_at: "2026-12-02T10:01:00Z" },
+        },
+      ],
+      next_cursor: null,
+    }),
+  );
+  await page.route("**/api/actions/lessons.list/invocations", (route: any) =>
+    json(route, {
+      items: [
+        {
+          id: "00000000-0000-4000-8000-0000000000d1",
+          statement: "pull before assigning",
+          evidence: [{ kind: "card", id: "00000000-0000-4000-8000-0000000000c3" }],
+          independent_count: 2,
+          state: "promoted",
+          version: 1,
+        },
+      ],
+      next_cursor: null,
+    }),
+  );
+  await page.goto("/improve");
+  await expect(page.getByTestId("improve-queue")).toContainText("conveyor_defect");
+  await expect(page.getByTestId("improve-queue")).toContainText("retry");
+  await expect(page.getByTestId("improve-lessons")).toContainText("pull before assigning");
+});
+
+test("without coach.list and lessons.list the hints name the reads", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: any) => entry.name !== "coach.list" && entry.name !== "lessons.list",
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/improve");
+  await expect(page.getByText(/coach\.list is not in this role's manifest/)).toBeVisible();
+  await expect(page.getByText(/lessons\.list is not in this role's manifest/)).toBeVisible();
+});

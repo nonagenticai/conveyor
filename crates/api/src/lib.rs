@@ -452,10 +452,12 @@ mod tests {
         // #1258 adds the two scoped-cord actions (`andon.state|andon.history`): 674 -> 676.
         // T20 U7 (#1194) adds one internal action (`benefits.accountable_seat`): 676 -> 677.
         // #1317 (U5) adds one internal action (`workers.leases`): 677 -> 678.
-        // The merged registry: 653 internal + 25 external.
+        // #1308 adds three internal actions (`coach.list`, `lessons.get`, `lessons.list`):
+        // 678 -> 681.
+        // The merged registry: 656 internal + 25 external.
         assert_eq!(
             registry.len(),
-            678,
+            681,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
