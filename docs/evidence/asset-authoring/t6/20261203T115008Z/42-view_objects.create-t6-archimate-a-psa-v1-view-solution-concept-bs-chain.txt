@@ -1,0 +1,3 @@
+# bs-chain on T6 — Development project solution concept
+
+Action `view_objects.create`.

@@ -1,0 +1,3 @@
+# T6 — Development project lifecycle
+
+Action `procedures.ingest_process` from processes/development_project_lifecycle.bpmn (36bac14e8fa2). The source lands as a governed sop_source asset.
