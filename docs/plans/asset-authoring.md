@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 43 satisfied (backed or authored+evidenced), 74 outstanding; 0 legacy null-type.** Projects: 52 (35 with work outstanding); 21 authored, 17 evidenced; 21 with a recorded determination (30 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 47 satisfied (backed or authored+evidenced), 70 outstanding; 0 legacy null-type.** Projects: 52 (34 with work outstanding); 22 authored, 18 evidenced; 22 with a recorded determination (29 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -75,7 +75,7 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 3/2 | yes | 2/2 | uml: not required; bpmn: required (process_flow) |
 | 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
-| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
+| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 0/4 | uml: not required; bpmn: not required |
 | 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |

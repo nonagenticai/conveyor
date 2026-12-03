@@ -1,0 +1,9 @@
+plan P0 at project 01a1dcb8-d24b-76de-b901-56fd56e001bc; 29 artefact row(s) live
+  model a_psa.archimate.json: would author solution_concept
+  model b_hld.archimate.json: would author business_capability_map
+  model e_hld.archimate.json: would author benefits_diagram, project_context_diagram
+  artefact solution_concept: would create/supersede/approve (type in standard: yes)
+  artefact business_capability_map: would create/supersede/approve (type in standard: yes)
+  artefact benefits_diagram: would create/supersede/approve (type in standard: yes)
+  artefact project_context_diagram: would create/supersede/approve (type in standard: yes)
+plan P0: no writes
